@@ -165,49 +165,166 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+  }
+
+  .toolbar-left-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
   }
 
-  .filter-pills {
-    display: flex;
+  .search-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    font-size: 0.78rem;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .search-input {
+    padding-left: 28px !important;
+    width: 195px;
+    transition: width 0.2s ease, border-color 0.15s ease;
+  }
+
+  .search-input:focus {
+    width: 230px;
+  }
+
+  .segmented-pills {
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: 6px;
+    background-color: var(--bg-tertiary);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    gap: 2px;
   }
 
   .pill-btn {
-    background-color: var(--bg-tertiary);
+    background-color: transparent;
     color: var(--text-secondary);
-    border: 1px solid var(--border-color);
+    border: 1px solid transparent;
     padding: 5px 11px;
-    border-radius: 999px;
+    border-radius: 7px;
     font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
   }
 
   .pill-btn:hover {
-    border-color: var(--uplb-maroon);
     color: var(--text-primary);
+    background-color: rgba(128, 128, 128, 0.08);
   }
 
   .pill-btn.active {
     background-color: var(--uplb-maroon);
-    border-color: var(--uplb-maroon);
     color: #ffffff;
+    box-shadow: var(--shadow-sm);
   }
 
   .pill-btn.agri-pill.active {
     background-color: var(--uplb-green);
-    border-color: var(--uplb-green);
     color: #ffffff;
   }
 
-  .search-controls {
+  .toolbar-right-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  .control-cluster {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 2px 4px;
+    gap: 4px;
+  }
+
+  .cluster-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding-left: 6px;
+    user-select: none;
+  }
+
+  .cluster-select {
+    background: transparent;
+    color: var(--text-primary);
+    border: none;
+    padding: 4px 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .cluster-select option {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+
+  .dir-toggle-btn {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+
+  .dir-toggle-btn:hover {
+    border-color: var(--uplb-maroon);
+  }
+
+  .calc-drawer-toggle {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .calc-drawer-toggle:hover {
+    border-color: var(--uplb-green);
+  }
+
+  .calc-drawer-toggle.open {
+    background-color: rgba(27, 94, 32, 0.12);
+    border-color: var(--uplb-green);
+    color: var(--uplb-green);
+  }
+
+  [data-theme="dark"] .calc-drawer-toggle.open {
+    background-color: rgba(74, 222, 128, 0.14);
+    border-color: #4ade80;
+    color: #4ade80;
   }
 
   .input-box {
@@ -225,9 +342,9 @@
     border-color: var(--uplb-maroon);
   }
 
-  /* Molar Mass Bar */
+  /* Refined Collapsible Molar Mass Drawer */
   .molar-bar {
-    background-color: var(--bg-tertiary);
+    background-color: var(--bg-primary);
     border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 8px 12px;
@@ -236,6 +353,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+  }
+
+  .molar-bar.collapsed {
+    display: none;
   }
 
   .molar-left {
@@ -248,11 +369,11 @@
   }
 
   .molar-label {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: var(--uplb-green);
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
     display: flex;
     align-items: center;
     gap: 5px;
@@ -262,17 +383,52 @@
     color: #4ade80;
   }
 
+  .formula-input-group {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 2px 4px;
+    flex: 1;
+    max-width: 280px;
+    min-width: 170px;
+  }
+
+  .formula-input-group:focus-within {
+    border-color: var(--uplb-green);
+  }
+
   .formula-input {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     font-weight: 600;
-    min-width: 170px;
-    flex: 1;
-    max-width: 280px;
+    font-size: 0.82rem;
+    background: transparent;
+    color: var(--text-primary);
+    border: none;
+    padding: 4px 8px;
+    width: 100%;
+    outline: none;
+  }
+
+  .clear-inline-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    padding: 3px 6px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .clear-inline-btn:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
   }
 
   .builder-toggle {
     background-color: var(--bg-secondary);
-    color: var(--text-primary);
+    color: var(--text-secondary);
     border: 1px solid var(--border-color);
     padding: 5px 10px;
     border-radius: 8px;
@@ -282,6 +438,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    transition: all 0.15s ease;
+  }
+
+  .builder-toggle:hover {
+    color: var(--text-primary);
   }
 
   .builder-toggle.active {
@@ -293,38 +454,39 @@
   .molar-right {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .molar-result {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 700;
     color: var(--text-primary);
     background: var(--bg-secondary);
-    padding: 4px 10px;
-    border-radius: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
     border: 1px solid var(--border-color);
   }
 
   .molar-result.error {
     color: #dc2626;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
 
   .btn-small {
     background: var(--bg-secondary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
-    padding: 5px 9px;
-    border-radius: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.15s ease;
   }
 
   .btn-small:hover {
-    background: var(--bg-primary);
+    background: var(--bg-tertiary);
   }
 
   /* Main Layout */
@@ -736,52 +898,71 @@
   <!-- Filter, Sort & Calculator Toolbar -->
   <section class="pt-toolbar">
     <div class="toolbar-row">
-      <!-- Quick Filters -->
-      <div class="filter-pills" id="filterPills">
-        <button class="pill-btn active" type="button" data-filter="all">All Elements (118)</button>
-        <button class="pill-btn agri-pill" type="button" data-filter="macro">Plant Macronutrients</button>
-        <button class="pill-btn agri-pill" type="button" data-filter="micro">Plant Micronutrients</button>
-        <button class="pill-btn" type="button" data-filter="heavy">Heavy Metals / Pollutants</button>
+      <!-- Left: Search + Segmented Quick Filters -->
+      <div class="toolbar-left-group">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="input-box search-input" placeholder="Search symbol, name, Z..." aria-label="Search elements">
+        </div>
+
+        <div class="segmented-pills" id="filterPills" role="group" aria-label="Element Quick Filters">
+          <button class="pill-btn active" type="button" data-filter="all">All (118)</button>
+          <button class="pill-btn agri-pill" type="button" data-filter="macro">Macronutrients</button>
+          <button class="pill-btn agri-pill" type="button" data-filter="micro">Micronutrients</button>
+          <button class="pill-btn" type="button" data-filter="heavy">Heavy Metals</button>
+        </div>
       </div>
 
-      <!-- Search, Sort, and Categorization / Tier Selector -->
-      <div class="search-controls">
-        <input type="text" id="searchInput" class="input-box" placeholder="Search symbol, name, Z..." aria-label="Search elements">
-        <select id="sortBySelect" class="input-box" aria-label="Sort Elements By">
-          <option value="z">Sort: Atomic Number (Z)</option>
-          <option value="mass">Sort: Atomic Weight (u)</option>
-          <option value="en">Sort: Electronegativity (Pauling)</option>
-          <option value="radius">Sort: Atomic Radius (pm)</option>
-          <option value="ionization">Sort: Ionization Energy (eV)</option>
-          <option value="halflife">Sort: Isotope Half-Life</option>
-        </select>
-        <button id="sortDirBtn" class="btn-small" type="button" title="Toggle Ascending / Descending Sort">↑ Asc</button>
-        <select id="colorModeSelect" class="input-box" aria-label="Categorize and Color By Mode">
-          <option value="category">Color: Chemical Category</option>
-          <option value="block">Color: Orbital Block (s/p/d/f)</option>
-          <option value="state">Color: State at 25°C</option>
-          <option value="mass">Tier: Atomic Weight</option>
-          <option value="electronegativity">Tier: Electronegativity</option>
-          <option value="radius">Tier: Atomic Radius (pm)</option>
-          <option value="ionization">Tier: Ionization Energy (eV)</option>
-          <option value="halflife">Tier: Isotope Half-Life</option>
-        </select>
+      <!-- Right: Grouped Sort, Color Mode & Calculator Drawer Toggle -->
+      <div class="toolbar-right-group">
+        <div class="control-cluster">
+          <span class="cluster-label">Sort</span>
+          <select id="sortBySelect" class="cluster-select" aria-label="Sort Elements By">
+            <option value="z">Atomic Number (Z)</option>
+            <option value="mass">Atomic Weight (u)</option>
+            <option value="en">Electronegativity</option>
+            <option value="radius">Atomic Radius</option>
+            <option value="ionization">Ionization Energy</option>
+            <option value="halflife">Half-Life</option>
+          </select>
+          <button id="sortDirBtn" class="dir-toggle-btn" type="button" title="Toggle Ascending / Descending">↑</button>
+        </div>
+
+        <div class="control-cluster">
+          <span class="cluster-label">Color</span>
+          <select id="colorModeSelect" class="cluster-select" aria-label="Color By Mode">
+            <option value="category">Chemical Category</option>
+            <option value="block">Orbital Block (s/p/d/f)</option>
+            <option value="state">State at 25°C</option>
+            <option value="mass">Atomic Weight Tier</option>
+            <option value="electronegativity">Electronegativity Tier</option>
+            <option value="radius">Atomic Radius Tier</option>
+            <option value="ionization">Ionization Energy Tier</option>
+            <option value="halflife">Half-Life Tier</option>
+          </select>
+        </div>
+
+        <button id="toggleCalcDrawerBtn" class="calc-drawer-toggle open" type="button" aria-expanded="true" title="Show or hide Molar Mass Calculator">
+          <span>⚖️</span> <span>Molar Mass</span>
+        </button>
       </div>
     </div>
 
-    <!-- Built-in Molar Mass Quick-Calculator -->
-    <div class="molar-bar">
+    <!-- Collapsible Molar Mass Quick-Calculator -->
+    <div class="molar-bar" id="molarBar">
       <div class="molar-left">
-        <span class="molar-label">⚖️ Molar Mass Calculator:</span>
-        <input type="text" id="formulaInput" class="input-box formula-input" value="CuSO4·5H2O" placeholder="e.g., H2SO4, CaCO3, CuSO4·5H2O" aria-label="Chemical formula">
+        <span class="molar-label">⚖️ Formula</span>
+        <div class="formula-input-group">
+          <input type="text" id="formulaInput" class="formula-input" value="CuSO4·5H2O" placeholder="e.g., H2SO4, CaCO3, CuSO4·5H2O" aria-label="Chemical formula">
+          <button id="clearFormulaBtn" class="clear-inline-btn" type="button" title="Clear Formula" aria-label="Clear Formula">✕</button>
+        </div>
         <button id="builderToggle" class="builder-toggle" type="button" title="Click elements on the table to append to formula">
-          <span>🧪</span> Formula Builder: <strong id="builderStatus">OFF</strong>
+          <span>🧪</span> Click-to-Add: <strong id="builderStatus">OFF</strong>
         </button>
       </div>
       <div class="molar-right">
         <div id="molarOutput" class="molar-result">249.685 g/mol</div>
         <button id="copyMassBtn" class="btn-small" type="button" title="Copy Molar Mass">Copy</button>
-        <button id="clearFormulaBtn" class="btn-small" type="button" title="Clear Formula">Clear</button>
       </div>
     </div>
   </section>
@@ -1572,8 +1753,18 @@
     if (sortDirBtn) {
       sortDirBtn.addEventListener("click", function() {
         state.sortAsc = !state.sortAsc;
-        sortDirBtn.textContent = state.sortAsc ? "↑ Asc" : "↓ Desc";
+        sortDirBtn.textContent = state.sortAsc ? "↑" : "↓";
         renderGrid();
+      });
+    }
+
+    const toggleCalcDrawerBtn = document.getElementById("toggleCalcDrawerBtn");
+    const molarBar = document.getElementById("molarBar");
+    if (toggleCalcDrawerBtn && molarBar) {
+      toggleCalcDrawerBtn.addEventListener("click", function() {
+        const isCollapsed = molarBar.classList.toggle("collapsed");
+        toggleCalcDrawerBtn.classList.toggle("open", !isCollapsed);
+        toggleCalcDrawerBtn.setAttribute("aria-expanded", String(!isCollapsed));
       });
     }
 
