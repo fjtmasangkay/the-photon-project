@@ -490,14 +490,15 @@
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 24px;
+    padding: 26px 28px;
     box-shadow: var(--shadow-sm);
     margin-bottom: 20px;
   }
 
   .home-search-box {
     position: relative;
-    max-width: 720px;
+    width: 100%;
+    max-width: 960px;
   }
 
   .home-search-input-wrap {
@@ -506,7 +507,7 @@
     background: var(--bg-primary);
     border: 1.5px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 4px 6px 4px 14px;
+    padding: 6px 8px 6px 16px;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
 
@@ -517,11 +518,12 @@
 
   .home-search-input-wrap input {
     flex: 1;
+    min-width: 0;
     border: none;
     background: transparent;
     color: var(--text-primary);
-    font-size: 0.92rem;
-    padding: 8px 10px;
+    font-size: 0.98rem;
+    padding: 10px 12px;
     outline: none;
   }
 
@@ -529,9 +531,9 @@
     background: var(--brand-maroon);
     color: #fff;
     border: none;
-    padding: 8px 16px;
+    padding: 10px 20px;
     border-radius: var(--radius-sm);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -972,6 +974,9 @@
     font-size: 0.82rem;
     outline: none;
     transition: border-color 0.15s;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .input-box:focus {
@@ -1482,9 +1487,13 @@
 
   .labassist-layout {
     display: grid;
-    grid-template-columns: 1fr 310px;
+    grid-template-columns: minmax(0, 1fr) 310px;
     gap: 20px;
     align-items: start;
+  }
+
+  .labassist-layout > div {
+    min-width: 0;
   }
 
   .tool-panel {
@@ -1502,7 +1511,7 @@
 
   .tool-grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 18px;
     margin-top: 12px;
   }
@@ -1512,6 +1521,8 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: 18px;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .form-card h4 {
@@ -1525,6 +1536,7 @@
     flex-direction: column;
     gap: 4px;
     margin-bottom: 12px;
+    min-width: 0;
   }
 
   .field-group label {
@@ -1535,7 +1547,7 @@
 
   .field-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
   }
 
@@ -2507,11 +2519,6 @@
   <!-- ==================== 3. LABASSIST TOOLKIT ==================== -->
   <section id="view-labassist" class="view-section">
     <div class="container">
-      <div class="section-header">
-        <h2>LabAssist</h2>
-        <p>Stoichiometry, solution preparation, buffer design, unit conversion, and analytical assays.</p>
-      </div>
-
       <div class="subtab-bar" id="labSubtabs">
         <button type="button" class="subtab-btn active" data-subtab="balancer">Balancer &amp; Stoichiometry</button>
         <button type="button" class="subtab-btn" data-subtab="dilution">Solution Prep &amp; Dilution</button>
@@ -3115,11 +3122,6 @@
   <!-- ==================== 4. STRUCTURE BUILDER ==================== -->
   <section id="view-organic" class="view-section">
     <div class="container">
-      <div class="section-header">
-        <h2>Structure Builder</h2>
-        <p>Draw 2D skeletal structures with icons, stereochemistry, annotations, or SMILES/formula import.</p>
-      </div>
-
       <div class="org-workspace">
         <div class="canvas-card">
           <!-- Primary Icon Toolbar -->
@@ -3341,11 +3343,6 @@
   <!-- ==================== 5. VIRTUAL LABS ==================== -->
   <section id="view-labs" class="view-section">
     <div class="container">
-      <div class="section-header">
-        <h2>Virtual Labs</h2>
-        <p>Interactive simulations with paired numeric controls, real-time visualizations, and core principles.</p>
-      </div>
-
       <div class="subtab-bar" id="vlabTabs">
         <button type="button" class="subtab-btn active" data-vlab="titration">Titration Lab</button>
         <button type="button" class="subtab-btn" data-vlab="beer">UV-Vis Lab</button>
