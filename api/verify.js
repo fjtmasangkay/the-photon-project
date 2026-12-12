@@ -12,9 +12,64 @@ function safeEqual(a, b) {
 }
 
 async function notifyOwnerByEmail(notifyEmail, originHeader, details) {
-  if (!notifyEmail) return;
+  if (!notifyEmail) {
+    console.warn("NOTIFY_EMAIL is not set; skipping email notification.");
+    return;
+  }
+
+  const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
+  const subject = "The Photon Project — New Beta Tester Verified: " + details.fullName;
+
+  // Primary: Resend API (Recommended for Vercel Serverless Functions)
+  if (resendApiKey) {
+    const htmlBody =
+      '<div style="font-family:Arial,sans-serif;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
+        '<div style="background:#7b1113;color:#ffffff;padding:14px 18px;font-weight:bold;font-size:16px;">' +
+          "The Photon Project — Beta Access Alert" +
+        "</div>" +
+        '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
+          "<p>A beta tester has verified their invitation code and accessed the workbench:</p>" +
+          '<table style="width:100%;border-collapse:collapse;margin-top:10px;">' +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Full Name</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.fullName + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.email + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.affiliation + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Role</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.role + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Invite Code</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.inviteCode + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Verified At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.verifiedAt + "</td></tr>" +
+          "</table>" +
+        "</div>" +
+      "</div>";
+
+    try {
+      const resp = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + resendApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: "The Photon Project <onboarding@resend.dev>",
+          to: [notifyEmail],
+          subject: subject,
+          html: htmlBody
+        })
+      });
+      const resultText = await resp.text();
+      if (!resp.ok) {
+        console.error("Resend API error (" + resp.status + "):", resultText);
+      } else {
+        console.log("Resend notification sent:", resultText);
+      }
+      return;
+    } catch (err) {
+      console.error("Resend fetch exception:", err);
+      return;
+    }
+  }
+
+  // Fallback: FormSubmit AJAX (requires one-time activation in Gmail)
   const payload = {
-    _subject: "The Photon Project — New Beta Tester Verified: " + details.fullName,
+    _subject: subject,
     _template: "table",
     "Tester Full Name": details.fullName,
     "Tester Email": details.email,
@@ -25,19 +80,21 @@ async function notifyOwnerByEmail(notifyEmail, originHeader, details) {
   };
 
   try {
-    await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(notifyEmail), {
+    const resp = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(notifyEmail), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; PhotonProjectBot/1.0)",
         "Origin": originHeader,
         "Referer": originHeader + "/"
       },
       body: JSON.stringify(payload)
     });
+    const resultText = await resp.text();
+    console.log("FormSubmit response (" + resp.status + "):", resultText);
   } catch (err) {
-    // Do not block tester login if external email relay is temporarily unreachable
-    console.error("Email notification error:", err);
+    console.error("FormSubmit notification error:", err);
   }
 }
 
