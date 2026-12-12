@@ -1511,9 +1511,15 @@
 
   .tool-grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
     margin-top: 12px;
+  }
+
+  @media (max-width: 760px) {
+    .tool-grid-2 {
+      grid-template-columns: 1fr;
+    }
   }
 
   .form-card {
@@ -2107,6 +2113,47 @@
     transition: background-color 0.25s ease, box-shadow 0.25s ease;
   }
 
+  .cal-table-wrap {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+  }
+
+  .cal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+  }
+
+  .cal-table th,
+  .cal-table td {
+    border-bottom: 1px solid var(--border-color);
+    padding: 5px 6px;
+    text-align: left;
+  }
+
+  .cal-table th {
+    background: var(--bg-tertiary);
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .cal-table input {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+  }
+
   .photon-footer {
     background: var(--bg-secondary);
     border-top: 1px solid var(--border-color);
@@ -2303,14 +2350,7 @@
           <div class="search-dropdown" id="homeSearchDropdown"></div>
         </div>
 
-        <div class="quick-row">
-          <span>Quick:</span>
-          <button type="button" class="chip-btn" data-quick-query="Equation Balancer">Equation Balancer</button>
-          <button type="button" class="chip-btn" data-quick-query="Buffer Preparation">Buffer Prep</button>
-          <button type="button" class="chip-btn" data-quick-query="Francium">Francium (Fr)</button>
-          <button type="button" class="chip-btn" data-quick-query="Acid-Base Titration">Titration Lab</button>
-          <button type="button" class="chip-btn" data-quick-query="Crystal Field">Crystal Field Lab</button>
-        </div>
+        <div class="quick-row" id="homeQuickRow"></div>
       </div>
 
       <div class="workspace-label">Recent Tools</div>
@@ -2400,11 +2440,11 @@
               <option value="category">Chemical Category</option>
               <option value="block">Orbital Block (s/p/d/f)</option>
               <option value="state">State at 25°C</option>
-              <option value="mass">Atomic Weight Tier</option>
-              <option value="electronegativity">Electronegativity Tier</option>
-              <option value="radius">Atomic Radius Tier</option>
-              <option value="ionization">Ionization Energy Tier</option>
-              <option value="halflife">Half-Life Tier</option>
+              <option value="mass">Atomic Weight</option>
+              <option value="electronegativity">Electronegativity</option>
+              <option value="radius">Atomic Radius</option>
+              <option value="ionization">Ionization Energy</option>
+              <option value="halflife">Half-Life</option>
             </select>
           </div>
 
@@ -2522,10 +2562,11 @@
       <div class="subtab-bar" id="labSubtabs">
         <button type="button" class="subtab-btn active" data-subtab="balancer">Balancer &amp; Stoichiometry</button>
         <button type="button" class="subtab-btn" data-subtab="dilution">Solution Prep &amp; Dilution</button>
-        <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Designer</button>
+        <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Prep</button>
         <button type="button" class="subtab-btn" data-subtab="yield">Yield &amp; Purity</button>
         <button type="button" class="subtab-btn" data-subtab="converter">Unit &amp; Constants Converter</button>
-        <button type="button" class="subtab-btn" data-subtab="proximate">Proximate &amp; Oil Quality</button>
+        <button type="button" class="subtab-btn" data-subtab="proximate">Proximate Analysis</button>
+        <button type="button" class="subtab-btn" data-subtab="fats">Fats &amp; Oils Analysis</button>
       </div>
 
       <div class="labassist-layout">
@@ -2533,7 +2574,7 @@
           <!-- 3A. Equation Balancer & Limiting Reagent Stoichiometry -->
           <div id="subtab-balancer" class="tool-panel active">
             <div class="form-card">
-              <h4>Chemical Equation Balancer &amp; Limiting Reagent</h4>
+              <h4>Equation Balancer &amp; Stoichiometry</h4>
               <div class="field-group">
                 <label for="eqInput">Equation (use <code>-&gt;</code> or <code>=</code>)</label>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -2559,22 +2600,22 @@
           <div id="subtab-dilution" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
-                <h4>Stock Dilution (C₁V₁ = C₂V₂)</h4>
+                <h4>Stock Dilution</h4>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="dilC1">Stock Conc. C₁ (M or ppm)</label>
+                    <label for="dilC1">Stock Concentration (M or ppm)</label>
                     <input type="number" id="dilC1" class="input-box" value="1.0" step="any">
                   </div>
                   <div class="field-group">
-                    <label for="dilC2">Target Conc. C₂</label>
+                    <label for="dilC2">Target Concentration</label>
                     <input type="number" id="dilC2" class="input-box" value="0.05" step="any">
                   </div>
                 </div>
                 <div class="field-group">
-                  <label for="dilV2">Final Target Volume V₂ (mL)</label>
+                  <label for="dilV2">Final Volume (mL)</label>
                   <input type="number" id="dilV2" class="input-box" value="250" step="any">
                 </div>
-                <button type="button" class="primary-btn" id="calcDilutionBtn">Generate Protocol</button>
+                <button type="button" class="primary-btn" id="calcDilutionBtn">Calculate</button>
                 <div id="dilutionResult" class="result-banner">
                   <div class="res-grid">
                     <div class="res-metric"><div class="res-metric-label">Aliquot Volume (V₁)</div><div class="res-metric-val">12.50 mL</div></div>
@@ -2589,7 +2630,7 @@
               </div>
 
               <div class="form-card">
-                <h4>Solid Reagent Solution Protocol</h4>
+                <h4>Solid Reagent Solution</h4>
                 <div class="field-group">
                   <label for="solFormula">Solute Formula</label>
                   <input type="text" id="solFormula" class="input-box mono" value="KH2PO4">
@@ -2604,7 +2645,7 @@
                     <input type="number" id="solVol" class="input-box" value="500" step="any">
                   </div>
                 </div>
-                <button type="button" class="primary-btn" id="calcSolidSolBtn">Generate Protocol</button>
+                <button type="button" class="primary-btn" id="calcSolidSolBtn">Calculate</button>
                 <div id="solidSolResult" class="result-banner">
                   <div class="res-grid">
                     <div class="res-metric"><div class="res-metric-label">Mass Required</div><div class="res-metric-val">6.804 g</div></div>
@@ -2620,13 +2661,13 @@
             </div>
           </div>
 
-          <!-- 3C. Advanced Buffer Preparation Designer -->
+          <!-- 3C. Buffer Preparation -->
           <div id="subtab-buffer" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
-                <h4>Buffer System &amp; Target Parameters</h4>
+                <h4>Buffer Parameters</h4>
                 <div class="field-group">
-                  <label for="bufPreset">Buffer System Preset</label>
+                  <label for="bufPreset">Buffer System</label>
                   <select id="bufPreset" class="input-box">
                     <option value="4.76">Acetate (CH₃COOH / CH₃COONa, pKₐ = 4.76)</option>
                     <option value="7.20" selected>Phosphate (H₂PO₄⁻ / HPO₄²⁻, pKₐ₂ = 7.20)</option>
@@ -2694,9 +2735,9 @@
                   <div class="field-group">
                     <label for="bufOutMassUnit">Output Mass Unit</label>
                     <select id="bufOutMassUnit" class="input-box">
-                      <option value="1e-3">Milligrams (mg)</option>
-                      <option value="1" selected>Grams (g)</option>
-                      <option value="1e3">Kilograms (kg)</option>
+                      <option value="1e-3">mg (Milligrams)</option>
+                      <option value="1" selected>g (Grams)</option>
+                      <option value="1e3">kg (Kilograms)</option>
                     </select>
                   </div>
                 </div>
@@ -2728,17 +2769,17 @@
                   <div class="field-group">
                     <label for="bufOutVolUnit">Output Aliquot Volume Unit</label>
                     <select id="bufOutVolUnit" class="input-box">
-                      <option value="1e-6">Microliters (µL)</option>
-                      <option value="1e-3" selected>Milliliters (mL)</option>
-                      <option value="1">Liters (L)</option>
+                      <option value="1e-6">µL (Microliters)</option>
+                      <option value="1e-3" selected>mL (Milliliters)</option>
+                      <option value="1">L (Liters)</option>
                     </select>
                   </div>
                 </div>
 
-                <!-- Route 3: Weighable Solid + Liquid Reagent -->
+                <!-- Route 3: Solid + Liquid Reagent -->
                 <div id="bufInputs-solid_liquid" style="display:none;">
                   <div class="field-group">
-                    <label for="bufSLRole">Solid Component Identity</label>
+                    <label for="bufSLRole">Reagent Combination</label>
                     <select id="bufSLRole" class="input-box">
                       <option value="solidA_liqHA" selected>Solid Conj. Base (A⁻) + Liquid Weak Acid (HA)</option>
                       <option value="solidHA_liqA">Solid Weak Acid (HA) + Liquid Conj. Base (A⁻)</option>
@@ -2750,7 +2791,7 @@
                       <input type="number" id="bufSLSolidMW" class="input-box" value="82.03" step="any">
                     </div>
                     <div class="field-group">
-                      <label for="bufSLLiqMW">Liquid Reagent MW (g/mol)</label>
+                      <label for="bufSLLiqMW">Liquid MW (g/mol)</label>
                       <input type="number" id="bufSLLiqMW" class="input-box" value="60.05" step="any">
                     </div>
                   </div>
@@ -2758,7 +2799,7 @@
                     <div class="field-group">
                       <label for="bufSLLiqDensity">Liquid Density</label>
                       <div class="input-with-unit">
-                        <input type="number" id="bufSLLiqDensity" class="input-box" value="1.049" step="any">
+                        <input type="number" id="bufSLLiqDensity" class="input-box" value="1.05" step="any">
                         <select id="bufSLDensityUnit" class="unit-select">
                           <option value="1" selected>g/cm³</option>
                           <option value="1">g/mL</option>
@@ -2768,13 +2809,13 @@
                       </div>
                     </div>
                     <div class="field-group">
-                      <label for="bufSLLiqPurity">Liquid % w/w Purity</label>
-                      <input type="number" id="bufSLLiqPurity" class="input-box" value="99.7" step="any">
+                      <label for="bufSLLiqPurity">Liquid Assay (% w/w)</label>
+                      <input type="number" id="bufSLLiqPurity" class="input-box" value="99.7" min="0.1" max="100" step="any">
                     </div>
                   </div>
                   <div class="field-row">
                     <div class="field-group">
-                      <label for="bufSLMassUnit">Solid Mass Unit</label>
+                      <label for="bufSLMassUnit">Output Mass Unit</label>
                       <select id="bufSLMassUnit" class="input-box">
                         <option value="1e-3">mg</option>
                         <option value="1" selected>g</option>
@@ -2782,7 +2823,7 @@
                       </select>
                     </div>
                     <div class="field-group">
-                      <label for="bufSLVolUnit">Liquid Vol. Unit</label>
+                      <label for="bufSLVolUnit">Output Volume Unit</label>
                       <select id="bufSLVolUnit" class="input-box">
                         <option value="1e-6">µL</option>
                         <option value="1e-3" selected>mL</option>
@@ -2792,13 +2833,13 @@
                   </div>
                 </div>
 
-                <!-- Route 4: Partial Neutralization In Situ -->
+                <!-- Route 4: Partial Neutralization -->
                 <div id="bufInputs-neutralization" style="display:none;">
                   <div class="field-group">
                     <label for="bufNeutDirection">Neutralization Direction</label>
                     <select id="bufNeutDirection" class="input-box">
-                      <option value="acid_plus_base" selected>Solid Weak Acid (HA) + Strong Base (e.g., NaOH)</option>
-                      <option value="base_plus_acid">Solid Conj. Base (A⁻) + Strong Acid (e.g., HCl)</option>
+                      <option value="acid_plus_base" selected>Solid Weak Acid (HA) + Strong Base (NaOH/KOH)</option>
+                      <option value="base_plus_acid">Solid Conj. Base (A⁻) + Strong Acid (HCl)</option>
                     </select>
                   </div>
                   <div class="field-row">
@@ -2809,7 +2850,7 @@
                     <div class="field-group">
                       <label for="bufNeutTitrantConc">Strong Titrant Conc.</label>
                       <div class="input-with-unit">
-                        <input type="number" id="bufNeutTitrantConc" class="input-box" value="1.0" step="any">
+                        <input type="number" id="bufNeutTitrantConc" class="input-box" value="1.00" step="any">
                         <select id="bufNeutTitrantUnit" class="unit-select">
                           <option value="1" selected>M</option>
                           <option value="1e-3">mM</option>
@@ -2819,7 +2860,7 @@
                   </div>
                   <div class="field-row">
                     <div class="field-group">
-                      <label for="bufNeutMassUnit">Solid Mass Unit</label>
+                      <label for="bufNeutMassUnit">Output Mass Unit</label>
                       <select id="bufNeutMassUnit" class="input-box">
                         <option value="1e-3">mg</option>
                         <option value="1" selected>g</option>
@@ -2827,7 +2868,7 @@
                       </select>
                     </div>
                     <div class="field-group">
-                      <label for="bufNeutVolUnit">Titrant Vol. Unit</label>
+                      <label for="bufNeutVolUnit">Output Titrant Vol. Unit</label>
                       <select id="bufNeutVolUnit" class="input-box">
                         <option value="1e-6">µL</option>
                         <option value="1e-3" selected>mL</option>
@@ -2837,11 +2878,11 @@
                   </div>
                 </div>
 
-                <button type="button" class="primary-btn" id="calcBufferBtn">Compute Buffer Recipe</button>
+                <button type="button" class="primary-btn" id="calcBufferBtn">Calculate Buffer</button>
               </div>
 
               <div class="form-card">
-                <h4>Buffer Recipe &amp; Species Ratio</h4>
+                <h4>Buffer Recipe &amp; Ratio</h4>
                 <div id="bufferResult" class="result-banner"></div>
               </div>
             </div>
@@ -2851,7 +2892,7 @@
           <div id="subtab-yield" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
-                <h4>Reaction Yield Parameters</h4>
+                <h4>Reaction Yield</h4>
                 <div class="field-row">
                   <div class="field-group">
                     <label for="yldLimitingMass">Limiting Reactant Mass (g)</label>
@@ -2864,11 +2905,11 @@
                 </div>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="yldCoeffR">Reactant Stoich. Coeff.</label>
+                    <label for="yldCoeffR">Reactant Coefficient</label>
                     <input type="number" id="yldCoeffR" class="input-box" value="1" min="1">
                   </div>
                   <div class="field-group">
-                    <label for="yldCoeffP">Product Stoich. Coeff.</label>
+                    <label for="yldCoeffP">Product Coefficient</label>
                     <input type="number" id="yldCoeffP" class="input-box" value="1" min="1">
                   </div>
                 </div>
@@ -2885,7 +2926,7 @@
                 <button type="button" class="primary-btn" id="calcYieldBtn">Calculate Yield</button>
               </div>
               <div class="form-card">
-                <h4>Yield Output</h4>
+                <h4>Yield Summary</h4>
                 <div id="yieldResult" class="result-banner">
                   <div class="res-grid">
                     <div class="res-metric"><div class="res-metric-label">Limiting Moles</div><div class="res-metric-val">0.03620 mol</div></div>
@@ -2901,9 +2942,9 @@
           <div id="subtab-converter" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
-                <h4>Multi-Dimension Unit Converter</h4>
+                <h4>Unit Converter</h4>
                 <div class="field-group">
-                  <label for="unitCategory">Quantity Category</label>
+                  <label for="unitCategory">Quantity</label>
                   <select id="unitCategory" class="input-box">
                     <option value="mass" selected>Mass</option>
                     <option value="volume">Volume</option>
@@ -2912,16 +2953,16 @@
                   </select>
                 </div>
                 <div class="field-group">
-                  <label for="unitVal">Value to Convert</label>
+                  <label for="unitVal">Value</label>
                   <input type="number" id="unitVal" class="input-box" value="1.0" step="any">
                 </div>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="unitFrom">From Unit</label>
+                    <label for="unitFrom">From</label>
                     <select id="unitFrom" class="input-box"></select>
                   </div>
                   <div class="field-group">
-                    <label for="unitTo">To Unit</label>
+                    <label for="unitTo">To</label>
                     <select id="unitTo" class="input-box"></select>
                   </div>
                 </div>
@@ -2933,17 +2974,17 @@
                 <h4>Concentration Converter</h4>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="concInVal">Input Value</label>
+                    <label for="concInVal">Value</label>
                     <input type="number" id="concInVal" class="input-box" value="0.01" step="any">
                   </div>
                   <div class="field-group">
-                    <label for="concInUnit">Input Unit</label>
+                    <label for="concInUnit">Unit</label>
                     <select id="concInUnit" class="input-box">
-                      <option value="M" selected>Molarity (M / mol·L⁻¹)</option>
+                      <option value="M" selected>Molarity (M)</option>
                       <option value="mM">Millimolar (mM)</option>
                       <option value="uM">Micromolar (µM)</option>
                       <option value="ppm">ppm (mg/L)</option>
-                      <option value="pct">% w/v (g/100 mL)</option>
+                      <option value="pct">% w/v</option>
                     </select>
                   </div>
                 </div>
@@ -2951,27 +2992,27 @@
                   <label for="concMW">Solute Molar Mass (g/mol)</label>
                   <input type="number" id="concMW" class="input-box" value="58.44" step="any">
                 </div>
-                <button type="button" class="primary-btn" id="convertConcBtn">Convert All Units</button>
+                <button type="button" class="primary-btn" id="convertConcBtn">Convert</button>
                 <div id="concConvResult" class="result-banner"></div>
               </div>
 
               <div class="form-card" style="grid-column:1 / -1;">
-                <h4>Physical &amp; Chemical Constants Converter (CODATA 2022)</h4>
+                <h4>Physical &amp; Chemical Constants</h4>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="constSelect">Fundamental Constant</label>
+                    <label for="constSelect">Constant</label>
                     <select id="constSelect" class="input-box">
                       <option value="R" selected>Molar Gas Constant (R)</option>
                       <option value="h">Planck Constant (h)</option>
                       <option value="kB">Boltzmann Constant (kᵦ)</option>
                       <option value="F">Faraday Constant (F)</option>
                       <option value="NA">Avogadro Constant (Nₐ)</option>
-                      <option value="c">Speed of Light in Vacuum (c)</option>
+                      <option value="c">Speed of Light (c)</option>
                       <option value="e">Elementary Charge (e)</option>
                     </select>
                   </div>
                   <div class="field-group">
-                    <label for="constUnitSelect">Target Unit Expression</label>
+                    <label for="constUnitSelect">Unit Expression</label>
                     <select id="constUnitSelect" class="input-box"></select>
                   </div>
                 </div>
@@ -2980,7 +3021,7 @@
             </div>
           </div>
 
-          <!-- 3F. Proximate & Lipid Assays -->
+          <!-- 3F. Proximate Analysis -->
           <div id="subtab-proximate" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -3004,13 +3045,13 @@
                   <div class="res-grid">
                     <div class="res-metric"><div class="res-metric-label">Moisture</div><div class="res-metric-val">11.00%</div></div>
                     <div class="res-metric"><div class="res-metric-label">Dry Matter</div><div class="res-metric-val">89.00%</div></div>
-                    <div class="res-metric"><div class="res-metric-label">Ash (as-is)</div><div class="res-metric-val">4.70%</div></div>
+                    <div class="res-metric"><div class="res-metric-label">Ash (as-is / dry)</div><div class="res-metric-val">4.70% / 5.28%</div></div>
                   </div>
                 </div>
               </div>
 
               <div class="form-card">
-                <h4>Kjeldahl Nitrogen &amp; Protein</h4>
+                <h4>Kjeldahl Nitrogen &amp; Crude Protein</h4>
                 <div class="field-row">
                   <div class="field-group">
                     <label for="kjSampleW">Sample Mass (g)</label>
@@ -3032,7 +3073,7 @@
                   </div>
                 </div>
                 <div class="field-group">
-                  <label for="kjFactor">Conversion Factor</label>
+                  <label for="kjFactor">Jones Conversion Factor</label>
                   <select id="kjFactor" class="input-box">
                     <option value="6.25" selected>6.25 (General)</option>
                     <option value="5.95">5.95 (Rice)</option>
@@ -3050,19 +3091,19 @@
               </div>
 
               <div class="form-card">
-                <h4>Crude Fat (Soxhlet)</h4>
+                <h4>Crude Fat (Ether Extract)</h4>
                 <div class="field-row">
                   <div class="field-group">
                     <label for="fatSampleW">Sample Mass (g)</label>
                     <input type="number" id="fatSampleW" class="input-box" value="2.500" step="any">
                   </div>
                   <div class="field-group">
-                    <label for="fatFlaskEmpty">Tare Flask (g)</label>
+                    <label for="fatFlaskEmpty">Tare Flask Mass (g)</label>
                     <input type="number" id="fatFlaskEmpty" class="input-box" value="48.120" step="any">
                   </div>
                 </div>
                 <div class="field-group">
-                  <label for="fatFlaskFull">Flask + Lipid (g)</label>
+                  <label for="fatFlaskFull">Flask + Lipid Mass (g)</label>
                   <input type="number" id="fatFlaskFull" class="input-box" value="48.545" step="any">
                 </div>
                 <button type="button" class="primary-btn" id="calcFatBtn">Calculate</button>
@@ -3075,26 +3116,170 @@
               </div>
 
               <div class="form-card">
-                <h4>Oil Acid &amp; Peroxide Value</h4>
+                <h4>Crude Fiber (Weende Method)</h4>
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="oilMass">Oil Mass (g)</label>
-                    <input type="number" id="oilMass" class="input-box" value="5.00" step="any">
+                    <label for="cfSampleW">Sample Mass (g)</label>
+                    <input type="number" id="cfSampleW" class="input-box" value="2.000" step="any">
                   </div>
                   <div class="field-group">
-                    <label for="oilNetTiter">Net Titer (mL)</label>
-                    <input type="number" id="oilNetTiter" class="input-box" value="1.85" step="any">
+                    <label for="cfDriedResW">Dried Crucible + Residue (g)</label>
+                    <input type="number" id="cfDriedResW" class="input-box" value="24.680" step="any">
                   </div>
                 </div>
                 <div class="field-group">
-                  <label for="oilTitrantN">Titrant Normality (N)</label>
-                  <input type="number" id="oilTitrantN" class="input-box" value="0.010" step="any">
+                  <label for="cfAshResW">Ignited Crucible + Ash (g)</label>
+                  <input type="number" id="cfAshResW" class="input-box" value="24.510" step="any">
                 </div>
-                <button type="button" class="primary-btn" id="calcOilQualityBtn">Calculate</button>
-                <div id="oilQualityResult" class="result-banner">
+                <button type="button" class="primary-btn" id="calcCrudeFiberBtn">Calculate</button>
+                <div id="crudeFiberResult" class="result-banner">
                   <div class="res-grid">
-                    <div class="res-metric"><div class="res-metric-label">Acid Value</div><div class="res-metric-val">0.21 mg KOH/g</div></div>
-                    <div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">3.70 meq O₂/kg</div></div>
+                    <div class="res-metric"><div class="res-metric-label">Loss on Ignition</div><div class="res-metric-val">0.170 g</div></div>
+                    <div class="res-metric"><div class="res-metric-label">Crude Fiber</div><div class="res-metric-val">8.50%</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3G. Fats & Oils Analysis -->
+          <div id="subtab-fats" class="tool-panel">
+            <div class="tool-grid-2">
+              <div class="form-card">
+                <h4>Acid Number &amp; % Free Fatty Acid</h4>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="anOilMass">Oil Sample Mass (g)</label>
+                    <input type="number" id="anOilMass" class="input-box" value="5.00" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="anKohNorm">KOH Normality (N)</label>
+                    <input type="number" id="anKohNorm" class="input-box" value="0.100" step="any">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="anSampleVol">Sample Titer (mL)</label>
+                    <input type="number" id="anSampleVol" class="input-box" value="1.45" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="anBlankVol">Blank Titer (mL)</label>
+                    <input type="number" id="anBlankVol" class="input-box" value="0.05" step="any">
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="anFfaFactor">Reference Fatty Acid (% FFA)</label>
+                  <select id="anFfaFactor" class="input-box">
+                    <option value="28.25" selected>Oleic Acid (MW 282.46)</option>
+                    <option value="25.64">Palmitic Acid (MW 256.42)</option>
+                    <option value="20.03">Lauric Acid (MW 200.32)</option>
+                  </select>
+                </div>
+                <button type="button" class="primary-btn" id="calcAcidNumberBtn">Calculate</button>
+                <div id="acidNumberResult" class="result-banner">
+                  <div class="res-grid">
+                    <div class="res-metric"><div class="res-metric-label">Acid Number</div><div class="res-metric-val">1.57 mg KOH/g</div></div>
+                    <div class="res-metric"><div class="res-metric-label">% FFA (Oleic)</div><div class="res-metric-val">0.79%</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-card">
+                <h4>Peroxide Value</h4>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="pvOilMass">Oil Sample Mass (g)</label>
+                    <input type="number" id="pvOilMass" class="input-box" value="5.00" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="pvThioNorm">Na₂S₂O₃ Normality (N)</label>
+                    <input type="number" id="pvThioNorm" class="input-box" value="0.010" step="any">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="pvSampleVol">Sample Titer (mL)</label>
+                    <input type="number" id="pvSampleVol" class="input-box" value="2.10" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="pvBlankVol">Blank Titer (mL)</label>
+                    <input type="number" id="pvBlankVol" class="input-box" value="0.15" step="any">
+                  </div>
+                </div>
+                <button type="button" class="primary-btn" id="calcPeroxideBtn">Calculate</button>
+                <div id="peroxideResult" class="result-banner">
+                  <div class="res-grid">
+                    <div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">3.90 meq O₂/kg</div></div>
+                    <div class="res-metric"><div class="res-metric-label">mmol O₂/kg</div><div class="res-metric-val">1.95 mmol/kg</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-card">
+                <h4>Saponification Number &amp; Mean MW</h4>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="snOilMass">Oil Sample Mass (g)</label>
+                    <input type="number" id="snOilMass" class="input-box" value="2.000" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="snHclNorm">HCl Normality (N)</label>
+                    <input type="number" id="snHclNorm" class="input-box" value="0.500" step="any">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="snBlankVol">Blank HCl Titer (mL)</label>
+                    <input type="number" id="snBlankVol" class="input-box" value="25.40" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="snSampleVol">Sample HCl Titer (mL)</label>
+                    <input type="number" id="snSampleVol" class="input-box" value="11.60" step="any">
+                  </div>
+                </div>
+                <button type="button" class="primary-btn" id="calcSapNumberBtn">Calculate</button>
+                <div id="sapNumberResult" class="result-banner">
+                  <div class="res-grid">
+                    <div class="res-metric"><div class="res-metric-label">Saponification No.</div><div class="res-metric-val">193.58 mg KOH/g</div></div>
+                    <div class="res-metric"><div class="res-metric-label">Mean Mol. Weight</div><div class="res-metric-val">869.56 g/mol</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-card">
+                <h4>Specific Gravity (Apparent &amp; Corrected)</h4>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="sgEmptyW">Empty Pycnometer (g)</label>
+                    <input type="number" id="sgEmptyW" class="input-box" value="18.420" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="sgWaterW">Pycnometer + Water (g)</label>
+                    <input type="number" id="sgWaterW" class="input-box" value="43.380" step="any">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="sgOilW">Pycnometer + Oil (g)</label>
+                    <input type="number" id="sgOilW" class="input-box" value="41.290" step="any">
+                  </div>
+                  <div class="field-group">
+                    <label for="sgTempC">Observed Temp. (°C)</label>
+                    <input type="number" id="sgTempC" class="input-box" value="28.0" step="0.1">
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="sgRefTemp">Reference Temperature</label>
+                  <select id="sgRefTemp" class="input-box">
+                    <option value="25" selected>25 °C / 25 °C (AOAC Room Temp.)</option>
+                    <option value="15.5">15.5 °C / 15.5 °C (Standard Oil Ref.)</option>
+                  </select>
+                </div>
+                <button type="button" class="primary-btn" id="calcSpecificGravityBtn">Calculate</button>
+                <div id="specificGravityResult" class="result-banner">
+                  <div class="res-grid">
+                    <div class="res-metric"><div class="res-metric-label">Apparent SG</div><div class="res-metric-val">0.9163</div></div>
+                    <div class="res-metric"><div class="res-metric-label">Corrected SG</div><div class="res-metric-val">0.9182</div></div>
                   </div>
                 </div>
               </div>
@@ -3417,26 +3602,42 @@
 
           <!-- Lab 2: UV-Vis -->
           <div id="vlabControls-beer" style="display:none;">
-            <h4 style="margin-bottom:10px;font-size:0.95rem;">UV-Vis Calibration &amp; Unknown</h4>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h4 style="font-size:0.95rem;">UV-Vis Standard Curve</h4>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="btn-small" id="beerAddRowBtn">+ Row</button>
+                <button type="button" class="btn-small" id="beerRemRowBtn">− Row</button>
+              </div>
+            </div>
             <div class="field-group">
-              <label for="beerAnalyte">Chromophore System</label>
-              <select id="beerAnalyte" class="input-box">
-                <option value="18500" selected>Fe(II)-Phenanthroline (ε = 18,500)</option>
-                <option value="26000">Phosphomolybdenum Blue (ε = 26,000)</option>
-                <option value="2400">Permanganate MnO₄⁻ (ε = 2,400)</option>
+              <label for="beerConcUnit">Concentration Unit</label>
+              <select id="beerConcUnit" class="input-box">
+                <option value="µM" selected>µM (µmol/L)</option>
+                <option value="mg/L">ppm (mg/L)</option>
+                <option value="mM">mM (mmol/L)</option>
               </select>
             </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Stock Standard (µM)</span><input type="number" id="beerStockNum" class="num-inline" min="10" max="1000" step="10" value="100"></div>
-              <input type="range" id="beerStock" min="50" max="200" step="10" value="100">
+            <div class="cal-table-wrap">
+              <table class="cal-table" id="beerCalTable">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">#</th>
+                    <th>Std Conc.</th>
+                    <th>Absorbance</th>
+                  </tr>
+                </thead>
+                <tbody id="beerCalTbody"></tbody>
+              </table>
             </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Unknown Absorbance</span><input type="number" id="beerUnkAbsNum" class="num-inline" min="0.01" max="2.50" step="0.01" value="0.52"></div>
-              <input type="range" id="beerUnkAbs" min="0.05" max="1.80" step="0.01" value="0.52">
-            </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Path Length b (cm)</span><input type="number" id="beerPathNum" class="num-inline" min="0.1" max="10.0" step="0.1" value="1.0"></div>
-              <input type="range" id="beerPath" min="0.5" max="5.0" step="0.5" value="1.0">
+            <div class="field-row">
+              <div class="field-group">
+                <label for="beerUnkAbsNum">Unknown Absorbance</label>
+                <input type="number" id="beerUnkAbsNum" class="input-box mono" min="0" max="3.5" step="0.001" value="0.485">
+              </div>
+              <div class="field-group">
+                <label for="beerDilFactor">Dilution Factor</label>
+                <input type="number" id="beerDilFactor" class="input-box mono" min="1" max="10000" step="1" value="1">
+              </div>
             </div>
             <div class="result-banner" id="beerReadout"></div>
           </div>
@@ -4118,7 +4319,7 @@
     }).join("");
   }
 
-  const recentTools = ["Periodic Table", "Equation Balancer", "Buffer Designer", "Titration Lab"];
+  const recentTools = ["Periodic Table", "Equation Balancer", "Buffer Prep", "Titration Lab"];
 
   function trackRecentTool(name) {
     const idx = recentTools.indexOf(name);
@@ -4171,10 +4372,11 @@
       { title: "Molar Mass Calculator", category: "Periodic Table", view: "periodic", toolName: "Periodic Table" },
       { title: "Equation Balancer & Stoichiometry", category: "LabAssist", view: "labassist", subtab: "balancer", toolName: "Equation Balancer" },
       { title: "Solution Prep & Dilution", category: "LabAssist", view: "labassist", subtab: "dilution", toolName: "Solution Prep" },
-      { title: "Buffer Designer (Henderson-Hasselbalch)", category: "LabAssist", view: "labassist", subtab: "buffer", toolName: "Buffer Designer" },
-      { title: "Yield & Purity Calculator", category: "LabAssist", view: "labassist", subtab: "yield", toolName: "Yield Calculator" },
+      { title: "Buffer Prep", category: "LabAssist", view: "labassist", subtab: "buffer", toolName: "Buffer Prep" },
+      { title: "Yield & Purity", category: "LabAssist", view: "labassist", subtab: "yield", toolName: "Yield & Purity" },
       { title: "Unit & Constants Converter", category: "LabAssist", view: "labassist", subtab: "converter", toolName: "Unit Converter" },
-      { title: "Proximate & Oil Quality", category: "LabAssist", view: "labassist", subtab: "proximate", toolName: "Proximate Assays" },
+      { title: "Proximate Analysis (Moisture, Ash, Protein, Fat, Fiber)", category: "LabAssist", view: "labassist", subtab: "proximate", toolName: "Proximate Analysis" },
+      { title: "Fats & Oils Analysis (Acid No., PV, Saponification, SG)", category: "LabAssist", view: "labassist", subtab: "fats", toolName: "Fats & Oils Analysis" },
       { title: "Structure Builder & IUPAC Namer", category: "Module", view: "organic", toolName: "Structure Builder" },
       { title: "Titration Lab", category: "Virtual Lab", view: "labs", vlab: "titration", toolName: "Titration Lab" },
       { title: "UV-Vis Lab", category: "Virtual Lab", view: "labs", vlab: "beer", toolName: "UV-Vis Lab" },
@@ -4197,10 +4399,48 @@
 
   const SEARCH_INDEX = buildSearchIndex();
 
+  const QUICK_SUGGESTION_POOL = [
+    { label: "Equation Balancer", view: "labassist", subtab: "balancer", toolName: "Equation Balancer" },
+    { label: "Buffer Prep", view: "labassist", subtab: "buffer", toolName: "Buffer Prep" },
+    { label: "Proximate Analysis", view: "labassist", subtab: "proximate", toolName: "Proximate Analysis" },
+    { label: "Fats & Oils Analysis", view: "labassist", subtab: "fats", toolName: "Fats & Oils Analysis" },
+    { label: "Unit & Constants Converter", view: "labassist", subtab: "converter", toolName: "Unit Converter" },
+    { label: "Solution Prep & Dilution", view: "labassist", subtab: "dilution", toolName: "Solution Prep" },
+    { label: "Yield & Purity", view: "labassist", subtab: "yield", toolName: "Yield & Purity" },
+    { label: "Francium (Fr)", view: "periodic", elementZ: 87, toolName: "Periodic Table" },
+    { label: "Nitrogen (N)", view: "periodic", elementZ: 7, toolName: "Periodic Table" },
+    { label: "Structure Builder", view: "organic", toolName: "Structure Builder" },
+    { label: "Titration Lab", view: "labs", vlab: "titration", toolName: "Titration Lab" },
+    { label: "UV-Vis Lab", view: "labs", vlab: "beer", toolName: "UV-Vis Lab" },
+    { label: "Chromatography Lab", view: "labs", vlab: "chrom", toolName: "Chromatography Lab" },
+    { label: "Chemical Kinetics Lab", view: "labs", vlab: "kinetics", toolName: "Chemical Kinetics Lab" },
+    { label: "Crystal Field Lab", view: "labs", vlab: "cft", toolName: "Crystal Field Lab" }
+  ];
+
+  function renderDynamicQuickSuggestions() {
+    const row = document.getElementById("homeQuickRow");
+    if (!row) return;
+    const shuffled = QUICK_SUGGESTION_POOL.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = tmp;
+    }
+    const picked = shuffled.slice(0, 5);
+    row._pickedItems = picked;
+    row.innerHTML = "<span>Quick:</span>" + picked.map(function(item, idx) {
+      return '<button type="button" class="chip-btn" data-quick-idx="' + idx + '">' + item.label + "</button>";
+    }).join("");
+  }
+
   function setupHomeSearch() {
     const input = document.getElementById("homeSearchInput");
     const dropdown = document.getElementById("homeSearchDropdown");
     const goBtn = document.getElementById("homeSearchGoBtn");
+    const quickRow = document.getElementById("homeQuickRow");
+
+    renderDynamicQuickSuggestions();
 
     function renderSuggestions(query) {
       const q = query.trim().toLowerCase();
@@ -4250,18 +4490,16 @@
       }
     });
 
-    document.querySelectorAll("[data-quick-query]").forEach(function(chip) {
-      chip.addEventListener("click", function() {
-        input.value = chip.dataset.quickQuery;
-        renderSuggestions(input.value);
-        if (dropdown._currentMatches && dropdown._currentMatches.length > 0) {
-          const first = dropdown._currentMatches[0];
-          dropdown.classList.remove("open");
-          if (first.toolName) trackRecentTool(first.toolName);
-          switchView(first.view, first);
-        }
+    if (quickRow) {
+      quickRow.addEventListener("click", function(e) {
+        const chip = e.target.closest("[data-quick-idx]");
+        if (!chip || !quickRow._pickedItems) return;
+        const target = quickRow._pickedItems[parseInt(chip.dataset.quickIdx, 10)];
+        if (!target) return;
+        if (target.toolName) trackRecentTool(target.toolName);
+        switchView(target.view, target);
       });
-    });
+    }
 
     onEl("recentToolsStrip", "click", function(e) {
       const btn = e.target.closest("[data-recent-name]");
@@ -5423,62 +5661,68 @@
 
     function runUnitConversion(logIt) {
       const val = parseFloat(document.getElementById("unitVal").value);
-      const fromKey = unitFrom.value;
-      const toKey = unitTo.value;
       const out = document.getElementById("unitConvResult");
-      const table = UNIT_TABLES[unitCat.value].units;
-      if (isNaN(val)) {
-        out.classList.add("error");
-        out.textContent = "Enter a valid number.";
+      if (!out || isNaN(val)) {
+        if (out) { out.classList.add("error"); out.textContent = "Enter a valid numeric value."; }
         return;
       }
-      out.classList.remove("error");
+      const table = UNIT_TABLES[unitCat.value].units;
+      const fromKey = unitFrom.value;
+      const toKey = unitTo.value;
       const baseVal = val * table[fromKey];
       const converted = baseVal / table[toKey];
-      const formatted = Math.abs(converted) < 1e-4 || Math.abs(converted) >= 1e6 ? converted.toExponential(6) : converted.toPrecision(7);
+      const formatted = Math.abs(converted) < 1e-3 || Math.abs(converted) >= 1e6
+        ? converted.toExponential(6)
+        : converted.toFixed(6);
+
+      out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Converted Value (' + toKey + ')</div><div class="res-metric-val">' + formatted + "</div></div>" +
         "</div>";
-      if (logIt) logCalculation("Unit Convert", val + " " + fromKey + " = " + formatted + " " + toKey);
+      if (logIt) logCalculation("Unit Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
     }
 
     if (unitCat) {
+      unitCat.addEventListener("change", function() {
+        populateUnitDropdowns();
+        runUnitConversion(false);
+      });
       populateUnitDropdowns();
-      unitCat.addEventListener("change", function() { populateUnitDropdowns(); runUnitConversion(false); });
-      onEl("convertUnitsBtn", "click", function() { runUnitConversion(true); });
       runUnitConversion(false);
     }
+    onEl("convertUnitsBtn", "click", function() { runUnitConversion(true); });
 
     function runConcConversion(logIt) {
-      const v = parseFloat(document.getElementById("concInVal").value);
-      const u = document.getElementById("concInUnit").value;
+      const val = parseFloat(document.getElementById("concInVal").value);
+      const unit = document.getElementById("concInUnit").value;
       const mw = parseFloat(document.getElementById("concMW").value);
       const out = document.getElementById("concConvResult");
-      if (isNaN(v) || !(mw > 0)) {
-        out.classList.add("error");
-        out.textContent = "Enter valid concentration and molar mass.";
+      if (!out || isNaN(val) || !(mw > 0)) {
+        if (out) { out.classList.add("error"); out.textContent = "Enter valid concentration and positive molar mass."; }
         return;
       }
-      out.classList.remove("error");
       let molar = 0;
-      if (u === "M") molar = v;
-      else if (u === "mM") molar = v * 1e-3;
-      else if (u === "uM") molar = v * 1e-6;
-      else if (u === "ppm") molar = (v * 1e-3) / mw;
-      else if (u === "pct") molar = (v * 10) / mw;
+      if (unit === "M") molar = val;
+      else if (unit === "mM") molar = val * 1e-3;
+      else if (unit === "uM") molar = val * 1e-6;
+      else if (unit === "ppm") molar = (val * 1e-3) / mw;
+      else if (unit === "pct") molar = (val * 10) / mw;
 
-      const mM = molar * 1e3;
-      const ppm = molar * mw * 1e3;
-      const pct = (molar * mw) / 10;
+      const mmVal = molar * 1e3;
+      const umVal = molar * 1e6;
+      const ppmVal = molar * mw * 1e3;
+      const pctVal = (molar * mw) / 10;
+
+      out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val">' + molar.toPrecision(4) + " M</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val">' + mM.toPrecision(4) + " mM</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val">' + ppm.toPrecision(4) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">% w/v</div><div class="res-metric-val">' + pct.toPrecision(4) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val">' + molar.toFixed(5) + " M</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val">' + mmVal.toFixed(3) + " mM</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val">' + ppmVal.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">% w/v</div><div class="res-metric-val">' + pctVal.toFixed(4) + "%</div></div>" +
         "</div>";
-      if (logIt) logCalculation("Conc Convert", v + " " + u + " = " + molar.toPrecision(4) + " M (" + ppm.toPrecision(4) + " ppm)");
+      if (logIt) logCalculation("Conc. Converter", val + " " + unit + " = " + molar.toFixed(5) + " M (" + ppmVal.toFixed(1) + " ppm)");
     }
     onEl("convertConcBtn", "click", function() { runConcConversion(true); });
     runConcConversion(false);
@@ -5488,19 +5732,21 @@
     const constUnitSelect = document.getElementById("constUnitSelect");
     const constResultBox = document.getElementById("constResultBox");
 
-    function populateConstantUnits() {
+    function updateConstantUnits() {
       if (!constSelect || !constUnitSelect) return;
       const entry = PHYSICAL_CONSTANTS[constSelect.value];
+      if (!entry) return;
       constUnitSelect.innerHTML = entry.options.map(function(opt, idx) {
         return '<option value="' + idx + '">' + opt.label + "</option>";
       }).join("");
-      renderConstantOutput();
+      renderConstantValue();
     }
 
-    function renderConstantOutput() {
+    function renderConstantValue() {
       if (!constSelect || !constUnitSelect || !constResultBox) return;
       const entry = PHYSICAL_CONSTANTS[constSelect.value];
-      const opt = entry.options[parseInt(constUnitSelect.value, 10) || 0];
+      const opt = entry && entry.options[parseInt(constUnitSelect.value, 10)];
+      if (!opt) return;
       constResultBox.innerHTML =
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">' + entry.name + '</div><div class="res-metric-val">' + opt.val + '</div><div class="res-metric-sub">' + opt.label + "</div></div>" +
@@ -5509,12 +5755,12 @@
     }
 
     if (constSelect && constUnitSelect) {
-      populateConstantUnits();
-      constSelect.addEventListener("change", populateConstantUnits);
-      constUnitSelect.addEventListener("change", renderConstantOutput);
+      constSelect.addEventListener("change", updateConstantUnits);
+      constUnitSelect.addEventListener("change", renderConstantValue);
+      updateConstantUnits();
     }
 
-    // 6. Proximate & Oil Quality
+    // 6. Proximate Analysis & Fats/Oils Analysis
     onEl("calcMoistureAshBtn", "click", function() {
       const wS = parseFloat(document.getElementById("proxSampleW").value);
       const wD = parseFloat(document.getElementById("proxDriedW").value);
@@ -5583,25 +5829,117 @@
       logCalculation("Crude Fat", lipid.toFixed(3) + " g (" + pctFat.toFixed(2) + "%)");
     });
 
-    onEl("calcOilQualityBtn", "click", function() {
-      const w = parseFloat(document.getElementById("oilMass").value);
-      const vNet = parseFloat(document.getElementById("oilNetTiter").value);
-      const n = parseFloat(document.getElementById("oilTitrantN").value);
-      const out = document.getElementById("oilQualityResult");
-      if (!(w > 0 && vNet >= 0 && n > 0)) {
+    onEl("calcCrudeFiberBtn", "click", function() {
+      const wS = parseFloat(document.getElementById("cfSampleW").value);
+      const wDried = parseFloat(document.getElementById("cfDriedResW").value);
+      const wAsh = parseFloat(document.getElementById("cfAshResW").value);
+      const out = document.getElementById("crudeFiberResult");
+      if (!(wS > 0 && wDried >= wAsh && wAsh >= 0)) {
         out.classList.add("error");
-        out.textContent = "Enter valid oil mass, net titer, and titrant normality.";
+        out.textContent = "Ensure sample mass > 0 and Dried Residue ≥ Ignited Ash.";
         return;
       }
       out.classList.remove("error");
-      const acidVal = (vNet * n * 56.11) / w;
-      const peroxideVal = (vNet * n * 1000) / w;
+      const loss = wDried - wAsh;
+      const pctFiber = (loss / wS) * 100;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Acid Value</div><div class="res-metric-val">' + acidVal.toFixed(2) + " mg KOH/g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">' + peroxideVal.toFixed(2) + " meq O₂/kg</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Loss on Ignition</div><div class="res-metric-val">' + loss.toFixed(3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Crude Fiber</div><div class="res-metric-val">' + pctFiber.toFixed(2) + "%</div></div>" +
         "</div>";
-      logCalculation("Oil Quality", "AV = " + acidVal.toFixed(2) + " mg KOH/g | PV = " + peroxideVal.toFixed(2) + " meq O₂/kg");
+      logCalculation("Crude Fiber", loss.toFixed(3) + " g (" + pctFiber.toFixed(2) + "%)");
+    });
+
+    // Fats & Oils Analysis
+    onEl("calcAcidNumberBtn", "click", function() {
+      const w = parseFloat(document.getElementById("anOilMass").value);
+      const n = parseFloat(document.getElementById("anKohNorm").value);
+      const vs = parseFloat(document.getElementById("anSampleVol").value);
+      const vb = parseFloat(document.getElementById("anBlankVol").value);
+      const ffaFactor = parseFloat(document.getElementById("anFfaFactor").value);
+      const out = document.getElementById("acidNumberResult");
+      if (!(w > 0 && n > 0 && vs >= vb)) {
+        out.classList.add("error");
+        out.textContent = "Ensure oil mass > 0, KOH normality > 0, and V_sample ≥ V_blank.";
+        return;
+      }
+      out.classList.remove("error");
+      const vNet = vs - vb;
+      const acidNum = (vNet * n * 56.11) / w;
+      const pctFfa = (vNet * n * ffaFactor) / w;
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Acid Number</div><div class="res-metric-val">' + acidNum.toFixed(2) + " mg KOH/g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">% Free Fatty Acid</div><div class="res-metric-val">' + pctFfa.toFixed(2) + "%</div></div>" +
+        "</div>";
+      logCalculation("Acid Number & FFA", "AN = " + acidNum.toFixed(2) + " mg KOH/g | %FFA = " + pctFfa.toFixed(2) + "%");
+    });
+
+    onEl("calcPeroxideBtn", "click", function() {
+      const w = parseFloat(document.getElementById("pvOilMass").value);
+      const n = parseFloat(document.getElementById("pvThioNorm").value);
+      const vs = parseFloat(document.getElementById("pvSampleVol").value);
+      const vb = parseFloat(document.getElementById("pvBlankVol").value);
+      const out = document.getElementById("peroxideResult");
+      if (!(w > 0 && n > 0 && vs >= vb)) {
+        out.classList.add("error");
+        out.textContent = "Ensure oil mass > 0, titrant normality > 0, and V_sample ≥ V_blank.";
+        return;
+      }
+      out.classList.remove("error");
+      const pvMeq = ((vs - vb) * n * 1000) / w;
+      const pvMmol = pvMeq / 2;
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">' + pvMeq.toFixed(2) + " meq O₂/kg</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Peroxide (mmol)</div><div class="res-metric-val">' + pvMmol.toFixed(2) + " mmol O₂/kg</div></div>" +
+        "</div>";
+      logCalculation("Peroxide Value", pvMeq.toFixed(2) + " meq O₂/kg (" + pvMmol.toFixed(2) + " mmol/kg)");
+    });
+
+    onEl("calcSapNumberBtn", "click", function() {
+      const w = parseFloat(document.getElementById("snOilMass").value);
+      const n = parseFloat(document.getElementById("snHclNorm").value);
+      const vb = parseFloat(document.getElementById("snBlankVol").value);
+      const vs = parseFloat(document.getElementById("snSampleVol").value);
+      const out = document.getElementById("sapNumberResult");
+      if (!(w > 0 && n > 0 && vb > vs)) {
+        out.classList.add("error");
+        out.textContent = "Ensure oil mass > 0, HCl normality > 0, and V_blank > V_sample.";
+        return;
+      }
+      out.classList.remove("error");
+      const sapNum = ((vb - vs) * n * 56.11) / w;
+      const meanMW = (3 * 56.11 * 1000) / sapNum;
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Saponification No.</div><div class="res-metric-val">' + sapNum.toFixed(2) + " mg KOH/g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mean Mol. Weight</div><div class="res-metric-val">' + meanMW.toFixed(2) + " g/mol</div></div>" +
+        "</div>";
+      logCalculation("Saponification", "SN = " + sapNum.toFixed(2) + " mg KOH/g | Mean MW = " + meanMW.toFixed(2) + " g/mol");
+    });
+
+    onEl("calcSpecificGravityBtn", "click", function() {
+      const wEmpty = parseFloat(document.getElementById("sgEmptyW").value);
+      const wWater = parseFloat(document.getElementById("sgWaterW").value);
+      const wOil = parseFloat(document.getElementById("sgOilW").value);
+      const tempC = parseFloat(document.getElementById("sgTempC").value);
+      const refTemp = parseFloat(document.getElementById("sgRefTemp").value);
+      const out = document.getElementById("specificGravityResult");
+      if (!(wWater > wEmpty && wOil > wEmpty) || isNaN(tempC)) {
+        out.classList.add("error");
+        out.textContent = "Ensure filled pycnometer weights exceed empty tare weight.";
+        return;
+      }
+      out.classList.remove("error");
+      const apparentSG = (wOil - wEmpty) / (wWater - wEmpty);
+      const correctedSG = apparentSG + 0.00064 * (tempC - refTemp);
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Apparent SG (' + tempC.toFixed(1) + '°C)</div><div class="res-metric-val">' + apparentSG.toFixed(4) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Corrected SG (' + refTemp + '/' + refTemp + '°C)</div><div class="res-metric-val">' + correctedSG.toFixed(4) + "</div></div>" +
+        "</div>";
+      logCalculation("Specific Gravity", "Apparent = " + apparentSG.toFixed(4) + " | Corrected (" + refTemp + "°C) = " + correctedSG.toFixed(4));
     });
   }
 
@@ -7068,35 +7406,75 @@
   }
 
   function renderBeerLab(ctx, W, H, textColor, gridColor) {
-    const eps = parseFloat(document.getElementById("beerAnalyte").value) || 18500;
-    const stockUm = parseFloat(document.getElementById("beerStockNum").value) || 100;
-    const unkAbs = parseFloat(document.getElementById("beerUnkAbsNum").value) || 0.52;
-    const pathB = parseFloat(document.getElementById("beerPathNum").value) || 1.0;
+    const unit = document.getElementById("beerConcUnit").value;
+    const unkAbs = parseFloat(document.getElementById("beerUnkAbsNum").value);
+    const dilFactor = Math.max(1, parseFloat(document.getElementById("beerDilFactor").value) || 1);
 
-    const standards = [0, 0.2, 0.4, 0.6, 0.8, 1.0].map(function(f) {
-      const c = stockUm * f;
-      return { c: c, a: eps * pathB * (c * 1e-6), vStock: (f * 25).toFixed(1) };
+    const rows = document.querySelectorAll("#beerCalTbody tr");
+    const points = [];
+    rows.forEach(function(tr) {
+      const cVal = parseFloat(tr.querySelector(".cal-c").value);
+      const aVal = parseFloat(tr.querySelector(".cal-a").value);
+      if (!isNaN(cVal) && !isNaN(aVal)) {
+        points.push({ c: cVal, a: aVal });
+      }
     });
 
-    const unkConc = (unkAbs / (eps * pathB)) * 1e6;
-    const pctT = Math.pow(10, -unkAbs) * 100;
+    const out = document.getElementById("beerReadout");
+    if (points.length < 2) {
+      out.classList.add("error");
+      out.textContent = "Enter at least 2 valid standard calibration points.";
+      return;
+    }
 
-    document.getElementById("beerReadout").innerHTML =
+    const n = points.length;
+    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+    points.forEach(function(p) {
+      sumX += p.c;
+      sumY += p.a;
+      sumXY += p.c * p.a;
+      sumX2 += p.c * p.c;
+      sumY2 += p.a * p.a;
+    });
+
+    const denom = n * sumX2 - sumX * sumX;
+    if (Math.abs(denom) < 1e-12) {
+      out.classList.add("error");
+      out.textContent = "Standard concentrations cannot all be identical.";
+      return;
+    }
+
+    const slope = (n * sumXY - sumX * sumY) / denom;
+    const intercept = (sumY - slope * sumX) / n;
+    const rNum = n * sumXY - sumX * sumY;
+    const rDen = Math.sqrt(Math.max(0, (n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY)));
+    const rVal = rDen > 0 ? rNum / rDen : 0;
+    const r2 = rVal * rVal;
+
+    const hasUnk = !isNaN(unkAbs) && Math.abs(slope) > 1e-12;
+    const unkConcRaw = hasUnk ? (unkAbs - intercept) / slope : 0;
+    const unkConcOrig = unkConcRaw * dilFactor;
+
+    out.classList.remove("error");
+    const signStr = intercept >= 0 ? "+ " + intercept.toFixed(4) : "− " + Math.abs(intercept).toFixed(4);
+    out.innerHTML =
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Unknown Conc.</div><div class="res-metric-val">' + unkConc.toFixed(2) + " µM</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Transmittance</div><div class="res-metric-val">' + pctT.toFixed(1) + "%T</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Computed Conc.</div><div class="res-metric-val">' + (hasUnk ? unkConcOrig.toFixed(2) + " " + unit : "—") + '</div>' +
+          (dilFactor > 1 && hasUnk ? '<div class="res-metric-sub">Cuvettes: ' + unkConcRaw.toFixed(2) + " " + unit + " (×" + dilFactor + ")</div>" : "") + "</div>" +
+        '<div class="res-metric"><div class="res-metric-label">Linearity (R²)</div><div class="res-metric-val">' + r2.toFixed(5) + '</div><div class="res-metric-sub">n = ' + n + " standards</div></div>" +
       "</div>" +
-      '<div class="res-note"><strong>25 mL Serial Standards:</strong> ' +
-      standards.slice(1).map(function(s) { return s.vStock + " mL → " + s.c.toFixed(0) + " µM"; }).join(" • ") + "</div>";
+      '<div class="res-note">Regression: <strong>A = ' + slope.toFixed(5) + "·C " + signStr + "</strong></div>";
 
-    document.getElementById("labConceptTitle").textContent = "Beer-Lambert Calibration & Unknown Analysis";
+    document.getElementById("labConceptTitle").textContent = "Linear Regression Calibration & Beer-Lambert Interpolation";
     document.getElementById("labConceptText").textContent =
-      "Absorbance (A = εbc) scales linearly with molar absorptivity (ε), path length (b), and concentration (c). Unknown concentration is interpolated along the standard calibration slope (m = εb).";
+      "Ordinary least squares fits y = mx + b across your standard curve (up to 12 points). Unknown sample concentration is solved via C = (A_unknown − b) / m and multiplied by any dilution factor.";
 
     const padL = 50, padR = 24, padT = 18, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxC = Math.max(stockUm, unkConc * 1.15, 50);
-    const maxA = Math.max(2.0, eps * pathB * (maxC * 1e-6) * 1.1);
+    const maxStdC = Math.max.apply(null, points.map(function(p) { return p.c; }));
+    const maxStdA = Math.max.apply(null, points.map(function(p) { return p.a; }));
+    const maxC = Math.max(maxStdC * 1.15, hasUnk && unkConcRaw > 0 ? unkConcRaw * 1.15 : 0, 10);
+    const maxA = Math.max(maxStdA * 1.15, hasUnk ? unkAbs * 1.15 : 0, 0.5);
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
@@ -7105,39 +7483,46 @@
       const aVal = (maxA / 4) * i;
       const y = padT + plotH - (aVal / maxA) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(aVal.toFixed(2), 12, y + 4);
+      ctx.fillText(aVal.toFixed(2), 10, y + 4);
     }
     for (let i = 0; i <= 5; i++) {
       const cVal = (maxC / 5) * i;
       const x = padL + (cVal / maxC) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(cVal.toFixed(0) + " µM", x - 14, padT + plotH + 18);
+      ctx.fillText(cVal.toFixed(0) + " " + unit, x - 16, padT + plotH + 18);
     }
 
+    // Best-fit line
     ctx.strokeStyle = "#2563eb";
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(padL, padT + plotH);
-    const endA = eps * pathB * (maxC * 1e-6);
-    ctx.lineTo(padL + plotW, padT + plotH - (endA / maxA) * plotH);
+    const y0 = padT + plotH - (Math.max(0, Math.min(maxA, intercept)) / maxA) * plotH;
+    const yEndVal = slope * maxC + intercept;
+    const yEnd = padT + plotH - (Math.max(0, Math.min(maxA, yEndVal)) / maxA) * plotH;
+    ctx.moveTo(padL, y0);
+    ctx.lineTo(padL + plotW, yEnd);
     ctx.stroke();
 
+    // Standard data points
     ctx.fillStyle = "#2563eb";
-    standards.forEach(function(s) {
-      const sx = padL + (s.c / maxC) * plotW;
-      const sy = padT + plotH - (s.a / maxA) * plotH;
-      ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+    points.forEach(function(p) {
+      const sx = padL + (Math.max(0, p.c) / maxC) * plotW;
+      const sy = padT + plotH - (Math.max(0, p.a) / maxA) * plotH;
+      ctx.beginPath(); ctx.arc(sx, sy, 4.8, 0, Math.PI * 2); ctx.fill();
     });
 
-    const ux = padL + (unkConc / maxC) * plotW;
-    const uy = padT + plotH - (unkAbs / maxA) * plotH;
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = "#d97706";
-    ctx.beginPath(); ctx.moveTo(padL, uy); ctx.lineTo(ux, uy); ctx.lineTo(ux, padT + plotH); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = "#d97706";
-    ctx.beginPath(); ctx.arc(ux, uy, 6.5, 0, Math.PI * 2); ctx.fill();
+    // Interpolated unknown marker
+    if (hasUnk && unkConcRaw >= 0 && unkConcRaw <= maxC) {
+      const ux = padL + (unkConcRaw / maxC) * plotW;
+      const uy = padT + plotH - (Math.min(maxA, Math.max(0, unkAbs)) / maxA) * plotH;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#d97706";
+      ctx.beginPath(); ctx.moveTo(padL, uy); ctx.lineTo(ux, uy); ctx.lineTo(ux, padT + plotH); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath(); ctx.arc(ux, uy, 6.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   function renderSoilLab(ctx, W, H, textColor, gridColor) {
@@ -7551,20 +7936,21 @@
 
     for (let i = 0; i < upperSlots; i++) {
       const sx = midX + (i - (upperSlots - 1) / 2) * 74;
-      const eInSlot = upperCount > i ? (upperCount > i + upperSlots ? 2 : 1) : 0;
+      const eInSlot = upperCount > i + upperSlots ? 2 : (upperCount > i ? 1 : 0);
       drawOrbitalSlot(sx, upperY, eInSlot);
     }
     for (let i = 0; i < lowerSlots; i++) {
       const sx = midX + (i - (lowerSlots - 1) / 2) * 74;
-      const eInSlot = lowerCount > i ? (lowerCount > i + lowerSlots ? 2 : 1) : 0;
+      const eInSlot = lowerCount > i + lowerSlots ? 2 : (lowerCount > i ? 1 : 0);
       drawOrbitalSlot(sx, lowerY, eInSlot);
     }
 
     ctx.fillStyle = textColor;
-    ctx.font = "600 11px JetBrains Mono, monospace";
-    ctx.fillText(geom === "tet" ? "t₂ (higher)" : "e₉ / dx²−y²", midX + 125, upperY + 4);
-    ctx.fillText(geom === "tet" ? "e (lower)" : "t₂₉ / lower d", midX + 125, lowerY + 4);
-    ctx.fillText("Δ = " + Math.round(deltaCm) + " cm⁻¹", 24, midY - 6);
+    ctx.font = "600 11px Inter, sans-serif";
+    const upperLabel = geom === "oct" ? "eg" : (geom === "tet" ? "t₂" : "dx²−y²");
+    const lowerLabel = geom === "oct" ? "t₂g" : (geom === "tet" ? "e" : "dxy / dz² / dxz,yz");
+    ctx.fillText(upperLabel, W - 120, upperY + 4);
+    ctx.fillText(lowerLabel, W - 120, lowerY + 4);
   }
 
   function setupVirtualLabs() {
@@ -7579,44 +7965,115 @@
     onEl("titAcidType", "change", renderActiveVLab);
     onEl("titIndicator", "change", renderActiveVLab);
 
+    onEl("realTitrationBtn", "click", function() {
+      if (vlabState.titTimer) {
+        stopAllVLabAnimations();
+        renderActiveVLab();
+        return;
+      }
+      const volSlider = document.getElementById("titVol");
+      const volNum = document.getElementById("titVolNum");
+      if (parseFloat(volNum.value) >= 50) {
+        volSlider.value = 0;
+        volNum.value = "0.0";
+      }
+      document.getElementById("realTitrationBtn").textContent = "⏸ Pause Drip";
+      vlabState.titTimer = setInterval(function() {
+        const cur = parseFloat(volNum.value) || 0;
+        if (cur >= 50) {
+          stopAllVLabAnimations();
+          renderActiveVLab();
+          return;
+        }
+        const next = Math.min(50, +(cur + 0.25).toFixed(2));
+        volSlider.value = next;
+        volNum.value = next.toFixed(1);
+        renderActiveVLab();
+      }, 80);
+    });
+
     onEl("dripTitrationBtn", "click", function() {
-      const r = document.getElementById("titVol");
-      const n = document.getElementById("titVolNum");
-      const next = Math.min(50, +(parseFloat(n.value) + 0.5).toFixed(1));
-      r.value = next; n.value = next;
+      const volSlider = document.getElementById("titVol");
+      const volNum = document.getElementById("titVolNum");
+      const next = Math.min(50, +((parseFloat(volNum.value) || 0) + 0.5).toFixed(1));
+      volSlider.value = next;
+      volNum.value = next.toFixed(1);
       renderActiveVLab();
     });
 
     onEl("resetTitrationBtn", "click", function() {
       stopAllVLabAnimations();
       document.getElementById("titVol").value = 0;
-      document.getElementById("titVolNum").value = 0;
+      document.getElementById("titVolNum").value = "0.0";
       renderActiveVLab();
     });
 
-    onEl("realTitrationBtn", "click", function() {
-      const btn = document.getElementById("realTitrationBtn");
-      if (vlabState.titTimer) {
-        stopAllVLabAnimations();
-        renderActiveVLab();
-        return;
-      }
-      btn.textContent = "⏸ Pause";
-      vlabState.titTimer = setInterval(function() {
-        const r = document.getElementById("titVol");
-        const n = document.getElementById("titVolNum");
-        const cur = parseFloat(n.value) || 0;
-        if (cur >= 50) { stopAllVLabAnimations(); renderActiveVLab(); return; }
-        const nxt = +(cur + 0.25).toFixed(2);
-        r.value = nxt; n.value = nxt;
-        renderActiveVLab();
-      }, 90);
+    const defaultBeerStandards = [
+      { c: 0, a: 0.002 },
+      { c: 10, a: 0.186 },
+      { c: 20, a: 0.371 },
+      { c: 30, a: 0.554 },
+      { c: 40, a: 0.742 },
+      { c: 50, a: 0.925 }
+    ];
+
+    function renderBeerRows(rowsData) {
+      const tbody = document.getElementById("beerCalTbody");
+      if (!tbody) return;
+      tbody.innerHTML = rowsData.map(function(row, idx) {
+        return "<tr>" +
+          '<td class="mono" style="color:var(--text-muted);font-weight:700;">' + (idx + 1) + "</td>" +
+          '<td><input type="number" class="cal-c" step="any" value="' + row.c + '"></td>' +
+          '<td><input type="number" class="cal-a" step="any" value="' + row.a + '"></td>' +
+        "</tr>";
+      }).join("");
+      tbody.querySelectorAll("input").forEach(function(inp) {
+        inp.addEventListener("input", renderActiveVLab);
+      });
+    }
+
+    renderBeerRows(defaultBeerStandards);
+
+    onEl("beerAddRowBtn", "click", function() {
+      const tbody = document.getElementById("beerCalTbody");
+      if (!tbody) return;
+      const currentRows = Array.from(tbody.querySelectorAll("tr")).map(function(tr) {
+        return {
+          c: tr.querySelector(".cal-c").value,
+          a: tr.querySelector(".cal-a").value
+        };
+      });
+      if (currentRows.length >= 12) return;
+      const last = currentRows[currentRows.length - 1] || { c: 0, a: 0 };
+      const prev = currentRows[currentRows.length - 2] || { c: 0, a: 0 };
+      const stepC = Math.max(1, (parseFloat(last.c) - parseFloat(prev.c)) || 10);
+      const stepA = Math.max(0.01, (parseFloat(last.a) - parseFloat(prev.a)) || 0.18);
+      currentRows.push({
+        c: +(parseFloat(last.c) + stepC).toFixed(2),
+        a: +(parseFloat(last.a) + stepA).toFixed(3)
+      });
+      renderBeerRows(currentRows);
+      renderActiveVLab();
     });
 
-    bindRangeAndNumber("beerStock", "beerStockNum", renderActiveVLab);
-    bindRangeAndNumber("beerUnkAbs", "beerUnkAbsNum", renderActiveVLab);
-    bindRangeAndNumber("beerPath", "beerPathNum", renderActiveVLab);
-    onEl("beerAnalyte", "change", renderActiveVLab);
+    onEl("beerRemRowBtn", "click", function() {
+      const tbody = document.getElementById("beerCalTbody");
+      if (!tbody) return;
+      const currentRows = Array.from(tbody.querySelectorAll("tr")).map(function(tr) {
+        return {
+          c: tr.querySelector(".cal-c").value,
+          a: tr.querySelector(".cal-a").value
+        };
+      });
+      if (currentRows.length <= 2) return;
+      currentRows.pop();
+      renderBeerRows(currentRows);
+      renderActiveVLab();
+    });
+
+    onEl("beerConcUnit", "change", renderActiveVLab);
+    onEl("beerUnkAbsNum", "input", renderActiveVLab);
+    onEl("beerDilFactor", "input", renderActiveVLab);
 
     bindRangeAndNumber("soilLime", "soilLimeNum", renderActiveVLab);
     onEl("soilTexture", "change", renderActiveVLab);
