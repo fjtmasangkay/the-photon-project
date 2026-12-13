@@ -7012,7 +7012,7 @@
           "</div>" +
           '<ol class="protocol-steps">' +
             "<li>Combine <strong>" + formatLabNumberHtml(vHA_out, 2) + " " + volUnitStr + "</strong> of HA stock and <strong>" + formatLabNumberHtml(vA_out, 2) + " " + volUnitStr + "</strong> of A⁻ stock.</li>" +
-            "<li>Dilute with <strong>" + vW_out.toFixed(2) + " " + volUnitStr + "</strong> deionized water to final volume and mix thoroughly.</li>" +
+            "<li>Dilute with <strong>" + formatLabNumberHtml(vW_out, 2) + " " + volUnitStr + "</strong> deionized water to final volume and mix thoroughly.</li>" +
           "</ol>";
         summaryLog += " | V(HA): " + vHA_out.toFixed(2) + " " + volUnitStr + ", V(A⁻): " + vA_out.toFixed(2) + " " + volUnitStr;
       } else if (mode === "solid_liquid") {
@@ -7052,7 +7052,7 @@
           "</div>" +
           '<ol class="protocol-steps">' +
             "<li>Weigh <strong>" + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + "</strong> of the solid component and dissolve in ~75% solvent.</li>" +
-            "<li>Pipette <strong>" + liqVolOut.toFixed(3) + " " + volUnitStr + "</strong> of the liquid reagent (ρ = " + densVal.toFixed(3) + " g/cm³, " + purityPct + "% w/w) and dilute to volume.</li>" +
+            "<li>Pipette <strong>" + formatLabNumberHtml(liqVolOut, 3) + " " + volUnitStr + "</strong> of the liquid reagent (ρ = " + densVal.toFixed(3) + " g/cm³, " + purityPct + "% w/w) and dilute to volume.</li>" +
           "</ol>";
         summaryLog += " | Solid: " + solidOut.toFixed(3) + " " + massUnitStr + ", Liq: " + liqVolOut.toFixed(3) + " " + volUnitStr;
       } else if (mode === "neutralization") {
@@ -7092,7 +7092,7 @@
           "</div>" +
           '<ol class="protocol-steps">' +
             "<li>Weigh <strong>" + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + "</strong> of starting solid and dissolve in ~60% final solvent volume.</li>" +
-            "<li>Add <strong>" + titrantVolOut.toFixed(2) + " " + volUnitStr + "</strong> of strong titrant to generate the conjugate pair in situ, then dilute to final volume.</li>" +
+            "<li>Add <strong>" + formatLabNumberHtml(titrantVolOut, 2) + " " + volUnitStr + "</strong> of strong titrant to generate the conjugate pair in situ, then dilute to final volume.</li>" +
           "</ol>";
         summaryLog += " | Start: " + solidOut.toFixed(3) + " " + massUnitStr + " + " + titrantVolOut.toFixed(2) + " " + volUnitStr + " titrant";
       }
@@ -7779,45 +7779,297 @@
     if (/^c1ccccc1O$/i.test(text)) { loadMolPreset("phenol"); return; }
     if (/^c1ccccc1$/i.test(text)) { loadMolPreset("benzene"); return; }
 
-    const cx = MOL_STAGE_W / 2 - 110, cy = MOL_STAGE_H / 2, step = 46;
-    let x = cx, y = cy, prevId = null, nextOrder = 1, nextId = 1;
-    const branchStack = [];
+    const cx = MOL_STAGE_W / 2, cy = MOL_STAGE_H / 2, L = 48;
 
-    for (let i = 0; i < text.length; i++) {
+    // 1. Detect pure molecular formula (e.g., C4H10, C2H6O) vs SMILES
+    const isPlainFormula =
+      /^[A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*)*$/.test(text) &&
+      !/(\d).*\1/.test(text) &&
+      (/[A-Z][a-z]?\d+/.test(text) && (text.indexOf("H") !== -1 || text.length <= 6));
+
+    if (isPlainFormula && parseSubCounts(text)) {
+      const counts = parseSubCounts(text);
+      let x = cx - 90, prevId = null, nextId = 1;
+      Object.keys(counts).forEach(function(sym) {
+        if (sym === "H") return;
+        const n = Math.min(16, Math.round(counts[sym]));
+        for (let k = 0; k < n; k++) {
+          const id = nextId++;
+          const yOff = id % 2 === 0 ? -14 : 14;
+          molState.atoms.push({ id: id, element: sym, x: x, y: cy + yOff, charge: 0, lonePairs: 0 });
+          if (prevId !== null) molState.bonds.push({ a: prevId, b: id, order: 1 });
+          prevId = id;
+          x += L;
+        }
+      });
+      centerMolViewport();
+      drawMolecule();
+      analyzeMolecule();
+      return;
+    }
+
+    // 2. Full SMILES Parser (rings, branches, aromatic atoms, brackets, disconnected fragments)
+    const parsedAtoms = [];
+    const parsedBonds = [];
+    const ringMap = {};
+    const branchStack = [];
+    let prevId = null;
+    let nextOrder = 1;
+    let nextId = 1;
+    let i = 0;
+
+    function addBondIfNew(aId, bId, order) {
+      if (!aId || !bId || aId === bId) return;
+      const exists = parsedBonds.some(function(b) {
+        return (b.a === aId && b.b === bId) || (b.a === bId && b.b === aId);
+      });
+      if (!exists) parsedBonds.push({ a: aId, b: bId, order: order });
+    }
+
+    while (i < text.length) {
       const ch = text[i];
-      if (ch === "=") { nextOrder = 2; continue; }
-      if (ch === "#") { nextOrder = 3; continue; }
-      if (ch === "(") { branchStack.push({ id: prevId, x: x, y: y }); continue; }
+
+      if (ch === "=") { nextOrder = 2; i++; continue; }
+      if (ch === "#") { nextOrder = 3; i++; continue; }
+      if (ch === "-" || ch === ":" || ch === "/" || ch === "\\") { nextOrder = 1; i++; continue; }
+      if (ch === ".") { prevId = null; nextOrder = 1; i++; continue; }
+      if (ch === "(") { branchStack.push({ id: prevId, order: nextOrder }); nextOrder = 1; i++; continue; }
       if (ch === ")") {
         const st = branchStack.pop();
-        if (st) { prevId = st.id; x = st.x; y = st.y; }
+        if (st) { prevId = st.id; nextOrder = 1; }
+        i++;
         continue;
       }
-      if (/[A-Za-z]/.test(ch)) {
-        let sym = ch.toUpperCase();
-        if (i + 1 < text.length && /[a-z]/.test(text[i + 1]) && text[i + 1] !== "c") {
-          sym += text[++i];
-        }
-        if (!ELEMENT_BY_SYMBOL[sym]) sym = "C";
-        let count = 1;
-        let numStr = "";
-        while (i + 1 < text.length && /\d/.test(text[i + 1])) numStr += text[++i];
-        if (numStr && sym !== "H") count = Math.min(12, parseInt(numStr, 10));
-        if (sym === "H") continue;
 
-        for (let k = 0; k < count; k++) {
-          const id = nextId++;
-          const yOff = branchStack.length > 0 ? -step : (id % 2 === 0 ? -14 : 14);
-          molState.atoms.push({ id: id, element: sym, x: x, y: cy + yOff, charge: 0, lonePairs: 0 });
-          if (prevId !== null) {
-            molState.bonds.push({ a: prevId, b: id, order: nextOrder });
-            nextOrder = 1;
+      // Ring closure digits: 1-9 or %10-%99
+      if (/\d/.test(ch) || (ch === "%" && i + 2 < text.length && /\d\d/.test(text.slice(i + 1, i + 3)))) {
+        let ringKey;
+        if (ch === "%") {
+          ringKey = text.slice(i + 1, i + 3);
+          i += 3;
+        } else {
+          ringKey = ch;
+          i++;
+        }
+        if (prevId !== null) {
+          if (ringMap[ringKey]) {
+            const open = ringMap[ringKey];
+            const bondOrd = nextOrder !== 1 ? nextOrder : open.order;
+            addBondIfNew(open.atomId, prevId, bondOrd);
+            delete ringMap[ringKey];
+          } else {
+            ringMap[ringKey] = { atomId: prevId, order: nextOrder };
           }
-          prevId = id;
-          x += step;
+        }
+        nextOrder = 1;
+        continue;
+      }
+
+      // Bracket atom: e.g. [NH4+], [O-], [Fe+2], [nH], [13C]
+      if (ch === "[") {
+        const endIdx = text.indexOf("]", i);
+        if (endIdx === -1) { i++; continue; }
+        const inner = text.slice(i + 1, endIdx);
+        i = endIdx + 1;
+
+        const m = inner.match(/^\d*([A-Za-z][a-z]?)(?:H\d*)?([+-]\d*|\+\+|\-\-)?/);
+        if (!m) continue;
+        const rawSym = m[1];
+        const isArom = rawSym === rawSym.toLowerCase();
+        const elem = rawSym[0].toUpperCase() + (rawSym[1] ? rawSym[1].toLowerCase() : "");
+        if (!ELEMENT_BY_SYMBOL[elem]) continue;
+
+        let charge = 0;
+        if (m[2]) {
+          if (m[2] === "++") charge = 2;
+          else if (m[2] === "--") charge = -2;
+          else {
+            const sign = m[2][0] === "-" ? -1 : 1;
+            const mag = m[2].length > 1 ? parseInt(m[2].slice(1), 10) : 1;
+            charge = sign * (isNaN(mag) ? 1 : mag);
+          }
+        }
+
+        const id = nextId++;
+        parsedAtoms.push({ id: id, element: elem, x: 0, y: 0, charge: charge, lonePairs: 0, isAromatic: isArom });
+        if (prevId !== null) addBondIfNew(prevId, id, nextOrder);
+        prevId = id;
+        nextOrder = 1;
+        continue;
+      }
+
+      // Standard organic subset or aromatic lowercase atom
+      if (/[A-Za-z]/.test(ch)) {
+        let elem = "";
+        let isArom = false;
+
+        if (ch >= "a" && ch <= "z") {
+          // Aromatic single-letter atoms: b, c, n, o, p, s
+          isArom = true;
+          elem = ch.toUpperCase();
+          i++;
+        } else {
+          elem = ch;
+          if (i + 1 < text.length && /[a-z]/.test(text[i + 1])) {
+            const two = ch + text[i + 1];
+            // Only treat as 2-letter symbol if it's a valid element (e.g., Cl, Br, Si, Na)
+            if (ELEMENT_BY_SYMBOL[two]) {
+              elem = two;
+              i += 2;
+            } else {
+              i++;
+            }
+          } else {
+            i++;
+          }
+        }
+
+        if (elem === "H") continue;
+        if (!ELEMENT_BY_SYMBOL[elem]) elem = "C";
+
+        const id = nextId++;
+        parsedAtoms.push({ id: id, element: elem, x: 0, y: 0, charge: 0, lonePairs: 0, isAromatic: isArom });
+        if (prevId !== null) addBondIfNew(prevId, id, nextOrder);
+        prevId = id;
+        nextOrder = 1;
+        continue;
+      }
+
+      i++;
+    }
+
+    if (parsedAtoms.length === 0) return;
+
+    // 3. Kekulize aromatic bonds (assign alternating double bonds in aromatic rings)
+    const aromUsed = new Set();
+    parsedBonds.forEach(function(b) {
+      if (b.order === 2) { aromUsed.add(b.a); aromUsed.add(b.b); }
+    });
+    const atomById = {};
+    parsedAtoms.forEach(function(a) { atomById[a.id] = a; });
+
+    parsedBonds.forEach(function(b) {
+      const a1 = atomById[b.a], a2 = atomById[b.b];
+      if (b.order === 1 && a1 && a2 && a1.isAromatic && a2.isAromatic && !aromUsed.has(b.a) && !aromUsed.has(b.b)) {
+        b.order = 2;
+        aromUsed.add(b.a);
+        aromUsed.add(b.b);
+      }
+    });
+
+    // 4. Deterministic 2D tree seed + spring relaxation so rings & branches form cleanly
+    const adj = {};
+    parsedAtoms.forEach(function(a) { adj[a.id] = []; });
+    parsedBonds.forEach(function(b) {
+      adj[b.a].push(b.b);
+      adj[b.b].push(b.a);
+    });
+
+    const placed = new Set();
+    let compOffsetX = 0;
+    parsedAtoms.forEach(function(root) {
+      if (placed.has(root.id)) return;
+      root.x = cx + compOffsetX;
+      root.y = cy;
+      placed.add(root.id);
+      const q = [{ id: root.id, angle: -Math.PI / 6 }];
+      while (q.length > 0) {
+        const cur = q.shift();
+        const curAtom = atomById[cur.id];
+        const kids = adj[cur.id].filter(function(nid) { return !placed.has(nid); });
+        kids.forEach(function(kidId, kIdx) {
+          placed.add(kidId);
+          const ang = cur.angle + (kIdx === 0 ? (cur.id % 2 === 0 ? Math.PI / 3 : -Math.PI / 3) : (kIdx * (2 * Math.PI / Math.max(3, kids.length + 1))));
+          atomById[kidId].x = curAtom.x + L * Math.cos(ang);
+          atomById[kidId].y = curAtom.y + L * Math.sin(ang);
+          q.push({ id: kidId, angle: ang });
+        });
+      }
+      compOffsetX += 180;
+    });
+
+    // Build 2-hop pairs for natural ~120° bond angles
+    const twoHopPairs = [];
+    const bondedSet = new Set();
+    parsedBonds.forEach(function(b) {
+      bondedSet.add(Math.min(b.a, b.b) + "_" + Math.max(b.a, b.b));
+    });
+    parsedAtoms.forEach(function(mid) {
+      const nbs = adj[mid.id];
+      for (let p = 0; p < nbs.length; p++) {
+        for (let q = p + 1; q < nbs.length; q++) {
+          const u = Math.min(nbs[p], nbs[q]), v = Math.max(nbs[p], nbs[q]);
+          if (!bondedSet.has(u + "_" + v)) twoHopPairs.push([u, v]);
         }
       }
+    });
+
+    const disp = {};
+    for (let iter = 0; iter < 160; iter++) {
+      parsedAtoms.forEach(function(a) { disp[a.id] = { x: 0, y: 0 }; });
+
+      // Repulsion between non-bonded atoms
+      for (let u = 0; u < parsedAtoms.length; u++) {
+        for (let v = u + 1; v < parsedAtoms.length; v++) {
+          const a1 = parsedAtoms[u], a2 = parsedAtoms[v];
+          const dx = a1.x - a2.x, dy = a1.y - a2.y;
+          const d = Math.hypot(dx, dy) || 0.1;
+          if (d < 95) {
+            const f = 900 / (d * d);
+            const fx = (dx / d) * f, fy = (dy / d) * f;
+            disp[a1.id].x += fx; disp[a1.id].y += fy;
+            disp[a2.id].x -= fx; disp[a2.id].y -= fy;
+          }
+        }
+      }
+
+      // 1-2 bond springs -> target length L
+      parsedBonds.forEach(function(b) {
+        const a1 = atomById[b.a], a2 = atomById[b.b];
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const d = Math.hypot(dx, dy) || 0.1;
+        const f = 0.25 * (d - L);
+        const fx = (dx / d) * f, fy = (dy / d) * f;
+        disp[a1.id].x += fx; disp[a1.id].y += fy;
+        disp[a2.id].x -= fx; disp[a2.id].y -= fy;
+      });
+
+      // 1-3 angle springs -> target distance ~L*1.7
+      twoHopPairs.forEach(function(pair) {
+        const a1 = atomById[pair[0]], a2 = atomById[pair[1]];
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const d = Math.hypot(dx, dy) || 0.1;
+        const target13 = L * 1.68;
+        const f = 0.14 * (d - target13);
+        const fx = (dx / d) * f, fy = (dy / d) * f;
+        disp[a1.id].x += fx; disp[a1.id].y += fy;
+        disp[a2.id].x -= fx; disp[a2.id].y -= fy;
+      });
+
+      const damp = 0.65 * (1 - iter / 200);
+      parsedAtoms.forEach(function(a) {
+        const dx = disp[a.id].x, dy = disp[a.id].y;
+        const mag = Math.hypot(dx, dy) || 1;
+        const stepCap = Math.min(mag, 12) * damp;
+        a.x += (dx / mag) * stepCap;
+        a.y += (dy / mag) * stepCap;
+      });
     }
+
+    // Recenter molecule on stage
+    let sumX = 0, sumY = 0;
+    parsedAtoms.forEach(function(a) { sumX += a.x; sumY += a.y; });
+    const shiftX = cx - sumX / parsedAtoms.length;
+    const shiftY = cy - sumY / parsedAtoms.length;
+    parsedAtoms.forEach(function(a) {
+      a.x += shiftX;
+      a.y += shiftY;
+      delete a.isAromatic;
+    });
+
+    molState.atoms = parsedAtoms;
+    molState.bonds = parsedBonds;
+
     centerMolViewport();
     drawMolecule();
     analyzeMolecule();
@@ -9225,8 +9477,14 @@ function exportStructurePng() {
     atoms.forEach(function(a) { atomMap[a.id] = a; });
     const carbons = atoms.filter(function(a) { return a.element === "C"; });
     if (carbons.length === 0) return null;
-    if (atoms.length === 13 && carbons.length === 9) return "2-Acetoxybenzoic acid (Aspirin)";
-    if (atoms.length === 14 && carbons.length === 8) return "1,3,7-Trimethylpurine-2,6-dione (Caffeine)";
+    const elemCounts = {};
+    atoms.forEach(function(a) { elemCounts[a.element] = (elemCounts[a.element] || 0) + 1; });
+    if (atoms.length === 13 && elemCounts.C === 9 && elemCounts.O === 4) {
+      return "2-Acetoxybenzoic acid (Aspirin)";
+    }
+    if (atoms.length === 14 && elemCounts.C === 8 && elemCounts.N === 4 && elemCounts.O === 2) {
+      return "1,3,7-Trimethylpurine-2,6-dione (Caffeine)";
+    }
 
     const visitedAll = new Set();
     function visitComp(id) {
@@ -11039,6 +11297,12 @@ function exportStructurePng() {
     });
 
     onEl("brandHomeBtn", "click", function() { switchView("home"); });
+    onEl("brandHomeBtn", "keydown", function(e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        switchView("home");
+      }
+    });
 
     document.querySelectorAll("[data-nav-target]").forEach(function(card) {
       card.addEventListener("click", function() {
