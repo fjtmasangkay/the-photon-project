@@ -6169,6 +6169,73 @@
       return null;
     }
 
+    function formatCompactProperty(rawList, preferredPattern, maxItems) {
+      if (!Array.isArray(rawList) || !rawList.length) return "Not reported";
+      const cleaned = rawList
+        .map(function(item) {
+          return String(item)
+            .replace(/\s*\([^)]*(?:NTP|USCG|HSDB|NIOSH|EPA|OECD|CAMEO|WHO|FAO|19\d\d|20\d\d)[^)]*\)/gi, "")
+            .replace(/\s*-\s*(?:Less dense than water|will float|sinks in water|heavier than air)[^;.]*/gi, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        })
+        .filter(Boolean);
+
+      if (!cleaned.length) return "Not reported";
+
+      if (preferredPattern) {
+        const matched = cleaned.filter(function(item) { return preferredPattern.test(item); });
+        if (matched.length) {
+          return matched.slice(0, maxItems || 2).join(" • ");
+        }
+      }
+
+      return cleaned.slice(0, maxItems || 2).join(" • ");
+    }
+
+    function formatEcotoxLines(ecoList, maxItems) {
+      if (!Array.isArray(ecoList) || !ecoList.length) {
+        return '<div class="res-note"><strong>Ecotoxicity:</strong> No primary ecotoxicity values listed.</div>';
+      }
+
+      const items = ecoList.slice(0, maxItems || 3).map(function(entry) {
+        const clean = String(entry)
+          .replace(/\/([A-Z][a-z]+\s+[a-z]+)\//g, "$1")
+          .replace(/\/(static|semi-static|flow-through)\//gi, "$1")
+          .replace(/\s+/g, " ")
+          .trim();
+        return '<li style="margin-bottom:4px;">' + escapeHtml(clean) + "</li>";
+      });
+
+      const extraNote = ecoList.length > (maxItems || 3)
+        ? '<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px;">Showing top ' + (maxItems || 3) + " of " + ecoList.length + " records — open PubChem for full ecotoxicity data.</div>"
+        : "";
+
+      return '<div class="res-note"><strong>Ecotoxicity:</strong><ul style="margin:4px 0 0 18px;padding:0;">' + items.join("") + "</ul>" + extraNote + "</div>";
+    }
+
+    function formatBulletListNote(label, arr, fallbackText, sepPattern) {
+      if (!Array.isArray(arr) || !arr.length) {
+        return '<div class="res-note"><strong>' + escapeHtml(label) + ":</strong> " + escapeHtml(fallbackText) + "</div>";
+      }
+      const splitItems = [];
+      arr.forEach(function(item) {
+        String(item)
+          .split(sepPattern || /\s*(?:\||•)\s*/)
+          .map(function(s) { return s.trim(); })
+          .filter(Boolean)
+          .forEach(function(part) {
+            if (splitItems.indexOf(part) === -1) splitItems.push(part);
+          });
+      });
+
+      const lis = splitItems.slice(0, 6).map(function(part) {
+        return '<li style="margin-bottom:3px;">' + escapeHtml(part) + "</li>";
+      });
+
+      return '<div class="res-note"><strong>' + escapeHtml(label) + ':</strong><ul style="margin:4px 0 0 18px;padding:0;">' + lis.join("") + "</ul></div>";
+    }
+
     async function runCompoundLookup(logIt) {
       const qInput = document.getElementById("cmpQueryInput");
       const out = document.getElementById("compoundResultBox");
@@ -6202,7 +6269,8 @@
         const title = props.Title || rawQ;
         const iupac = props.IUPACName || "Not indexed";
         const smiles = props.CanonicalSMILES || props.ConnectivitySMILES || "";
-        const formula = formatChemFormula(props.MolecularFormula || "—");
+        const rawFormula = props.MolecularFormula || "—";
+        const formula = formatChemFormula(rawFormula);
         const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
         const structImgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/PNG?image_size=240x240";
 
@@ -6230,15 +6298,22 @@
 
             const descArr = extractPugStrings(descSec, 2);
             const odorArr = extractPugStrings(odorSec, 1);
-            const mpArr = extractPugStrings(mpSec, 2);
-            const bpArr = extractPugStrings(bpSec, 2);
-            const densArr = extractPugStrings(densSec, 2);
+            const mpArr = extractPugStrings(mpSec, 4);
+            const bpArr = extractPugStrings(bpSec, 4);
+            const densArr = extractPugStrings(densSec, 4);
 
-            if (descArr.length) appearance = descArr.join(" | ");
-            if (odorArr.length) odor = odorArr[0];
-            if (mpArr.length) mp = mpArr.join(" ; ");
-            if (bpArr.length) bp = bpArr.join(" ; ");
-            if (densArr.length) density = densArr.join(" ; ");
+            if (descArr.length) {
+              appearance = descArr[0]
+                .replace(/\s*\([^)]*(?:NTP|USCG|19\d\d|20\d\d)[^)]*\)/gi, "")
+                .replace(/\s+/g, " ")
+                .trim();
+            }
+            if (odorArr.length) {
+              odor = odorArr[0].replace(/\s*\([^)]*\)/g, "").trim();
+            }
+            mp = formatCompactProperty(mpArr, /°C/i, 2);
+            bp = formatCompactProperty(bpArr, /°C/i, 2);
+            density = formatCompactProperty(densArr, /g\/(?:cm³|mL|cu\s*cm)/i, 2);
           }
 
           const safetySec = findPugSection(rootSections, "Safety and Hazards");
@@ -6248,14 +6323,14 @@
               const hSec = findPugSection(ghsSec.Section, "GHS Hazard Statements");
               const pSec = findPugSection(ghsSec.Section, "Precautionary Statement Codes");
               ghsHazards = extractPugStrings(hSec, 6);
-              ghsPrecautions = extractPugStrings(pSec, 4);
+              ghsPrecautions = extractPugStrings(pSec, 6);
             }
           }
 
           const toxSec = findPugSection(rootSections, "Toxicity");
           if (toxSec && toxSec.Section) {
             const ecoSec = findPugSection(toxSec.Section, "Ecotoxicity Values") || findPugSection(toxSec.Section, "Environmental Fate/Exposure");
-            ecotox = extractPugStrings(ecoSec, 4);
+            ecotox = extractPugStrings(ecoSec, 6);
           }
         }
 
@@ -6263,11 +6338,15 @@
         const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid;
 
         lastCompoundRecord = {
-          cid: cid, title: title, iupac: iupac, smiles: smiles, formula: props.MolecularFormula || "—",
+          cid: cid, title: title, iupac: iupac, smiles: smiles, formula: rawFormula,
           mw: mw, appearance: appearance, odor: odor, mp: mp, bp: bp, density: density,
           ghsHazards: ghsHazards, ghsPrecautions: ghsPrecautions, ecotox: ecotox
         };
         if (expBtn) expBtn.disabled = false;
+
+        const hazardsHtml = formatBulletListNote("GHS Hazards", ghsHazards, "None listed in PUG View.", /\s*(?:\||•)\s*/);
+        const precautionsHtml = formatBulletListNote("Precautions", ghsPrecautions, "Standard laboratory PPE & fume hood handling.", /\s*(?:\||•)\s*/);
+        const ecotoxHtml = formatEcotoxLines(ecotox, 3);
 
         out.classList.remove("error");
         out.innerHTML =
@@ -6287,15 +6366,15 @@
             "</div>" +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Molecular Weight</div><div class="res-metric-val">' + mw + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Melting Point</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(mp) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Boiling Point</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(bp) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Density</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(density) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Molecular Weight</div><div class="res-metric-val">' + escapeHtml(mw) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Melting Point</div><div class="res-metric-val" style="font-size:0.82rem;line-height:1.35;">' + escapeHtml(mp) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Boiling Point</div><div class="res-metric-val" style="font-size:0.82rem;line-height:1.35;">' + escapeHtml(bp) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Density</div><div class="res-metric-val" style="font-size:0.82rem;line-height:1.35;">' + escapeHtml(density) + "</div></div>" +
           "</div>" +
           '<div class="res-note"><strong>Appearance / State:</strong> ' + escapeHtml(appearance) + "<br><strong>Odor:</strong> " + escapeHtml(odor) + "</div>" +
-          '<div class="res-note"><strong>Hazards:</strong> ' + (ghsHazards.length ? ghsHazards.map(escapeHtml).join(" • ") : "None listed.") +
-            "<br><strong>Precautions:</strong> " + (ghsPrecautions.length ? ghsPrecautions.map(escapeHtml).join(" | ") : "Standard laboratory PPE &amp; fume hood handling.") + "</div>" +
-          '<div class="res-note"><strong>Ecotoxicity:</strong> ' + (ecotox.length ? ecotox.map(escapeHtml).join(" • ") : "No primary ecotoxicity values listed.") + "</div>";
+          hazardsHtml +
+          precautionsHtml +
+          ecotoxHtml;
 
         const loadBtn = document.getElementById("loadCmpToBuilderBtn");
         if (loadBtn && smiles) {
@@ -6308,7 +6387,7 @@
         }
 
         if (logIt) {
-          logCalculation("Compound Finder", title + " (CID " + cid + ") | MW: " + mw + " | MP: " + mp + " | BP: " + bp);
+          logCalculation("Compound Finder", title + " (CID " + cid + ", " + rawFormula + ") | MW: " + mw + " | MP: " + mp + " | BP: " + bp);
         }
       } catch (err) {
         out.classList.add("error");
