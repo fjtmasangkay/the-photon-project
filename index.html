@@ -1795,6 +1795,34 @@
     align-items: center;
   }
 
+  .org-toolbar--two-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .org-toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .org-tool-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .org-toolbar-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-color);
+    margin: 0 2px;
+  }
+
   .tool-chip {
     background: var(--bg-tertiary);
     color: var(--text-primary);
@@ -1852,6 +1880,33 @@
   [data-theme="dark"] .tool-chip.drawer-btn.open {
     border-color: #4ade80;
     color: #4ade80;
+  }
+
+  .mol-export-group {
+    display: inline-flex;
+    align-items: stretch;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    overflow: hidden;
+    min-height: 32px;
+  }
+
+  .mol-export-select {
+    background: transparent;
+    color: var(--text-primary);
+    border: none;
+    border-right: 1px solid var(--border-color);
+    padding: 4px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .mol-export-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
   }
 
   .org-drawer-bar {
@@ -2876,7 +2931,8 @@
   <section id="view-labassist" class="view-section">
     <div class="container">
       <div class="subtab-bar" id="labSubtabs">
-        <button type="button" class="subtab-btn active" data-subtab="balancer">Balancer &amp; Stoichiometry</button>
+        <button type="button" class="subtab-btn active" data-subtab="compound">Compound Finder</button>
+        <button type="button" class="subtab-btn" data-subtab="balancer">Balancer &amp; Stoichiometry</button>
         <button type="button" class="subtab-btn" data-subtab="dilution">Solution Prep &amp; Dilution</button>
         <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Prep</button>
         <button type="button" class="subtab-btn" data-subtab="yield">Yield &amp; Purity</button>
@@ -2887,8 +2943,34 @@
 
       <div class="labassist-layout">
         <div>
-          <!-- 3A. Equation Balancer & Limiting Reagent Stoichiometry -->
-          <div id="subtab-balancer" class="tool-panel active">
+          <!-- 3A. Compound Finder -->
+          <div id="subtab-compound" class="tool-panel active">
+            <div class="form-card">
+              <h4>Compound Finder</h4>
+              <div class="field-group">
+                <label for="cmpQueryInput">Name, Formula, CAS Number, or SMILES</label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <input type="text" id="cmpQueryInput" class="input-box" style="flex:1;min-width:220px;" value="Acetone" placeholder="e.g., Ethanol, 67-64-1, C6H6, Aspirin, Glyphosate">
+                  <button type="button" class="primary-btn" id="searchCompoundBtn">Search</button>
+                  <button type="button" class="secondary-btn" id="exportCompoundCardBtn" disabled>Export</button>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+                <button type="button" class="chip-btn cmp-preset" data-cmp="Acetone">Acetone</button>
+                <button type="button" class="chip-btn cmp-preset" data-cmp="67-56-1">Methanol (67-56-1)</button>
+                <button type="button" class="chip-btn cmp-preset" data-cmp="Sulfuric acid">Sulfuric Acid</button>
+                <button type="button" class="chip-btn cmp-preset" data-cmp="Potassium dichromate">K₂Cr₂O₇</button>
+                <button type="button" class="chip-btn cmp-preset" data-cmp="Atrazine">Atrazine</button>
+              </div>
+
+              <div id="compoundResultBox" class="result-banner">
+                <div style="font-size:0.8rem;color:var(--text-muted);">Search a compound to view its structure, properties, hazards, and ecotoxicity data.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3B. Equation Balancer & Limiting Reagent Stoichiometry -->
+          <div id="subtab-balancer" class="tool-panel">
             <div class="form-card">
               <h4>Equation Balancer &amp; Stoichiometry</h4>
               <div class="field-group">
@@ -2912,7 +2994,7 @@
             </div>
           </div>
 
-          <!-- 3B. Dilution & Step-by-Step Solution Preparation -->
+          <!-- 3C. Dilution & Step-by-Step Solution Preparation -->
           <div id="subtab-dilution" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -2977,7 +3059,7 @@
             </div>
           </div>
 
-          <!-- 3C. Buffer Preparation -->
+          <!-- 3D. Buffer Preparation -->
           <div id="subtab-buffer" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -2985,11 +3067,11 @@
                 <div class="field-group">
                   <label for="bufPreset">Buffer System</label>
                   <select id="bufPreset" class="input-box">
-                    <option value="4.76">Acetate (CH₃COOH / CH₃COONa, pKₐ = 4.76)</option>
-                    <option value="7.20" selected>Phosphate (H₂PO₄⁻ / HPO₄²⁻, pKₐ₂ = 7.20)</option>
-                    <option value="8.06">Tris-HCl (TrisH⁺ / Tris, pKₐ = 8.06)</option>
-                    <option value="9.25">Ammonium (NH₄⁺ / NH₃, pKₐ = 9.25)</option>
-                    <option value="10.33">Carbonate (HCO₃⁻ / CO₃²⁻, pKₐ₂ = 10.33)</option>
+                    <option value="acetate">Acetate (CH₃COOH / CH₃COONa, pKₐ = 4.76)</option>
+                    <option value="phosphate" selected>Phosphate (H₂PO₄⁻ / HPO₄²⁻, pKₐ₂ = 7.20)</option>
+                    <option value="tris">Tris-HCl (TrisH⁺ / Tris, pKₐ = 8.06)</option>
+                    <option value="ammonium">Ammonium (NH₄⁺ / NH₃, pKₐ = 9.25)</option>
+                    <option value="carbonate">Carbonate (HCO₃⁻ / CO₃²⁻, pKₐ₂ = 10.33)</option>
                   </select>
                 </div>
                 <div class="field-row">
@@ -3204,7 +3286,7 @@
             </div>
           </div>
 
-          <!-- 3D. Yield & Purity -->
+          <!-- 3E. Yield & Purity -->
           <div id="subtab-yield" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -3254,7 +3336,7 @@
             </div>
           </div>
 
-          <!-- 3E. Unit & Constants Converter -->
+          <!-- 3F. Unit & Constants Converter -->
           <div id="subtab-converter" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -3337,7 +3419,7 @@
             </div>
           </div>
 
-          <!-- 3F. Proximate Analysis -->
+          <!-- 3G. Proximate Analysis -->
           <div id="subtab-proximate" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -3458,7 +3540,7 @@
             </div>
           </div>
 
-          <!-- 3G. Fats & Oils Analysis -->
+          <!-- 3H. Fats & Oils Analysis -->
           <div id="subtab-fats" class="tool-panel">
             <div class="tool-grid-2">
               <div class="form-card">
@@ -3606,7 +3688,7 @@
         <!-- Calculation History & Export Sidebar -->
         <aside class="history-sidebar">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h4 style="font-size:0.92rem;font-weight:800;">Calculation History</h4>
+            <h4 style="font-size:0.92rem;font-weight:800;">History</h4>
             <div style="display:flex;gap:5px;">
               <button type="button" class="btn-small" id="exportHistoryBtn">Export</button>
               <button type="button" class="btn-small" id="clearHistoryBtn">Clear</button>
@@ -3625,88 +3707,118 @@
     <div class="container">
       <div class="org-workspace">
         <div class="canvas-card">
-          <!-- Primary Icon Toolbar -->
-          <div class="org-toolbar" id="orgToolbar">
-            <button type="button" class="tool-chip" id="molUndoBtn" title="Undo">
-              <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-            </button>
-            <button type="button" class="tool-chip" id="molRedoBtn" title="Redo">
-              <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
-            </button>
-            <span style="width:1px;height:20px;background:var(--border-color);margin:0 2px;"></span>
+          <!-- Primary Two-Row Icon Toolbar -->
+          <div class="org-toolbar org-toolbar--two-row" id="orgToolbar">
+            <!-- Row 1: History, Atoms, Bonds & Rings -->
+            <div class="org-toolbar-row">
+              <div class="org-tool-group" title="History">
+                <button type="button" class="tool-chip" id="molUndoBtn" title="Undo">
+                  <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="molRedoBtn" title="Redo">
+                  <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+                </button>
+              </div>
 
-            <!-- Common Atoms -->
-            <button type="button" class="tool-chip active" data-mol-tool="atom:C" title="Carbon">C</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:N" title="Nitrogen">N</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:O" title="Oxygen">O</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:S" title="Sulfur">S</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:P" title="Phosphorus">P</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Cl" title="Chlorine">Cl</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Br" title="Bromine">Br</button>
+              <span class="org-toolbar-divider"></span>
 
-            <!-- Bond Icons -->
-            <button type="button" class="tool-chip" data-mol-tool="bond:1" title="Single Bond">
-              <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/></svg>
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="bond:2" title="Double Bond">
-              <svg viewBox="0 0 24 24"><line x1="4" y1="16" x2="16" y2="4"/><line x1="8" y1="20" x2="20" y2="8"/></svg>
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="bond:3" title="Triple Bond">
-              <svg viewBox="0 0 24 24"><line x1="3" y1="14" x2="14" y2="3"/><line x1="6" y1="18" x2="18" y2="6"/><line x1="10" y1="21" x2="21" y2="10"/></svg>
-            </button>
+              <div class="org-tool-group" title="Common Atoms">
+                <button type="button" class="tool-chip active" data-mol-tool="atom:C" title="Carbon">C</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:N" title="Nitrogen">N</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:O" title="Oxygen">O</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:S" title="Sulfur">S</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:P" title="Phosphorus">P</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:Cl" title="Chlorine">Cl</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:Br" title="Bromine">Br</button>
+              </div>
 
-            <!-- Ring Icons -->
-            <button type="button" class="tool-chip" data-mol-tool="ring:benzene" title="Benzene Ring">
-              <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="4.5"/></svg>
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexene" title="Cyclohexene Ring">
-              <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><line x1="12" y1="6.2" x2="17.2" y2="9.2"/></svg>
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexane" title="Cyclohexane Ring">
-              <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/></svg>
-            </button>
+              <span class="org-toolbar-divider"></span>
 
-            <span style="width:1px;height:20px;background:var(--border-color);margin:0 2px;"></span>
+              <div class="org-tool-group" title="Bonds">
+                <button type="button" class="tool-chip" data-mol-tool="bond:1" title="Single Bond">
+                  <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="bond:2" title="Double Bond">
+                  <svg viewBox="0 0 24 24"><line x1="4" y1="16" x2="16" y2="4"/><line x1="8" y1="20" x2="20" y2="8"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="bond:3" title="Triple Bond">
+                  <svg viewBox="0 0 24 24"><line x1="3" y1="14" x2="14" y2="3"/><line x1="6" y1="18" x2="18" y2="6"/><line x1="10" y1="21" x2="21" y2="10"/></svg>
+                </button>
+              </div>
 
-            <!-- Selection, Pan, Auto-Align & Viewport Controls -->
-            <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select & Move Atoms">
-              <svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg> Lasso
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="pan" title="Drag Canvas to Pan">
-              <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg> Pan
-            </button>
-            <button type="button" class="tool-chip" id="molAlignBtn" title="Auto-Align Bond Lengths & Angles">
-              <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Auto-Align
-            </button>
-            <button type="button" class="tool-chip" id="molCenterBtn" title="Center View on Structure">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-            </button>
-            <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-            </button>
-            <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-            </button>
-            <span class="mono" id="molZoomReadout" style="font-size:0.72rem;color:var(--text-muted);padding:0 3px;">100%</span>
+              <span class="org-toolbar-divider"></span>
 
-            <!-- Erase, Clear & PNG Export Icons -->
-            <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase">
-              <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
-            </button>
-            <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
-              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-            </button>
-            <button type="button" class="tool-chip" id="molExportPngBtn" title="Export Structure as PNG">
-              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> PNG
-            </button>
+              <div class="org-tool-group" title="Rings">
+                <button type="button" class="tool-chip" data-mol-tool="ring:benzene" title="Benzene Ring">
+                  <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="4.5"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexene" title="Cyclohexene Ring">
+                  <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><line x1="12" y1="6.2" x2="17.2" y2="9.2"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexane" title="Cyclohexane Ring">
+                  <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/></svg>
+                </button>
+              </div>
+            </div>
 
-            <span style="width:1px;height:20px;background:var(--border-color);margin:0 2px;"></span>
+            <!-- Row 2: Selection, Viewport, Drawers & Actions -->
+            <div class="org-toolbar-row">
+              <div class="org-tool-group" title="Selection & Pan">
+                <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select & Move Atoms">
+                  <svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg> Lasso
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="pan" title="Drag Canvas to Pan">
+                  <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg> Pan
+                </button>
+              </div>
 
-            <!-- Collapsible Palette Toggles -->
-            <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups">▾ Groups</button>
-            <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Other Elements">▾ Elements</button>
-            <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets & Charges">▾ Stereo &amp; Charges</button>
-            <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text & Reaction Arrows">▾ Text &amp; Arrows</button>
+              <span class="org-toolbar-divider"></span>
+
+              <div class="org-tool-group" title="View & Layout">
+                <button type="button" class="tool-chip" id="molAlignBtn" title="Auto-Align Bond Lengths & Angles">
+                  <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Auto-Align
+                </button>
+                <button type="button" class="tool-chip" id="molCenterBtn" title="Center View on Structure">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+                <span class="mono" id="molZoomReadout" style="font-size:0.72rem;color:var(--text-muted);padding:0 3px;">100%</span>
+                <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+              </div>
+
+              <span class="org-toolbar-divider"></span>
+
+              <div class="org-tool-group" title="Palettes & Tools">
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups">▾ Groups</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Other Elements">▾ Elements</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets & Charges">▾ Stereo &amp; Charges</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text & Reaction Arrows">▾ Text &amp; Arrows</button>
+              </div>
+
+              <span class="org-toolbar-divider"></span>
+
+              <div class="org-tool-group" title="Edit & Export">
+                <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase">
+                  <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
+                  <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+                <div class="mol-export-group" title="Export Structure as PNG">
+              <select id="molExportBgSelect" class="mol-export-select" aria-label="Export PNG Background">
+                <option value="white" selected>White BG</option>
+                <option value="transparent">Transparent</option>
+              </select>
+              <button type="button" class="tool-chip" id="molExportPngBtn" style="border:none;border-radius:0;min-height:30px;" title="Export Structure as PNG">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> PNG
+              </button>
+              </div>
+              </div>
+            </div>
           </div>
 
           <!-- Collapsible Drawer 1: Functional Groups -->
@@ -3948,8 +4060,6 @@
               <span class="mono" id="vlabZoomReadout" style="font-size:0.74rem;font-weight:700;min-width:44px;text-align:center;">100%</span>
               <button type="button" class="btn-small" id="vlabZoomInBtn" title="Zoom In Graph">+ Zoom</button>
               <button type="button" class="btn-small" id="vlabZoomResetBtn" title="Reset View">Reset</button>
-              <button type="button" class="btn-small" id="vlabExportPngBtn" title="Download Plot as PNG">Export PNG</button>
-              <button type="button" class="btn-small" id="vlabExportCsvBtn" title="Download Data as CSV">CSV</button>
             </div>
           </div>
           <div class="lab-visual-row">
@@ -5961,7 +6071,305 @@
       setTimeout(function() { btn.textContent = "Copy"; }, 1000);
     });
 
-    // 1. Balancer
+    function formatLabNumberHtml(value, maxDecimals, options) {
+      const num = typeof value === "number" ? value : parseFloat(String(value).replace(/,/g, ""));
+      if (!Number.isFinite(num)) return String(value);
+      if (num === 0) return "0";
+
+      const absNum = Math.abs(num);
+      const keepDecimalBelowOne = Boolean(options && options.keepDecimalBelowOne);
+      const useSci = absNum >= 10000 || (!keepDecimalBelowOne && absNum < 1);
+
+      if (!useSci) {
+        const dec = typeof maxDecimals === "number" ? maxDecimals : 4;
+        return Number(num.toFixed(dec)).toLocaleString("en-US", {
+          maximumFractionDigits: dec
+        });
+      }
+
+      let exp = Math.floor(Math.log10(absNum));
+      let mantissa = num / Math.pow(10, exp);
+      const mantissaDec = typeof maxDecimals === "number" ? maxDecimals : 6;
+      let roundedMantissa = Number(mantissa.toFixed(mantissaDec));
+
+      if (Math.abs(roundedMantissa) >= 10) {
+        roundedMantissa = Number((roundedMantissa / 10).toFixed(mantissaDec));
+        exp += 1;
+      }
+
+      const cleanMantissa = roundedMantissa
+        .toString()
+        .replace(/(\.\d*?[1-9])0+$/, "$1")
+        .replace(/\.0+$/, "");
+
+      return cleanMantissa + " &times; 10<sup>" + exp + "</sup>";
+    }
+
+    function formatLabNumberText(value, maxDecimals) {
+      return formatLabNumberHtml(value, maxDecimals)
+        .replace(/ &times; 10<sup>(-?\d+)<\/sup>/g, " × 10^$1");
+      }
+
+    function formatPctHtml(value, maxDecimals) {
+      return formatLabNumberHtml(value, maxDecimals, { keepDecimalBelowOne: true });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // 1. Compound Finder
+    let lastCompoundRecord = null;
+
+    function extractPugStrings(sectionObj, maxItems) {
+      const results = [];
+      function walk(node) {
+        if (!node || results.length >= (maxItems || 4)) return;
+        if (node.Information && Array.isArray(node.Information)) {
+          node.Information.forEach(function(info) {
+            if (results.length >= (maxItems || 4)) return;
+            const swm = info.Value && info.Value.StringWithMarkup;
+            if (Array.isArray(swm)) {
+              swm.forEach(function(item) {
+                if (item.String && results.length < (maxItems || 4)) {
+                  const clean = item.String.replace(/\s+/g, " ").trim();
+                  if (clean && results.indexOf(clean) === -1) results.push(clean);
+                }
+              });
+            } else if (info.Value && Array.isArray(info.Value.Number)) {
+              const unit = info.Value.Unit || "";
+              const numStr = info.Value.Number.join(", ") + (unit ? " " + unit : "");
+              if (results.indexOf(numStr) === -1) results.push(numStr);
+            }
+          });
+        }
+        if (node.Section && Array.isArray(node.Section)) {
+          node.Section.forEach(walk);
+        }
+      }
+      walk(sectionObj);
+      return results;
+    }
+
+    function findPugSection(sections, headingName) {
+      if (!Array.isArray(sections)) return null;
+      for (let i = 0; i < sections.length; i++) {
+        const s = sections[i];
+        if (s.TOCHeading && s.TOCHeading.toLowerCase() === headingName.toLowerCase()) return s;
+        if (s.Section) {
+          const found = findPugSection(s.Section, headingName);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    async function runCompoundLookup(logIt) {
+      const qInput = document.getElementById("cmpQueryInput");
+      const out = document.getElementById("compoundResultBox");
+      const expBtn = document.getElementById("exportCompoundCardBtn");
+      if (!qInput || !out) return;
+
+      const rawQ = qInput.value.trim();
+      if (!rawQ) {
+        out.classList.add("error");
+        out.textContent = "Enter a compound name, CAS number, formula, or SMILES.";
+        return;
+      }
+
+      out.classList.remove("error");
+      out.innerHTML = '<div style="font-size:0.82rem;color:var(--text-secondary);">Searching for <strong>' + escapeHtml(rawQ) + "</strong>…</div>";
+      if (expBtn) expBtn.disabled = true;
+
+      try {
+        const propFields = "Title,IUPACName,MolecularFormula,MolecularWeight,CanonicalSMILES,ConnectivitySMILES";
+        const propUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(rawQ) + "/property/" + propFields + "/JSON";
+        let propResp = await fetch(propUrl);
+        if (!propResp.ok) {
+          const smilesUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/" + encodeURIComponent(rawQ) + "/property/" + propFields + "/JSON";
+          propResp = await fetch(smilesUrl);
+        }
+        if (!propResp.ok) throw new Error("Compound not found in database.");
+
+        const propJson = await propResp.json();
+        const props = propJson.PropertyTable.Properties[0];
+        const cid = props.CID;
+        const title = props.Title || rawQ;
+        const iupac = props.IUPACName || "Not indexed";
+        const smiles = props.CanonicalSMILES || props.ConnectivitySMILES || "";
+        const formula = formatChemFormula(props.MolecularFormula || "—");
+        const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
+        const structImgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/PNG?image_size=240x240";
+
+        let appearance = "Not reported";
+        let odor = "Not reported";
+        let mp = "Not reported";
+        let bp = "Not reported";
+        let density = "Not reported";
+        let ghsHazards = [];
+        let ghsPrecautions = [];
+        let ecotox = [];
+
+        const viewResp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/" + cid + "/JSON");
+        if (viewResp.ok) {
+          const viewJson = await viewResp.json();
+          const rootSections = (viewJson.Record && viewJson.Record.Section) || [];
+
+          const physSec = findPugSection(rootSections, "Experimental Properties");
+          if (physSec && physSec.Section) {
+            const descSec = findPugSection(physSec.Section, "Physical Description");
+            const odorSec = findPugSection(physSec.Section, "Odor");
+            const mpSec = findPugSection(physSec.Section, "Melting Point");
+            const bpSec = findPugSection(physSec.Section, "Boiling Point");
+            const densSec = findPugSection(physSec.Section, "Density");
+
+            const descArr = extractPugStrings(descSec, 2);
+            const odorArr = extractPugStrings(odorSec, 1);
+            const mpArr = extractPugStrings(mpSec, 2);
+            const bpArr = extractPugStrings(bpSec, 2);
+            const densArr = extractPugStrings(densSec, 2);
+
+            if (descArr.length) appearance = descArr.join(" | ");
+            if (odorArr.length) odor = odorArr[0];
+            if (mpArr.length) mp = mpArr.join(" ; ");
+            if (bpArr.length) bp = bpArr.join(" ; ");
+            if (densArr.length) density = densArr.join(" ; ");
+          }
+
+          const safetySec = findPugSection(rootSections, "Safety and Hazards");
+          if (safetySec && safetySec.Section) {
+            const ghsSec = findPugSection(safetySec.Section, "GHS Classification");
+            if (ghsSec && ghsSec.Section) {
+              const hSec = findPugSection(ghsSec.Section, "GHS Hazard Statements");
+              const pSec = findPugSection(ghsSec.Section, "Precautionary Statement Codes");
+              ghsHazards = extractPugStrings(hSec, 6);
+              ghsPrecautions = extractPugStrings(pSec, 4);
+            }
+          }
+
+          const toxSec = findPugSection(rootSections, "Toxicity");
+          if (toxSec && toxSec.Section) {
+            const ecoSec = findPugSection(toxSec.Section, "Ecotoxicity Values") || findPugSection(toxSec.Section, "Environmental Fate/Exposure");
+            ecotox = extractPugStrings(ecoSec, 4);
+          }
+        }
+
+        const nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?Name=" + encodeURIComponent(title) + "&Units=SI";
+        const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid;
+
+        lastCompoundRecord = {
+          cid: cid, title: title, iupac: iupac, smiles: smiles, formula: props.MolecularFormula || "—",
+          mw: mw, appearance: appearance, odor: odor, mp: mp, bp: bp, density: density,
+          ghsHazards: ghsHazards, ghsPrecautions: ghsPrecautions, ecotox: ecotox
+        };
+        if (expBtn) expBtn.disabled = false;
+
+        out.classList.remove("error");
+        out.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;">' +
+            '<div style="background:#ffffff;border:1px solid var(--border-color);border-radius:8px;padding:6px;flex-shrink:0;">' +
+              '<img src="' + structImgUrl + '" alt="2D skeletal structure of ' + escapeHtml(title) + '" style="width:130px;height:130px;display:block;object-fit:contain;">' +
+            "</div>" +
+            '<div style="flex:1;min-width:200px;">' +
+              '<div class="res-metric-label">CID ' + cid + "</div>" +
+              '<div style="font-size:1.08rem;font-weight:800;margin:2px 0;">' + escapeHtml(title) + " (" + formula + ")</div>" +
+              '<div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:8px;"><strong>IUPAC:</strong> ' + escapeHtml(iupac) + "</div>" +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.74rem;">' +
+                (smiles ? '<button type="button" class="btn-small" id="loadCmpToBuilderBtn">Open in Structure Builder</button>' : "") +
+                '<a href="' + pubchemPageUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">PubChem ↗</a>' +
+                '<a href="' + nistUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">NIST WebBook ↗</a>' +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Molecular Weight</div><div class="res-metric-val">' + mw + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Melting Point</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(mp) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Boiling Point</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(bp) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Density</div><div class="res-metric-val" style="font-size:0.8rem;">' + escapeHtml(density) + "</div></div>" +
+          "</div>" +
+          '<div class="res-note"><strong>Appearance / State:</strong> ' + escapeHtml(appearance) + "<br><strong>Odor:</strong> " + escapeHtml(odor) + "</div>" +
+          '<div class="res-note"><strong>Hazards:</strong> ' + (ghsHazards.length ? ghsHazards.map(escapeHtml).join(" • ") : "None listed.") +
+            "<br><strong>Precautions:</strong> " + (ghsPrecautions.length ? ghsPrecautions.map(escapeHtml).join(" | ") : "Standard laboratory PPE &amp; fume hood handling.") + "</div>" +
+          '<div class="res-note"><strong>Ecotoxicity:</strong> ' + (ecotox.length ? ecotox.map(escapeHtml).join(" • ") : "No primary ecotoxicity values listed.") + "</div>";
+
+        const loadBtn = document.getElementById("loadCmpToBuilderBtn");
+        if (loadBtn && smiles) {
+          loadBtn.addEventListener("click", function() {
+            const smiInput = document.getElementById("smilesImportInput");
+            if (smiInput) smiInput.value = smiles;
+            switchView("organic");
+            importSmilesOrFormula(smiles);
+          });
+        }
+
+        if (logIt) {
+          logCalculation("Compound Finder", title + " (CID " + cid + ") | MW: " + mw + " | MP: " + mp + " | BP: " + bp);
+        }
+      } catch (err) {
+        out.classList.add("error");
+        out.textContent = err.message || "Unable to retrieve compound data.";
+      }
+    }
+
+    onEl("searchCompoundBtn", "click", function() { runCompoundLookup(true); });
+    const cmpInput = document.getElementById("cmpQueryInput");
+    if (cmpInput) {
+      cmpInput.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runCompoundLookup(true);
+        }
+      });
+    }
+    document.querySelectorAll(".cmp-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        if (cmpInput) cmpInput.value = btn.dataset.cmp;
+        runCompoundLookup(true);
+      });
+    });
+
+    onEl("exportCompoundCardBtn", "click", function() {
+      if (!lastCompoundRecord) return;
+      const r = lastCompoundRecord;
+      const txt = [
+        "THE PHOTON PROJECT — COMPOUND DATA SHEET",
+        "Generated: " + new Date().toLocaleString(),
+        "------------------------------------------------------------",
+        "Compound: " + r.title + " (CID: " + r.cid + ")",
+        "IUPAC Name: " + r.iupac,
+        "Formula: " + r.formula,
+        "Molecular Weight: " + r.mw,
+        "Appearance / State: " + r.appearance,
+        "Odor: " + r.odor,
+        "Melting Point: " + r.mp,
+        "Boiling Point: " + r.bp,
+        "Density: " + r.density,
+        "",
+        "HAZARDS:",
+        r.ghsHazards.length ? r.ghsHazards.join("\n") : "None listed",
+        "",
+        "PRECAUTIONS:",
+        r.ghsPrecautions.length ? r.ghsPrecautions.join("\n") : "Standard laboratory PPE",
+        "",
+        "ECOTOXICITY:",
+        r.ecotox.length ? r.ecotox.join("\n") : "None listed"
+      ].join("\n");
+
+      const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "photon-compound-" + r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 2. Balancer
     function runBalancer(logIt) {
       const eqInput = document.getElementById("eqInput");
       const out = document.getElementById("eqResultBox");
@@ -5986,7 +6394,7 @@
     });
     runBalancer(false);
 
-    // 2. Dilution & Solution Protocol
+    // 3. Dilution & Solution Protocol
     onEl("calcDilutionBtn", "click", function() {
       const c1 = parseFloat(document.getElementById("dilC1").value);
       const c2 = parseFloat(document.getElementById("dilC2").value);
@@ -6002,11 +6410,11 @@
       const solventVol = v2 - v1;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Aliquot Volume (V₁)</div><div class="res-metric-val">' + v1.toFixed(2) + " mL</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Diluent Added</div><div class="res-metric-val">' + solventVol.toFixed(2) + " mL</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Aliquot Volume (V₁)</div><div class="res-metric-val">' + formatLabNumberHtml(v1, 2) + " mL</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Diluent Added</div><div class="res-metric-val">' + formatLabNumberHtml(solventVol, 2) + " mL</div></div>" +
         "</div>" +
         '<ol class="protocol-steps">' +
-          "<li>Pipette <strong>" + v1.toFixed(2) + " mL</strong> of " + c1 + " M stock into a clean " + v2 + " mL volumetric flask.</li>" +
+          "<li>Pipette <strong>" + formatLabNumberHtml(v1, 2) + " mL</strong> of " + formatLabNumberHtml(c1, 4) + " M stock into a clean " + formatLabNumberHtml(v2, 2) + " mL volumetric flask.</li>" +
           "<li>Add ~" + (v2 * 0.6).toFixed(0) + " mL solvent and swirl gently.</li>" +
           "<li>Dilute to the <strong>" + v2.toFixed(2) + " mL</strong> mark and invert 10×.</li>" +
         "</ol>";
@@ -6029,38 +6437,148 @@
       const grams = m * (vMl / 1000) * mwRes.mass;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Mass Required</div><div class="res-metric-val">' + grams.toFixed(3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Molar Mass</div><div class="res-metric-val">' + mwRes.mass.toFixed(3) + " g/mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mass Required</div><div class="res-metric-val">' + formatLabNumberHtml(grams, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Molar Mass</div><div class="res-metric-val">' + formatLabNumberHtml(mwRes.mass, 3) + " g/mol</div></div>" +
         "</div>" +
         '<ol class="protocol-steps">' +
-          "<li>Weigh <strong>" + grams.toFixed(3) + " g</strong> of " + dispF + " on an analytical balance.</li>" +
+          "<li>Weigh <strong>" + formatLabNumberHtml(grams, 3) + " g</strong> of " + dispF + " on an analytical balance.</li>" +
           "<li>Dissolve completely in ~" + (vMl * 0.6).toFixed(0) + " mL deionized water.</li>" +
           "<li>Transfer to a <strong>" + vMl + " mL</strong> volumetric flask and dilute to the mark.</li>" +
         "</ol>";
       logCalculation("Solution Prep", grams.toFixed(3) + " g " + dispF + " in " + vMl + " mL (" + m + " M)");
     });
 
-    // 3. Advanced Buffer Prep
+    // 4. Advanced Buffer Prep
     const bufPreset = document.getElementById("bufPreset");
     const bufPka = document.getElementById("bufPka");
     const bufPrepMode = document.getElementById("bufPrepMode");
     const unitLabelMap = { "1e-6": "µL", "1e-3": "mL", "1": "L" };
     const massLabelMap = { "1e-3": "mg", "1": "g", "1e3": "kg" };
 
+    const BUFFER_SYSTEM_PRESETS = {
+      acetate: {
+        pka: 4.76,
+        mode: "solids",
+        mwHA: 60.05,
+        mwA: 82.03,
+        slRole: "solidA_liqHA",
+        slSolidMW: 82.03,
+        slLiqMW: 60.05,
+        slDensity: 1.05,
+        slPurity: 99.7,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 60.05
+      },
+      phosphate: {
+        pka: 7.20,
+        mode: "solids",
+        mwHA: 136.09,
+        mwA: 141.96,
+        slRole: "solidA_liqHA",
+        slSolidMW: 141.96,
+        slLiqMW: 98.00,
+        slDensity: 1.685,
+        slPurity: 85.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 136.09
+      },
+      tris: {
+        pka: 8.06,
+        mode: "solids",
+        mwHA: 157.60,
+        mwA: 121.14,
+        slRole: "solidHA_liqA",
+        slSolidMW: 157.60,
+        slLiqMW: 121.14,
+        slDensity: 1.03,
+        slPurity: 99.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 157.60
+      },
+      ammonium: {
+        pka: 9.25,
+        mode: "solid_liquid",
+        mwHA: 53.49,
+        mwA: 17.03,
+        slRole: "solidHA_liqA",
+        slSolidMW: 53.49,
+        slLiqMW: 17.03,
+        slDensity: 0.90,
+        slPurity: 28.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 53.49
+      },
+      carbonate: {
+        pka: 10.33,
+        mode: "solids",
+        mwHA: 84.01,
+        mwA: 105.99,
+        slRole: "solidA_liqHA",
+        slSolidMW: 105.99,
+        slLiqMW: 62.03,
+        slDensity: 1.00,
+        slPurity: 100.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 84.01
+      }
+    };
+
+    function setPrepModePanels(mode) {
+      ["solids", "stocks", "solid_liquid", "neutralization"].forEach(function(id) {
+        const panel = document.getElementById("bufInputs-" + id);
+        if (panel) panel.style.display = id === mode ? "block" : "none";
+      });
+    }
+
+    function applyBufferPreset(key) {
+      const preset = BUFFER_SYSTEM_PRESETS[key];
+      if (!preset) return;
+
+      const pkaStr = preset.pka.toFixed(2);
+      if (bufPka) bufPka.value = pkaStr;
+
+      const bufPh = document.getElementById("bufPh");
+      if (bufPh) bufPh.value = pkaStr;
+
+      const mwHAEl = document.getElementById("bufMwHA");
+      const mwAEl = document.getElementById("bufMwA");
+      if (mwHAEl) mwHAEl.value = preset.mwHA.toFixed(2);
+      if (mwAEl) mwAEl.value = preset.mwA.toFixed(2);
+
+      const slRoleEl = document.getElementById("bufSLRole");
+      const slSolidMwEl = document.getElementById("bufSLSolidMW");
+      const slLiqMwEl = document.getElementById("bufSLLiqMW");
+      const slDensEl = document.getElementById("bufSLLiqDensity");
+      const slPurityEl = document.getElementById("bufSLLiqPurity");
+      if (slRoleEl) slRoleEl.value = preset.slRole;
+      if (slSolidMwEl) slSolidMwEl.value = preset.slSolidMW.toFixed(2);
+      if (slLiqMwEl) slLiqMwEl.value = preset.slLiqMW.toFixed(2);
+      if (slDensEl) slDensEl.value = preset.slDensity;
+      const slDensUnitEl = document.getElementById("bufSLDensityUnit");
+      if (slDensUnitEl) slDensUnitEl.value = "1";
+      if (slPurityEl) slPurityEl.value = preset.slPurity;
+
+      const neutDirEl = document.getElementById("bufNeutDirection");
+      const neutMwEl = document.getElementById("bufNeutSolidMW");
+      if (neutDirEl) neutDirEl.value = preset.neutDir;
+      if (neutMwEl) neutMwEl.value = preset.neutSolidMW.toFixed(2);
+
+      if (bufPrepMode) {
+        bufPrepMode.value = preset.mode;
+        setPrepModePanels(preset.mode);
+      }
+    }
+
     if (bufPreset) {
       bufPreset.addEventListener("change", function() {
-        bufPka.value = bufPreset.value;
+        applyBufferPreset(bufPreset.value);
         computeBufferRecipe(false);
       });
     }
 
     if (bufPrepMode) {
       bufPrepMode.addEventListener("change", function() {
-        const mode = bufPrepMode.value;
-        ["solids", "stocks", "solid_liquid", "neutralization"].forEach(function(id) {
-          const panel = document.getElementById("bufInputs-" + id);
-          if (panel) panel.style.display = id === mode ? "block" : "none";
-        });
+        setPrepModePanels(bufPrepMode.value);
         computeBufferRecipe(false);
       });
     }
@@ -6109,11 +6627,11 @@
         const mA = (molA * mwA) / outMassFactor;
         recipeHtml =
           '<div class="res-grid" style="margin-top:8px;">' +
-            '<div class="res-metric"><div class="res-metric-label">Weak Acid (HA) Mass</div><div class="res-metric-val">' + mHA.toFixed(3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + (molHA * 1000).toFixed(2) + " mmol</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Conj. Base (A⁻) Mass</div><div class="res-metric-val">' + mA.toFixed(3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + (molA * 1000).toFixed(2) + " mmol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Weak Acid (HA) Mass</div><div class="res-metric-val">' + formatLabNumberHtml(mHA, 3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + formatLabNumberHtml(molHA * 1000, 2) + " mmol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Conj. Base (A⁻) Mass</div><div class="res-metric-val">' + formatLabNumberHtml(mA, 3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + formatLabNumberHtml(molA * 1000, 2) + " mmol</div></div>" +
           "</div>" +
           '<ol class="protocol-steps">' +
-            "<li>Weigh <strong>" + mHA.toFixed(3) + " " + massUnitStr + "</strong> of weak acid (HA) and <strong>" + mA.toFixed(3) + " " + massUnitStr + "</strong> of conjugate base salt (A⁻).</li>" +
+            "<li>Weigh <strong>" + formatLabNumberHtml(mHA, 3) + " " + massUnitStr + "</strong> of weak acid (HA) and <strong>" + formatLabNumberHtml(mA, 3) + " " + massUnitStr + "</strong> of conjugate base salt (A⁻).</li>" +
             "<li>Dissolve both solids in ~80% of final solvent volume, verify pH (" + ph.toFixed(2) + "), and dilute to final volume.</li>" +
           "</ol>";
         summaryLog += " | HA: " + mHA.toFixed(3) + " " + massUnitStr + ", A⁻: " + mA.toFixed(3) + " " + massUnitStr;
@@ -6140,12 +6658,12 @@
         const vW_out = Math.max(0, vWater_L) / outVolFactor;
         recipeHtml =
           '<div class="res-grid" style="margin-top:8px;">' +
-            '<div class="res-metric"><div class="res-metric-label">HA Stock Aliquot</div><div class="res-metric-val">' + vHA_out.toFixed(2) + " " + volUnitStr + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">A⁻ Stock Aliquot</div><div class="res-metric-val">' + vA_out.toFixed(2) + " " + volUnitStr + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Deionized Water</div><div class="res-metric-val">' + vW_out.toFixed(2) + " " + volUnitStr + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">HA Stock Aliquot</div><div class="res-metric-val">' + formatLabNumberHtml(vHA_out, 2) + " " + volUnitStr + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">A⁻ Stock Aliquot</div><div class="res-metric-val">' + formatLabNumberHtml(vA_out, 2) + " " + volUnitStr + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Deionized Water</div><div class="res-metric-val">' + formatLabNumberHtml(vW_out, 2) + " " + volUnitStr + "</div></div>" +
           "</div>" +
           '<ol class="protocol-steps">' +
-            "<li>Combine <strong>" + vHA_out.toFixed(2) + " " + volUnitStr + "</strong> of HA stock and <strong>" + vA_out.toFixed(2) + " " + volUnitStr + "</strong> of A⁻ stock.</li>" +
+            "<li>Combine <strong>" + formatLabNumberHtml(vHA_out, 2) + " " + volUnitStr + "</strong> of HA stock and <strong>" + formatLabNumberHtml(vA_out, 2) + " " + volUnitStr + "</strong> of A⁻ stock.</li>" +
             "<li>Dilute with <strong>" + vW_out.toFixed(2) + " " + volUnitStr + "</strong> deionized water to final volume and mix thoroughly.</li>" +
           "</ol>";
         summaryLog += " | V(HA): " + vHA_out.toFixed(2) + " " + volUnitStr + ", V(A⁻): " + vA_out.toFixed(2) + " " + volUnitStr;
@@ -6181,11 +6699,11 @@
 
         recipeHtml =
           '<div class="res-grid" style="margin-top:8px;">' +
-            '<div class="res-metric"><div class="res-metric-label">' + solidLabel + '</div><div class="res-metric-val">' + solidOut.toFixed(3) + " " + massUnitStr + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">' + liqLabel + '</div><div class="res-metric-val">' + liqVolOut.toFixed(3) + " " + volUnitStr + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + solidLabel + '</div><div class="res-metric-val">' + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + liqLabel + '</div><div class="res-metric-val">' + formatLabNumberHtml(liqVolOut, 3) + " " + volUnitStr + "</div></div>" +
           "</div>" +
           '<ol class="protocol-steps">' +
-            "<li>Weigh <strong>" + solidOut.toFixed(3) + " " + massUnitStr + "</strong> of the solid component and dissolve in ~75% solvent.</li>" +
+            "<li>Weigh <strong>" + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + "</strong> of the solid component and dissolve in ~75% solvent.</li>" +
             "<li>Pipette <strong>" + liqVolOut.toFixed(3) + " " + volUnitStr + "</strong> of the liquid reagent (ρ = " + densVal.toFixed(3) + " g/cm³, " + purityPct + "% w/w) and dilute to volume.</li>" +
           "</ol>";
         summaryLog += " | Solid: " + solidOut.toFixed(3) + " " + massUnitStr + ", Liq: " + liqVolOut.toFixed(3) + " " + volUnitStr;
@@ -6221,11 +6739,11 @@
 
         recipeHtml =
           '<div class="res-grid" style="margin-top:8px;">' +
-            '<div class="res-metric"><div class="res-metric-label">' + startLabel + '</div><div class="res-metric-val">' + solidOut.toFixed(3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + (totalMol * 1000).toFixed(2) + " mmol total</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">' + titrantLabel + '</div><div class="res-metric-val">' + titrantVolOut.toFixed(2) + " " + volUnitStr + '</div><div class="res-metric-sub">' + (molTitrantNeeded * 1000).toFixed(2) + " mmol reacted</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + startLabel + '</div><div class="res-metric-val">' + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + '</div><div class="res-metric-sub">' + formatLabNumberHtml(totalMol * 1000, 2) + " mmol total</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + titrantLabel + '</div><div class="res-metric-val">' + formatLabNumberHtml(titrantVolOut, 2) + " " + volUnitStr + '</div><div class="res-metric-sub">' + formatLabNumberHtml(molTitrantNeeded * 1000, 2) + " mmol reacted</div></div>" +
           "</div>" +
           '<ol class="protocol-steps">' +
-            "<li>Weigh <strong>" + solidOut.toFixed(3) + " " + massUnitStr + "</strong> of starting solid and dissolve in ~60% final solvent volume.</li>" +
+            "<li>Weigh <strong>" + formatLabNumberHtml(solidOut, 3) + " " + massUnitStr + "</strong> of starting solid and dissolve in ~60% final solvent volume.</li>" +
             "<li>Add <strong>" + titrantVolOut.toFixed(2) + " " + volUnitStr + "</strong> of strong titrant to generate the conjugate pair in situ, then dilute to final volume.</li>" +
           "</ol>";
         summaryLog += " | Start: " + solidOut.toFixed(3) + " " + massUnitStr + " + " + titrantVolOut.toFixed(2) + " " + volUnitStr + " titrant";
@@ -6234,8 +6752,8 @@
       out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Ratio [A⁻] / [HA]</div><div class="res-metric-val">' + ratio.toFixed(3) + '</div><div class="res-metric-sub">pH ' + ph.toFixed(2) + " vs pKₐ " + pka.toFixed(2) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">[A⁻] / [HA] Conc.</div><div class="res-metric-val">' + aConc.toFixed(4) + " / " + haConc.toFixed(4) + " M</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Ratio [A⁻] / [HA]</div><div class="res-metric-val">' + formatLabNumberHtml(ratio, 3) + '</div><div class="res-metric-sub">pH ' + ph.toFixed(2) + " vs pKₐ " + pka.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">[A⁻] / [HA] Conc.</div><div class="res-metric-val">' + formatLabNumberHtml(aConc, 4) + " / " + formatLabNumberHtml(haConc, 4) + " M</div></div>" +
         "</div>" + recipeHtml;
 
       if (logIt) logCalculation("Buffer pH " + ph.toFixed(2), summaryLog);
@@ -6244,7 +6762,7 @@
     onEl("calcBufferBtn", "click", function() { computeBufferRecipe(true); });
     computeBufferRecipe(false);
 
-    // 4. Yield
+    // 5. Yield
     onEl("calcYieldBtn", "click", function() {
       const mR = parseFloat(document.getElementById("yldLimitingMass").value);
       const mwR = parseFloat(document.getElementById("yldLimitingMW").value);
@@ -6264,14 +6782,14 @@
       const pct = (mAct / theo) * 100;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Limiting Moles</div><div class="res-metric-val">' + molR.toFixed(5) + " mol</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Theoretical Yield</div><div class="res-metric-val">' + theo.toFixed(3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Percent Yield</div><div class="res-metric-val">' + pct.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Limiting Moles</div><div class="res-metric-val">' + formatLabNumberHtml(molR, 5) + " mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Theoretical Yield</div><div class="res-metric-val">' + formatLabNumberHtml(theo, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Percent Yield</div><div class="res-metric-val">' + formatPctHtml(pct, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Yield", "Theo: " + theo.toFixed(3) + " g | Actual: " + mAct + " g (" + pct.toFixed(2) + "%)");
     });
 
-    // 5. Unit & Constants Converter
+    // 6. Unit & Constants Converter
     const unitCat = document.getElementById("unitCategory");
     const unitFrom = document.getElementById("unitFrom");
     const unitTo = document.getElementById("unitTo");
@@ -6303,7 +6821,7 @@
       out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Converted Value (' + toKey + ')</div><div class="res-metric-val">' + formatted + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Converted Value (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
         "</div>";
       if (logIt) logCalculation("Unit Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
     }
@@ -6341,10 +6859,10 @@
       out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val">' + molar.toFixed(5) + " M</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val">' + mmVal.toFixed(3) + " mM</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val">' + ppmVal.toFixed(2) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">% w/v</div><div class="res-metric-val">' + pctVal.toFixed(4) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val">' + formatLabNumberHtml(molar, 5) + " M</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val">' + formatLabNumberHtml(mmVal, 3) + " mM</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val">' + formatLabNumberHtml(ppmVal, 2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">% w/v</div><div class="res-metric-val">' + formatPctHtml(pctVal, 4) + "%</div></div>" +
         "</div>";
       if (logIt) logCalculation("Conc. Converter", val + " " + unit + " = " + molar.toFixed(5) + " M (" + ppmVal.toFixed(1) + " ppm)");
     }
@@ -6383,7 +6901,7 @@
       updateConstantUnits();
     }
 
-    // 6. Proximate Analysis & Fats/Oils Analysis
+    // 7. Proximate Analysis
     onEl("calcMoistureAshBtn", "click", function() {
       const wS = parseFloat(document.getElementById("proxSampleW").value);
       const wD = parseFloat(document.getElementById("proxDriedW").value);
@@ -6401,9 +6919,9 @@
       const ashDry = (wA / wD) * 100;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Moisture</div><div class="res-metric-val">' + moisture.toFixed(2) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Dry Matter</div><div class="res-metric-val">' + dm.toFixed(2) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Ash (as-is / dry)</div><div class="res-metric-val">' + ashAsIs.toFixed(2) + "% / " + ashDry.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Moisture</div><div class="res-metric-val">' + formatPctHtml(moisture, 2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Dry Matter</div><div class="res-metric-val">' + formatPctHtml(dm, 2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Ash (as-is / dry)</div><div class="res-metric-val">' + formatPctHtml(ashAsIs, 2) + "% / " + formatPctHtml(ashDry, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Moisture & Ash", "Moisture: " + moisture.toFixed(2) + "%, Ash (as-is): " + ashAsIs.toFixed(2) + "%");
     });
@@ -6425,8 +6943,8 @@
       const pctProt = pctN * factor;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Nitrogen (%N)</div><div class="res-metric-val">' + pctN.toFixed(3) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Crude Protein (×' + factor.toFixed(2) + ')</div><div class="res-metric-val">' + pctProt.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Nitrogen (%N)</div><div class="res-metric-val">' + formatPctHtml(pctN, 3) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Crude Protein (×' + factor.toFixed(2) + ')</div><div class="res-metric-val">' + formatPctHtml(pctProt, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Kjeldahl Protein", "%N = " + pctN.toFixed(3) + "%, Protein = " + pctProt.toFixed(2) + "%");
     });
@@ -6446,8 +6964,8 @@
       const pctFat = (lipid / w) * 100;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Lipid Mass</div><div class="res-metric-val">' + lipid.toFixed(3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Crude Fat</div><div class="res-metric-val">' + pctFat.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Lipid Mass</div><div class="res-metric-val">' + formatLabNumberHtml(lipid, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Crude Fat</div><div class="res-metric-val">' + formatPctHtml(pctFat, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Crude Fat", lipid.toFixed(3) + " g (" + pctFat.toFixed(2) + "%)");
     });
@@ -6467,13 +6985,13 @@
       const pctFiber = (loss / wS) * 100;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Loss on Ignition</div><div class="res-metric-val">' + loss.toFixed(3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Crude Fiber</div><div class="res-metric-val">' + pctFiber.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Loss on Ignition</div><div class="res-metric-val">' + formatLabNumberHtml(loss, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Crude Fiber</div><div class="res-metric-val">' + formatPctHtml(pctFiber, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Crude Fiber", loss.toFixed(3) + " g (" + pctFiber.toFixed(2) + "%)");
     });
 
-    // Fats & Oils Analysis
+    // 8. Fats & Oils Analysis
     onEl("calcAcidNumberBtn", "click", function() {
       const w = parseFloat(document.getElementById("anOilMass").value);
       const n = parseFloat(document.getElementById("anKohNorm").value);
@@ -6492,8 +7010,8 @@
       const pctFfa = (vNet * n * ffaFactor) / w;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Acid Number</div><div class="res-metric-val">' + acidNum.toFixed(2) + " mg KOH/g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">% Free Fatty Acid</div><div class="res-metric-val">' + pctFfa.toFixed(2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Acid Number</div><div class="res-metric-val">' + formatLabNumberHtml(acidNum, 2) + " mg KOH/g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">% Free Fatty Acid</div><div class="res-metric-val">' + formatPctHtml(pctFfa, 2) + "%</div></div>" +
         "</div>";
       logCalculation("Acid Number & FFA", "AN = " + acidNum.toFixed(2) + " mg KOH/g | %FFA = " + pctFfa.toFixed(2) + "%");
     });
@@ -6514,8 +7032,8 @@
       const pvMmol = pvMeq / 2;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">' + pvMeq.toFixed(2) + " meq O₂/kg</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Peroxide (mmol)</div><div class="res-metric-val">' + pvMmol.toFixed(2) + " mmol O₂/kg</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Peroxide Value</div><div class="res-metric-val">' + formatLabNumberHtml(pvMeq, 2) + " meq O₂/kg</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Peroxide (mmol)</div><div class="res-metric-val">' + formatLabNumberHtml(pvMmol, 2) + " mmol O₂/kg</div></div>" +
         "</div>";
       logCalculation("Peroxide Value", pvMeq.toFixed(2) + " meq O₂/kg (" + pvMmol.toFixed(2) + " mmol/kg)");
     });
@@ -6536,8 +7054,8 @@
       const meanMW = (3 * 56.11 * 1000) / sapNum;
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Saponification No.</div><div class="res-metric-val">' + sapNum.toFixed(2) + " mg KOH/g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Mean Mol. Weight</div><div class="res-metric-val">' + meanMW.toFixed(2) + " g/mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Saponification No.</div><div class="res-metric-val">' + formatLabNumberHtml(sapNum, 2) + " mg KOH/g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mean Mol. Weight</div><div class="res-metric-val">' + formatLabNumberHtml(meanMW, 2) + " g/mol</div></div>" +
         "</div>";
       logCalculation("Saponification", "SN = " + sapNum.toFixed(2) + " mg KOH/g | Mean MW = " + meanMW.toFixed(2) + " g/mol");
     });
@@ -6559,8 +7077,8 @@
       const correctedSG = apparentSG + 0.00064 * (tempC - refTemp);
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Apparent SG (' + tempC.toFixed(1) + '°C)</div><div class="res-metric-val">' + apparentSG.toFixed(4) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Corrected SG (' + refTemp + '/' + refTemp + '°C)</div><div class="res-metric-val">' + correctedSG.toFixed(4) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Apparent SG (' + tempC.toFixed(1) + '°C)</div><div class="res-metric-val">' + formatLabNumberHtml(apparentSG, 4) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Corrected SG (' + refTemp + '/' + refTemp + '°C)</div><div class="res-metric-val">' + formatLabNumberHtml(correctedSG, 4) + "</div></div>" +
         "</div>";
       logCalculation("Specific Gravity", "Apparent = " + apparentSG.toFixed(4) + " | Corrected (" + refTemp + "°C) = " + correctedSG.toFixed(4));
     });
@@ -7253,8 +7771,11 @@
     ctx.restore();
   }
 
-  function exportStructurePng() {
+function exportStructurePng() {
     if (!molState.atoms.length && !molState.annotations.length) return;
+
+    const bgSelect = document.getElementById("molExportBgSelect");
+    const isTransparent = bgSelect && bgSelect.value === "transparent";
 
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     molState.atoms.forEach(function(a) {
@@ -7285,8 +7806,10 @@
     outCanvas.height = cropH * scale;
     const ctx = outCanvas.getContext("2d");
 
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    if (!isTransparent) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    }
 
     ctx.save();
     ctx.scale(scale, scale);
@@ -7421,10 +7944,20 @@
         if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
         if (charge < 0) chargeStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
         const label = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chargeStr;
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
-        ctx.fill();
+
+        if (isTransparent) {
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.fillStyle = a.element === "C" ? "#0f172a" : (ATOM_COLORS[a.element] || "#dc2626");
         ctx.fillText(label, a.x, a.y);
@@ -7453,7 +7986,7 @@
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "structure";
     const link = document.createElement("a");
-    link.download = "photon-" + rawTitle + ".png";
+    link.download = "photon-" + rawTitle + (isTransparent ? "-transparent" : "") + ".png";
     link.href = outCanvas.toDataURL("image/png");
     link.click();
   }
@@ -9906,25 +10439,6 @@
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.25); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
 
-    onEl("vlabExportPngBtn", "click", function() {
-      if (!labCanvas) return;
-      const outCanvas = document.createElement("canvas");
-      outCanvas.width = labCanvas.width;
-      outCanvas.height = labCanvas.height;
-      const octx = outCanvas.getContext("2d");
-      octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
-      octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-      octx.drawImage(labCanvas, 0, 0);
-      const link = document.createElement("a");
-      link.download = "photon-vlab-" + vlabState.active + ".png";
-      link.href = outCanvas.toDataURL("image/png");
-      link.click();
-    });
-
-    onEl("vlabExportCsvBtn", "click", function() {
-      exportVLabCsv();
-    });
-
     if (labCanvas) {
       labCanvas.addEventListener("wheel", function(e) {
         e.preventDefault();
@@ -10162,81 +10676,6 @@
         renderActiveVLab();
       });
     });
-  }
-
-  function exportVLabCsv() {
-    let csvLines = [];
-    const lab = vlabState.active;
-
-    if (lab === "titration") {
-      const acidType = document.getElementById("titAcidType").value;
-      const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
-      const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
-      const va = 25.0;
-      csvLines.push("Titrant_Volume_mL,pH");
-      for (let v = 0; v <= 50; v += 0.5) {
-        const ph = computeTitrationPH(acidType, ca, va, cb, v);
-        csvLines.push(v.toFixed(2) + "," + ph.toFixed(4));
-      }
-    } else if (lab === "beer") {
-      const unit = document.getElementById("beerConcUnit").value;
-      csvLines.push("Standard_No,Concentration_" + unit + ",Absorbance");
-      document.querySelectorAll("#beerCalTbody tr").forEach(function(tr, idx) {
-        const cVal = tr.querySelector(".cal-c").value;
-        const aVal = tr.querySelector(".cal-a").value;
-        csvLines.push((idx + 1) + "," + cVal + "," + aVal);
-      });
-    } else if (lab === "soil") {
-      const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
-      const basePH = 4.65;
-      csvLines.push("CaCO3_Applied_t_ha,Predicted_Soil_pH,Base_Saturation_Pct");
-      for (let l = 0; l <= 10; l += 0.5) {
-        const pVal = Math.min(7.8, basePH + (l * 10.5) / cec);
-        const bs = Math.min(100, Math.round(28 + ((pVal - 4.5) / 2.8) * 72));
-        csvLines.push(l.toFixed(1) + "," + pVal.toFixed(2) + "," + bs);
-      }
-    } else if (lab === "chrom") {
-      const mode = document.getElementById("chromStationary").value;
-      const mixType = document.getElementById("chromPolarity").value;
-      const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
-      const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
-      const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
-      const t0 = (colLen * 0.25) / flow;
-      csvLines.push("Analyte,Polarity_Index,Rf,Retention_Time_min");
-      getChromAnalytes(mixType).forEach(function(item) {
-        let rf = mode === "normal"
-          ? 0.08 + 0.84 * (solvPol / (solvPol + item.pol * 0.9))
-          : 0.08 + 0.84 * ((solvPol + item.pol) / 200);
-        rf = Math.max(0.05, Math.min(0.95, rf));
-        csvLines.push('"' + item.name + '",' + item.pol + "," + rf.toFixed(3) + "," + (t0 / rf).toFixed(3));
-      });
-    } else if (lab === "kinetics") {
-      const kp = getKineticsParams();
-      csvLines.push("Time_s,Concentration_M");
-      for (let i = 0; i <= 50; i++) {
-        const t = (kp.maxT / 50) * i;
-        const c = kp.order === 0
-          ? Math.max(0, kp.a0 - kp.kEff * t)
-          : (kp.order === 1 ? kp.a0 * Math.exp(-kp.kEff * t) : kp.a0 / (1 + kp.kEff * kp.a0 * t));
-        csvLines.push(t.toFixed(2) + "," + c.toFixed(5));
-      }
-    } else if (lab === "cft") {
-      const metal = document.getElementById("cftMetal").value;
-      const ox = document.getElementById("cftOx").value;
-      const ligand = document.getElementById("cftLigand").value;
-      const geom = document.getElementById("cftGeom").value;
-      const summary = (document.getElementById("cftReadout").textContent || "").replace(/,/g, ";").replace(/\s+/g, " ").trim();
-      csvLines.push("Metal,Oxidation_State,Ligand,Geometry,Summary");
-      csvLines.push(metal + ",+" + ox + "," + ligand + "," + geom + ",\"" + summary + "\"");
-    }
-
-    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "photon-vlab-" + lab + "-data.csv";
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   /* =====================================================================
