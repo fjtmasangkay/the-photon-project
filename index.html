@@ -13,6 +13,7 @@
     --brand-maroon-hover: #9e1b1e;
     --brand-green: #1b5e20;
     --brand-green-hover: #2e7d32;
+    --cmp-heading: #8A1538;
     --bg-primary: #f8fafc;
     --bg-secondary: #ffffff;
     --bg-tertiary: #f1f5f9;
@@ -64,6 +65,7 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.6);
     --tile-text: #f8fafc;
+    --cmp-heading: #f472b6;
 
     --cat-alkali: #7f1d1d;
     --cat-alkali-border: #b91c1c;
@@ -6193,7 +6195,7 @@
 
     function formatPrimaryAndSecondary(rawList, preferredPattern, maxSecondary) {
       const vals = splitAndCleanValues(rawList, /g\/|cu\s*cm|density/i.test(preferredPattern ? preferredPattern.source : ""));
-      if (!vals.length) return "Not reported";
+      if (!vals.length) return '<div class="res-metric-val" style="font-size:0.92rem;">Not reported</div>';
 
       let primaryIdx = 0;
       if (preferredPattern) {
@@ -6206,11 +6208,11 @@
         .filter(function(_, idx) { return idx !== primaryIdx; })
         .slice(0, maxSecondary || 2);
 
-      const primaryHtml = '<div style="font-size:0.96rem;font-weight:700;color:var(--accent-primary, #1b5e20);">' + escapeHtml(primary) + "</div>";
+      const primaryHtml = '<div class="res-metric-val" style="font-size:0.96rem;line-height:1.25;">' + escapeHtml(primary) + "</div>";
       if (!secondary.length) return primaryHtml;
 
       const secondaryHtml =
-        '<div style="font-size:0.72rem;font-weight:500;color:var(--text-secondary);line-height:1.3;margin-top:3px;">' +
+        '<div style="font-size:0.74rem;font-weight:500;color:var(--text-secondary);line-height:1.35;margin-top:4px;">' +
           escapeHtml(secondary.join(" • ")) +
         "</div>";
 
@@ -6301,7 +6303,7 @@
 
     function formatMagentaSection(label, itemsOrText, fallbackText, isEcotox, totalCount) {
       const labelHtml =
-        '<strong style="font-weight:700;color:var(--compound-heading-color, #8A1538);">' +
+        '<strong style="font-weight:700;color:var(--cmp-heading, #8A1538);">' +
         escapeHtml(label) +
         ":</strong>";
 
