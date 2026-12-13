@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
 <style>
   :root {
     --brand-maroon: #7b1113;
@@ -6360,6 +6361,93 @@
       );
     }
 
+    let lastCmpStructureSmiles = "";
+    let lastCmpStructureTitle = "";
+
+    function renderCompoundStructure(smilesStr, titleStr) {
+      const svgEl = document.getElementById("cmpStructureSvg");
+      if (!svgEl) return;
+
+      const cleanSmiles = (smilesStr || "").trim();
+      lastCmpStructureSmiles = cleanSmiles;
+      if (typeof titleStr === "string") {
+        lastCmpStructureTitle = titleStr;
+      }
+
+      svgEl.innerHTML = "";
+
+      if (!cleanSmiles || typeof SmilesDrawer === "undefined") {
+        const msg = !cleanSmiles
+          ? "No SMILES structure available"
+          : "Structure renderer unavailable";
+        svgEl.innerHTML =
+          '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">' +
+          escapeHtml(msg) +
+          "</text>";
+        return;
+      }
+
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const drawerOptions = {
+        width: 220,
+        height: 220,
+        bondThickness: 1.4,
+        bondLength: 26,
+        shortBondLength: 0.82,
+        fontSizeLarge: 10,
+        fontSizeSmall: 4,
+        padding: 12,
+        compactDrawing: true,
+        explicitHydrogens: false,
+        themes: {
+          light: {
+            C: "#0f172a",
+            O: "#8A1538",
+            N: "#1d4ed8",
+            S: "#b45309",
+            P: "#6d28d9",
+            F: "#15803d",
+            CL: "#15803d",
+            BR: "#991b1b",
+            I: "#581c87",
+            H: "#475569",
+            BACKGROUND: "transparent"
+          },
+          dark: {
+            C: "#f8fafc",
+            O: "#f472b6",
+            N: "#60a5fa",
+            S: "#fbbf24",
+            P: "#c084fc",
+            F: "#4ade80",
+            CL: "#4ade80",
+            BR: "#f87171",
+            I: "#d8b4fe",
+            H: "#cbd5e1",
+            BACKGROUND: "transparent"
+          }
+        }
+      };
+
+      try {
+        const SvgDrawerClass = SmilesDrawer.SvgDrawer || SmilesDrawer.Drawer;
+        const svgDrawer = new SvgDrawerClass(drawerOptions);
+        SmilesDrawer.parse(
+          cleanSmiles,
+          function(tree) {
+            svgDrawer.draw(tree, "#cmpStructureSvg", isDark ? "dark" : "light", false);
+          },
+          function() {
+            svgEl.innerHTML =
+              '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Unable to render SMILES</text>';
+          }
+        );
+      } catch (err) {
+        svgEl.innerHTML =
+          '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Render error</text>';
+      }
+    }
+    
     async function runCompoundLookup(logIt) {
       const qInput = document.getElementById("cmpQueryInput");
       const out = document.getElementById("compoundResultBox");
@@ -6378,7 +6466,7 @@
       if (expBtn) expBtn.disabled = true;
 
       try {
-        const propFields = "Title,IUPACName,MolecularFormula,MolecularWeight,CanonicalSMILES,ConnectivitySMILES";
+        const propFields = "Title,IUPACName,MolecularFormula,MolecularWeight,IsomericSMILES,CanonicalSMILES,ConnectivitySMILES";
         const propUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(rawQ) + "/property/" + propFields + "/JSON";
         let propResp = await fetch(propUrl);
         if (!propResp.ok) {
@@ -6392,12 +6480,16 @@
         const cid = props.CID;
         const title = props.Title || rawQ;
         const iupac = props.IUPACName || "Not indexed";
-        const smiles = props.CanonicalSMILES || props.ConnectivitySMILES || "";
+        const smiles =
+        props.IsomericSMILES ||
+        props.CanonicalSMILES ||
+        props.ConnectivitySMILES ||
+        props.SMILES ||
+        "";
         const rawFormula = props.MolecularFormula || "—";
         const formula = formatChemFormula(rawFormula);
         const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
-        const structImgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + cid + "/PNG?image_size=360x360";
-
+      
         let appearance = "Not reported";
         let odor = "Not reported";
         let mpHtml = "Not reported";
@@ -6514,8 +6606,8 @@
         out.classList.remove("error");
         out.innerHTML =
           '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px;">' +
-            '<div style="background:#ffffff;border:1px solid var(--border-color);border-radius:10px;padding:4px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
-              '<img src="' + structImgUrl + '" alt="2D skeletal structure of ' + escapeHtml(title) + '" style="width:100%;height:100%;display:block;object-fit:contain;transform:scale(1.45);">' +
+            '<div style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:10px;padding:8px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+              '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
             "</div>" +
             '<div style="flex:1;min-width:210px;">' +
               '<div class="res-metric-label">CID ' + cid + "</div>" +
@@ -6539,6 +6631,7 @@
           formatMagentaSection("GHS Hazards", hazardsSplit.slice(0, 6), "None listed in PUG View.", false) +
           formatMagentaSection("Precautions", precautionsSplit.slice(0, 6), "Standard laboratory PPE & fume hood handling.", false) +
           formatMagentaSection("Ecotoxicity", ecotoxAll.slice(0, 3), "No primary ecotoxicity values listed.", true, ecotoxAll.length);
+          renderCompoundStructure(smiles, title);
 
         const loadBtn = document.getElementById("loadCmpToBuilderBtn");
         if (loadBtn && smiles) {
@@ -10952,6 +11045,9 @@ function exportStructurePng() {
       drawMolecule();
       renderSpectroscopyPanel();
       renderActiveVLab();
+      if (lastCmpStructureSmiles) {
+        renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle);
+      }
     });
 
     window.addEventListener("resize", function() {
