@@ -1,5 +1,5 @@
 // Vercel Serverless Function: /api/verify
-// Validates Guest Beta Invitation Codes and Developer Credentials using Vercel Environment Variables.
+// Validates Guest Beta Invitation Codes, Developer Credentials, and Authenticated Beta Feedback.
 
 const crypto = require("crypto");
 
@@ -11,35 +11,64 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-async function notifyOwnerByEmail(notifyEmail, originHeader, details) {
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getSigningSecret() {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.DEV_PASSWORD ||
+    process.env.BETA_INVITE_CODE ||
+    "photon-project-default-secret"
+  );
+}
+
+function createSessionToken(payloadObj) {
+  const data = Buffer.from(JSON.stringify(payloadObj)).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getSigningSecret())
+    .update(data)
+    .digest("base64url");
+  return data + "." + sig;
+}
+
+function verifySessionToken(token) {
+  if (typeof token !== "string" || token.indexOf(".") === -1) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const data = parts[0];
+  const sig = parts[1];
+  const expectedSig = crypto
+    .createHmac("sha256", getSigningSecret())
+    .update(data)
+    .digest("base64url");
+  if (!safeEqual(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    if (!parsed || typeof parsed.exp !== "number" || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, fallbackFields) {
   if (!notifyEmail) {
-    console.warn("NOTIFY_EMAIL is not set; skipping email notification.");
-    return;
+    return { sent: false, reason: "NOTIFY_EMAIL is not configured." };
   }
 
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
-  const subject = "The Photon Project — New Beta Tester Verified: " + details.fullName;
 
-  // Primary: Resend API (Recommended for Vercel Serverless Functions)
+  // Primary: Resend API
   if (resendApiKey) {
-    const htmlBody =
-      '<div style="font-family:Arial,sans-serif;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
-        '<div style="background:#7b1113;color:#ffffff;padding:14px 18px;font-weight:bold;font-size:16px;">' +
-          "The Photon Project — Beta Access Alert" +
-        "</div>" +
-        '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
-          "<p>A beta tester has verified their invitation code and accessed the workbench:</p>" +
-          '<table style="width:100%;border-collapse:collapse;margin-top:10px;">' +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Full Name</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.fullName + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.email + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.affiliation + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Role</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.role + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Invite Code</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.inviteCode + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Verified At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + details.verifiedAt + "</td></tr>" +
-          "</table>" +
-        "</div>" +
-      "</div>";
-
     try {
       const resp = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -57,27 +86,21 @@ async function notifyOwnerByEmail(notifyEmail, originHeader, details) {
       const resultText = await resp.text();
       if (!resp.ok) {
         console.error("Resend API error (" + resp.status + "):", resultText);
-      } else {
-        console.log("Resend notification sent:", resultText);
+        return { sent: false, reason: "Resend error (" + resp.status + ")" };
       }
-      return;
+      console.log("Resend notification sent:", resultText);
+      return { sent: true };
     } catch (err) {
       console.error("Resend fetch exception:", err);
-      return;
+      return { sent: false, reason: "Resend network error" };
     }
   }
 
-  // Fallback: FormSubmit AJAX (requires one-time activation in Gmail)
-  const payload = {
+  // Fallback: FormSubmit AJAX (requires one-time email activation)
+  const payload = Object.assign({
     _subject: subject,
-    _template: "table",
-    "Tester Full Name": details.fullName,
-    "Tester Email": details.email,
-    "Institution / Affiliation": details.affiliation,
-    "Role": details.role,
-    "Invitation Code": details.inviteCode,
-    "Verified At": details.verifiedAt
-  };
+    _template: "table"
+  }, fallbackFields);
 
   try {
     const resp = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(notifyEmail), {
@@ -93,8 +116,10 @@ async function notifyOwnerByEmail(notifyEmail, originHeader, details) {
     });
     const resultText = await resp.text();
     console.log("FormSubmit response (" + resp.status + "):", resultText);
+    return { sent: resp.ok, reason: resp.ok ? undefined : "FormSubmit error (" + resp.status + ")" };
   } catch (err) {
     console.error("FormSubmit notification error:", err);
+    return { sent: false, reason: "FormSubmit network error" };
   }
 }
 
@@ -119,6 +144,7 @@ module.exports = async function handler(req, res) {
   const expectedDevUser = (process.env.DEV_USERNAME || "").trim();
   const expectedDevPass = process.env.DEV_PASSWORD || "";
   const notifyEmail = (process.env.NOTIFY_EMAIL || "").trim();
+  const originHeader = req.headers.origin || "https://the-photon-project.vercel.app";
 
   // 1. Developer Access Verification (No email notification)
   if (mode === "developer") {
@@ -133,7 +159,12 @@ module.exports = async function handler(req, res) {
     const password = String(body.password || "");
 
     if (safeEqual(username, expectedDevUser) && safeEqual(password, expectedDevPass)) {
-      return res.status(200).json({ ok: true, mode: "developer" });
+      const token = createSessionToken({
+        mode: "developer",
+        name: "DEVELOPER (" + username + ")",
+        exp: Date.now() + 12 * 60 * 60 * 1000
+      });
+      return res.status(200).json({ ok: true, mode: "developer", token: token });
     }
 
     return res.status(401).json({ ok: false, message: "Invalid username or password." });
@@ -154,8 +185,8 @@ module.exports = async function handler(req, res) {
     const role = String(body.role || "Student").trim();
     const inviteCode = String(body.inviteCode || "").trim().toUpperCase();
 
-    if (!fullName || fullName.length < 2 || /[a-z]/.test(fullName)) {
-      return res.status(400).json({ ok: false, message: "Please enter your full name in ALL CAPS." });
+    if (!fullName || fullName.length < 2) {
+      return res.status(400).json({ ok: false, message: "Please enter your full name." });
     }
     if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
       return res.status(400).json({ ok: false, message: "Please enter a valid email address." });
@@ -171,26 +202,57 @@ module.exports = async function handler(req, res) {
     }
 
     const verifiedAt = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " (PHT)";
-    const originHeader = req.headers.origin || "https://the-photon-project.vercel.app";
+    const subject = "The Photon Project — New Beta Tester Verified: " + fullName;
+    const htmlBody =
+      '<div style="font-family:Arial,sans-serif;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
+        '<div style="background:#7b1113;color:#ffffff;padding:14px 18px;font-weight:bold;font-size:16px;">' +
+          "The Photon Project — Beta Access Alert" +
+        "</div>" +
+        '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
+          "<p>A beta tester has verified their invitation code and accessed the workbench:</p>" +
+          '<table style="width:100%;border-collapse:collapse;margin-top:10px;">' +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Full Name</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(fullName) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(email) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(affiliation) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Role</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(role) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Invite Code</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(inviteCode) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Verified At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(verifiedAt) + "</td></tr>" +
+          "</table>" +
+        "</div>" +
+      "</div>";
 
-    await notifyOwnerByEmail(notifyEmail, originHeader, {
-      fullName: fullName,
-      email: email,
-      affiliation: affiliation,
-      role: role,
-      inviteCode: inviteCode,
-      verifiedAt: verifiedAt
+    await sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, {
+      "Tester Full Name": fullName,
+      "Tester Email": email,
+      "Institution / Affiliation": affiliation,
+      "Role": role,
+      "Invitation Code": inviteCode,
+      "Verified At": verifiedAt
     });
 
-    return res.status(200).json({ ok: true, mode: "guest" });
+    const token = createSessionToken({
+      mode: "guest",
+      name: fullName,
+      exp: Date.now() + 12 * 60 * 60 * 1000
+    });
+
+    return res.status(200).json({ ok: true, mode: "guest", token: token });
   }
 
-  // 3. Beta Tester Feedback Submission -> Email Alert via Resend
+  // 3. Authenticated Beta Tester Feedback Submission -> Email Alert
   if (mode === "feedback") {
+    const tokenPayload = verifySessionToken(body.token);
+    if (!tokenPayload) {
+      return res.status(401).json({
+        ok: false,
+        message: "Session verification expired or invalid. Please re-verify to send feedback."
+      });
+    }
+
     const category = String(body.category || "General").trim();
     const moduleName = String(body.module || "General / Workbench").trim();
     const message = String(body.message || "").trim();
-    const senderName = String(body.senderName || "ANONYMOUS TESTER").trim();
+    const senderName = String(body.senderName || tokenPayload.name || "ANONYMOUS TESTER").trim();
     const senderEmail = String(body.senderEmail || "Not provided").trim();
     const senderAffiliation = String(body.senderAffiliation || "Not provided").trim();
     const senderRole = String(body.senderRole || "Tester").trim();
@@ -198,9 +260,7 @@ module.exports = async function handler(req, res) {
     if (!message) {
       return res.status(400).json({ ok: false, message: "Feedback message cannot be empty." });
     }
-
-    const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
-    if (!notifyEmail || !resendApiKey) {
+    if (!notifyEmail) {
       return res.status(500).json({
         ok: false,
         message: "Email service is not configured on the server."
@@ -208,11 +268,8 @@ module.exports = async function handler(req, res) {
     }
 
     const submittedAt = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " (PHT)";
-    const safeMsg = message
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\n/g, "<br>");
+    const safeMsg = escapeHtml(message).replace(/\n/g, "<br>");
+    const subject = "The Photon Project Feedback [" + category + "] — " + senderName;
 
     const htmlBody =
       '<div style="font-family:Arial,sans-serif;max-width:560px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
@@ -221,46 +278,35 @@ module.exports = async function handler(req, res) {
         "</div>" +
         '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
           '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;">' +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">From</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + senderName + " (" + senderRole + ")</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + senderEmail + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + senderAffiliation + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Category</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + category + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Module</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + moduleName + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Submitted At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + submittedAt + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">From</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderName) + " (" + escapeHtml(senderRole) + ")</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderEmail) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderAffiliation) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Category</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(category) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Module</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(moduleName) + "</td></tr>" +
+            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Submitted At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(submittedAt) + "</td></tr>" +
           "</table>" +
           '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;">' +
-            '<div style="font-size:12px;font-weight:bold;color:#475569;margin-bottom:6px;TEXT-TRANSFORM:UPPERCASE;">Feedback Message</div>' +
+            '<div style="font-size:12px;font-weight:bold;color:#475569;margin-bottom:6px;text-transform:uppercase;">Feedback Message</div>' +
             "<div>" + safeMsg + "</div>" +
           "</div>" +
         "</div>" +
       "</div>";
 
-    try {
-      const resp = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + resendApiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          from: "The Photon Project <onboarding@resend.dev>",
-          to: [notifyEmail],
-          subject: "The Photon Project Feedback [" + category + "] — " + senderName,
-          html: htmlBody
-        })
-      });
+    const emailRes = await sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, {
+      "From": senderName + " (" + senderRole + ")",
+      "Email": senderEmail,
+      "Affiliation": senderAffiliation,
+      "Category": category,
+      "Module": moduleName,
+      "Submitted At": submittedAt,
+      "Feedback Message": message
+    });
 
-      if (!resp.ok) {
-        const errText = await resp.text();
-        console.error("Feedback Resend error:", errText);
-        return res.status(502).json({ ok: false, message: "Failed to deliver feedback email." });
-      }
-
-      return res.status(200).json({ ok: true, mode: "feedback" });
-    } catch (err) {
-      console.error("Feedback fetch exception:", err);
-      return res.status(500).json({ ok: false, message: "Network error sending feedback." });
+    if (!emailRes.sent) {
+      return res.status(502).json({ ok: false, message: "Failed to deliver feedback email." });
     }
+
+    return res.status(200).json({ ok: true, mode: "feedback" });
   }
 
   return res.status(400).json({ ok: false, message: "Invalid access mode." });
