@@ -1801,23 +1801,23 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 7px;
+    gap: 8px;
   }
 
   .org-toolbar-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px 8px;
+    justify-content: flex-start;
+    gap: 8px;
     width: 100%;
   }
 
   .org-tool-group {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
   }
 
   .org-toolbar-divider {
@@ -1834,7 +1834,7 @@
     border: 1px solid var(--border-color);
     padding: 4px 7px;
     border-radius: 7px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
@@ -1847,8 +1847,8 @@
   }
 
   .tool-chip svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
@@ -1906,7 +1906,7 @@
     border: none;
     border-right: 1px solid var(--border-color);
     padding: 3px 5px;
-    font-size: 0.71rem;
+    font-size: 0.7rem;
     font-weight: 700;
     cursor: pointer;
     outline: none;
@@ -3803,7 +3803,7 @@
               <div class="org-tool-group" title="Palettes & Tools">
                 <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups">▾ Groups</button>
                 <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Other Elements">▾ Elements</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets & Charges">▾ Stereo &amp; Charges</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets & Charges">▾ Others</button>
                 <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text & Reaction Arrows">▾ Text &amp; Arrows</button>
               </div>
 
