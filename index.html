@@ -1787,7 +1787,7 @@
     min-width: 0;
   }
 
-  .org-toolbar {
+.org-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
@@ -1800,56 +1800,61 @@
   .org-toolbar--two-row {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+    align-items: stretch;
+    gap: 7px;
   }
 
   .org-toolbar-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 6px 8px;
+    width: 100%;
   }
 
   .org-tool-group {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .org-toolbar-divider {
     width: 1px;
-    height: 20px;
+    height: 18px;
     background: var(--border-color);
     margin: 0 2px;
+    flex-shrink: 0;
   }
 
   .tool-chip {
     background: var(--bg-tertiary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
-    padding: 5px 9px;
+    padding: 4px 7px;
     border-radius: 7px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    min-height: 32px;
+    gap: 4px;
+    min-height: 30px;
+    white-space: nowrap;
     transition: all 0.12s ease;
   }
 
   .tool-chip svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+    flex-shrink: 0;
   }
 
   .tool-chip:hover:not(:disabled) {
@@ -1891,7 +1896,8 @@
     border: 1px solid var(--border-color);
     border-radius: 7px;
     overflow: hidden;
-    min-height: 32px;
+    min-height: 30px;
+    flex-shrink: 0;
   }
 
   .mol-export-select {
@@ -1899,8 +1905,8 @@
     color: var(--text-primary);
     border: none;
     border-right: 1px solid var(--border-color);
-    padding: 4px 6px;
-    font-size: 0.72rem;
+    padding: 3px 5px;
+    font-size: 0.71rem;
     font-weight: 700;
     cursor: pointer;
     outline: none;
