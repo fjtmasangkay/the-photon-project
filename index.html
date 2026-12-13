@@ -2112,6 +2112,7 @@
 
   .lab-zoom-controls {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
   }
@@ -3688,12 +3689,15 @@
             </button>
             <span class="mono" id="molZoomReadout" style="font-size:0.72rem;color:var(--text-muted);padding:0 3px;">100%</span>
 
-            <!-- Erase & Clear Icons -->
+            <!-- Erase, Clear & PNG Export Icons -->
             <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase">
               <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
             </button>
             <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
               <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </button>
+            <button type="button" class="tool-chip" id="molExportPngBtn" title="Export Structure as PNG">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> PNG
             </button>
 
             <span style="width:1px;height:20px;background:var(--border-color);margin:0 2px;"></span>
@@ -3944,6 +3948,8 @@
               <span class="mono" id="vlabZoomReadout" style="font-size:0.74rem;font-weight:700;min-width:44px;text-align:center;">100%</span>
               <button type="button" class="btn-small" id="vlabZoomInBtn" title="Zoom In Graph">+ Zoom</button>
               <button type="button" class="btn-small" id="vlabZoomResetBtn" title="Reset View">Reset</button>
+              <button type="button" class="btn-small" id="vlabExportPngBtn" title="Download Plot as PNG">Export PNG</button>
+              <button type="button" class="btn-small" id="vlabExportCsvBtn" title="Download Data as CSV">CSV</button>
             </div>
           </div>
           <div class="lab-visual-row">
@@ -4404,14 +4410,6 @@
       }
     }
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) || "null");
-      if (saved && saved.verified === true) {
-        unlockPlatform(saved);
-        return;
-      }
-    } catch (e) {}
-
     if (nameInput) {
       nameInput.addEventListener("input", function() {
         const start = nameInput.selectionStart;
@@ -4455,8 +4453,8 @@
         const role = (document.getElementById("betaRole").value || "Student").trim();
         const code = (document.getElementById("betaInviteCode").value || "").trim().toUpperCase();
 
-        if (!rawName || rawName.length < 2 || /[a-z]/.test(rawName)) {
-          showError("Please enter your full name in ALL CAPS.");
+        if (!rawName || rawName.length < 2) {
+          showError("Please enter your full name.");
           return;
         }
         if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
@@ -4479,7 +4477,7 @@
         }
 
         try {
-          await verifyWithServer({
+          const data = await verifyWithServer({
             mode: "guest",
             fullName: rawName,
             email: email,
@@ -4491,6 +4489,7 @@
           const sessionObj = {
             verified: true,
             mode: "guest",
+            token: data.token || "",
             fullName: rawName,
             email: email,
             affiliation: affiliation,
@@ -4530,7 +4529,7 @@
         }
 
         try {
-          await verifyWithServer({
+          const data = await verifyWithServer({
             mode: "developer",
             username: user,
             password: pass
@@ -4539,6 +4538,7 @@
           const devSession = {
             verified: true,
             mode: "developer",
+            token: data.token || "",
             fullName: "DEVELOPER (" + user + ")",
             email: "developer@photon-project",
             affiliation: "Core Developer",
@@ -4560,7 +4560,16 @@
       });
     }
 
-    if (overlay) {
+    let autoUnlocked = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) || "null");
+      if (saved && saved.verified === true && saved.token) {
+        unlockPlatform(saved);
+        autoUnlocked = true;
+      }
+    } catch (e) {}
+
+    if (!autoUnlocked && overlay) {
       overlay.classList.remove("hidden");
     }
   }
@@ -4622,6 +4631,7 @@
         try {
           await verifyWithServer({
             mode: "feedback",
+            token: sender.token || "",
             category: category,
             module: moduleName,
             message: message,
@@ -4721,18 +4731,18 @@
   }
 
   const QUICK_SUGGESTIONS_POOL = [
-    { label: "IR & NMR Spec Predictor", action: function() { switchView("organic"); activateOrgSideTab("spec"); } },
-    { label: "Buffer Prep", action: function() { switchView("labassist"); activateLabSubtab("buffer"); } },
-    { label: "Fats & Oils Analysis", action: function() { switchView("labassist"); activateLabSubtab("fats"); } },
-    { label: "Proximate Analysis", action: function() { switchView("labassist"); activateLabSubtab("proximate"); } },
-    { label: "UV-Vis Standard Curve", action: function() { switchView("labs"); activateVLab("beer"); } },
-    { label: "Titration Lab", action: function() { switchView("labs"); activateVLab("titration"); } },
-    { label: "Unit & Constants Converter", action: function() { switchView("labassist"); activateLabSubtab("converter"); } },
-    { label: "Equation Balancer", action: function() { switchView("labassist"); activateLabSubtab("balancer"); } },
-    { label: "Crystal Field & CFT Lab", action: function() { switchView("labs"); activateVLab("cft"); } },
-    { label: "Chromatography Lab", action: function() { switchView("labs"); activateVLab("chrom"); } },
-    { label: "Chemical Kinetics Lab", action: function() { switchView("labs"); activateVLab("kinetics"); } },
-    { label: "Structure Builder", action: function() { switchView("organic"); } }
+    { label: "IR & NMR Spec Predictor", view: "organic", specTab: true },
+    { label: "Buffer Prep", view: "labassist", subtab: "buffer" },
+    { label: "Fats & Oils Analysis", view: "labassist", subtab: "fats" },
+    { label: "Proximate Analysis", view: "labassist", subtab: "proximate" },
+    { label: "UV-Vis Standard Curve", view: "labs", vlab: "beer" },
+    { label: "Titration Lab", view: "labs", vlab: "titration" },
+    { label: "Unit & Constants Converter", view: "labassist", subtab: "converter" },
+    { label: "Equation Balancer", view: "labassist", subtab: "balancer" },
+    { label: "Crystal Field & CFT Lab", view: "labs", vlab: "cft" },
+    { label: "Chromatography Lab", view: "labs", vlab: "chrom" },
+    { label: "Chemical Kinetics Lab", view: "labs", vlab: "kinetics" },
+    { label: "Structure Builder", view: "organic" }
   ];
 
   function renderQuickSuggestions() {
@@ -4745,10 +4755,12 @@
     row.querySelectorAll("[data-qs-idx]").forEach(function(btn) {
       btn.addEventListener("click", function() {
         const item = shuffled[parseInt(btn.dataset.qsIdx, 10)];
-        if (item) {
-          trackRecentTool(item.label, "home");
-          item.action();
-        }
+        if (!item) return;
+        trackRecentTool(item.label, item.view, item);
+        switchView(item.view);
+        if (item.subtab) activateLabSubtab(item.subtab);
+        if (item.vlab) activateVLab(item.vlab);
+        if (item.specTab) activateOrgSideTab("spec");
       });
     });
   }
@@ -5386,7 +5398,11 @@
   function parseFormulaCounts(rawFormula) {
     const cleaned = rawFormula.replace(/\s+/g, "");
     if (!cleaned) return null;
-    const parts = cleaned.split(/[·•*.]/);
+    // Treat '.' as hydrate separator only before H2O/D2O/NH3 or after ')'/']', preserving decimal subscripts like Fe0.95O
+    const normalizedHydrate = cleaned
+      .replace(/\.(?=\d*(?:H2O|D2O|NH3)\b)/gi, "·")
+      .replace(/([)\]])\./g, "$1·");
+    const parts = normalizedHydrate.split(/[·•*]/);
     const totalCounts = {};
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
@@ -5493,6 +5509,15 @@
           formulaInput.value = cur + el.symbol;
         }
         updateMolarCalculator();
+      }
+    });
+    gridEl.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" || e.key === " ") {
+        const tile = e.target.closest(".el-tile");
+        if (tile) {
+          e.preventDefault();
+          tile.click();
+        }
       }
     });
 
@@ -5627,7 +5652,7 @@
     const elemSet = new Set();
 
     for (let i = 0; i < species.length; i++) {
-      const sp = species[i].replace(/^\d+/, "");
+      const sp = species[i].replace(/^\d+\s*/, "");
       const counts = parseSubCounts(sp);
       if (!counts || Object.keys(counts).length === 0) return { ok: false, msg: "Unrecognized formula: " + species[i] };
       const mwRes = calculateMolarMass(sp);
@@ -5752,7 +5777,7 @@
       const sp = currentBalancedData[idx];
       if (!sp.isReactant) return;
       const inp = row.querySelector(".stoich-mass-in");
-      const mass = parseFloat(inp ? inp.value : "0") || 0;
+      const mass = Math.max(0, parseFloat(inp ? inp.value : "0") || 0);
       const mol = sp.mw > 0 ? mass / sp.mw : 0;
       const extent = mol / sp.coeff;
       if (extent < minExtent) {
@@ -5769,7 +5794,8 @@
       const molCell = row.querySelector(".stoich-mol-cell");
       const theoCell = row.querySelector(".stoich-theo-cell");
       if (sp.isReactant) {
-        const mass = parseFloat(row.querySelector(".stoich-mass-in").value) || 0;
+        const inp = row.querySelector(".stoich-mass-in");
+        const mass = Math.max(0, parseFloat(inp ? inp.value : "0") || 0);
         const mol = sp.mw > 0 ? mass / sp.mw : 0;
         const remMol = Math.max(0, mol - minExtent * sp.coeff);
         molCell.textContent = mol.toFixed(4) + " mol";
@@ -5980,7 +6006,7 @@
           '<div class="res-metric"><div class="res-metric-label">Diluent Added</div><div class="res-metric-val">' + solventVol.toFixed(2) + " mL</div></div>" +
         "</div>" +
         '<ol class="protocol-steps">' +
-          "<li>Pipette <strong>" + v1.toFixed(2) + " mL</strong> of " + c1 + " M stock into a " + v2 + " mL volumetric flask.</li>" +
+          "<li>Pipette <strong>" + v1.toFixed(2) + " mL</strong> of " + c1 + " M stock into a clean " + v2 + " mL volumetric flask.</li>" +
           "<li>Add ~" + (v2 * 0.6).toFixed(0) + " mL solvent and swirl gently.</li>" +
           "<li>Dilute to the <strong>" + v2.toFixed(2) + " mL</strong> mark and invert 10×.</li>" +
         "</ol>";
@@ -7227,6 +7253,211 @@
     ctx.restore();
   }
 
+  function exportStructurePng() {
+    if (!molState.atoms.length && !molState.annotations.length) return;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    molState.atoms.forEach(function(a) {
+      if (a.x < minX) minX = a.x;
+      if (a.x > maxX) maxX = a.x;
+      if (a.y < minY) minY = a.y;
+      if (a.y > maxY) maxY = a.y;
+    });
+    molState.annotations.forEach(function(an) {
+      const xs = [an.x1, an.x2 !== undefined ? an.x2 : an.x1];
+      const ys = [an.y1, an.y2 !== undefined ? an.y2 : an.y1];
+      xs.forEach(function(vx) { if (vx < minX) minX = vx; if (vx > maxX) maxX = vx; });
+      ys.forEach(function(vy) { if (vy < minY) minY = vy; if (vy > maxY) maxY = vy; });
+    });
+
+    const pad = 44;
+    minX = Math.max(0, minX - pad);
+    minY = Math.max(0, minY - pad);
+    maxX = Math.min(MOL_STAGE_W, maxX + pad);
+    maxY = Math.min(MOL_STAGE_H, maxY + pad);
+
+    const cropW = Math.max(180, Math.round(maxX - minX));
+    const cropH = Math.max(140, Math.round(maxY - minY));
+    const scale = 2;
+
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = cropW * scale;
+    outCanvas.height = cropH * scale;
+    const ctx = outCanvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.translate(-minX, -minY);
+
+    const atomMap = {};
+    const bondOrderSum = {};
+    molState.atoms.forEach(function(a) {
+      atomMap[a.id] = a;
+      bondOrderSum[a.id] = 0;
+    });
+    molState.bonds.forEach(function(b) {
+      const numOrder = typeof b.order === "number" ? b.order : 1;
+      bondOrderSum[b.a] = (bondOrderSum[b.a] || 0) + numOrder;
+      bondOrderSum[b.b] = (bondOrderSum[b.b] || 0) + numOrder;
+    });
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.fillStyle = "#0f172a";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+
+    molState.bonds.forEach(function(b) {
+      const a1 = atomMap[b.a], a2 = atomMap[b.b];
+      if (!a1 || !a2) return;
+      const dx = a2.x - a1.x, dy = a2.y - a1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+
+      if (b.order === 1) {
+        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+      } else if (b.order === 2) {
+        const off = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(a1.x + nx * off, a1.y + ny * off); ctx.lineTo(a2.x + nx * off, a2.y + ny * off);
+        ctx.moveTo(a1.x - nx * off, a1.y - ny * off); ctx.lineTo(a2.x - nx * off, a2.y - ny * off);
+        ctx.stroke();
+      } else if (b.order === 3) {
+        const off = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y);
+        ctx.moveTo(a1.x + nx * off, a1.y + ny * off); ctx.lineTo(a2.x + nx * off, a2.y + ny * off);
+        ctx.moveTo(a1.x - nx * off, a1.y - ny * off); ctx.lineTo(a2.x - nx * off, a2.y - ny * off);
+        ctx.stroke();
+      } else if (b.order === "wedge") {
+        ctx.beginPath();
+        ctx.moveTo(a1.x, a1.y);
+        ctx.lineTo(a2.x + nx * 5.5, a2.y + ny * 5.5);
+        ctx.lineTo(a2.x - nx * 5.5, a2.y - ny * 5.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (b.order === "dash") {
+        const steps = 6;
+        for (let s = 1; s <= steps; s++) {
+          const t = s / (steps + 1);
+          const halfW = 5.5 * t;
+          const px = a1.x + dx * t, py = a1.y + dy * t;
+          ctx.beginPath();
+          ctx.moveTo(px + nx * halfW, py + ny * halfW);
+          ctx.lineTo(px - nx * halfW, py - ny * halfW);
+          ctx.stroke();
+        }
+      }
+    });
+
+    molState.annotations.forEach(function(an) {
+      if (an.type === "text") {
+        ctx.font = "700 14px Inter, sans-serif";
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(an.text, an.x1, an.y1);
+      } else if (an.type === "bracket") {
+        const bMinX = Math.min(an.x1, an.x2), bMaxX = Math.max(an.x1, an.x2);
+        const bMinY = Math.min(an.y1, an.y2), bMaxY = Math.max(an.y1, an.y2);
+        const arm = 10;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(bMinX + arm, bMinY); ctx.lineTo(bMinX, bMinY); ctx.lineTo(bMinX, bMaxY); ctx.lineTo(bMinX + arm, bMaxY);
+        ctx.moveTo(bMaxX - arm, bMinY); ctx.lineTo(bMaxX, bMinY); ctx.lineTo(bMaxX, bMaxY); ctx.lineTo(bMaxX - arm, bMaxY);
+        ctx.stroke();
+      } else if (an.type === "arrow") {
+        const dx = an.x2 - an.x1, dy = an.y2 - an.y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const nx = -uy, ny = ux;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        if (an.style === "equilibrium") {
+          ctx.beginPath();
+          ctx.moveTo(an.x1 + nx * 3, an.y1 + ny * 3); ctx.lineTo(an.x2 + nx * 3, an.y2 + ny * 3);
+          ctx.lineTo(an.x2 - ux * 9 + nx * 8, an.y2 - uy * 9 + ny * 8);
+          ctx.moveTo(an.x2 - nx * 3, an.y2 - ny * 3); ctx.lineTo(an.x1 - nx * 3, an.y1 - ny * 3);
+          ctx.lineTo(an.x1 + ux * 9 - nx * 8, an.y1 + uy * 9 - ny * 8);
+          ctx.stroke();
+        } else if (an.style === "retro") {
+          ctx.beginPath();
+          ctx.moveTo(an.x1 + nx * 3, an.y1 + ny * 3); ctx.lineTo(an.x2 - ux * 8 + nx * 3, an.y2 - uy * 8 + ny * 3);
+          ctx.moveTo(an.x1 - nx * 3, an.y1 - ny * 3); ctx.lineTo(an.x2 - ux * 8 - nx * 3, an.y2 - uy * 8 - ny * 3);
+          ctx.moveTo(an.x2 - ux * 11 + nx * 8, an.y2 - uy * 11 + ny * 8);
+          ctx.lineTo(an.x2, an.y2);
+          ctx.lineTo(an.x2 - ux * 11 - nx * 8, an.y2 - uy * 11 - ny * 8);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(an.x1, an.y1); ctx.lineTo(an.x2, an.y2);
+          ctx.lineTo(an.x2 - ux * 10 + nx * 6, an.y2 - uy * 10 + ny * 6);
+          ctx.moveTo(an.x2, an.y2);
+          ctx.lineTo(an.x2 - ux * 10 - nx * 6, an.y2 - uy * 10 - ny * 6);
+          if (an.style === "resonance") {
+            ctx.moveTo(an.x1, an.y1); ctx.lineTo(an.x1 + ux * 10 + nx * 6, an.y1 + uy * 10 + ny * 6);
+            ctx.moveTo(an.x1, an.y1); ctx.lineTo(an.x1 + ux * 10 - nx * 6, an.y1 + uy * 10 - ny * 6);
+          }
+          ctx.stroke();
+        }
+      }
+    });
+
+    ctx.font = "700 14px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    molState.atoms.forEach(function(a) {
+      const used = bondOrderSum[a.id] || 0;
+      const charge = a.charge || 0;
+      const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+      const isTerminalCarbon = a.element === "C" && used <= 1;
+
+      if (a.element !== "C" || isTerminalCarbon || molState.atoms.length === 1 || charge !== 0) {
+        let chargeStr = "";
+        if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
+        if (charge < 0) chargeStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
+        const label = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chargeStr;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = a.element === "C" ? "#0f172a" : (ATOM_COLORS[a.element] || "#dc2626");
+        ctx.fillText(label, a.x, a.y);
+      }
+
+      const lp = a.lonePairs || 0;
+      if (lp > 0) {
+        ctx.fillStyle = "#b45309";
+        const positions = [
+          [[-3, -16], [3, -16]],
+          [[16, -3], [16, 3]],
+          [[-3, 16], [3, 16]],
+          [[-16, -3], [-16, 3]]
+        ];
+        for (let p = 0; p < Math.min(4, lp); p++) {
+          ctx.beginPath(); ctx.arc(a.x + positions[p][0][0], a.y + positions[p][0][1], 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(a.x + positions[p][1][0], a.y + positions[p][1][1], 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    });
+
+    ctx.restore();
+
+    const rawTitle = (document.getElementById("iupacNameOut").textContent || "structure")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "structure";
+    const link = document.createElement("a");
+    link.download = "photon-" + rawTitle + ".png";
+    link.href = outCanvas.toDataURL("image/png");
+    link.click();
+  }
+
   function buildCanonicalSmiles(atoms, bonds, adj) {
     if (!atoms || atoms.length === 0) return "";
     const atomMap = {};
@@ -7920,14 +8151,14 @@
     ];
 
     const HNMR_DB = [
-      { min: 10.5, max: 13.0, mult: "s", title: "Carboxylic Acid Proton (R–COOH)", detail: "10.5–13.0 ppm, broad exchangeable singlet (1H)." },
-      { min: 9.3, max: 10.2, mult: "s", title: "Aldehyde Proton (R–CHO)", detail: "9.4–10.0 ppm, distinctive downfield singlet or narrow doublet (1H)." },
-      { min: 6.5, max: 8.5, mult: "m", title: "Aromatic Ring Protons (Ar–H)", detail: "6.5–8.5 ppm; electron-withdrawing groups shift downfield (7.5–8.5), donors upfield (6.5–7.2)." },
-      { min: 4.5, max: 6.5, mult: "m", title: "Vinylic Protons (C=C–H)", detail: "4.5–6.5 ppm, alkene protons with cis/trans J-coupling." },
-      { min: 3.3, max: 4.5, mult: "q", title: "Oxygenated / Halogenated α-Protons (–CH₂–O / –CH–X)", detail: "3.3–4.5 ppm; e.g., –OCH₂CH₃ quartet (~3.7–4.1 ppm) or –OCH₃ singlet (~3.3–3.8 ppm)." },
-      { min: 2.0, max: 2.7, mult: "s", title: "α to Carbonyl or Aromatic Ring (CH₃–C=O / Ar–CH₃)", detail: "2.0–2.7 ppm; methyl ketones appear as a sharp 3H singlet near 2.1 ppm." },
-      { min: 1.2, max: 1.9, mult: "m", title: "Aliphatic Methylene / Methine (R–CH₂–R / R₃CH)", detail: "1.2–1.9 ppm, saturated hydrocarbon chain protons." },
-      { min: 0.7, max: 1.2, mult: "t", title: "Aliphatic Methyl Group (R–CH₃)", detail: "0.7–1.2 ppm; triplet if adjacent to –CH₂–, doublet if adjacent to >CH–." }
+      { min: 10.5, max: 13.0, mults: ["s"], title: "Carboxylic Acid Proton (R–COOH)", detail: "10.5–13.0 ppm, broad exchangeable singlet (1H)." },
+      { min: 9.3, max: 10.2, mults: ["s", "d", "t"], title: "Aldehyde Proton (R–CHO)", detail: "9.4–10.0 ppm, distinctive downfield singlet or narrow doublet (1H)." },
+      { min: 6.5, max: 8.5, mults: ["s", "d", "t", "m"], title: "Aromatic Ring Protons (Ar–H)", detail: "6.5–8.5 ppm; electron-withdrawing groups shift downfield (7.5–8.5), donors upfield (6.5–7.2)." },
+      { min: 4.5, max: 6.5, mults: ["d", "t", "q", "m"], title: "Vinylic Protons (C=C–H)", detail: "4.5–6.5 ppm, alkene protons with cis/trans J-coupling." },
+      { min: 3.3, max: 4.5, mults: ["s", "d", "t", "q", "m"], title: "Oxygenated / Halogenated α-Protons (–CH₂–O / –CH–X)", detail: "3.3–4.5 ppm; e.g., –OCH₂CH₃ quartet (~3.7–4.1 ppm) or –OCH₃ singlet (~3.3–3.8 ppm)." },
+      { min: 2.0, max: 2.7, mults: ["s", "d", "t", "q", "m"], title: "α to Carbonyl or Aromatic Ring (CH₃–C=O / Ar–CH₃)", detail: "2.0–2.7 ppm; methyl ketones appear as a sharp 3H singlet near 2.1 ppm." },
+      { min: 1.2, max: 1.9, mults: ["d", "t", "q", "m"], title: "Aliphatic Methylene / Methine (R–CH₂–R / R₃CH)", detail: "1.2–1.9 ppm, saturated hydrocarbon chain protons." },
+      { min: 0.7, max: 1.2, mults: ["s", "d", "t"], title: "Aliphatic Methyl Group (R–CH₃)", detail: "0.7–1.2 ppm; triplet if adjacent to –CH₂–, doublet if adjacent to >CH–." }
     ];
 
     const CNMR_DB = [
@@ -7948,7 +8179,9 @@
       });
     } else if (method === "hnmr") {
       matches = HNMR_DB.filter(function(item) {
-        return val >= item.min - 0.35 && val <= item.max + 0.35;
+        const inRange = val >= item.min - 0.35 && val <= item.max + 0.35;
+        const traitOk = trait === "any" || item.mults.indexOf(trait) !== -1;
+        return inRange && traitOk;
       });
     } else {
       matches = CNMR_DB.filter(function(item) {
@@ -8476,6 +8709,10 @@
       analyzeMolecule();
     });
 
+    onEl("molExportPngBtn", "click", function() {
+      exportStructurePng();
+    });
+
     onEl("importSmilesBtn", "click", function() {
       importSmilesOrFormula(document.getElementById("smilesImportInput").value);
     });
@@ -8485,8 +8722,9 @@
     });
 
     function getClientPoint(e) {
-      const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+      const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+      const clientX = touch ? touch.clientX : e.clientX;
+      const clientY = touch ? touch.clientY : e.clientY;
       return { clientX: clientX, clientY: clientY };
     }
 
@@ -8703,7 +8941,8 @@
 
       if (molState.dragAnnoStart) {
         const pt = molState.pointerPos || getCanvasCoords(e);
-        if (Math.hypot(pt.x - molState.dragAnnoStart.x, pt.y - molState.dragAnnoStart.y) > 10) {
+        const dragDist = Math.hypot(pt.x - molState.dragAnnoStart.x, pt.y - molState.dragAnnoStart.y);
+        if (dragDist > 10) {
           pushMolHistory();
           molState.annotations.push({
             type: molState.dragAnnoStart.type,
@@ -8712,6 +8951,16 @@
             y1: molState.dragAnnoStart.y,
             x2: pt.x,
             y2: pt.y
+          });
+        } else if (molState.dragAnnoStart.type === "bracket") {
+          pushMolHistory();
+          molState.annotations.push({
+            type: "bracket",
+            style: "bracket",
+            x1: molState.dragAnnoStart.x - 24,
+            y1: molState.dragAnnoStart.y - 32,
+            x2: molState.dragAnnoStart.x + 24,
+            y2: molState.dragAnnoStart.y + 32
           });
         }
         molState.dragAnnoStart = null;
@@ -9113,15 +9362,27 @@
       ctx.fillText(cVal.toFixed(0) + " " + unit, x - 16, padT + plotH + 18);
     }
 
-    ctx.strokeStyle = "#2563eb";
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    const y0 = padT + plotH - (Math.max(0, Math.min(maxA, intercept)) / maxA) * plotH;
-    const yEndVal = slope * maxC + intercept;
-    const yEnd = padT + plotH - (Math.max(0, Math.min(maxA, yEndVal)) / maxA) * plotH;
-    ctx.moveTo(padL, y0);
-    ctx.lineTo(padL + plotW, yEnd);
-    ctx.stroke();
+    const clipPts = [];
+    if (intercept >= 0 && intercept <= maxA) clipPts.push({ x: 0, y: intercept });
+    const yAtMaxC = slope * maxC + intercept;
+    if (yAtMaxC >= 0 && yAtMaxC <= maxA) clipPts.push({ x: maxC, y: yAtMaxC });
+    if (Math.abs(slope) > 1e-12) {
+      const xAt0 = (0 - intercept) / slope;
+      if (xAt0 > 0 && xAt0 < maxC) clipPts.push({ x: xAt0, y: 0 });
+      const xAtMaxA = (maxA - intercept) / slope;
+      if (xAtMaxA > 0 && xAtMaxA < maxC) clipPts.push({ x: xAtMaxA, y: maxA });
+    }
+    clipPts.sort(function(a, b) { return a.x - b.x; });
+    if (clipPts.length >= 2) {
+      const pStart = clipPts[0];
+      const pEnd = clipPts[clipPts.length - 1];
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(padL + (pStart.x / maxC) * plotW, padT + plotH - (pStart.y / maxA) * plotH);
+      ctx.lineTo(padL + (pEnd.x / maxC) * plotW, padT + plotH - (pEnd.y / maxA) * plotH);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = "#2563eb";
     points.forEach(function(p) {
@@ -9213,32 +9474,47 @@
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#7b1113";
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
   }
+  function getChromAnalytes(mixType) {
+    if (mixType === "nonpolar") {
+      return [
+        { name: "Analyte 1 (Very Non-polar)", pol: 12, color: "#2563eb" },
+        { name: "Analyte 2 (Non-polar)", pol: 28, color: "#16a34a" },
+        { name: "Analyte 3 (Sl. Polar)", pol: 44, color: "#dc2626" }
+      ];
+    }
+    if (mixType === "polar") {
+      return [
+        { name: "Analyte 1 (Mod. Polar)", pol: 58, color: "#2563eb" },
+        { name: "Analyte 2 (Polar)", pol: 76, color: "#16a34a" },
+        { name: "Analyte 3 (Very Polar)", pol: 92, color: "#dc2626" }
+      ];
+    }
+    return [
+      { name: "Compound A (Non-polar)", pol: 20, color: "#2563eb" },
+      { name: "Compound B (Mid-polar)", pol: 52, color: "#16a34a" },
+      { name: "Compound C (Polar)", pol: 82, color: "#dc2626" }
+    ];
+  }
 
+  function getKineticsParams() {
+    const order = parseInt(document.getElementById("kinOrder").value, 10);
+    const catOn = document.getElementById("kinCatalyst").value === "on";
+    const kBase = parseFloat(document.getElementById("kinKNum").value) || 0.05;
+    const temp = parseFloat(document.getElementById("kinTempNum").value) || 298;
+    const a0 = parseFloat(document.getElementById("kinA0Num").value) || 1.0;
+    const ea = catOn ? 42000 : 65000;
+    const kEff = kBase * Math.exp((-ea / 8.314) * (1 / temp - 1 / 298));
+    const halfLife = order === 0 ? a0 / (2 * kEff) : (order === 1 ? Math.LN2 / kEff : 1 / (kEff * a0));
+    const maxT = Math.max(10, Math.min(200, halfLife * 4));
+    return { order: order, ea: ea, kEff: kEff, a0: a0, halfLife: halfLife, maxT: maxT };
+  }
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
     const mode = document.getElementById("chromStationary").value;
     const mixType = document.getElementById("chromPolarity").value;
     const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
     const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
     const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
-
-    const analytes = mixType === "diverse"
-      ? [
-          { name: "Compound A (Non-polar)", pol: 20, color: "#2563eb" },
-          { name: "Compound B (Mid-polar)", pol: 52, color: "#16a34a" },
-          { name: "Compound C (Polar)", pol: 82, color: "#dc2626" }
-        ]
-      : (mixType === "nonpolar"
-          ? [
-              { name: "Analyte 1 (Very Non-polar)", pol: 12, color: "#2563eb" },
-              { name: "Analyte 2 (Non-polar)", pol: 28, color: "#16a34a" },
-              { name: "Analyte 3 (Sl. Polar)", pol: 44, color: "#dc2626" }
-            ]
-          : [
-              { name: "Analyte 1 (Mod. Polar)", pol: 58, color: "#2563eb" },
-              { name: "Analyte 2 (Polar)", pol: 76, color: "#16a34a" },
-              { name: "Analyte 3 (Very Polar)", pol: 92, color: "#dc2626" }
-            ]);
-
+    const analytes = getChromAnalytes(mixType);
     const t0 = (colLen * 0.25) / flow;
     const platesN = Math.round((colLen * 320) / (1 + 0.25 * Math.pow(flow - 1.2, 2)));
 
@@ -9401,21 +9677,7 @@
   }
 
   function renderKineticsLab(ctx, W, H, textColor, gridColor) {
-    const order = parseInt(document.getElementById("kinOrder").value, 10);
-    const catOn = document.getElementById("kinCatalyst").value === "on";
-    const kBase = parseFloat(document.getElementById("kinKNum").value) || 0.05;
-    const temp = parseFloat(document.getElementById("kinTempNum").value) || 298;
-    const a0 = parseFloat(document.getElementById("kinA0Num").value) || 1.0;
-
-    const ea = catOn ? 42000 : 65000;
-    const rGas = 8.314;
-    const arrheniusFactor = Math.exp((-ea / rGas) * (1 / temp - 1 / 298));
-    const kEff = kBase * arrheniusFactor;
-
-    let halfLife;
-    if (order === 0) halfLife = a0 / (2 * kEff);
-    else if (order === 1) halfLife = Math.LN2 / kEff;
-    else halfLife = 1 / (kEff * a0);
+    const kp = getKineticsParams(); const { order, ea, kEff, a0,halfLife, maxT } = kp;
 
     function concAt(t) {
       if (order === 0) return Math.max(0, a0 - kEff * t);
@@ -9433,7 +9695,6 @@
     document.getElementById("labConceptText").textContent =
       "0th-order reactions yield linear [A] vs. t plots; 1st-order reactions yield linear ln[A] vs. t (half-life independent of [A]₀); 2nd-order reactions yield linear 1/[A] vs. t. Raising temperature or adding a catalyst accelerates k exponentially.";
 
-    const maxT = Math.max(10, Math.min(200, halfLife * 4));
     const halfW = (W - 75) / 2;
     const padT = 26, padB = 34, plotH = H - padT - padB;
 
@@ -9551,8 +9812,9 @@
     } else {
       lowerCount = Math.min(8, dCount);
       upperCount = Math.max(0, dCount - 8);
-      unpaired = dCount === 9 ? 1 : (dCount % 2);
-      cfseDelta = -0.85 * Math.min(8, dCount) + 1.23 * upperCount;
+      const lowerUnpairedSqp = lowerCount <= 4 ? lowerCount : 8 - lowerCount;
+      unpaired = lowerUnpairedSqp + upperCount;
+      cfseDelta = -0.85 * lowerCount + 1.23 * upperCount;
     }
 
     const lambdaNm = Math.round(1e7 / deltaCm);
@@ -9643,6 +9905,25 @@
     onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.25); });
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.25); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
+
+    onEl("vlabExportPngBtn", "click", function() {
+      if (!labCanvas) return;
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = labCanvas.width;
+      outCanvas.height = labCanvas.height;
+      const octx = outCanvas.getContext("2d");
+      octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+      octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      octx.drawImage(labCanvas, 0, 0);
+      const link = document.createElement("a");
+      link.download = "photon-vlab-" + vlabState.active + ".png";
+      link.href = outCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    onEl("vlabExportCsvBtn", "click", function() {
+      exportVLabCsv();
+    });
 
     if (labCanvas) {
       labCanvas.addEventListener("wheel", function(e) {
@@ -9856,8 +10137,9 @@
       vlabState.kinTime = 0;
       document.getElementById("runKinAnimBtn").textContent = "⏸ Animating...";
       vlabState.kinTimer = setInterval(function() {
-        vlabState.kinTime += 1.5;
-        if (vlabState.kinTime > 120) {
+        const maxT = getKineticsParams().maxT;
+        vlabState.kinTime += maxT / 60;
+        if (vlabState.kinTime > maxT) {
           vlabState.kinTime = 0;
           stopAllVLabAnimations();
         }
@@ -9880,6 +10162,81 @@
         renderActiveVLab();
       });
     });
+  }
+
+  function exportVLabCsv() {
+    let csvLines = [];
+    const lab = vlabState.active;
+
+    if (lab === "titration") {
+      const acidType = document.getElementById("titAcidType").value;
+      const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
+      const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
+      const va = 25.0;
+      csvLines.push("Titrant_Volume_mL,pH");
+      for (let v = 0; v <= 50; v += 0.5) {
+        const ph = computeTitrationPH(acidType, ca, va, cb, v);
+        csvLines.push(v.toFixed(2) + "," + ph.toFixed(4));
+      }
+    } else if (lab === "beer") {
+      const unit = document.getElementById("beerConcUnit").value;
+      csvLines.push("Standard_No,Concentration_" + unit + ",Absorbance");
+      document.querySelectorAll("#beerCalTbody tr").forEach(function(tr, idx) {
+        const cVal = tr.querySelector(".cal-c").value;
+        const aVal = tr.querySelector(".cal-a").value;
+        csvLines.push((idx + 1) + "," + cVal + "," + aVal);
+      });
+    } else if (lab === "soil") {
+      const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
+      const basePH = 4.65;
+      csvLines.push("CaCO3_Applied_t_ha,Predicted_Soil_pH,Base_Saturation_Pct");
+      for (let l = 0; l <= 10; l += 0.5) {
+        const pVal = Math.min(7.8, basePH + (l * 10.5) / cec);
+        const bs = Math.min(100, Math.round(28 + ((pVal - 4.5) / 2.8) * 72));
+        csvLines.push(l.toFixed(1) + "," + pVal.toFixed(2) + "," + bs);
+      }
+    } else if (lab === "chrom") {
+      const mode = document.getElementById("chromStationary").value;
+      const mixType = document.getElementById("chromPolarity").value;
+      const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
+      const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
+      const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
+      const t0 = (colLen * 0.25) / flow;
+      csvLines.push("Analyte,Polarity_Index,Rf,Retention_Time_min");
+      getChromAnalytes(mixType).forEach(function(item) {
+        let rf = mode === "normal"
+          ? 0.08 + 0.84 * (solvPol / (solvPol + item.pol * 0.9))
+          : 0.08 + 0.84 * ((solvPol + item.pol) / 200);
+        rf = Math.max(0.05, Math.min(0.95, rf));
+        csvLines.push('"' + item.name + '",' + item.pol + "," + rf.toFixed(3) + "," + (t0 / rf).toFixed(3));
+      });
+    } else if (lab === "kinetics") {
+      const kp = getKineticsParams();
+      csvLines.push("Time_s,Concentration_M");
+      for (let i = 0; i <= 50; i++) {
+        const t = (kp.maxT / 50) * i;
+        const c = kp.order === 0
+          ? Math.max(0, kp.a0 - kp.kEff * t)
+          : (kp.order === 1 ? kp.a0 * Math.exp(-kp.kEff * t) : kp.a0 / (1 + kp.kEff * kp.a0 * t));
+        csvLines.push(t.toFixed(2) + "," + c.toFixed(5));
+      }
+    } else if (lab === "cft") {
+      const metal = document.getElementById("cftMetal").value;
+      const ox = document.getElementById("cftOx").value;
+      const ligand = document.getElementById("cftLigand").value;
+      const geom = document.getElementById("cftGeom").value;
+      const summary = (document.getElementById("cftReadout").textContent || "").replace(/,/g, ";").replace(/\s+/g, " ").trim();
+      csvLines.push("Metal,Oxidation_State,Ligand,Geometry,Summary");
+      csvLines.push(metal + ",+" + ox + "," + ligand + "," + geom + ",\"" + summary + "\"");
+    }
+
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "photon-vlab-" + lab + "-data.csv";
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   /* =====================================================================
