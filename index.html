@@ -10098,6 +10098,7 @@ function exportStructurePng() {
         const traitOk = trait === "any" || item.shape === trait;
         return inRange && traitOk;
       });
+    }
     else if (method === "hnmr") {
       matches = HNMR_DB.filter(function(item) {
         const inRange = val >= item.min - 0.35 && val <= item.max + 0.35;
