@@ -6062,7 +6062,7 @@ let autoUnlocked = false;
     let lastCmpStructureCid = null;
     let cmpStructureMode = "smiles";
 
-    function setStructurePillVisible(visible) { // [UPDATED] Shows pill only when a SMILES rendering issue occurs
+    function setStructurePillVisible(visible) { 
       const pill = document.getElementById("cmpRendererPill");
       if (!pill) return;
       pill.style.display = visible ? "inline-flex" : "none";
@@ -6092,17 +6092,17 @@ let autoUnlocked = false;
       const contentBox = document.getElementById("cmpStructureContent") || document.getElementById("cmpStructureBox");
       if (!contentBox) return;
 
+      const hasStructureSource = Boolean((lastCmpStructureSmiles && lastCmpStructureSmiles.trim()) || lastCmpStructureCid);
+      setStructurePillVisible(hasStructureSource);
       syncStructurePillStyles();
 
       if (cmpStructureMode === "pubchem") {
-        setStructurePillVisible(true); // [UPDATED] Keep pill visible while viewing PubChem fallback
         renderPubchemStructureFallback(contentBox, lastCmpStructureCid, lastCmpStructureTitle);
       } else {
-        setStructurePillVisible(false); // [UPDATED] Hide pill until a rendering issue is detected
         renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle, lastCmpStructureCid);
       }
     }
-
+  
     function renderPubchemStructureFallback(containerEl, cid, titleStr) {
       if (!containerEl) return;
 
@@ -6169,7 +6169,7 @@ let autoUnlocked = false;
           }[m]));
 
       if (!cleanSmiles) {
-        setStructurePillVisible(false); // [UPDATED]
+        setStructurePillVisible(Boolean(lastCmpStructureCid)); 
         targetBox.innerHTML =
           '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
           safeText(lastCmpStructureTitle || "compound") +
@@ -6178,7 +6178,7 @@ let autoUnlocked = false;
       }
 
       if (typeof SmilesDrawer === "undefined") {
-        setStructurePillVisible(true); // [UPDATED] Show pill if SmilesDrawer isn't loaded
+        setStructurePillVisible(true); 
         renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
         return;
       }
@@ -6238,7 +6238,7 @@ let autoUnlocked = false;
           function(tree) {
             svgDrawer.draw(tree, "cmpStructureSvg", isDark ? "dark" : "light", null);
 
-            requestAnimationFrame(function() { // [UPDATED] Reveal pill if layout is empty or collapsed
+            requestAnimationFrame(function() { 
               if (cmpStructureMode !== "smiles") return;
               const svg = document.getElementById("cmpStructureSvg");
               if (!svg) return;
@@ -6252,12 +6252,12 @@ let autoUnlocked = false;
           },
           function(err) {
             console.warn("SmilesDrawer parse issue:", err);
-            setStructurePillVisible(true); // [UPDATED] Reveal pill so user can switch to PubChem
+            setStructurePillVisible(true); 
           }
         );
       } catch (err) {
         console.warn("SmilesDrawer render issue:", err);
-        setStructurePillVisible(true); // [UPDATED] Reveal pill so user can switch to PubChem
+        setStructurePillVisible(true); 
       }
     }
 
@@ -7173,7 +7173,7 @@ let autoUnlocked = false;
               '<div id="cmpStructureContent" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
                 '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
               "</div>" +
-              '<div id="cmpRendererPill" role="group" aria-label="Structure renderer" style="display:none;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);align-items:center;padding:2px;border-radius:999px;background:var(--bg-secondary, #f1f5f9);border:1px solid var(--border-color);box-shadow:0 2px 6px rgba(0,0,0,0.08);z-index:2;">' + // [UPDATED] Hidden until a rendering issue occurs
+              '<div id="cmpRendererPill" role="group" aria-label="Structure renderer" style="display:none;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);align-items:center;padding:2px;border-radius:999px;background:var(--bg-secondary, #f1f5f9);border:1px solid var(--border-color);box-shadow:0 2px 6px rgba(0,0,0,0.08);z-index:2;">' + 
                 '<button type="button" id="cmpModeSmilesBtn" style="border:none;border-radius:999px;padding:3px 10px;font-size:0.68rem;font-weight:700;cursor:pointer;line-height:1.2;transition:all 0.15s ease;">SMILES</button>' +
                 '<button type="button" id="cmpModePubchemBtn" style="border:none;border-radius:999px;padding:3px 10px;font-size:0.68rem;font-weight:700;cursor:pointer;line-height:1.2;transition:all 0.15s ease;">PubChem</button>' +
               "</div>" +
