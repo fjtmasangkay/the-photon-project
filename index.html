@@ -12131,7 +12131,7 @@ function exportStructurePng() {
       renderSpectroscopyPanel();
       renderActiveVLab();
       if (lastCmpStructureSmiles || lastCmpStructureCid) {
-      renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle, lastCmpStructureCid);
+        drawCurrentCompoundStructure();
       }
     });
 
