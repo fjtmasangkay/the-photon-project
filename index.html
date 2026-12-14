@@ -6542,6 +6542,13 @@ let lastCmpStructureSmiles = "";
       return results;
     }
 
+    function formatBracketSignalWord(str) {
+      return String(str || "").replace(
+      /(\[(?:Danger|Warning))\s+(?=[A-Za-z])/g,
+      "$1: "
+    );
+  }
+
     function findPugSection(sections, headingName) {
       if (!Array.isArray(sections)) return null;
       for (let i = 0; i < sections.length; i++) {
@@ -6836,7 +6843,7 @@ let lastCmpStructureSmiles = "";
       });
 
       const combined = hStatements.length ? hStatements : descriptiveHazards;
-      return combined.slice(0, 6);
+      return combined.slice(0, 6).map(formatBracketSignalWord);
     }
 
     function formatMagentaSection(label, itemsOrText, fallbackText, isEcotox, totalCount) {
