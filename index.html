@@ -6339,7 +6339,7 @@ let lastCmpStructureSmiles = "";
           "Disposal"
         ]);
         if (pSec) {
-          rawItems.push.apply(rawItems, extractPugStrings(pSec, 10));
+          rawItems.push.apply(rawItems, extractPugStrings(pSec, 12));
         }
       }
 
@@ -6365,7 +6365,37 @@ let lastCmpStructureSmiles = "";
         });
       }
 
-      return dedupeHazardList(rawItems, 6);
+      const codes = [];
+      const seenCodes = new Set();
+      const textItems = [];
+
+      rawItems.forEach(function(item) {
+        const cleaned = String(item)
+          .replace(/\s*\([^)]*click each P-code[^)]*\)/gi, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (!cleaned) return;
+
+        const matches = cleaned.match(/\bP\d{3}[A-Z]?(?:\s*\+\s*P?\d{3}[A-Z]?)*\b/gi);
+        if (matches && matches.length) {
+          matches.forEach(function(m) {
+            const normCode = m.replace(/\s+/g, "").toUpperCase();
+            if (!seenCodes.has(normCode)) {
+              seenCodes.add(normCode);
+              codes.push(normCode);
+            }
+          });
+        } else if (textItems.indexOf(cleaned) === -1) {
+          textItems.push(cleaned);
+        }
+      });
+
+      if (codes.length) {
+        return [codes.join(", ")];
+      }
+
+      return dedupeHazardList(textItems, 6);
     }
 
     function buildTailoredPrecautionFallback(hazardsList, appearanceText, odorText) {
