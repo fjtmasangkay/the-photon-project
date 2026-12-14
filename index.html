@@ -9942,7 +9942,7 @@ function exportStructurePng() {
         ctx.stroke();
       });
     }
-  } else if (molState.specType === "ms") {
+    else if (molState.specType === "ms") {
     const ms = predictMsPeaksFromGraph();
       thead.innerHTML = "<tr><th>m/z</th><th>Rel. %</th><th>Ion &amp; Assignment</th></tr>";
       if (!ms.peaks.length) {
