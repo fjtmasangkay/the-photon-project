@@ -3995,6 +3995,7 @@
                 <button type="button" class="spec-pill-btn active" data-spec-type="ir">IR (cm⁻¹)</button>
                 <button type="button" class="spec-pill-btn" data-spec-type="hnmr">¹H NMR</button>
                 <button type="button" class="spec-pill-btn" data-spec-type="cnmr">¹³C NMR</button>
+                <button type="button" class="spec-pill-btn" data-spec-type="ms">MS (m/z)</button>
               </div>
 
               <div class="spec-canvas-wrap">
@@ -4022,6 +4023,7 @@
                   <option value="ir" selected>IR Absorption Band (cm⁻¹)</option>
                   <option value="hnmr">¹H NMR Chemical Shift (δ ppm)</option>
                   <option value="cnmr">¹³C NMR Chemical Shift (δ ppm)</option>
+                  <option value="ms">Mass Spectrometry Peak (m/z)</option>
                 </select>
               </div>
 
@@ -8046,7 +8048,7 @@ let autoUnlocked = false;
     redoStack: [],
     sideTab: "props",   // "props" | "spec"
     specMode: "sim",    // "sim" | "id"
-    specType: "ir"      // "ir" | "hnmr" | "cnmr"
+    specType: "ir"      // "ir" | "hnmr" | "cnmr" | "ms"
   };
 
   const iupacLookupCache = {};
@@ -9670,6 +9672,117 @@ function exportStructurePng() {
     return { ir: irPeaks, hnmr: hnmrPeaks, cnmr: cnmrPeaks };
   }
 
+  const MONOISOTOPIC_MASS = {
+    H: 1.007825, C: 12.0, N: 14.003074, O: 15.994915,
+    F: 18.998403, P: 30.973762, S: 31.972071,
+    Cl: 34.968853, Br: 78.918338, I: 126.904473
+  };
+
+  const NOMINAL_MASS = {
+    H: 1, C: 12, N: 14, O: 16, F: 19, P: 31, S: 32, Cl: 35, Br: 79, I: 127
+  };
+
+  function predictMsPeaksFromGraph() {
+    const atoms = molState.atoms;
+    const bonds = molState.bonds;
+    if (!atoms || atoms.length === 0) {
+      return { nominalM: 0, exactM: 0, peaks: [] };
+    }
+
+    const adj = {};
+    const bondOrderSum = {};
+    const atomMap = {};
+    atoms.forEach(function(a) {
+      atomMap[a.id] = a;
+      adj[a.id] = [];
+      bondOrderSum[a.id] = 0;
+    });
+    bonds.forEach(function(b) {
+      const ord = typeof b.order === "number" ? b.order : 1;
+      if (adj[b.a] && adj[b.b]) {
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+        bondOrderSum[b.a] += ord;
+        bondOrderSum[b.b] += ord;
+      }
+    });
+
+    const counts = {};
+    let totalH = 0;
+    let hasCarbonyl = false;
+    let hasOxygen = false;
+    let aromaticCarbons = 0;
+
+    atoms.forEach(function(a) {
+      counts[a.element] = (counts[a.element] || 0) + 1;
+      const charge = a.charge || 0;
+      const impH = Math.max(0, (VALENCES[a.element] || 4) - bondOrderSum[a.id] + charge);
+      totalH += impH;
+      if (a.element === "O") hasOxygen = true;
+      if (a.element === "C") {
+        const edges = adj[a.id];
+        if (edges.some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; })) {
+          hasCarbonyl = true;
+        }
+        const cDouble = edges.filter(function(e) { return atomMap[e.to].element === "C" && e.order >= 2; }).length;
+        if (cDouble >= 1) aromaticCarbons++;
+      }
+    });
+    if (totalH > 0) counts.H = totalH;
+
+    let exactM = 0;
+    let nominalM = 0;
+    Object.keys(counts).forEach(function(el) {
+      const n = counts[el] || 0;
+      if (MONOISOTOPIC_MASS[el]) exactM += n * MONOISOTOPIC_MASS[el];
+      if (NOMINAL_MASS[el]) nominalM += n * NOMINAL_MASS[el];
+    });
+
+    const M = Math.round(nominalM);
+    const cCount = counts.C || 0;
+    const nCount = counts.N || 0;
+    const clCount = counts.Cl || 0;
+    const brCount = counts.Br || 0;
+    const isAromatic = aromaticCarbons >= 6 || cCount >= 6;
+
+    const peaks = [];
+    function addPeak(mz, intensity, ion, assignment) {
+      const cleanMz = Math.max(1, Math.round(Number(mz)));
+      const cleanInt = Math.max(4, Math.min(100, Math.round(Number(intensity))));
+      const existing = peaks.find(function(p) { return p.mz === cleanMz; });
+      if (existing) {
+        if (cleanInt > existing.intensity) {
+          existing.intensity = cleanInt;
+          existing.ion = ion;
+          existing.assignment = assignment;
+        } else if (existing.assignment.indexOf(assignment) === -1) {
+          existing.assignment += " / " + assignment;
+        }
+        return;
+      }
+      peaks.push({ mz: cleanMz, intensity: cleanInt, ion: ion, assignment: assignment });
+    }
+
+    addPeak(M, isAromatic ? 85 : 65, "[M]+•", "Molecular ion" + (nCount % 2 === 1 ? " (odd N)" : ""));
+    if (clCount >= 1) addPeak(M + 2, Math.min(95, 32 * clCount), "[M+2]+•", "³⁷Cl isotope peak");
+    if (brCount >= 1) addPeak(M + 2, Math.min(100, 97 * brCount), "[M+2]+•", "⁸¹Br isotope peak");
+    if (cCount >= 2 && M - 15 > 14) addPeak(M - 15, 48, "[M − CH₃]+", "Methyl radical loss (−15 Da)");
+    if (hasOxygen && M - 18 > 14) addPeak(M - 18, 55, "[M − H₂O]+•", "Dehydration (−18 Da)");
+    if (hasCarbonyl && M - 28 > 14) addPeak(M - 28, 35, "[M − CO]+•", "Carbon monoxide loss (−28 Da)");
+    if (cCount >= 3 && M - 29 > 14) addPeak(M - 29, 36, "[M − C₂H₅]+", "Ethyl radical loss (−29 Da)");
+    if (isAromatic && M >= 91) addPeak(91, 100, "[C₇H₇]+", "Tropylium / benzyl ion");
+    if (isAromatic && M >= 77) addPeak(77, 52, "[C₆H₅]+", "Phenyl cation");
+    if (hasCarbonyl && M >= 43) addPeak(43, 88, "[CH₃CO]+", "Acylium / C₃H₇⁺ fragment");
+    if (cCount >= 2 && M >= 29) addPeak(29, 40, "[C₂H₅]+", "Ethyl / formyl ion");
+    if (cCount >= 4 && M >= 57) addPeak(57, 42, "[C₄H₉]+", "Butyl cation");
+
+    const maxInt = peaks.reduce(function(m, p) { return Math.max(m, p.intensity); }, 1);
+    peaks.forEach(function(p) { p.intensity = Math.round((p.intensity / maxInt) * 100); });
+    peaks.sort(function(a, b) { return a.mz - b.mz; });
+
+    return { nominalM: M, exactM: +exactM.toFixed(4), peaks: peaks };
+  }
+
   function renderSpectroscopyPanel() {
     if (molState.sideTab !== "spec" || molState.specMode !== "sim") return;
     const canvas = document.getElementById("specCanvas");
@@ -9800,9 +9913,8 @@ function exportStructurePng() {
       } else {
         tbody.innerHTML = spec.cnmr.map(function(p) {
           return "<tr><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + p.count + "C</td><td>" + p.assign + "</td></tr>";
-        }).join("");
-      }
-
+   }).join("");
+    }
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
       ctx.font = "600 9px Inter, sans-serif";
@@ -9830,7 +9942,45 @@ function exportStructurePng() {
         ctx.stroke();
       });
     }
-  }
+  } else if (molState.specType === "ms") {
+    const ms = predictMsPeaksFromGraph();
+      thead.innerHTML = "<tr><th>m/z</th><th>Rel. %</th><th>Ion &amp; Assignment</th></tr>";
+      if (!ms.peaks.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Draw a molecule to simulate EI-MS fragments.</td></tr>';
+      } else {
+        tbody.innerHTML = ms.peaks.map(function(p) {
+          return "<tr><td class='mono'><strong>" + p.mz + "</strong></td><td class='mono'>" + p.intensity + "%</td><td><span class='mono'>" + p.ion + "</span> — " + p.assignment + "</td></tr>";
+        }).join("");
+      }
+
+      const maxMz = Math.max(120, (ms.nominalM || 100) + 15);
+      ctx.strokeStyle = gridColor;
+      ctx.fillStyle = textColor;
+      ctx.font = "600 9px Inter, sans-serif";
+      const step = maxMz > 240 ? 50 : 25;
+      for (let mz = 0; mz <= maxMz; mz += step) {
+        const x = padL + (mz / maxMz) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(String(mz), x - 8, padT + plotH + 14);
+      }
+      ctx.fillText("%I", 6, padT + 8);
+
+      ctx.beginPath();
+      ctx.moveTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      ctx.strokeStyle = ptState.darkMode ? "#f59e0b" : "#b45309";
+      ctx.lineWidth = 2.0;
+      ms.peaks.forEach(function(p) {
+        const x = padL + (p.mz / maxMz) * plotW;
+        const barH = (p.intensity / 100) * (plotH * 0.86);
+        ctx.beginPath();
+        ctx.moveTo(x, padT + plotH);
+        ctx.lineTo(x, padT + plotH - barH);
+        ctx.stroke();
+      });
+    }
 
   function runExperimentalPeakIdentifier() {
     const typeEl = document.getElementById("specIdType");
@@ -9886,6 +10036,61 @@ function exportStructurePng() {
       { min: 5, max: 48, title: "Aliphatic sp³ Carbons (–CH₃, –CH₂–, >CH–)", detail: "5–48 ppm (methyls 8–25 ppm; methylenes/methines 20–45 ppm)." }
     ];
 
+    const MS_DB = [
+      { mz: 29, kind: "fragment", title: "m/z 29 — [C₂H₅]⁺ or [CHO]⁺", detail: "Ethyl cation in alkanes/alkyl chains, or formyl ion in aldehydes/esters." },
+      { mz: 31, kind: "fragment", title: "m/z 31 — [CH₂=OH]⁺", detail: "Oxonium fragment typical of primary alcohols (e.g., ethanol, propanol)." },
+      { mz: 41, kind: "fragment", title: "m/z 41 — [C₃H₅]⁺", detail: "Allyl cation common in alkenes, cyclic systems, and longer hydrocarbon chains." },
+      { mz: 43, kind: "fragment", title: "m/z 43 — [CH₃C≡O]⁺ or [C₃H₇]⁺", detail: "Acetyl acylium ion in methyl ketones/acetates, or propyl/isopropyl cation." },
+      { mz: 45, kind: "fragment", title: "m/z 45 — [CH₃CH=OH]⁺ or [COOH]⁺", detail: "Characteristic of secondary alcohols / ethoxy groups or carboxylic acid cleavage." },
+      { mz: 55, kind: "fragment", title: "m/z 55 — [C₄H₇]⁺", detail: "Butenyl / cyclohexyl-related fragment in branched or unsaturated hydrocarbons." },
+      { mz: 57, kind: "fragment", title: "m/z 57 — [C₄H₉]⁺ or [C₂H₅C≡O]⁺", detail: "Butyl cation in alkanes/alkylbenzenes, or propionyl acylium ion." },
+      { mz: 77, kind: "fragment", title: "m/z 77 — [C₆H₅]⁺", detail: "Phenyl cation diagnostic of monosubstituted benzenes and aromatic rings." },
+      { mz: 91, kind: "fragment", title: "m/z 91 — [C₇H₇]⁺", detail: "Tropylium / benzyl cation—hallmark peak for benzyl and alkylbenzene compounds." }
+    ];
+
+    const curMs = typeof predictMsPeaksFromGraph === "function" ? predictMsPeaksFromGraph() : { nominalM: 0, peaks: [] };
+    const dynamicMsEntries = [];
+    if (curMs && curMs.nominalM > 0) {
+      dynamicMsEntries.push({
+        mz: curMs.nominalM,
+        kind: "molecular",
+        title: "m/z " + curMs.nominalM + " — [M]⁺• (Current Structure)",
+        detail: "Predicted molecular ion of the structure on canvas."
+      });
+      dynamicMsEntries.push({
+        mz: curMs.nominalM + 2,
+        kind: "isotope",
+        title: "m/z " + (curMs.nominalM + 2) + " — [M+2]⁺• (Current Structure)",
+        detail: "Check for ³⁷Cl (~32% of M⁺) or ⁸¹Br (~97% of M⁺) isotope signature."
+      });
+      if (curMs.nominalM - 15 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 15,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 15) + " — [M − CH₃]⁺",
+          detail: "Neutral loss of •CH₃ (15 Da) from current structure's [M]⁺•."
+        });
+      }
+      if (curMs.nominalM - 18 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 18,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 18) + " — [M − H₂O]⁺•",
+          detail: "Dehydration loss of H₂O (18 Da) from current structure's [M]⁺•."
+        });
+      }
+      if (curMs.nominalM - 28 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 28,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 28) + " — [M − CO]⁺• or [C₂H₄]",
+          detail: "Loss of 28 Da from current structure's [M]⁺•."
+        });
+      }
+    }
+
+    const fullMsDb = dynamicMsEntries.concat(MS_DB);
+
     let matches = [];
     if (method === "ir") {
       matches = IR_DB.filter(function(item) {
@@ -9903,10 +10108,16 @@ function exportStructurePng() {
       matches = CNMR_DB.filter(function(item) {
         return val >= item.min - 5 && val <= item.max + 5;
       });
+    } else if (method === "ms") {
+      matches = fullMsDb.filter(function(item) {
+        const inRange = Math.abs(item.mz - val) <= 0.6;
+        const traitOk = trait === "any" || item.kind === trait;
+        return inRange && traitOk;
+      });
     }
-
+    
     if (matches.length === 0) {
-      outEl.innerHTML = '<div class="history-item"><div class="history-item-head">No Direct Match</div><div>Try adjusting the peak value or setting Band Shape / Multiplicity to "Any".</div></div>';
+      outEl.innerHTML = '<div class="history-item"><div class="history-item-head">No Direct Match</div><div>Try adjusting the peak value or setting band shape / multiplicity / ion type to "Any".</div></div>';
       return;
     }
 
@@ -10276,13 +10487,26 @@ function exportStructurePng() {
             specIdTrait.innerHTML = '<option value="any" selected>Any</option><option value="s">Singlet (s)</option><option value="d">Doublet (d)</option><option value="t">Triplet (t)</option><option value="q">Quartet (q)</option><option value="m">Multiplet (m)</option>';
             specIdTrait.disabled = false;
           }
-        } else {
+        } else if (m === "cnmr") {
           if (valLbl) valLbl.textContent = "¹³C Shift δ (ppm)";
           if (traitLbl) traitLbl.textContent = "Decoupled";
           if (specIdVal) specIdVal.value = "174.0";
           if (specIdTrait) {
             specIdTrait.innerHTML = '<option value="any" selected>Broadband Decoupled</option>';
             specIdTrait.disabled = true;
+          }
+        } else if (m === "ms") {
+          if (valLbl) valLbl.textContent = "Observed m/z";
+          if (traitLbl) traitLbl.textContent = "Ion / Loss Type";
+          if (specIdVal) specIdVal.value = "91";
+          if (specIdTrait) {
+            specIdTrait.innerHTML =
+              '<option value="any" selected>Any</option>' +
+              '<option value="molecular">Molecular Ion [M]⁺•</option>' +
+              '<option value="isotope">Isotope [M+2]⁺•</option>' +
+              '<option value="loss">Neutral Loss</option>' +
+              '<option value="fragment">Fragment Ion</option>';
+            specIdTrait.disabled = false;
           }
         }
         runExperimentalPeakIdentifier();
