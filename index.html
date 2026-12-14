@@ -6127,7 +6127,7 @@ let lastCmpStructureSmiles = "";
           }[m]));
 
       // Treat compounds without carbon atoms (e.g., H2SO4, K2Cr2O7) as inorganic for 2D PNG rendering
-      const hasOrganicCarbon = /\b(?:C|c)\b/.test(cleanSmiles) || /[A-Z][a-z]?/.test(cleanSmiles.replace(/[^A-Za-z]/g, "")) && /(?:^|[^A-Za-z])C(?![a-z])|c/.test(cleanSmiles);
+      const hasOrganicCarbon = /(?:^|[^A-Z])c|C(?![a-z])/.test(cleanSmiles);
 
       if (!cleanSmiles || !hasOrganicCarbon) {
         if (lastCmpStructureCid) {
