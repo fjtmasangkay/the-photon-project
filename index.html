@@ -10098,13 +10098,13 @@ function exportStructurePng() {
         const traitOk = trait === "any" || item.shape === trait;
         return inRange && traitOk;
       });
-    } else if (method === "hnmr") {
+    else if (method === "hnmr") {
       matches = HNMR_DB.filter(function(item) {
         const inRange = val >= item.min - 0.35 && val <= item.max + 0.35;
         const traitOk = trait === "any" || item.mults.indexOf(trait) !== -1;
         return inRange && traitOk;
       });
-    } else {
+    } else if (method === "cnmr") {
       matches = CNMR_DB.filter(function(item) {
         return val >= item.min - 5 && val <= item.max + 5;
       });
