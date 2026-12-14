@@ -6058,6 +6058,48 @@ let autoUnlocked = false;
     let lastCmpStructureSmiles = "";
     let lastCmpStructureTitle = "";
     let lastCmpStructureCid = null;
+    let cmpStructureMode = "smiles";
+
+    function setStructurePillVisible(visible) { // [UPDATED] Shows pill only when a SMILES rendering issue occurs
+      const pill = document.getElementById("cmpRendererPill");
+      if (!pill) return;
+      pill.style.display = visible ? "inline-flex" : "none";
+    }
+
+    function syncStructurePillStyles() {
+      const smiBtn = document.getElementById("cmpModeSmilesBtn");
+      const pcBtn = document.getElementById("cmpModePubchemBtn");
+      const activeBg = "var(--cmp-heading, #8A1538)";
+      const activeColor = "#ffffff";
+      const inactiveBg = "transparent";
+      const inactiveColor = "var(--text-secondary, #475569)";
+
+      if (smiBtn) {
+        const isSmiles = cmpStructureMode === "smiles";
+        smiBtn.style.background = isSmiles ? activeBg : inactiveBg;
+        smiBtn.style.color = isSmiles ? activeColor : inactiveColor;
+      }
+      if (pcBtn) {
+        const isPubchem = cmpStructureMode === "pubchem";
+        pcBtn.style.background = isPubchem ? activeBg : inactiveBg;
+        pcBtn.style.color = isPubchem ? activeColor : inactiveColor;
+      }
+    }
+
+    function drawCurrentCompoundStructure() {
+      const contentBox = document.getElementById("cmpStructureContent") || document.getElementById("cmpStructureBox");
+      if (!contentBox) return;
+
+      syncStructurePillStyles();
+
+      if (cmpStructureMode === "pubchem") {
+        setStructurePillVisible(true); // [UPDATED] Keep pill visible while viewing PubChem fallback
+        renderPubchemStructureFallback(contentBox, lastCmpStructureCid, lastCmpStructureTitle);
+      } else {
+        setStructurePillVisible(false); // [UPDATED] Hide pill until a rendering issue is detected
+        renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle, lastCmpStructureCid);
+      }
+    }
 
     function renderPubchemStructureFallback(containerEl, cid, titleStr) {
       if (!containerEl) return;
@@ -6085,7 +6127,8 @@ let autoUnlocked = false;
         imgUrl +
         '" alt="2D structure of ' +
         safeText(titleStr || "compound") +
-        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;" />'; // 
+        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;" />';
+
       const imgEl = containerEl.querySelector("img");
       if (imgEl) {
         imgEl.addEventListener("error", function() {
@@ -6098,9 +6141,10 @@ let autoUnlocked = false;
     }
 
     function renderCompoundStructure(smilesStr, titleStr, cidVal) {
+      const contentBox = document.getElementById("cmpStructureContent");
       const hostBox = document.getElementById("cmpStructureBox");
       const svgEl = document.getElementById("cmpStructureSvg");
-      const targetBox = hostBox || (svgEl ? svgEl.parentElement : null);
+      const targetBox = contentBox || hostBox || (svgEl ? svgEl.parentElement : null);
       if (!targetBox) return;
 
       const cleanSmiles = (smilesStr || "").trim();
@@ -6123,6 +6167,7 @@ let autoUnlocked = false;
           }[m]));
 
       if (!cleanSmiles) {
+        setStructurePillVisible(false); // [UPDATED]
         targetBox.innerHTML =
           '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
           safeText(lastCmpStructureTitle || "compound") +
@@ -6131,6 +6176,7 @@ let autoUnlocked = false;
       }
 
       if (typeof SmilesDrawer === "undefined") {
+        setStructurePillVisible(true); // [UPDATED] Show pill if SmilesDrawer isn't loaded
         renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
         return;
       }
@@ -6189,17 +6235,29 @@ let autoUnlocked = false;
           cleanSmiles,
           function(tree) {
             svgDrawer.draw(tree, "cmpStructureSvg", isDark ? "dark" : "light", null);
+
+            requestAnimationFrame(function() { // [UPDATED] Reveal pill if layout is empty or collapsed
+              if (cmpStructureMode !== "smiles") return;
+              const svg = document.getElementById("cmpStructureSvg");
+              if (!svg) return;
+              const drawnShapes = svg.querySelectorAll("path, line, circle, ellipse, polygon, polyline").length;
+              const box = typeof svg.getBBox === "function" ? svg.getBBox() : null;
+              const isCollapsed = drawnShapes === 0 || !box || (box.width < 12 && box.height > 60);
+              if (isCollapsed) {
+                setStructurePillVisible(true);
+              }
+            });
           },
           function(err) {
-            console.warn("SmilesDrawer fallback to PubChem PNG:", err);
-            renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
+            console.warn("SmilesDrawer parse issue:", err);
+            setStructurePillVisible(true); // [UPDATED] Reveal pill so user can switch to PubChem
           }
         );
       } catch (err) {
-        console.warn("Render error fallback to PubChem PNG:", err);
-        renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
+        console.warn("SmilesDrawer render issue:", err);
+        setStructurePillVisible(true); // [UPDATED] Reveal pill so user can switch to PubChem
       }
-    } 
+    }
 
   function setupLabAssist() {
     onEl("labSubtabs", "click", function(e) {
@@ -6992,11 +7050,11 @@ let autoUnlocked = false;
         let ghsPrecautions = [];
         let ecotoxAll = [];
 
-        const nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?Name=" + encodeURIComponent(title) + "&Units=SI"; // 
-        const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid; // 
-        let comptoxUrl = "https://comptox.epa.gov/dashboard/"; // 
+        const nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?Name=" + encodeURIComponent(title) + "&Units=SI";
+        const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid;
+        let comptoxUrl = "https://comptox.epa.gov/dashboard/";
 
-        const viewResp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/" + cid + "/JSON"); // 
+        const viewResp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/" + cid + "/JSON");
         if (viewResp.ok) {
           const viewJson = await viewResp.json();
           const rootSections = (viewJson.Record && viewJson.Record.Section) || [];
@@ -7074,7 +7132,7 @@ let autoUnlocked = false;
               findPugSection(toxSec.Section, "Environmental Fate/Exposure");
             ecotoxAll = extractPugStrings(ecoSec, 8);
           }
-        } // [FIXED] Removed duplicate viewResp block and broken /results?search= override
+        }
 
         lastCompoundRecord = {
           cid: cid,
@@ -7109,8 +7167,14 @@ let autoUnlocked = false;
         out.classList.remove("error");
         out.innerHTML =
           '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px;">' +
-            '<div id="cmpStructureBox" style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:10px;padding:8px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
-            '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
+            '<div id="cmpStructureBox" style="position:relative;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:10px;padding:8px 8px 34px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+              '<div id="cmpStructureContent" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+                '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
+              "</div>" +
+              '<div id="cmpRendererPill" role="group" aria-label="Structure renderer" style="display:none;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);align-items:center;padding:2px;border-radius:999px;background:var(--bg-secondary, #f1f5f9);border:1px solid var(--border-color);box-shadow:0 2px 6px rgba(0,0,0,0.08);z-index:2;">' + // [UPDATED] Hidden until a rendering issue occurs
+                '<button type="button" id="cmpModeSmilesBtn" style="border:none;border-radius:999px;padding:3px 10px;font-size:0.68rem;font-weight:700;cursor:pointer;line-height:1.2;transition:all 0.15s ease;">SMILES</button>' +
+                '<button type="button" id="cmpModePubchemBtn" style="border:none;border-radius:999px;padding:3px 10px;font-size:0.68rem;font-weight:700;cursor:pointer;line-height:1.2;transition:all 0.15s ease;">PubChem</button>' +
+              "</div>" +
             "</div>" +
             '<div style="flex:1;min-width:210px;">' +
               '<div class="res-metric-label">CID ' + cid + "</div>" +
@@ -7140,7 +7204,27 @@ let autoUnlocked = false;
             false
           ) +
           formatMagentaSection("Ecotoxicity", ecotoxAll.slice(0, 3), "No primary ecotoxicity values listed.", true, ecotoxAll.length);
-        renderCompoundStructure(smiles, title, cid);
+
+        lastCmpStructureSmiles = smiles;
+        lastCmpStructureTitle = title;
+        lastCmpStructureCid = cid;
+        cmpStructureMode = "smiles";
+        drawCurrentCompoundStructure();
+
+        const smiBtn = document.getElementById("cmpModeSmilesBtn");
+        const pcBtn = document.getElementById("cmpModePubchemBtn");
+        if (smiBtn) {
+          smiBtn.addEventListener("click", function() {
+            cmpStructureMode = "smiles";
+            drawCurrentCompoundStructure();
+          });
+        }
+        if (pcBtn) {
+          pcBtn.addEventListener("click", function() {
+            cmpStructureMode = "pubchem";
+            drawCurrentCompoundStructure();
+          });
+        }
 
         const loadBtn = document.getElementById("loadCmpToBuilderBtn");
         if (loadBtn && smiles) {
@@ -7213,6 +7297,7 @@ let autoUnlocked = false;
       a.click();
       URL.revokeObjectURL(url);
     });
+
     renderCompoundDisclaimerBanner(document.getElementById("compoundDisclaimerBanner"));
 
     // 2. Balancer
