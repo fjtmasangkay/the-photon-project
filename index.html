@@ -5729,7 +5729,7 @@ let autoUnlocked = false;
     });
   }
 
-  /* =====================================================================
+/* =====================================================================
      4. LABASSIST TOOLKIT (HISTORY, STOICHIOMETRY, BUFFER, UNITS & CONSTANTS)
   ===================================================================== */
   const calcHistory = [];
@@ -6055,51 +6055,47 @@ let autoUnlocked = false;
     }
   };
 
-let lastCmpStructureSmiles = "";
+    let lastCmpStructureSmiles = "";
     let lastCmpStructureTitle = "";
     let lastCmpStructureCid = null;
 
     function renderPubchemStructureFallback(containerEl, cid, titleStr) {
-    if (!containerEl) return;
+      if (!containerEl) return;
 
-  const safeText = (typeof escapeHtml === "function")
-    ? escapeHtml
-    : function(s) {
-        return String(s ?? "").replace(/[&<>"']/g, function(m) {
-          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
-        });
-      };
+      const safeText = (typeof escapeHtml === "function")
+        ? escapeHtml
+        : function(s) {
+            return String(s ?? "").replace(/[&<>"']/g, function(m) {
+              return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
+            });
+          };
 
-  if (!cid) {
-    containerEl.innerHTML =
-      '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
-      safeText(titleStr || "compound") +
-      '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Structure unavailable</text></svg>';
-    return;
-  }
+      if (!cid) {
+        containerEl.innerHTML =
+          '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
+          safeText(titleStr || "compound") +
+          '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Structure unavailable</text></svg>';
+        return;
+      }
 
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG";
+      const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG";
 
-  containerEl.innerHTML =
-    '<img src="' +
-    imgUrl +
-    '" alt="2D structure of ' +
-    safeText(titleStr || "compound") +
-    '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;' +
-    (isDark ? "filter:invert(0.92) hue-rotate(180deg) contrast(1.05);" : "") +
-    '" />';
-
-  const imgEl = containerEl.querySelector("img");
-  if (imgEl) {
-    imgEl.addEventListener("error", function() {
       containerEl.innerHTML =
-        '<div style="font-size:0.74rem;color:var(--text-secondary);text-align:center;padding:8px;">' +
-          safeText("Unable to load 2D structure") +
-        "</div>";
-    });
-  }
-}
+        '<img src="' +
+        imgUrl +
+        '" alt="2D structure of ' +
+        safeText(titleStr || "compound") +
+        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;" />'; // 
+      const imgEl = containerEl.querySelector("img");
+      if (imgEl) {
+        imgEl.addEventListener("error", function() {
+          containerEl.innerHTML =
+            '<div style="font-size:0.74rem;color:var(--text-secondary);text-align:center;padding:8px;">' +
+              safeText("Unable to load 2D structure") +
+            "</div>";
+        });
+      }
+    }
 
     function renderCompoundStructure(smilesStr, titleStr, cidVal) {
       const hostBox = document.getElementById("cmpStructureBox");
@@ -6126,20 +6122,11 @@ let lastCmpStructureSmiles = "";
             "'": "&#39;"
           }[m]));
 
-      // Treat compounds without carbon atoms (e.g., H2SO4, K2Cr2O7) as inorganic for 2D PNG rendering
-      const hasOrganicCarbon = /(?:^|[^A-Z])c|C(?![a-z])/.test(cleanSmiles);
-
-      if (!cleanSmiles || !hasOrganicCarbon) {
-        if (lastCmpStructureCid) {
-          renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
-          return;
-        }
+      if (!cleanSmiles) {
         targetBox.innerHTML =
           '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
           safeText(lastCmpStructureTitle || "compound") +
-          '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">' +
-          safeText(!cleanSmiles ? "No SMILES available" : "Inorganic structure") +
-          "</text></svg>";
+          '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">No SMILES available</text></svg>';
         return;
       }
 
@@ -6202,21 +6189,6 @@ let lastCmpStructureSmiles = "";
           cleanSmiles,
           function(tree) {
             svgDrawer.draw(tree, "cmpStructureSvg", isDark ? "dark" : "light", null);
-
-            // Detect stacked single-column text layouts (like inorganic oxoacids) and swap to PubChem PNG
-            requestAnimationFrame(function() {
-              const drawnSvg = document.getElementById("cmpStructureSvg");
-              if (!drawnSvg || !lastCmpStructureCid) return;
-              const texts = Array.from(drawnSvg.querySelectorAll("text"));
-              const lines = drawnSvg.querySelectorAll("line, path, polygon, ellipse, circle, rect");
-              if (texts.length >= 3 && lines.length <= 2) {
-                const xs = texts.map(function(t) { return parseFloat(t.getAttribute("x") || "0"); });
-                const spanX = Math.max.apply(null, xs) - Math.min.apply(null, xs);
-                if (spanX < 18) {
-                  renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
-                }
-              }
-            });
           },
           function(err) {
             console.warn("SmilesDrawer fallback to PubChem PNG:", err);
@@ -6227,8 +6199,8 @@ let lastCmpStructureSmiles = "";
         console.warn("Render error fallback to PubChem PNG:", err);
         renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
       }
-    }
-  
+    } 
+
   function setupLabAssist() {
     onEl("labSubtabs", "click", function(e) {
       const btn = e.target.closest(".subtab-btn");
@@ -6306,7 +6278,7 @@ let lastCmpStructureSmiles = "";
     function formatLabNumberText(value, maxDecimals) {
       return formatLabNumberHtml(value, maxDecimals)
         .replace(/ &times; 10<sup>(-?\d+)<\/sup>/g, " × 10^$1");
-      }
+    }
 
     function formatPctHtml(value, maxDecimals) {
       return formatLabNumberHtml(value, maxDecimals, { keepDecimalBelowOne: true });
@@ -6323,6 +6295,45 @@ let lastCmpStructureSmiles = "";
 
     // 1. Compound Finder
     let lastCompoundRecord = null;
+
+    function extractDtxsid(rootSections) {
+      if (!Array.isArray(rootSections) || !rootSections.length) return "";
+
+      const namesSec = findPugSectionFlexible(rootSections, ["Names and Identifiers"]);
+      const otherIdSec = namesSec && Array.isArray(namesSec.Section)
+        ? findPugSectionFlexible(namesSec.Section, ["Other Identifiers"])
+        : findPugSectionFlexible(rootSections, ["Other Identifiers"]);
+
+      const dsstoxSec = otherIdSec && Array.isArray(otherIdSec.Section)
+        ? findPugSectionFlexible(otherIdSec.Section, ["DSSTox Substance ID", "DSSTox"])
+        : otherIdSec;
+
+      const priorityPool = [];
+      if (dsstoxSec) {
+        collectDeepStrings(dsstoxSec, priorityPool, 30);
+      }
+      if (otherIdSec) {
+        collectDeepStrings(otherIdSec, priorityPool, 80);
+      }
+
+      for (let i = 0; i < priorityPool.length; i++) {
+        const match = String(priorityPool[i]).match(/\bDTXSID\d+\b/i);
+        if (match) {
+          return match[0].toUpperCase();
+        }
+      }
+
+      const fallbackPool = [];
+      collectDeepStrings({ Section: rootSections }, fallbackPool, 250);
+      for (let i = 0; i < fallbackPool.length; i++) {
+        const match = String(fallbackPool[i]).match(/\bDTXSID\d+\b/i);
+        if (match) {
+          return match[0].toUpperCase();
+        }
+      }
+
+      return "";
+    }
 
     const COMMON_P_CODE_MAP = {
       P203: "Obtain, read, and follow all safety instructions before use.",
@@ -6544,10 +6555,10 @@ let lastCmpStructureSmiles = "";
 
     function formatBracketSignalWord(str) {
       return String(str || "").replace(
-      /(\[(?:Danger|Warning))\s+(?=[A-Za-z])/g,
-      "$1: "
-    );
-  }
+        /(\[(?:Danger|Warning))\s+(?=[A-Za-z])/g,
+        "$1: "
+      );
+    }
 
     function findPugSection(sections, headingName) {
       if (!Array.isArray(sections)) return null;
@@ -6571,7 +6582,6 @@ let lastCmpStructureSmiles = "";
         .map(function(t) { return String(t || "").toLowerCase().trim(); })
         .filter(Boolean);
 
-      // Pass 1: exact case-insensitive TOCHeading match
       function walkExact(list) {
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
@@ -6585,7 +6595,6 @@ let lastCmpStructureSmiles = "";
         return null;
       }
 
-      // Pass 2: partial / keyword match when exact heading isn't present
       function walkPartial(list) {
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
@@ -6726,7 +6735,7 @@ let lastCmpStructureSmiles = "";
       return primaryHtml + secondaryHtml;
     }
 
-  function dedupeHazardList(rawHazards, limit) {
+    function dedupeHazardList(rawHazards, limit) {
       const maxItems = limit || 6;
       const seenCodes = new Set();
       const seenNorm = new Set();
@@ -6900,35 +6909,35 @@ let lastCmpStructureSmiles = "";
     }
 
     function renderCompoundDisclaimerBanner(containerEl) {
-  if (!containerEl) return;
+      if (!containerEl) return;
 
-  const safeText = (typeof escapeHtml === "function")
-    ? escapeHtml
-    : function(s) {
-        return String(s ?? "").replace(/[&<>"']/g, function(m) {
-          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
-        });
-      };
+      const safeText = (typeof escapeHtml === "function")
+        ? escapeHtml
+        : function(s) {
+            return String(s ?? "").replace(/[&<>"']/g, function(m) {
+              return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
+            });
+          };
 
-  const msg =
-    "Results may be inaccurate, incomplete, or misleading. " +
-    "You are responsible for verifying all data against primary sources before using it.";
+      const msg =
+        "Results may be inaccurate, incomplete, or misleading. " +
+        "You are responsible for verifying all data against primary sources before using it.";
 
-  containerEl.innerHTML =
-    '<div role="note" style="' +
-      "margin:10px 0 12px;" +
-      "padding:10px 12px;" +
-      "border-radius:8px;" +
-      "border-left:4px solid var(--cmp-heading, #8A1538);" +
-      "background:var(--bg-secondary, rgba(138, 21, 56, 0.06));" +
-      "color:var(--text-primary);" +
-      "font-size:0.8rem;" +
-      "line-height:1.45;" +
-    '">' +
-      '<strong style="color:var(--cmp-heading, #8A1538);">Disclaimer:</strong> ' +
-      safeText(msg) +
-    "</div>";
-}
+      containerEl.innerHTML =
+        '<div role="note" style="' +
+          "margin:10px 0 12px;" +
+          "padding:10px 12px;" +
+          "border-radius:8px;" +
+          "border-left:4px solid var(--cmp-heading, #8A1538);" +
+          "background:var(--bg-secondary, rgba(138, 21, 56, 0.06));" +
+          "color:var(--text-primary);" +
+          "font-size:0.8rem;" +
+          "line-height:1.45;" +
+        '">' +
+          '<strong style="color:var(--cmp-heading, #8A1538);">Disclaimer:</strong> ' +
+          safeText(msg) +
+        "</div>";
+    }
 
     async function runCompoundLookup(logIt) {
       const qInput = document.getElementById("cmpQueryInput");
@@ -6963,15 +6972,15 @@ let lastCmpStructureSmiles = "";
         const title = props.Title || rawQ;
         const iupac = props.IUPACName || "Not indexed";
         const smiles =
-        props.IsomericSMILES ||
-        props.CanonicalSMILES ||
-        props.ConnectivitySMILES ||
-        props.SMILES ||
-        "";
+          props.IsomericSMILES ||
+          props.CanonicalSMILES ||
+          props.ConnectivitySMILES ||
+          props.SMILES ||
+          "";
         const rawFormula = props.MolecularFormula || "—";
         const formula = formatChemFormula(rawFormula);
         const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
-      
+
         let appearance = "Not reported";
         let odor = "Not reported";
         let mpHtml = "Not reported";
@@ -6983,10 +6992,19 @@ let lastCmpStructureSmiles = "";
         let ghsPrecautions = [];
         let ecotoxAll = [];
 
-        const viewResp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/" + cid + "/JSON");
+        const nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?Name=" + encodeURIComponent(title) + "&Units=SI"; // 
+        const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid; // 
+        let comptoxUrl = "https://comptox.epa.gov/dashboard/"; // 
+
+        const viewResp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/" + cid + "/JSON"); // 
         if (viewResp.ok) {
           const viewJson = await viewResp.json();
           const rootSections = (viewJson.Record && viewJson.Record.Section) || [];
+
+          const dtxsid = extractDtxsid(rootSections);
+          if (dtxsid) {
+            comptoxUrl = "https://comptox.epa.gov/dashboard/chemical/details/" + encodeURIComponent(dtxsid);
+          }
 
           const physSec = findPugSectionFlexible(rootSections, [
             "Experimental Properties",
@@ -7056,11 +7074,7 @@ let lastCmpStructureSmiles = "";
               findPugSection(toxSec.Section, "Environmental Fate/Exposure");
             ecotoxAll = extractPugStrings(ecoSec, 8);
           }
-        }
-
-        const nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?Name=" + encodeURIComponent(title) + "&Units=SI";
-        const pubchemPageUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + cid;
-        const comptoxUrl = "https://comptox.epa.gov/dashboard/chemical/results?search=" + encodeURIComponent(title || rawQ);
+        } // [FIXED] Removed duplicate viewResp block and broken /results?search= override
 
         lastCompoundRecord = {
           cid: cid,
@@ -7126,7 +7140,7 @@ let lastCmpStructureSmiles = "";
             false
           ) +
           formatMagentaSection("Ecotoxicity", ecotoxAll.slice(0, 3), "No primary ecotoxicity values listed.", true, ecotoxAll.length);
-          renderCompoundStructure(smiles, title, cid);
+        renderCompoundStructure(smiles, title, cid);
 
         const loadBtn = document.getElementById("loadCmpToBuilderBtn");
         if (loadBtn && smiles) {
@@ -7199,7 +7213,6 @@ let lastCmpStructureSmiles = "";
       a.click();
       URL.revokeObjectURL(url);
     });
-  
     renderCompoundDisclaimerBanner(document.getElementById("compoundDisclaimerBanner"));
 
     // 2. Balancer
