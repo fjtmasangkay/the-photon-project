@@ -4431,6 +4431,7 @@
   const INACTIVITY_LIMIT_MS = 3 * 60 * 1000;
   let idleTimerId = null;
   let currentBetaSession = null;
+  let lastActivitySaveMs = 0;
 
   function lockPlatform(reasonMessage) {
     stopAllVLabAnimations();
@@ -4457,9 +4458,17 @@
     }
   }
 
-  function resetInactivityTimer() {
+function resetInactivityTimer() {
     if (!currentBetaSession) return;
     if (idleTimerId) clearTimeout(idleTimerId);
+    const now = Date.now();
+    if (now - lastActivitySaveMs > 5000) {
+      lastActivitySaveMs = now;
+      currentBetaSession.lastActiveAt = now;
+      try {
+        localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(currentBetaSession));
+      } catch (e) {}
+    }
     idleTimerId = setTimeout(function() {
       lockPlatform("Session expired after 3 minutes of inactivity. Please verify again to continue.");
     }, INACTIVITY_LIMIT_MS);
@@ -4679,12 +4688,18 @@
       });
     }
 
-    let autoUnlocked = false;
+let autoUnlocked = false;
     try {
       const saved = JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) || "null");
       if (saved && saved.verified === true && saved.token) {
-        unlockPlatform(saved);
-        autoUnlocked = true;
+        const lastActive = saved.lastActiveAt || Date.parse(saved.verifiedAt || "") || 0;
+        if (Date.now() - lastActive < INACTIVITY_LIMIT_MS) {
+          unlockPlatform(saved);
+          autoUnlocked = true;
+        } else {
+          localStorage.removeItem(BETA_STORAGE_KEY);
+          showError("Session expired after 3 minutes of inactivity. Please verify again to continue.");
+        }
       }
     } catch (e) {}
 
@@ -6040,20 +6055,48 @@
     }
   };
 
-      let lastCmpStructureSmiles = "";
+let lastCmpStructureSmiles = "";
     let lastCmpStructureTitle = "";
+    let lastCmpStructureCid = null;
 
-    function renderCompoundStructure(smilesStr, titleStr) {
+    function renderPubchemStructureFallback(containerEl, cid, titleStr) {
+      if (!containerEl || !cid) {
+        if (containerEl) {
+          containerEl.innerHTML =
+            '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
+            escapeHtml(titleStr || "compound") +
+            '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Structure unavailable</text></svg>';
+        }
+        return;
+      }
+
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG";
+
+      containerEl.innerHTML =
+        '<img src="' +
+        imgUrl +
+        '" alt="2D structure of ' +
+        escapeHtml(titleStr || "compound") +
+        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;' +
+        (isDark ? "filter:invert(0.92) hue-rotate(180deg) contrast(1.05);" : "") +
+        '" onerror="this.outerHTML=\'<div style=\\\'font-size:0.74rem;color:var(--text-secondary);text-align:center;padding:8px;\\\'>Unable to load 2D structure</div>\';" />';
+    }
+
+    function renderCompoundStructure(smilesStr, titleStr, cidVal) {
+      const hostBox = document.getElementById("cmpStructureBox");
       const svgEl = document.getElementById("cmpStructureSvg");
-      if (!svgEl) return;
+      const targetBox = hostBox || (svgEl ? svgEl.parentElement : null);
+      if (!targetBox) return;
 
       const cleanSmiles = (smilesStr || "").trim();
       lastCmpStructureSmiles = cleanSmiles;
       if (typeof titleStr === "string") {
         lastCmpStructureTitle = titleStr;
       }
-
-      svgEl.innerHTML = "";
+      if (cidVal !== undefined) {
+        lastCmpStructureCid = cidVal;
+      }
 
       const safeText = (typeof escapeHtml === "function")
         ? escapeHtml
@@ -6065,27 +6108,43 @@
             "'": "&#39;"
           }[m]));
 
-      if (!cleanSmiles || typeof SmilesDrawer === "undefined") {
-        const msg = !cleanSmiles
-          ? "No SMILES structure available"
-          : "Structure renderer unavailable";
-        svgEl.innerHTML =
-          '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">' +
-          safeText(msg) +
-          "</text>";
+      // Treat compounds without carbon atoms (e.g., H2SO4, K2Cr2O7) as inorganic for 2D PNG rendering
+      const hasOrganicCarbon = /\b(?:C|c)\b/.test(cleanSmiles) || /[A-Z][a-z]?/.test(cleanSmiles.replace(/[^A-Za-z]/g, "")) && /(?:^|[^A-Za-z])C(?![a-z])|c/.test(cleanSmiles);
+
+      if (!cleanSmiles || !hasOrganicCarbon) {
+        if (lastCmpStructureCid) {
+          renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
+          return;
+        }
+        targetBox.innerHTML =
+          '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D structure of ' +
+          safeText(lastCmpStructureTitle || "compound") +
+          '"><text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">' +
+          safeText(!cleanSmiles ? "No SMILES available" : "Inorganic structure") +
+          "</text></svg>";
         return;
       }
+
+      if (typeof SmilesDrawer === "undefined") {
+        renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
+        return;
+      }
+
+      targetBox.innerHTML =
+        '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' +
+        safeText(lastCmpStructureTitle || "compound") +
+        '"></svg>';
 
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       const drawerOptions = {
         width: 220,
         height: 220,
         bondThickness: 1.4,
-        bondLength: 26,
-        shortBondLength: 0.82,
-        fontSizeLarge: 10,
-        fontSizeSmall: 4,
-        padding: 12,
+        bondLength: 20,
+        shortBondLength: 0.85,
+        fontSizeLarge: 11,
+        fontSizeSmall: 4.5,
+        padding: 14,
         compactDrawing: true,
         explicitHydrogens: false,
         themes: {
@@ -6125,17 +6184,30 @@
           cleanSmiles,
           function(tree) {
             svgDrawer.draw(tree, "cmpStructureSvg", isDark ? "dark" : "light", null);
+
+            // Detect stacked single-column text layouts (like inorganic oxoacids) and swap to PubChem PNG
+            requestAnimationFrame(function() {
+              const drawnSvg = document.getElementById("cmpStructureSvg");
+              if (!drawnSvg || !lastCmpStructureCid) return;
+              const texts = Array.from(drawnSvg.querySelectorAll("text"));
+              const lines = drawnSvg.querySelectorAll("line, path, polygon, ellipse, circle, rect");
+              if (texts.length >= 3 && lines.length <= 2) {
+                const xs = texts.map(function(t) { return parseFloat(t.getAttribute("x") || "0"); });
+                const spanX = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+                if (spanX < 18) {
+                  renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
+                }
+              }
+            });
           },
           function(err) {
-            console.error("SmilesDrawer parse/draw error:", err);
-            svgEl.innerHTML =
-              '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Unable to render SMILES</text>';
+            console.warn("SmilesDrawer fallback to PubChem PNG:", err);
+            renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
           }
         );
       } catch (err) {
-        console.error("Render error:", err);
-        svgEl.innerHTML =
-          '<text x="110" y="114" text-anchor="middle" fill="#64748b" font-size="11" font-family="Inter, sans-serif">Render error</text>';
+        console.warn("Render error fallback to PubChem PNG:", err);
+        renderPubchemStructureFallback(targetBox, lastCmpStructureCid, lastCmpStructureTitle);
       }
     }
   
@@ -6277,8 +6349,44 @@
       return null;
     }
 
-    function splitAndCleanValues(rawList, stripDensityNotes) {
+    function cleanAppearanceText(rawText) {
+      if (!rawText) return "Not reported";
+      let text = String(rawText)
+        .replace(/\s*\([^)]*(?:NTP|USCG|HSDB|NIOSH|EPA|OECD|CAMEO|WHO|FAO|19\d\d|20\d\d)[^)]*\)/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [text];
+      const kept = [];
+
+      for (let i = 0; i < sentences.length; i++) {
+        const s = sentences[i].trim();
+        if (!s) continue;
+
+        // Cut long secondary industrial, safety, persistence, and odor-threshold dumps
+        const isClutterSentence =
+          i > 0 &&
+          /\b(vapors? (?:are|may be)|flash back|confined spaces|sewers|buildings|used to make|in petroleum|in iron and steel|as a solvent|as an ingredient|fire-?fighting|extinguish|foam|dry chemical|water spray|may explode|long term exposure|short term exposure|rate of onset|persistence:|odor threshold:|source\/use\/other hazard|will char wood|unlikely to cause a fire|melting point\b|sinks in water|floats on water)\b/i.test(s);
+
+        if (isClutterSentence) {
+          if (kept.length > 0) break;
+          continue;
+        }
+
+        kept.push(s);
+        if (kept.length >= 2 || kept.join(" ").length >= 210) break;
+      }
+
+      const result = (kept.join(" ") || sentences[0] || text).trim();
+      return result.length > 260 ? result.slice(0, 257).replace(/\s+\S*$/, "") + "…" : result;
+    }
+
+    function splitAndCleanValues(rawList, options) {
       if (!Array.isArray(rawList) || !rawList.length) return [];
+      const opts = typeof options === "boolean" ? { stripDensityNotes: options } : (options || {});
+      const stripDensityNotes = Boolean(opts.stripDensityNotes);
+      const preferMetric = Boolean(opts.preferMetric);
+
       const out = [];
       rawList.forEach(function(item) {
         String(item)
@@ -6288,19 +6396,30 @@
               .replace(/\s*\([^)]*(?:NTP|USCG|HSDB|NIOSH|EPA|OECD|CAMEO|WHO|FAO|19\d\d|20\d\d)[^)]*\)/gi, "")
               .replace(/\s+/g, " ")
               .trim();
+
             if (stripDensityNotes) {
               clean = clean
-                .replace(/\s*-\s*(?:Less dense than water|will float|sinks in water|heavier than air)[^;.]*/gi, "")
+                .replace(/\s*(?:at\s+-?\d+(?:\.\d+)?\s*°F\s*)?[-–—]\s*(?:Less dense than water|More dense than water|Denser than water|will float|sinks in water|heavier than air|lighter than air)[^;.]*/gi, "")
+                .replace(/\s*[-–—]\s*(?:Denser than water|Less dense than water|More dense than water|will float|sinks in water)[^;.]*/gi, "")
+                .replace(/\s*;\s*(?:will float|sinks in water|less dense than water|more dense than water|denser than water)[^;.]*/gi, "")
                 .trim();
             }
+
+            if (preferMetric && /\b(?:°F|lb\/ft³|lb\/gal)\b/i.test(clean) && !/\b(?:g\/cm³|g\/mL|g\/cu\s*cm|kg\/L|kg\/m³|°C)\b/i.test(clean)) {
+              return;
+            }
+
             if (clean && out.indexOf(clean) === -1) out.push(clean);
           });
       });
       return out;
     }
 
-    function formatPrimaryAndSecondary(rawList, preferredPattern, maxSecondary) {
-      const vals = splitAndCleanValues(rawList, /g\/|cu\s*cm|density/i.test(preferredPattern ? preferredPattern.source : ""));
+    function formatPrimaryAndSecondary(rawList, preferredPattern, maxSecondary, isDensityField) {
+      const vals = splitAndCleanValues(rawList, {
+        stripDensityNotes: Boolean(isDensityField),
+        preferMetric: Boolean(isDensityField)
+      });
       if (!vals.length) return '<div class="res-metric-val" style="font-size:0.92rem;">Not reported</div>';
 
       let primaryIdx = 0;
@@ -6314,15 +6433,56 @@
         .filter(function(_, idx) { return idx !== primaryIdx; })
         .slice(0, maxSecondary || 2);
 
-      const primaryHtml = '<div class="res-metric-val" style="font-size:0.96rem;line-height:1.25;">' + escapeHtml(primary) + "</div>";
+      const primaryHtml =
+        '<div class="res-metric-val" style="font-size:0.94rem;line-height:1.25;overflow-wrap:anywhere;">' +
+        escapeHtml(primary) +
+        "</div>";
       if (!secondary.length) return primaryHtml;
 
       const secondaryHtml =
-        '<div style="font-size:0.74rem;font-weight:500;color:var(--text-secondary);line-height:1.35;margin-top:4px;">' +
+        '<div style="font-size:0.74rem;font-weight:500;color:var(--text-secondary);line-height:1.35;margin-top:4px;overflow-wrap:anywhere;">' +
           escapeHtml(secondary.join(" • ")) +
         "</div>";
 
       return primaryHtml + secondaryHtml;
+    }
+
+  function dedupeHazardList(rawHazards, limit) {
+      const maxItems = limit || 6;
+      const seenCodes = new Set();
+      const seenNorm = new Set();
+      const out = [];
+
+      (rawHazards || []).forEach(function(h) {
+        String(h)
+          .split(/\s*(?:\||•)\s*/)
+          .map(function(s) { return s.replace(/\s+/g, " ").trim(); })
+          .filter(Boolean)
+          .forEach(function(part) {
+            if (out.length >= maxItems) return;
+
+            const codeMatch = part.match(/\b(H\d{3}[A-Z]?)\b/i);
+            const codeKey = codeMatch ? codeMatch[1].toUpperCase() : null;
+
+            const strippedQualifiers = part
+              .replace(/\b(H\d{3}[A-Z]?)\s*\([^)]*\)/gi, "$1")
+              .replace(/\s*\([^)]*%[^)]*\)/g, "")
+              .replace(/\s*\[[^\]]*\]/g, "")
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, " ")
+              .trim();
+
+            if ((codeKey && seenCodes.has(codeKey)) || seenNorm.has(strippedQualifiers)) {
+              return;
+            }
+
+            if (codeKey) seenCodes.add(codeKey);
+            seenNorm.add(strippedQualifiers);
+            out.push(part.replace(/\s*\([^)]*%[^)]*\)/g, ""));
+          });
+      });
+
+      return out;
     }
 
     function findPugSectionsByKeyword(sections, keywords, matches) {
@@ -6533,18 +6693,15 @@
             const densArr = extractPugStrings(densSec, 5);
 
             if (descArr.length) {
-              appearance = descArr[0]
-                .replace(/\s*\([^)]*(?:NTP|USCG|19\d\d|20\d\d)[^)]*\)/gi, "")
-                .replace(/\s+/g, " ")
-                .trim();
+              appearance = cleanAppearanceText(descArr[0]);
             }
             if (odorArr.length) {
               odor = odorArr[0].replace(/\s*\([^)]*\)/g, "").trim();
             }
 
-            mpHtml = formatPrimaryAndSecondary(mpArr, /°C/i, 2);
-            bpHtml = formatPrimaryAndSecondary(bpArr, /°C/i, 2);
-            densityHtml = formatPrimaryAndSecondary(densArr, /g\/(?:cm³|mL|cu\s*cm)/i, 2);
+            mpHtml = formatPrimaryAndSecondary(mpArr, /°C/i, 2, false);
+            bpHtml = formatPrimaryAndSecondary(bpArr, /°C/i, 2, false);
+            densityHtml = formatPrimaryAndSecondary(densArr, /g\/(?:cm³|mL|cu\s*cm|kg\/L)/i, 2, true);
 
             const cleanMpList = splitAndCleanValues(mpArr, false);
             const cleanBpList = splitAndCleanValues(bpArr, false);
@@ -6593,33 +6750,14 @@
         };
         if (expBtn) expBtn.disabled = false;
 
-        const hazardsSplit = [];
-        ghsHazards.forEach(function(h) {
-          String(h)
-            .split(/\s*(?:\||•)\s*/)
-            .map(function(s) { return s.trim(); })
-            .filter(Boolean)
-            .forEach(function(part) {
-              if (hazardsSplit.indexOf(part) === -1) hazardsSplit.push(part);
-            });
-        });
-
-        const precautionsSplit = [];
-        ghsPrecautions.forEach(function(p) {
-          String(p)
-            .split(/\s*(?:\||•)\s*/)
-            .map(function(s) { return s.trim(); })
-            .filter(Boolean)
-            .forEach(function(part) {
-              if (precautionsSplit.indexOf(part) === -1) precautionsSplit.push(part);
-            });
-        });
+        const hazardsSplit = dedupeHazardList(ghsHazards, 6);
+        const precautionsSplit = dedupeHazardList(ghsPrecautions, 6);
 
         out.classList.remove("error");
         out.innerHTML =
           '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px;">' +
-            '<div style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:10px;padding:8px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
-              '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
+            '<div id="cmpStructureBox" style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:10px;padding:8px;flex:0 0 auto;width:min(240px,100%);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;">' +
+            '<svg id="cmpStructureSvg" viewBox="0 0 220 220" style="width:100%;height:100%;display:block;" role="img" aria-label="2D skeletal structure of ' + escapeHtml(title) + '"></svg>' +
             "</div>" +
             '<div style="flex:1;min-width:210px;">' +
               '<div class="res-metric-label">CID ' + cid + "</div>" +
@@ -6643,7 +6781,7 @@
           formatMagentaSection("GHS Hazards", hazardsSplit.slice(0, 6), "None listed in PUG View.", false) +
           formatMagentaSection("Precautions", precautionsSplit.slice(0, 6), "Standard laboratory PPE & fume hood handling.", false) +
           formatMagentaSection("Ecotoxicity", ecotoxAll.slice(0, 3), "No primary ecotoxicity values listed.", true, ecotoxAll.length);
-          renderCompoundStructure(smiles, title);
+          renderCompoundStructure(smiles, title, cid);
 
         const loadBtn = document.getElementById("loadCmpToBuilderBtn");
         if (loadBtn && smiles) {
@@ -11321,8 +11459,8 @@ function exportStructurePng() {
       drawMolecule();
       renderSpectroscopyPanel();
       renderActiveVLab();
-      if (lastCmpStructureSmiles) {
-        renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle);
+      if (lastCmpStructureSmiles || lastCmpStructureCid) {
+      renderCompoundStructure(lastCmpStructureSmiles, lastCmpStructureTitle, lastCmpStructureCid);
       }
     });
 
