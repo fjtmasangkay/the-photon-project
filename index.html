@@ -5271,7 +5271,10 @@ let autoUnlocked = false;
           refresh3dFromCanvas();
         }
       }, 20);
+    } else if (viewId === "labs") {
+      setTimeout(function() { resizeLabCanvas(); renderActiveVLab(); }, 20);
     }
+  }
 
   function trackRecentTool(label, targetView, extra) {
     try {
@@ -10799,6 +10802,7 @@ function exportStructurePng() {
         refresh3dFromCanvas();
       }, 25);
     }
+  }
 
   function predictSpectraFromGraph() {
     const atoms = molState.atoms;
