@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js"></script>
 <style>
   :root {
     --brand-maroon: #7b1113;
@@ -2176,14 +2177,14 @@
 
   .org-side-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     background: var(--bg-tertiary);
     padding: 3px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
     gap: 3px;
   }
-
+  
   .org-side-tab-btn {
     background: transparent;
     border: none;
@@ -2204,6 +2205,58 @@
 
   [data-theme="dark"] .org-side-tab-btn.active {
     color: #fca5a5;
+  }
+
+  .mol3d-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .mol3d-viewport {
+    width: 100%;
+    height: 270px;
+    position: relative;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .mol3d-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 5;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    pointer-events: none;
+  }
+
+  .mol3d-measure-box {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--brand-green);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .mol3d-measure-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
   }
 
   .spec-mode-pills {
@@ -4297,6 +4350,7 @@
           <div class="org-side-tabs" role="tablist">
             <button type="button" class="org-side-tab-btn active" id="orgTabPropsBtn" role="tab" aria-selected="true">Properties</button>
             <button type="button" class="org-side-tab-btn" id="orgTabSpecBtn" role="tab" aria-selected="false">Spectral Data</button>
+            <button type="button" class="org-side-tab-btn" id="orgTab3dBtn" role="tab" aria-selected="false">3D Inspector</button>
           </div>
 
           <!-- Panel 1: Properties & IUPAC -->
@@ -4408,6 +4462,32 @@
               </div>
 
               <div id="specIdMatches" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
+            </div>
+          </div>
+
+        <!-- Panel 3: 3D Molecular Conformer & Geometry Inspector -->
+          <div id="orgPanel3d" style="display:none;flex-direction:column;gap:10px;">
+            <div class="mol3d-toolbar">
+              <div class="spec-mode-pills" style="flex:1;">
+                <button type="button" class="spec-pill-btn active" data-3d-style="ballstick">Ball &amp; Stick</button>
+                <button type="button" class="spec-pill-btn" data-3d-style="stick">Stick</button>
+                <button type="button" class="spec-pill-btn" data-3d-style="vdw">Spacefill</button>
+              </div>
+              <button type="button" class="btn-small" id="mol3dResetViewBtn" title="Reset 3D Orientation">Reset</button>
+            </div>
+
+            <div id="mol3dViewport" class="mol3d-viewport">
+              <span id="mol3dSourceBadge" class="mol3d-badge">Ready</span>
+            </div>
+
+            <div id="mol3dMeasureBox" class="mol3d-measure-box">
+              <div class="mol3d-measure-head">
+                <span class="prop-label" style="margin:0;">Geometry &amp; Measurements</span>
+                <button type="button" class="btn-small" id="mol3dClearSelBtn" style="padding:2px 7px;font-size:0.68rem;">Clear</button>
+              </div>
+              <div id="mol3dMeasureReadout" style="color:var(--text-secondary);">
+                Click atoms in 3D: <strong>2 atoms</strong> for distance (Å), <strong>3 atoms</strong> for bond angle (°). Drag to rotate; scroll/pinch to zoom.
+              </div>
             </div>
           </div>
         </aside>
@@ -10687,8 +10767,10 @@ function exportStructurePng() {
     molState.sideTab = tabName;
     const propsBtn = document.getElementById("orgTabPropsBtn");
     const specBtn = document.getElementById("orgTabSpecBtn");
+    const tab3dBtn = document.getElementById("orgTab3dBtn");
     const propsPanel = document.getElementById("orgPanelProps");
     const specPanel = document.getElementById("orgPanelSpec");
+    const panel3d = document.getElementById("orgPanel3d");
 
     if (propsBtn) {
       propsBtn.classList.toggle("active", tabName === "props");
@@ -10698,11 +10780,21 @@ function exportStructurePng() {
       specBtn.classList.toggle("active", tabName === "spec");
       specBtn.setAttribute("aria-selected", String(tabName === "spec"));
     }
+    if (tab3dBtn) {
+      tab3dBtn.classList.toggle("active", tabName === "3d");
+      tab3dBtn.setAttribute("aria-selected", String(tabName === "3d"));
+    }
     if (propsPanel) propsPanel.style.display = tabName === "props" ? "flex" : "none";
     if (specPanel) specPanel.style.display = tabName === "spec" ? "flex" : "none";
+    if (panel3d) panel3d.style.display = tabName === "3d" ? "flex" : "none";
 
     if (tabName === "spec") {
       setTimeout(renderSpectroscopyPanel, 15);
+    } else if (tabName === "3d") {
+      setTimeout(function() {
+        initOrResize3dViewer();
+        refresh3dFromCanvas();
+      }, 25);
     }
   }
 
@@ -11339,6 +11431,472 @@ function exportStructurePng() {
       outEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">Enter a numeric peak value above.</div>';
       return;
     }
+  }
+
+   /* ---- 3D Molecular Viewer (PubChem 3D SDF + VSEPR Force-Field Fallback) ---- */
+  const mol3dState = {
+    viewer: null,
+    style: "ballstick", // "ballstick" | "stick" | "vdw"
+    selectedAtoms: [],
+    sdfCache: {},
+    seqId: 0,
+    debounceTimer: null,
+    lastSignature: ""
+  };
+
+  const COV_RADII_3D = {
+    H: 0.31, B: 0.84, C: 0.76, N: 0.71, O: 0.66, F: 0.57,
+    Si: 1.11, P: 1.07, S: 1.05, Cl: 1.02, Br: 1.20, I: 1.39,
+    Se: 1.20, Li: 1.28, Na: 1.66, K: 2.03, Mg: 1.41, Fe: 1.32, Cu: 1.32, Zn: 1.22, Pd: 1.39
+  };
+
+  function idealBondLength3d(el1, el2, order) {
+    const base = (COV_RADII_3D[el1] || 0.77) + (COV_RADII_3D[el2] || 0.77);
+    if (order === 2) return base * 0.87;
+    if (order === 3) return base * 0.78;
+    return base;
+  }
+
+  function buildFallback3dSdfFromGraph() {
+    const atoms = molState.atoms;
+    const bonds = molState.bonds;
+    if (!atoms || !atoms.length) return "";
+
+    const nodes = [];
+    const idToIdx = {};
+    const adj = {};
+    const bondOrderSum = {};
+    const edges = [];
+
+    atoms.forEach(function(a, idx) {
+      idToIdx[a.id] = idx;
+      adj[idx] = [];
+      bondOrderSum[idx] = 0;
+      nodes.push({
+        el: a.element,
+        charge: a.charge || 0,
+        x: a.x / 33.0,
+        y: -a.y / 33.0,
+        z: 0
+      });
+    });
+
+    bonds.forEach(function(b) {
+      const u = idToIdx[b.a];
+      const v = idToIdx[b.b];
+      if (u === undefined || v === undefined) return;
+      const ord = typeof b.order === "number" ? b.order : 1;
+      adj[u].push({ to: v, order: ord });
+      adj[v].push({ to: u, order: ord });
+      bondOrderSum[u] += ord;
+      bondOrderSum[v] += ord;
+      edges.push({ u: u, v: v, order: ord });
+
+      if (b.order === "wedge") nodes[v].z += 0.85;
+      else if (b.order === "dash") nodes[v].z -= 0.85;
+    });
+
+    // Give sp3 heavy atoms slight non-planar seed so 3D tetrahedra never get stuck flat
+    nodes.forEach(function(n, idx) {
+      const hasMult = adj[idx].some(function(e) { return e.order >= 2; });
+      if (!hasMult && n.z === 0) {
+        n.z = idx % 2 === 0 ? 0.25 : -0.25;
+      }
+    });
+
+    // Add explicit hydrogens with VSEPR initial directions
+    for (let idx = 0; idx < atoms.length; idx++) {
+      const n = nodes[idx];
+      const impH = Math.max(0, (VALENCES[n.el] || 4) - bondOrderSum[idx] + n.charge);
+      const bl = idealBondLength3d(n.el, "H", 1);
+      for (let k = 0; k < impH; k++) {
+        const ang = (2 * Math.PI * k) / Math.max(1, impH) + idx * 0.7;
+        const zOff = k % 2 === 0 ? 0.7 : -0.7;
+        const hIdx = nodes.length;
+        nodes.push({
+          el: "H",
+          charge: 0,
+          x: n.x + bl * Math.cos(ang) * 0.8,
+          y: n.y + bl * Math.sin(ang) * 0.8,
+          z: n.z + bl * zOff * 0.6
+        });
+        adj[hIdx] = [{ to: idx, order: 1 }];
+        adj[idx].push({ to: hIdx, order: 1 });
+        edges.push({ u: idx, v: hIdx, order: 1 });
+      }
+    }
+
+    // Build 1-3 VSEPR target distances via Law of Cosines
+    const oneThree = [];
+    const bondedOr13 = new Set();
+    edges.forEach(function(e) {
+      bondedOr13.add(Math.min(e.u, e.v) + "_" + Math.max(e.u, e.v));
+    });
+
+    for (let mid = 0; mid < nodes.length; mid++) {
+      const nbs = adj[mid];
+      if (!nbs || nbs.length < 2) continue;
+      const el = nodes[mid].el;
+      const maxOrd = nbs.reduce(function(m, e) { return Math.max(m, e.order); }, 1);
+      const doubleCnt = nbs.filter(function(e) { return e.order === 2; }).length;
+
+      let theta = (109.47 * Math.PI) / 180;
+      if (maxOrd === 3 || doubleCnt >= 2) theta = Math.PI;
+      else if (maxOrd === 2 || el === "B") theta = (120.0 * Math.PI) / 180;
+      else if (el === "O" || el === "S") theta = (104.5 * Math.PI) / 180;
+      else if (el === "N" || el === "P") theta = (107.0 * Math.PI) / 180;
+
+      for (let p = 0; p < nbs.length; p++) {
+        for (let q = p + 1; q < nbs.length; q++) {
+          const u = nbs[p].to, ou = nbs[p].order;
+          const v = nbs[q].to, ov = nbs[q].order;
+          const key = Math.min(u, v) + "_" + Math.max(u, v);
+          if (bondedOr13.has(key)) continue;
+          bondedOr13.add(key);
+          const r1 = idealBondLength3d(el, nodes[u].el, ou);
+          const r2 = idealBondLength3d(el, nodes[v].el, ov);
+          const d13 = Math.sqrt(Math.max(0.1, r1 * r1 + r2 * r2 - 2 * r1 * r2 * Math.cos(theta)));
+          oneThree.push({ u: u, v: v, d13: d13 });
+        }
+      }
+    }
+
+    // 220-step 3D distance-geometry relaxation
+    const disp = nodes.map(function() { return { x: 0, y: 0, z: 0 }; });
+    for (let iter = 0; iter < 220; iter++) {
+      for (let i = 0; i < nodes.length; i++) {
+        disp[i].x = 0; disp[i].y = 0; disp[i].z = 0;
+      }
+
+      edges.forEach(function(e) {
+        const r0 = idealBondLength3d(nodes[e.u].el, nodes[e.v].el, e.order);
+        const dx = nodes[e.v].x - nodes[e.u].x;
+        const dy = nodes[e.v].y - nodes[e.u].y;
+        const dz = nodes[e.v].z - nodes[e.u].z;
+        const d = Math.hypot(dx, dy, dz) || 1e-4;
+        const f = (0.35 * (d - r0)) / d;
+        disp[e.u].x += dx * f; disp[e.u].y += dy * f; disp[e.u].z += dz * f;
+        disp[e.v].x -= dx * f; disp[e.v].y -= dy * f; disp[e.v].z -= dz * f;
+      });
+
+      oneThree.forEach(function(p) {
+        const dx = nodes[p.v].x - nodes[p.u].x;
+        const dy = nodes[p.v].y - nodes[p.u].y;
+        const dz = nodes[p.v].z - nodes[p.u].z;
+        const d = Math.hypot(dx, dy, dz) || 1e-4;
+        const f = (0.25 * (d - p.d13)) / d;
+        disp[p.u].x += dx * f; disp[p.u].y += dy * f; disp[p.u].z += dz * f;
+        disp[p.v].x -= dx * f; disp[p.v].y -= dy * f; disp[p.v].z -= dz * f;
+      });
+
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          if (bondedOr13.has(i + "_" + j)) continue;
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dz = nodes[i].z - nodes[j].z;
+          const d = Math.hypot(dx, dy, dz) || 1e-4;
+          if (d < 2.0) {
+            const f = (0.12 * (2.0 - d)) / d;
+            disp[i].x += dx * f; disp[i].y += dy * f; disp[i].z += dz * f;
+            disp[j].x -= dx * f; disp[j].y -= dy * f; disp[j].z -= dz * f;
+          }
+        }
+      }
+
+      const damp = 0.7 * (1 - iter / 260);
+      for (let i = 0; i < nodes.length; i++) {
+        const mag = Math.hypot(disp[i].x, disp[i].y, disp[i].z) || 1;
+        const cap = Math.min(mag, 0.35) * damp;
+        nodes[i].x += (disp[i].x / mag) * cap;
+        nodes[i].y += (disp[i].y / mag) * cap;
+        nodes[i].z += (disp[i].z / mag) * cap;
+      }
+    }
+
+    // Center at origin and format V2000 SDF
+    let cx = 0, cy = 0, cz = 0;
+    nodes.forEach(function(n) { cx += n.x; cy += n.y; cz += n.z; });
+    cx /= nodes.length; cy /= nodes.length; cz /= nodes.length;
+
+    function padL(v, w) {
+      const s = String(v);
+      return s.length >= w ? s.slice(0, w) : " ".repeat(w - s.length) + s;
+    }
+    function padR(v, w) {
+      const s = String(v);
+      return s.length >= w ? s.slice(0, w) : s + " ".repeat(w - s.length);
+    }
+
+    const lines = [
+      "Photon3D-VSEPR",
+      "  Photon3D          3D",
+      "",
+      padL(nodes.length, 3) + padL(edges.length, 3) + "  0  0  0  0  0  0  0  0999 V2000"
+    ];
+
+    nodes.forEach(function(n) {
+      const x = (n.x - cx).toFixed(4);
+      const y = (n.y - cy).toFixed(4);
+      const z = (n.z - cz).toFixed(4);
+      lines.push(padL(x, 10) + padL(y, 10) + padL(z, 10) + " " + padR(n.el, 3) + " 0  0  0  0  0  0  0  0  0  0  0  0");
+    });
+
+    edges.forEach(function(e) {
+      lines.push(padL(e.u + 1, 3) + padL(e.v + 1, 3) + padL(e.order, 3) + "  0  0  0  0");
+    });
+
+    lines.push("M  END", "$$$$");
+    return lines.join("\n");
+  }
+
+  function initOrResize3dViewer() {
+    const vp = document.getElementById("mol3dViewport");
+    if (!vp) return null;
+    if (typeof $3Dmol === "undefined") {
+      const badge = document.getElementById("mol3dSourceBadge");
+      if (badge) badge.textContent = "3Dmol.js unavailable";
+      return null;
+    }
+
+    const bgHex = ptState.darkMode ? 0x0b1120 : 0xf8fafc;
+    if (!mol3dState.viewer) {
+      mol3dState.viewer = $3Dmol.createViewer(vp, { backgroundColor: bgHex });
+    } else {
+      mol3dState.viewer.setBackgroundColor(bgHex, 1);
+      mol3dState.viewer.resize();
+    }
+    return mol3dState.viewer;
+  }
+
+  function apply3dStyle() {
+    const v = mol3dState.viewer;
+    if (!v) return;
+    if (mol3dState.style === "stick") {
+      v.setStyle({}, { stick: { radius: 0.18, colorscheme: "Jmol" } });
+    } else if (mol3dState.style === "vdw") {
+      v.setStyle({}, { sphere: { scale: 1.0, colorscheme: "Jmol" } });
+    } else {
+      v.setStyle({}, { stick: { radius: 0.14, colorscheme: "Jmol" }, sphere: { scale: 0.28, colorscheme: "Jmol" } });
+    }
+    draw3dMeasurements();
+    v.render();
+  }
+
+  function draw3dMeasurements() {
+    const v = mol3dState.viewer;
+    const outEl = document.getElementById("mol3dMeasureReadout");
+    if (!v) return;
+
+    v.removeAllShapes();
+    v.removeAllLabels();
+
+    const sel = mol3dState.selectedAtoms;
+    const haloScale = mol3dState.style === "vdw" ? 1.15 : 0.48;
+
+    sel.forEach(function(atom, idx) {
+      const r = mol3dState.style === "vdw" ? (atom.elem === "H" ? 1.25 : 1.75) : haloScale;
+      v.addSphere({
+        center: { x: atom.x, y: atom.y, z: atom.z },
+        radius: r,
+        color: idx === 1 && sel.length === 3 ? "#22c55e" : "#f59e0b",
+        opacity: 0.45
+      });
+      v.addLabel(atom.elem + (atom.serial || idx + 1), {
+        position: { x: atom.x, y: atom.y, z: atom.z },
+        backgroundColor: idx === 1 && sel.length === 3 ? "#15803d" : "#1e293b",
+        fontColor: "#ffffff",
+        fontSize: 11,
+        backgroundOpacity: 0.85,
+        inFront: true
+      });
+    });
+
+    if (!outEl) return;
+
+    if (sel.length === 0) {
+      outEl.innerHTML = 'Click atoms in 3D: <strong>2 atoms</strong> for distance (Å), <strong>3 atoms</strong> for bond angle (°). Drag to rotate; scroll/pinch to zoom.';
+      return;
+    }
+
+    if (sel.length === 1) {
+      const a = sel[0];
+      outEl.innerHTML = 'Selected: <strong class="mono">' + a.elem + " (#" + (a.serial || 1) + ')</strong> — click a 2nd atom to measure distance.';
+      return;
+    }
+
+    if (sel.length === 2) {
+      const a = sel[0], b = sel[1];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      v.addCylinder({
+        start: { x: a.x, y: a.y, z: a.z },
+        end: { x: b.x, y: b.y, z: b.z },
+        radius: 0.05,
+        color: "#f59e0b",
+        dashed: true,
+        dashLength: 0.16,
+        gapLength: 0.12,
+        fromCap: 1,
+        toCap: 1
+      });
+      v.addLabel(dist.toFixed(3) + " Å", {
+        position: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 },
+        backgroundColor: "#7b1113",
+        fontColor: "#ffffff",
+        fontSize: 12,
+        backgroundOpacity: 0.92,
+        inFront: true
+      });
+      outEl.innerHTML =
+        '<div><strong>Distance (' + a.elem + (a.serial || 1) + " – " + b.elem + (b.serial || 2) + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + dist.toFixed(3) + " Å</span></div>" +
+        '<div style="font-size:0.7rem;margin-top:2px;">Click a 3rd atom to measure bond angle (using ' + b.elem + (b.serial || 2) + " as vertex).</div>";
+      return;
+    }
+
+    // 3 atoms selected: A - B (vertex) - C
+    const A = sel[0], B = sel[1], C = sel[2];
+    const ba = { x: A.x - B.x, y: A.y - B.y, z: A.z - B.z };
+    const bc = { x: C.x - B.x, y: C.y - B.y, z: C.z - B.z };
+    const dAB = Math.hypot(ba.x, ba.y, ba.z) || 1e-6;
+    const dBC = Math.hypot(bc.x, bc.y, bc.z) || 1e-6;
+    const cosT = Math.max(-1, Math.min(1, (ba.x * bc.x + ba.y * bc.y + ba.z * bc.z) / (dAB * dBC)));
+    const angleDeg = (Math.acos(cosT) * 180) / Math.PI;
+
+    // Highlight legs and draw spherical arc at vertex B
+    v.addCylinder({ start: B, end: A, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
+    v.addCylinder({ start: B, end: C, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
+
+    const uBA = { x: ba.x / dAB, y: ba.y / dAB, z: ba.z / dAB };
+    const uBC = { x: bc.x / dBC, y: bc.y / dBC, z: bc.z / dBC };
+    const rArc = Math.min(0.75, 0.45 * Math.min(dAB, dBC));
+    const arcPts = [];
+    for (let step = 0; step <= 10; step++) {
+      const t = step / 10;
+      const vx = (1 - t) * uBA.x + t * uBC.x;
+      const vy = (1 - t) * uBA.y + t * uBC.y;
+      const vz = (1 - t) * uBA.z + t * uBC.z;
+      const vm = Math.hypot(vx, vy, vz) || 1e-6;
+      arcPts.push({ x: B.x + (vx / vm) * rArc, y: B.y + (vy / vm) * rArc, z: B.z + (vz / vm) * rArc });
+    }
+    for (let k = 0; k < arcPts.length - 1; k++) {
+      v.addCylinder({ start: arcPts[k], end: arcPts[k + 1], radius: 0.035, color: "#22c55e", fromCap: 1, toCap: 1 });
+    }
+    const midArc = arcPts[5];
+    v.addLabel(angleDeg.toFixed(1) + "°", {
+      position: midArc,
+      backgroundColor: "#15803d",
+      fontColor: "#ffffff",
+      fontSize: 12,
+      backgroundOpacity: 0.92,
+      inFront: true
+    });
+
+    outEl.innerHTML =
+      '<div><strong>Angle (∠ ' + A.elem + (A.serial || 1) + "–" + B.elem + (B.serial || 2) + "–" + C.elem + (C.serial || 3) + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + angleDeg.toFixed(1) + "°</span></div>" +
+      '<div class="mono" style="font-size:0.7rem;margin-top:2px;">d(1–2) = ' + dAB.toFixed(3) + " Å &nbsp;•&nbsp; d(2–3) = " + dBC.toFixed(3) + " Å</div>";
+  }
+
+  function handle3dAtomClick(atom) {
+    const sel = mol3dState.selectedAtoms;
+    const existingIdx = sel.findIndex(function(a) { return a.serial === atom.serial; });
+    if (sel.length >= 3) {
+      mol3dState.selectedAtoms = [atom];
+    } else if (existingIdx !== -1) {
+      sel.splice(existingIdx, 1);
+    } else {
+      sel.push(atom);
+    }
+    draw3dMeasurements();
+    if (mol3dState.viewer) mol3dState.viewer.render();
+  }
+
+  function render3dSdfModel(sdfText, sourceLabel) {
+    const v = initOrResize3dViewer();
+    const badge = document.getElementById("mol3dSourceBadge");
+    if (!v) return;
+
+    v.clear();
+    mol3dState.selectedAtoms = [];
+    if (!sdfText) {
+      if (badge) badge.textContent = "Empty";
+      draw3dMeasurements();
+      v.render();
+      return;
+    }
+
+    v.addModel(sdfText, "sdf");
+    apply3dStyle();
+    v.setClickable({}, true, function(atom) {
+      if (atom) handle3dAtomClick(atom);
+    });
+    v.zoomTo();
+    v.render();
+    if (badge) badge.textContent = sourceLabel;
+  }
+
+  async function refresh3dFromCanvas() {
+    if (molState.sideTab !== "3d") return;
+    const badge = document.getElementById("mol3dSourceBadge");
+    const v = initOrResize3dViewer();
+    if (!v) return;
+
+    if (!molState.atoms.length) {
+      mol3dState.lastSignature = "";
+      render3dSdfModel("", "Empty");
+      return;
+    }
+
+    const adj = {};
+    molState.atoms.forEach(function(a) { adj[a.id] = []; });
+    molState.bonds.forEach(function(b) {
+      if (adj[b.a] && adj[b.b]) {
+        const ord = typeof b.order === "number" ? b.order : 1;
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+      }
+    });
+
+    const smiles = buildCanonicalSmiles(molState.atoms, molState.bonds, adj);
+    const hasStereo = molState.bonds.some(function(b) { return b.order === "wedge" || b.order === "dash"; });
+    const sig = smiles + "|" + molState.atoms.length + "|" + molState.bonds.length + "|" + (hasStereo ? "st" : "");
+
+    // Instant client-side VSEPR fallback first if disconnected or has custom wedge/dash stereocenters
+    if (!smiles) {
+      render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D");
+      mol3dState.lastSignature = sig;
+      return;
+    }
+
+    if (mol3dState.sdfCache[smiles]) {
+      const cached = mol3dState.sdfCache[smiles];
+      render3dSdfModel(cached.sdf, cached.source);
+      mol3dState.lastSignature = sig;
+      return;
+    }
+
+    // Show immediate VSEPR 3D preview while PubChem 3D conformer loads
+    render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D • Fetching PubChem…");
+
+    const mySeq = ++mol3dState.seqId;
+    try {
+      const url = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/" + encodeURIComponent(smiles) + "/SDF?record_type=3d";
+      const resp = await fetch(url);
+      if (mySeq !== mol3dState.seqId || molState.sideTab !== "3d") return;
+      if (resp.ok) {
+        const sdf = await resp.text();
+        if (sdf && (sdf.indexOf("V2000") !== -1 || sdf.indexOf("V3000") !== -1)) {
+          mol3dState.sdfCache[smiles] = { sdf: sdf, source: "PubChem 3D" };
+          render3dSdfModel(sdf, "PubChem 3D");
+          mol3dState.lastSignature = sig;
+          return;
+        }
+      }
+    } catch (e) {}
+
+    if (mySeq === mol3dState.seqId && badge) {
+      badge.textContent = "VSEPR 3D (Offline/Local)";
+    }
+  } 
 
     const IR_DB = [
       { min: 3200, max: 3650, shape: "broad", title: "O–H Stretch (Alcohol / Phenol)", detail: "3200–3600 cm⁻¹, strong & broad due to hydrogen bonding." },
@@ -11495,6 +12053,7 @@ function exportStructurePng() {
       iupacOut.textContent = "Empty Canvas";
       if (badgeOut) badgeOut.textContent = "Ready";
       renderSpectroscopyPanel();
+      if (molState.sideTab === "3d") refresh3dFromCanvas();
       return;
     }
 
@@ -11600,6 +12159,11 @@ function exportStructurePng() {
       : '<span style="font-size:0.75rem;color:var(--text-muted);">Alkane / Saturated Hydrocarbon</span>';
 
     renderSpectroscopyPanel();
+
+    if (molState.sideTab === "3d") {
+  if (mol3dState.debounceTimer) clearTimeout(mol3dState.debounceTimer);
+  mol3dState.debounceTimer = setTimeout(refresh3dFromCanvas, 320);
+}
 
     const localName = generateIupacName(molState.atoms, molState.bonds, adj);
     const smiles = buildCanonicalSmiles(molState.atoms, molState.bonds, adj);
@@ -11778,6 +12342,30 @@ function exportStructurePng() {
     // Option B Side-Panel Tab & Spectroscopy Controls
     onEl("orgTabPropsBtn", "click", function() { activateOrgSideTab("props"); });
     onEl("orgTabSpecBtn", "click", function() { activateOrgSideTab("spec"); });
+    onEl("orgTab3dBtn", "click", function() { activateOrgSideTab("3d"); });
+
+ document.querySelectorAll("[data-3d-style]").forEach(function(btn) {
+   btn.addEventListener("click", function() {
+     mol3dState.style = btn.dataset["3dStyle"];
+     document.querySelectorAll("[data-3d-style]").forEach(function(b) {
+       b.classList.toggle("active", b === btn);
+     });
+     apply3dStyle();
+   });
+ });
+
+ onEl("mol3dResetViewBtn", "click", function() {
+   if (mol3dState.viewer) {
+     mol3dState.viewer.zoomTo();
+     mol3dState.viewer.render();
+   }
+ });
+
+ onEl("mol3dClearSelBtn", "click", function() {
+   mol3dState.selectedAtoms = [];
+   draw3dMeasurements();
+   if (mol3dState.viewer) mol3dState.viewer.render();
+ });
 
     onEl("specModeSimBtn", "click", function() {
       molState.specMode = "sim";
@@ -13515,6 +14103,10 @@ function exportStructurePng() {
       drawMolecule();
       renderSpectroscopyPanel();
       renderActiveVLab();
+      if (mol3dState.viewer) {
+        mol3dState.viewer.setBackgroundColor(ptState.darkMode ? 0x0b1120 : 0xf8fafc, 1);
+        mol3dState.viewer.render();
+      }
       if (lastCmpStructureSmiles || lastCmpStructureCid) {
         drawCurrentCompoundStructure();
       }
@@ -13526,6 +14118,10 @@ function exportStructurePng() {
       renderSpectroscopyPanel();
       resizeLabCanvas();
       renderActiveVLab();
+      if (molState.sideTab === "3d" && mol3dState.viewer) {
+       mol3dState.viewer.resize();
+       mol3dState.viewer.render();
+      }
     });
 
     renderQuickSuggestions();
