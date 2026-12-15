@@ -1948,27 +1948,19 @@
 
 .org-toolbar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
     margin-bottom: 10px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border-color);
-    align-items: center;
-  }
-
-  .org-toolbar--two-row {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
   }
 
   .org-toolbar-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
   }
 
@@ -1976,38 +1968,39 @@
     display: inline-flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 2px;
+    max-width: 100%;
   }
 
-  .org-toolbar-divider {
-    width: 1px;
-    height: 18px;
-    background: var(--border-color);
-    margin: 0 2px;
-    flex-shrink: 0;
+  .org-tool-group--right {
+    margin-left: auto;
   }
 
   .tool-chip {
-    background: var(--bg-tertiary);
+    background: transparent;
     color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    padding: 4px 7px;
-    border-radius: 7px;
-    font-size: 0.72rem;
+    border: 1px solid transparent;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 0.71rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-height: 30px;
+    min-height: 28px;
     white-space: nowrap;
-    transition: all 0.12s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   }
 
   .tool-chip svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
@@ -2017,11 +2010,12 @@
   }
 
   .tool-chip:hover:not(:disabled) {
-    border-color: var(--brand-maroon);
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
   }
 
   .tool-chip:disabled {
-    opacity: 0.4;
+    opacity: 0.38;
     cursor: not-allowed;
   }
 
@@ -2038,24 +2032,37 @@
   }
 
   .tool-chip.drawer-btn.open {
-    background: var(--bg-secondary);
+    background: rgba(27, 94, 32, 0.12);
     border-color: var(--brand-green);
     color: var(--brand-green);
   }
 
   [data-theme="dark"] .tool-chip.drawer-btn.open {
+    background: rgba(74, 222, 128, 0.14);
     border-color: #4ade80;
     color: #4ade80;
+  }
+
+  /* Keep drawer chips inside .org-drawer-bar looking like standalone buttons */
+  .org-drawer-bar .tool-chip {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+  }
+
+  .org-drawer-bar .tool-chip.active {
+    background: var(--brand-maroon);
+    border-color: var(--brand-maroon);
+    color: #ffffff;
   }
 
   .mol-export-group {
     display: inline-flex;
     align-items: stretch;
-    background: var(--bg-tertiary);
+    background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-radius: 7px;
+    border-radius: 8px;
     overflow: hidden;
-    min-height: 30px;
+    min-height: 32px;
     flex-shrink: 0;
   }
 
@@ -2076,18 +2083,36 @@
     color: var(--text-primary);
   }
 
-  #molLockBtn {
-  display: none;
+  .mol-lock-group {
+    display: none;
   }
 
   @media (max-width: 900px) {
-  #molLockBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    .mol-lock-group {
+      display: inline-flex;
+    }
   }
-}
 
+  @media (max-width: 640px) {
+    .org-toolbar-row {
+      gap: 5px;
+    }
+
+    .org-tool-group--right {
+      margin-left: 0;
+    }
+
+    .org-tool-group .tool-chip {
+      min-height: 32px;
+      padding: 4px 7px;
+      font-size: 0.73rem;
+    }
+
+    .mol-canvas-scroller {
+      height: 360px;
+    }
+  }
+  
   .org-drawer-bar {
     display: none;
     flex-wrap: wrap;
@@ -4059,9 +4084,9 @@
     <div class="container">
       <div class="org-workspace">
         <div class="canvas-card">
-          <!-- Primary Two-Row Icon Toolbar -->
-          <div class="org-toolbar org-toolbar--two-row" id="orgToolbar">
-            <!-- Row 1: History, Atoms, Bonds & Rings -->
+          <!-- Primary Two-Row Capsule Toolbar -->
+          <div class="org-toolbar" id="orgToolbar">
+            <!-- Row 1: History, Atoms, Bonds, Rings & Edit -->
             <div class="org-toolbar-row">
               <div class="org-tool-group" title="History">
                 <button type="button" class="tool-chip" id="molUndoBtn" title="Undo">
@@ -4072,8 +4097,6 @@
                 </button>
               </div>
 
-              <span class="org-toolbar-divider"></span>
-
               <div class="org-tool-group" title="Common Atoms">
                 <button type="button" class="tool-chip active" data-mol-tool="atom:C" title="Carbon">C</button>
                 <button type="button" class="tool-chip" data-mol-tool="atom:N" title="Nitrogen">N</button>
@@ -4083,8 +4106,6 @@
                 <button type="button" class="tool-chip" data-mol-tool="atom:Cl" title="Chlorine">Cl</button>
                 <button type="button" class="tool-chip" data-mol-tool="atom:Br" title="Bromine">Br</button>
               </div>
-
-              <span class="org-toolbar-divider"></span>
 
               <div class="org-tool-group" title="Bonds">
                 <button type="button" class="tool-chip" data-mol-tool="bond:1" title="Single Bond">
@@ -4098,8 +4119,6 @@
                 </button>
               </div>
 
-              <span class="org-toolbar-divider"></span>
-
               <div class="org-tool-group" title="Rings">
                 <button type="button" class="tool-chip" data-mol-tool="ring:benzene" title="Benzene Ring">
                   <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="4.5"/></svg>
@@ -4111,24 +4130,34 @@
                   <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/></svg>
                 </button>
               </div>
+
+              <div class="org-tool-group org-tool-group--right" title="Erase &amp; Clear">
+                <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase Atom, Bond, or Label">
+                  <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
+                  <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+              </div>
             </div>
 
-            <!-- Row 2: Selection, Viewport, Drawers & Actions -->
+            <!-- Row 2: Select, Viewport, Palettes & Export -->
             <div class="org-toolbar-row">
-              <div class="org-tool-group" title="Selection & Pan">
-                <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select & Move Atoms">
-                  <svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg> Lasso
+              <div class="org-tool-group" title="Selection &amp; Pan">
+                <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select &amp; Move Atoms">
+                  <svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg>
+                  <span>Lasso</span>
                 </button>
                 <button type="button" class="tool-chip" data-mol-tool="pan" title="Drag Canvas to Pan">
-                  <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg> Pan
+                  <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+                  <span>Pan</span>
                 </button>
               </div>
 
-              <span class="org-toolbar-divider"></span>
-
-              <div class="org-tool-group" title="View & Layout">
-                <button type="button" class="tool-chip" id="molAlignBtn" title="Auto-Align Bond Lengths & Angles">
-                  <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Auto-Align
+              <div class="org-tool-group" title="Layout &amp; Viewport">
+                <button type="button" class="tool-chip" id="molAlignBtn" title="Auto-Align Bond Lengths &amp; Angles">
+                  <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                  <span>Align</span>
                 </button>
                 <button type="button" class="tool-chip" id="molCenterBtn" title="Center View on Structure">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
@@ -4136,42 +4165,32 @@
                 <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
-                <span class="mono" id="molZoomReadout" style="font-size:0.72rem;color:var(--text-muted);padding:0 3px;">100%</span>
+                <span class="mono" id="molZoomReadout" style="font-size:0.7rem;font-weight:600;color:var(--text-muted);padding:0 2px;">100%</span>
                 <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
               </div>
 
-              <span class="org-toolbar-divider"></span>
-
-              <div class="org-tool-group" title="Palettes & Tools">
+              <div class="org-tool-group" title="Palettes &amp; Annotations">
                 <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups">▾ Groups</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Other Elements">▾ Elements</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets & Charges">▾ Others</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text & Reaction Arrows">▾ Text &amp; Arrows</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Extended Elements">▾ Elem</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets &amp; Charges">▾ Stereo</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text &amp; Reaction Arrows">▾ Text/→</button>
               </div>
 
-              <span class="org-toolbar-divider"></span>
-
-              <div class="org-tool-group" title="Edit & Export">
-                <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase">
-                  <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
-                </button>
-                <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
-                  <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-                </button>
-                <button type="button" id="molLockBtn" class="btn-small" aria-pressed="false" title="Lock canvas to prevent accidental edits on touchscreens">
-                  🔓 Lock Canvas
-                </button>
-                <div class="mol-export-group" title="Export Structure as PNG">
-              <select id="molExportBgSelect" class="mol-export-select" aria-label="Export PNG Background">
-                <option value="white" selected>White BG</option>
-                <option value="transparent">Transparent</option>
-              </select>
-              <button type="button" class="tool-chip" id="molExportPngBtn" style="border:none;border-radius:0;min-height:30px;" title="Export Structure as PNG">
-                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> PNG
-              </button>
+              <div class="org-tool-group mol-lock-group">
+                <button type="button" id="molLockBtn" class="tool-chip" aria-pressed="false" title="Lock canvas to prevent accidental edits on touchscreens">🔓 Lock</button>
               </div>
+
+              <div class="mol-export-group org-tool-group--right" title="Export Structure as PNG">
+                <select id="molExportBgSelect" class="mol-export-select" aria-label="Export PNG Background">
+                  <option value="white" selected>White</option>
+                  <option value="transparent">Transp.</option>
+                </select>
+                <button type="button" class="tool-chip" id="molExportPngBtn" style="border:none;border-radius:0;min-height:30px;padding:3px 8px;" title="Export Structure as PNG">
+                  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>PNG</span>
+                </button>
               </div>
             </div>
           </div>
