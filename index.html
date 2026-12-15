@@ -6138,10 +6138,10 @@ let autoUnlocked = false;
       }
 
       const isDark = Boolean(typeof ptState !== "undefined" && ptState.darkMode);
-      const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG";
+      const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG?image_size=300x300";
       const blendStyle = isDark
-        ? "mix-blend-mode:screen;filter:invert(0.92) hue-rotate(180deg) contrast(1.1);"
-        : "mix-blend-mode:multiply;contrast(1.05);";
+        ? "mix-blend-mode:screen;filter:brightness(1.06) contrast(1.08) invert(1) hue-rotate(180deg);"
+        : "mix-blend-mode:multiply;filter:brightness(1.06) contrast(1.08);";
 
       containerEl.innerHTML =
         '<img src="' +
