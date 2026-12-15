@@ -8733,14 +8733,16 @@ let autoUnlocked = false;
           })
         ));
         const pubCountry = (w.primary_location && w.primary_location.source && w.primary_location.source.country_code) || "";
-          const pdfUrl =
+        const oaLocMatch = Array.isArray(w.locations)
+          ? w.locations.find(function(loc) { return loc && loc.is_oa && loc.pdf_url; })
+          : null;
+        const pdfUrl =
           (w.best_oa_location && w.best_oa_location.pdf_url) ||
           (w.primary_location && w.primary_location.pdf_url) ||
-          (Array.isArray(w.locations)
-            ? (w.locations.find(function(loc) { return loc && loc.is_oa && loc.pdf_url; }) || {}).pdf_url
-            : "") ||
+          (oaLocMatch && oaLocMatch.pdf_url) ||
           (w.open_access && w.open_access.oa_url && /\.pdf(?:$|\?)/i.test(w.open_access.oa_url) ? w.open_access.oa_url : "") ||
           "";
+
         return {
           id: w.id || doi || w.title,
           doi: doi,
@@ -8812,6 +8814,7 @@ let autoUnlocked = false;
       const title = Array.isArray(it.title) ? it.title[0] : (it.title || "Untitled Work");
       const authors = (it.author || []).map(function(a) {
         return { given: a.given || "", family: a.family || "" };
+      });
       const pdfLinkObj = Array.isArray(it.link)
         ? it.link.find(function(lk) {
             return lk && lk.URL && (
@@ -8821,6 +8824,7 @@ let autoUnlocked = false;
           })
         : null;
       const pdfUrl = pdfLinkObj ? pdfLinkObj.URL : "";
+
       return {
         id: doi || it.URL || title,
         doi: doi,
