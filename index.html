@@ -5259,17 +5259,19 @@ let autoUnlocked = false;
     document.querySelectorAll(".nav-tab-btn").forEach(function(btn) {
       btn.classList.toggle("active", btn.dataset.view === viewId);
     });
+    
     if (viewId === "organic") {
       setTimeout(function() {
         resizeMolCanvas();
         centerMolViewport();
         drawMolecule();
         renderSpectroscopyPanel();
+        if (molState.sideTab === "3d") {
+          initOrResize3dViewer();
+          refresh3dFromCanvas();
+        }
       }, 20);
-    } else if (viewId === "labs") {
-      setTimeout(function() { resizeLabCanvas(); renderActiveVLab(); }, 20);
     }
-  }
 
   function trackRecentTool(label, targetView, extra) {
     try {
@@ -10791,12 +10793,12 @@ function exportStructurePng() {
     if (tabName === "spec") {
       setTimeout(renderSpectroscopyPanel, 15);
     } else if (tabName === "3d") {
+      if (mol3dState.debounceTimer) clearTimeout(mol3dState.debounceTimer);
       setTimeout(function() {
         initOrResize3dViewer();
         refresh3dFromCanvas();
       }, 25);
     }
-  }
 
   function predictSpectraFromGraph() {
     const atoms = molState.atoms;
@@ -11416,7 +11418,7 @@ function exportStructurePng() {
     }
   }
 
-  function runExperimentalPeakIdentifier() {
+function runExperimentalPeakIdentifier() {
     const typeEl = document.getElementById("specIdType");
     const valEl = document.getElementById("specIdVal");
     const traitEl = document.getElementById("specIdTrait");
@@ -11431,9 +11433,139 @@ function exportStructurePng() {
       outEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">Enter a numeric peak value above.</div>';
       return;
     }
+
+    const IR_DB = [
+      { min: 3200, max: 3650, shape: "broad", title: "O–H Stretch (Alcohol / Phenol)", detail: "3200–3600 cm⁻¹, strong & broad due to hydrogen bonding." },
+      { min: 2500, max: 3300, shape: "broad", title: "O–H Stretch (Carboxylic Acid)", detail: "2500–3300 cm⁻¹, very broad band overlapping C–H stretches; confirm with C=O near 1710 cm⁻¹." },
+      { min: 3300, max: 3500, shape: "sharp", title: "N–H Stretch (Amine / Amide)", detail: "3300–3500 cm⁻¹, medium; primary (–NH₂) shows two spikes, secondary (–NH–) shows one." },
+      { min: 3260, max: 3330, shape: "sharp", title: "≡C–H Stretch (Terminal Alkyne)", detail: "3260–3330 cm⁻¹, strong & sharp C(sp)–H stretch." },
+      { min: 3000, max: 3100, shape: "sharp", title: "=C–H Stretch (Alkene / Aromatic)", detail: "3000–3100 cm⁻¹, medium sp² C–H stretch just above 3000 cm⁻¹." },
+      { min: 2850, max: 2990, shape: "sharp", title: "C–H Stretch (Alkane sp³)", detail: "2850–2990 cm⁻¹, medium-to-strong saturated C–H stretches below 3000 cm⁻¹." },
+      { min: 2210, max: 2260, shape: "sharp", title: "C≡N Stretch (Nitrile)", detail: "2210–2260 cm⁻¹, medium-to-strong sharp band in the triple-bond window." },
+      { min: 2100, max: 2260, shape: "sharp", title: "C≡C Stretch (Alkyne)", detail: "2100–2260 cm⁻¹, weak-to-medium (absent if symmetrical internal alkyne)." },
+      { min: 1735, max: 1750, shape: "sharp", title: "C=O Stretch (Ester)", detail: "1735–1750 cm⁻¹, intense carbonyl peak + strong C–O band at 1050–1300 cm⁻¹." },
+      { min: 1720, max: 1740, shape: "sharp", title: "C=O Stretch (Aldehyde)", detail: "1720–1740 cm⁻¹, strong carbonyl + aldehydic C–H doublet at 2720 & 2820 cm⁻¹." },
+      { min: 1705, max: 1725, shape: "sharp", title: "C=O Stretch (Ketone or Carboxylic Acid)", detail: "1705–1725 cm⁻¹, intense sharp carbonyl stretch." },
+      { min: 1630, max: 1690, shape: "sharp", title: "C=O Stretch (Amide) or C=C (Alkene)", detail: "Amide C=O: 1630–1680 cm⁻¹ (strong); Alkene C=C: 1620–1680 cm⁻¹ (weak–medium)." },
+      { min: 1450, max: 1610, shape: "sharp", title: "C=C Aromatic Ring Stretches", detail: "Pair of bands near ~1600 cm⁻¹ and ~1495 cm⁻¹ characteristic of benzene rings." },
+      { min: 1000, max: 1300, shape: "sharp", title: "C–O Stretch (Alcohol / Ether / Ester)", detail: "1000–1300 cm⁻¹, strong single-bond C–O stretch in fingerprint region." },
+      { min: 500, max: 850, shape: "sharp", title: "C–X Haloalkane Stretch (Cl, Br, I)", detail: "C–Cl (600–800 cm⁻¹), C–Br (500–650 cm⁻¹), C–I (~500 cm⁻¹)." }
+    ];
+
+    const HNMR_DB = [
+      { min: 10.5, max: 13.0, mults: ["s"], title: "Carboxylic Acid Proton (R–COOH)", detail: "10.5–13.0 ppm, broad exchangeable singlet (1H)." },
+      { min: 9.3, max: 10.2, mults: ["s", "d", "t"], title: "Aldehyde Proton (R–CHO)", detail: "9.4–10.0 ppm, distinctive downfield singlet or narrow doublet (1H)." },
+      { min: 6.5, max: 8.5, mults: ["s", "d", "t", "m"], title: "Aromatic Ring Protons (Ar–H)", detail: "6.5–8.5 ppm; electron-withdrawing groups shift downfield (7.5–8.5), donors upfield (6.5–7.2)." },
+      { min: 4.5, max: 6.5, mults: ["d", "t", "q", "m"], title: "Vinylic Protons (C=C–H)", detail: "4.5–6.5 ppm, alkene protons with cis/trans J-coupling." },
+      { min: 3.3, max: 4.5, mults: ["s", "d", "t", "q", "m"], title: "Oxygenated / Halogenated α-Protons (–CH₂–O / –CH–X)", detail: "3.3–4.5 ppm; e.g., –OCH₂CH₃ quartet (~3.7–4.1 ppm) or –OCH₃ singlet (~3.3–3.8 ppm)." },
+      { min: 2.0, max: 2.7, mults: ["s", "d", "t", "q", "m"], title: "α to Carbonyl or Aromatic Ring (CH₃–C=O / Ar–CH₃)", detail: "2.0–2.7 ppm; methyl ketones appear as a sharp 3H singlet near 2.1 ppm." },
+      { min: 1.2, max: 1.9, mults: ["d", "t", "q", "m"], title: "Aliphatic Methylene / Methine (R–CH₂–R / R₃CH)", detail: "1.2–1.9 ppm, saturated hydrocarbon chain protons." },
+      { min: 0.7, max: 1.2, mults: ["s", "d", "t"], title: "Aliphatic Methyl Group (R–CH₃)", detail: "0.7–1.2 ppm; triplet if adjacent to –CH₂–, doublet if adjacent to >CH–." }
+    ];
+
+    const CNMR_DB = [
+      { min: 190, max: 220, title: "Ketone or Aldehyde Carbonyl (C=O)", detail: "190–220 ppm (ketones ~205–215 ppm; aldehydes ~195–205 ppm)." },
+      { min: 160, max: 185, title: "Carboxylic Acid, Ester, or Amide Carbonyl", detail: "160–185 ppm (acids ~175–180 ppm; esters/amides ~165–175 ppm)." },
+      { min: 115, max: 160, title: "Aromatic or Alkene sp² Carbons", detail: "115–160 ppm (benzene ring carbons cluster near 128 ppm; ipso C–O near 155 ppm)." },
+      { min: 65, max: 90, title: "Alkyne sp Carbons (C≡C)", detail: "65–90 ppm." },
+      { min: 50, max: 80, title: "sp³ Carbon Bonded to Oxygen or Nitrogen (C–O / C–N)", detail: "50–80 ppm (alcohols, ethers, esters)." },
+      { min: 5, max: 48, title: "Aliphatic sp³ Carbons (–CH₃, –CH₂–, >CH–)", detail: "5–48 ppm (methyls 8–25 ppm; methylenes/methines 20–45 ppm)." }
+    ];
+
+    const MS_DB = [
+      { mz: 29, kind: "fragment", title: "m/z 29 — [C₂H₅]⁺ or [CHO]⁺", detail: "Ethyl cation in alkanes/alkyl chains, or formyl ion in aldehydes/esters." },
+      { mz: 31, kind: "fragment", title: "m/z 31 — [CH₂=OH]⁺", detail: "Oxonium fragment typical of primary alcohols (e.g., ethanol, propanol)." },
+      { mz: 41, kind: "fragment", title: "m/z 41 — [C₃H₅]⁺", detail: "Allyl cation common in alkenes, cyclic systems, and longer hydrocarbon chains." },
+      { mz: 43, kind: "fragment", title: "m/z 43 — [CH₃C≡O]⁺ or [C₃H₇]⁺", detail: "Acetyl acylium ion in methyl ketones/acetates, or propyl/isopropyl cation." },
+      { mz: 45, kind: "fragment", title: "m/z 45 — [CH₃CH=OH]⁺ or [COOH]⁺", detail: "Characteristic of secondary alcohols / ethoxy groups or carboxylic acid cleavage." },
+      { mz: 55, kind: "fragment", title: "m/z 55 — [C₄H₇]⁺", detail: "Butenyl / cyclohexyl-related fragment in branched or unsaturated hydrocarbons." },
+      { mz: 57, kind: "fragment", title: "m/z 57 — [C₄H₉]⁺ or [C₂H₅C≡O]⁺", detail: "Butyl cation in alkanes/alkylbenzenes, or propionyl acylium ion." },
+      { mz: 77, kind: "fragment", title: "m/z 77 — [C₆H₅]⁺", detail: "Phenyl cation diagnostic of monosubstituted benzenes and aromatic rings." },
+      { mz: 91, kind: "fragment", title: "m/z 91 — [C₇H₇]⁺", detail: "Tropylium / benzyl cation—hallmark peak for benzyl and alkylbenzene compounds." }
+    ];
+
+    const curMs = typeof predictMsPeaksFromGraph === "function" ? predictMsPeaksFromGraph() : { nominalM: 0, peaks: [] };
+    const dynamicMsEntries = [];
+    if (curMs && curMs.nominalM > 0) {
+      dynamicMsEntries.push({
+        mz: curMs.nominalM,
+        kind: "molecular",
+        title: "m/z " + curMs.nominalM + " — [M]⁺• (Current Structure)",
+        detail: "Predicted molecular ion of the structure on canvas."
+      });
+      dynamicMsEntries.push({
+        mz: curMs.nominalM + 2,
+        kind: "isotope",
+        title: "m/z " + (curMs.nominalM + 2) + " — [M+2]⁺• (Current Structure)",
+        detail: "Check for ³⁷Cl (~32% of M⁺) or ⁸¹Br (~97% of M⁺) isotope signature."
+      });
+      if (curMs.nominalM - 15 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 15,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 15) + " — [M − CH₃]⁺",
+          detail: "Neutral loss of •CH₃ (15 Da) from current structure's [M]⁺•."
+        });
+      }
+      if (curMs.nominalM - 18 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 18,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 18) + " — [M − H₂O]⁺•",
+          detail: "Dehydration loss of H₂O (18 Da) from current structure's [M]⁺•."
+        });
+      }
+      if (curMs.nominalM - 28 > 14) {
+        dynamicMsEntries.push({
+          mz: curMs.nominalM - 28,
+          kind: "loss",
+          title: "m/z " + (curMs.nominalM - 28) + " — [M − CO]⁺• or [C₂H₄]",
+          detail: "Loss of 28 Da from current structure's [M]⁺•."
+        });
+      }
+    }
+
+    const fullMsDb = dynamicMsEntries.concat(MS_DB);
+
+    let matches = [];
+    if (method === "ir") {
+      matches = IR_DB.filter(function(item) {
+        const inRange = val >= item.min - 25 && val <= item.max + 25;
+        const traitOk = trait === "any" || item.shape === trait;
+        return inRange && traitOk;
+      });
+    } else if (method === "hnmr") {
+      matches = HNMR_DB.filter(function(item) {
+        const inRange = val >= item.min - 0.35 && val <= item.max + 0.35;
+        const traitOk = trait === "any" || item.mults.indexOf(trait) !== -1;
+        return inRange && traitOk;
+      });
+    } else if (method === "cnmr") {
+      matches = CNMR_DB.filter(function(item) {
+        return val >= item.min - 5 && val <= item.max + 5;
+      });
+    } else if (method === "ms") {
+      matches = fullMsDb.filter(function(item) {
+        const inRange = Math.abs(item.mz - val) <= 0.6;
+        const traitOk = trait === "any" || item.kind === trait;
+        return inRange && traitOk;
+      });
+    }
+
+    if (matches.length === 0) {
+      outEl.innerHTML = '<div class="history-item"><div class="history-item-head">No Direct Match</div><div>Try adjusting the peak value or setting band shape / multiplicity / ion type to "Any".</div></div>';
+      return;
+    }
+
+    outEl.innerHTML = matches.map(function(m) {
+      return '<div class="history-item" style="border-left:3px solid var(--brand-green);">' +
+        '<div class="history-item-head" style="color:var(--text-primary);">' + m.title + "</div>" +
+        '<div style="font-size:0.74rem;color:var(--text-secondary);">' + m.detail + "</div>" +
+      "</div>";
+    }).join("");
   }
 
-   /* ---- 3D Molecular Viewer (PubChem 3D SDF + VSEPR Force-Field Fallback) ---- */
+  /* ---- 3D Molecular Viewer (PubChem 3D SDF + VSEPR Force-Field Fallback) ---- */
   const mol3dState = {
     viewer: null,
     style: "ballstick", // "ballstick" | "stick" | "vdw"
@@ -11683,6 +11815,14 @@ function exportStructurePng() {
     v.render();
   }
 
+  function get3dAtomKey(atom) {
+    return atom.index !== undefined ? atom.index : atom.serial;
+  }
+
+  function get3dAtomDisplayNum(atom, fallback) {
+    return atom.index !== undefined ? atom.index + 1 : (atom.serial || fallback);
+  }
+
   function draw3dMeasurements() {
     const v = mol3dState.viewer;
     const outEl = document.getElementById("mol3dMeasureReadout");
@@ -11696,13 +11836,14 @@ function exportStructurePng() {
 
     sel.forEach(function(atom, idx) {
       const r = mol3dState.style === "vdw" ? (atom.elem === "H" ? 1.25 : 1.75) : haloScale;
+      const displayNum = get3dAtomDisplayNum(atom, idx + 1);
       v.addSphere({
         center: { x: atom.x, y: atom.y, z: atom.z },
         radius: r,
         color: idx === 1 && sel.length === 3 ? "#22c55e" : "#f59e0b",
         opacity: 0.45
       });
-      v.addLabel(atom.elem + (atom.serial || idx + 1), {
+      v.addLabel(atom.elem + displayNum, {
         position: { x: atom.x, y: atom.y, z: atom.z },
         backgroundColor: idx === 1 && sel.length === 3 ? "#15803d" : "#1e293b",
         fontColor: "#ffffff",
@@ -11721,12 +11862,14 @@ function exportStructurePng() {
 
     if (sel.length === 1) {
       const a = sel[0];
-      outEl.innerHTML = 'Selected: <strong class="mono">' + a.elem + " (#" + (a.serial || 1) + ')</strong> — click a 2nd atom to measure distance.';
+      outEl.innerHTML = 'Selected: <strong class="mono">' + a.elem + " (#" + get3dAtomDisplayNum(a, 1) + ')</strong> — click a 2nd atom to measure distance.';
       return;
     }
 
     if (sel.length === 2) {
       const a = sel[0], b = sel[1];
+      const n1 = get3dAtomDisplayNum(a, 1);
+      const n2 = get3dAtomDisplayNum(b, 2);
       const dist = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
       v.addCylinder({
         start: { x: a.x, y: a.y, z: a.z },
@@ -11748,13 +11891,19 @@ function exportStructurePng() {
         inFront: true
       });
       outEl.innerHTML =
-        '<div><strong>Distance (' + a.elem + (a.serial || 1) + " – " + b.elem + (b.serial || 2) + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + dist.toFixed(3) + " Å</span></div>" +
-        '<div style="font-size:0.7rem;margin-top:2px;">Click a 3rd atom to measure bond angle (using ' + b.elem + (b.serial || 2) + " as vertex).</div>";
+        '<div><strong>Distance (' + a.elem + n1 + " – " + b.elem + n2 + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + dist.toFixed(3) + " Å</span></div>" +
+        '<div style="font-size:0.7rem;margin-top:2px;">Click a 3rd atom to measure bond angle (using ' + b.elem + n2 + " as vertex).</div>";
       return;
     }
 
     // 3 atoms selected: A - B (vertex) - C
     const A = sel[0], B = sel[1], C = sel[2];
+    const nA = get3dAtomDisplayNum(A, 1);
+    const nB = get3dAtomDisplayNum(B, 2);
+    const nC = get3dAtomDisplayNum(C, 3);
+    const pA = { x: A.x, y: A.y, z: A.z };
+    const pB = { x: B.x, y: B.y, z: B.z };
+    const pC = { x: C.x, y: C.y, z: C.z };
     const ba = { x: A.x - B.x, y: A.y - B.y, z: A.z - B.z };
     const bc = { x: C.x - B.x, y: C.y - B.y, z: C.z - B.z };
     const dAB = Math.hypot(ba.x, ba.y, ba.z) || 1e-6;
@@ -11763,8 +11912,8 @@ function exportStructurePng() {
     const angleDeg = (Math.acos(cosT) * 180) / Math.PI;
 
     // Highlight legs and draw spherical arc at vertex B
-    v.addCylinder({ start: B, end: A, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
-    v.addCylinder({ start: B, end: C, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
+    v.addCylinder({ start: pB, end: pA, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
+    v.addCylinder({ start: pB, end: pC, radius: 0.05, color: "#22c55e", dashed: true, dashLength: 0.15, gapLength: 0.1 });
 
     const uBA = { x: ba.x / dAB, y: ba.y / dAB, z: ba.z / dAB };
     const uBC = { x: bc.x / dBC, y: bc.y / dBC, z: bc.z / dBC };
@@ -11792,13 +11941,14 @@ function exportStructurePng() {
     });
 
     outEl.innerHTML =
-      '<div><strong>Angle (∠ ' + A.elem + (A.serial || 1) + "–" + B.elem + (B.serial || 2) + "–" + C.elem + (C.serial || 3) + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + angleDeg.toFixed(1) + "°</span></div>" +
+      '<div><strong>Angle (∠ ' + A.elem + nA + "–" + B.elem + nB + "–" + C.elem + nC + '):</strong> <span class="mono" style="color:var(--brand-green);font-weight:700;">' + angleDeg.toFixed(1) + "°</span></div>" +
       '<div class="mono" style="font-size:0.7rem;margin-top:2px;">d(1–2) = ' + dAB.toFixed(3) + " Å &nbsp;•&nbsp; d(2–3) = " + dBC.toFixed(3) + " Å</div>";
   }
 
   function handle3dAtomClick(atom) {
     const sel = mol3dState.selectedAtoms;
-    const existingIdx = sel.findIndex(function(a) { return a.serial === atom.serial; });
+    const atomKey = get3dAtomKey(atom);
+    const existingIdx = sel.findIndex(function(a) { return get3dAtomKey(a) === atomKey; });
     if (sel.length >= 3) {
       mol3dState.selectedAtoms = [atom];
     } else if (existingIdx !== -1) {
@@ -11818,6 +11968,7 @@ function exportStructurePng() {
     v.clear();
     mol3dState.selectedAtoms = [];
     if (!sdfText) {
+      mol3dState.lastSignature = "";
       if (badge) badge.textContent = "Empty";
       draw3dMeasurements();
       v.render();
@@ -11860,9 +12011,15 @@ function exportStructurePng() {
     const hasStereo = molState.bonds.some(function(b) { return b.order === "wedge" || b.order === "dash"; });
     const sig = smiles + "|" + molState.atoms.length + "|" + molState.bonds.length + "|" + (hasStereo ? "st" : "");
 
-    // Instant client-side VSEPR fallback first if disconnected or has custom wedge/dash stereocenters
-    if (!smiles) {
-      render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D");
+    if (sig === mol3dState.lastSignature) {
+      v.resize();
+      v.render();
+      return;
+    }
+
+    // Instant client-side VSEPR fallback if disconnected or has custom wedge/dash stereocenters
+    if (!smiles || hasStereo) {
+      render3dSdfModel(buildFallback3dSdfFromGraph(), hasStereo ? "VSEPR 3D (Stereo)" : "VSEPR 3D");
       mol3dState.lastSignature = sig;
       return;
     }
@@ -11876,6 +12033,7 @@ function exportStructurePng() {
 
     // Show immediate VSEPR 3D preview while PubChem 3D conformer loads
     render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D • Fetching PubChem…");
+    mol3dState.lastSignature = sig;
 
     const mySeq = ++mol3dState.seqId;
     try {
@@ -11896,138 +12054,6 @@ function exportStructurePng() {
     if (mySeq === mol3dState.seqId && badge) {
       badge.textContent = "VSEPR 3D (Offline/Local)";
     }
-  } 
-
-    const IR_DB = [
-      { min: 3200, max: 3650, shape: "broad", title: "O–H Stretch (Alcohol / Phenol)", detail: "3200–3600 cm⁻¹, strong & broad due to hydrogen bonding." },
-      { min: 2500, max: 3300, shape: "broad", title: "O–H Stretch (Carboxylic Acid)", detail: "2500–3300 cm⁻¹, very broad band overlapping C–H stretches; confirm with C=O near 1710 cm⁻¹." },
-      { min: 3300, max: 3500, shape: "sharp", title: "N–H Stretch (Amine / Amide)", detail: "3300–3500 cm⁻¹, medium; primary (–NH₂) shows two spikes, secondary (–NH–) shows one." },
-      { min: 3260, max: 3330, shape: "sharp", title: "≡C–H Stretch (Terminal Alkyne)", detail: "3260–3330 cm⁻¹, strong & sharp C(sp)–H stretch." },
-      { min: 3000, max: 3100, shape: "sharp", title: "=C–H Stretch (Alkene / Aromatic)", detail: "3000–3100 cm⁻¹, medium sp² C–H stretch just above 3000 cm⁻¹." },
-      { min: 2850, max: 2990, shape: "sharp", title: "C–H Stretch (Alkane sp³)", detail: "2850–2990 cm⁻¹, medium-to-strong saturated C–H stretches below 3000 cm⁻¹." },
-      { min: 2210, max: 2260, shape: "sharp", title: "C≡N Stretch (Nitrile)", detail: "2210–2260 cm⁻¹, medium-to-strong sharp band in the triple-bond window." },
-      { min: 2100, max: 2260, shape: "sharp", title: "C≡C Stretch (Alkyne)", detail: "2100–2260 cm⁻¹, weak-to-medium (absent if symmetrical internal alkyne)." },
-      { min: 1735, max: 1750, shape: "sharp", title: "C=O Stretch (Ester)", detail: "1735–1750 cm⁻¹, intense carbonyl peak + strong C–O band at 1050–1300 cm⁻¹." },
-      { min: 1720, max: 1740, shape: "sharp", title: "C=O Stretch (Aldehyde)", detail: "1720–1740 cm⁻¹, strong carbonyl + aldehydic C–H doublet at 2720 & 2820 cm⁻¹." },
-      { min: 1705, max: 1725, shape: "sharp", title: "C=O Stretch (Ketone or Carboxylic Acid)", detail: "1705–1725 cm⁻¹, intense sharp carbonyl stretch." },
-      { min: 1630, max: 1690, shape: "sharp", title: "C=O Stretch (Amide) or C=C (Alkene)", detail: "Amide C=O: 1630–1680 cm⁻¹ (strong); Alkene C=C: 1620–1680 cm⁻¹ (weak–medium)." },
-      { min: 1450, max: 1610, shape: "sharp", title: "C=C Aromatic Ring Stretches", detail: "Pair of bands near ~1600 cm⁻¹ and ~1495 cm⁻¹ characteristic of benzene rings." },
-      { min: 1000, max: 1300, shape: "sharp", title: "C–O Stretch (Alcohol / Ether / Ester)", detail: "1000–1300 cm⁻¹, strong single-bond C–O stretch in fingerprint region." },
-      { min: 500, max: 850, shape: "sharp", title: "C–X Haloalkane Stretch (Cl, Br, I)", detail: "C–Cl (600–800 cm⁻¹), C–Br (500–650 cm⁻¹), C–I (~500 cm⁻¹)." }
-    ];
-
-    const HNMR_DB = [
-      { min: 10.5, max: 13.0, mults: ["s"], title: "Carboxylic Acid Proton (R–COOH)", detail: "10.5–13.0 ppm, broad exchangeable singlet (1H)." },
-      { min: 9.3, max: 10.2, mults: ["s", "d", "t"], title: "Aldehyde Proton (R–CHO)", detail: "9.4–10.0 ppm, distinctive downfield singlet or narrow doublet (1H)." },
-      { min: 6.5, max: 8.5, mults: ["s", "d", "t", "m"], title: "Aromatic Ring Protons (Ar–H)", detail: "6.5–8.5 ppm; electron-withdrawing groups shift downfield (7.5–8.5), donors upfield (6.5–7.2)." },
-      { min: 4.5, max: 6.5, mults: ["d", "t", "q", "m"], title: "Vinylic Protons (C=C–H)", detail: "4.5–6.5 ppm, alkene protons with cis/trans J-coupling." },
-      { min: 3.3, max: 4.5, mults: ["s", "d", "t", "q", "m"], title: "Oxygenated / Halogenated α-Protons (–CH₂–O / –CH–X)", detail: "3.3–4.5 ppm; e.g., –OCH₂CH₃ quartet (~3.7–4.1 ppm) or –OCH₃ singlet (~3.3–3.8 ppm)." },
-      { min: 2.0, max: 2.7, mults: ["s", "d", "t", "q", "m"], title: "α to Carbonyl or Aromatic Ring (CH₃–C=O / Ar–CH₃)", detail: "2.0–2.7 ppm; methyl ketones appear as a sharp 3H singlet near 2.1 ppm." },
-      { min: 1.2, max: 1.9, mults: ["d", "t", "q", "m"], title: "Aliphatic Methylene / Methine (R–CH₂–R / R₃CH)", detail: "1.2–1.9 ppm, saturated hydrocarbon chain protons." },
-      { min: 0.7, max: 1.2, mults: ["s", "d", "t"], title: "Aliphatic Methyl Group (R–CH₃)", detail: "0.7–1.2 ppm; triplet if adjacent to –CH₂–, doublet if adjacent to >CH–." }
-    ];
-
-    const CNMR_DB = [
-      { min: 190, max: 220, title: "Ketone or Aldehyde Carbonyl (C=O)", detail: "190–220 ppm (ketones ~205–215 ppm; aldehydes ~195–205 ppm)." },
-      { min: 160, max: 185, title: "Carboxylic Acid, Ester, or Amide Carbonyl", detail: "160–185 ppm (acids ~175–180 ppm; esters/amides ~165–175 ppm)." },
-      { min: 115, max: 160, title: "Aromatic or Alkene sp² Carbons", detail: "115–160 ppm (benzene ring carbons cluster near 128 ppm; ipso C–O near 155 ppm)." },
-      { min: 65, max: 90, title: "Alkyne sp Carbons (C≡C)", detail: "65–90 ppm." },
-      { min: 50, max: 80, title: "sp³ Carbon Bonded to Oxygen or Nitrogen (C–O / C–N)", detail: "50–80 ppm (alcohols, ethers, esters)." },
-      { min: 5, max: 48, title: "Aliphatic sp³ Carbons (–CH₃, –CH₂–, >CH–)", detail: "5–48 ppm (methyls 8–25 ppm; methylenes/methines 20–45 ppm)." }
-    ];
-
-    const MS_DB = [
-      { mz: 29, kind: "fragment", title: "m/z 29 — [C₂H₅]⁺ or [CHO]⁺", detail: "Ethyl cation in alkanes/alkyl chains, or formyl ion in aldehydes/esters." },
-      { mz: 31, kind: "fragment", title: "m/z 31 — [CH₂=OH]⁺", detail: "Oxonium fragment typical of primary alcohols (e.g., ethanol, propanol)." },
-      { mz: 41, kind: "fragment", title: "m/z 41 — [C₃H₅]⁺", detail: "Allyl cation common in alkenes, cyclic systems, and longer hydrocarbon chains." },
-      { mz: 43, kind: "fragment", title: "m/z 43 — [CH₃C≡O]⁺ or [C₃H₇]⁺", detail: "Acetyl acylium ion in methyl ketones/acetates, or propyl/isopropyl cation." },
-      { mz: 45, kind: "fragment", title: "m/z 45 — [CH₃CH=OH]⁺ or [COOH]⁺", detail: "Characteristic of secondary alcohols / ethoxy groups or carboxylic acid cleavage." },
-      { mz: 55, kind: "fragment", title: "m/z 55 — [C₄H₇]⁺", detail: "Butenyl / cyclohexyl-related fragment in branched or unsaturated hydrocarbons." },
-      { mz: 57, kind: "fragment", title: "m/z 57 — [C₄H₉]⁺ or [C₂H₅C≡O]⁺", detail: "Butyl cation in alkanes/alkylbenzenes, or propionyl acylium ion." },
-      { mz: 77, kind: "fragment", title: "m/z 77 — [C₆H₅]⁺", detail: "Phenyl cation diagnostic of monosubstituted benzenes and aromatic rings." },
-      { mz: 91, kind: "fragment", title: "m/z 91 — [C₇H₇]⁺", detail: "Tropylium / benzyl cation—hallmark peak for benzyl and alkylbenzene compounds." }
-    ];
-
-    const curMs = typeof predictMsPeaksFromGraph === "function" ? predictMsPeaksFromGraph() : { nominalM: 0, peaks: [] };
-    const dynamicMsEntries = [];
-    if (curMs && curMs.nominalM > 0) {
-      dynamicMsEntries.push({
-        mz: curMs.nominalM,
-        kind: "molecular",
-        title: "m/z " + curMs.nominalM + " — [M]⁺• (Current Structure)",
-        detail: "Predicted molecular ion of the structure on canvas."
-      });
-      dynamicMsEntries.push({
-        mz: curMs.nominalM + 2,
-        kind: "isotope",
-        title: "m/z " + (curMs.nominalM + 2) + " — [M+2]⁺• (Current Structure)",
-        detail: "Check for ³⁷Cl (~32% of M⁺) or ⁸¹Br (~97% of M⁺) isotope signature."
-      });
-      if (curMs.nominalM - 15 > 14) {
-        dynamicMsEntries.push({
-          mz: curMs.nominalM - 15,
-          kind: "loss",
-          title: "m/z " + (curMs.nominalM - 15) + " — [M − CH₃]⁺",
-          detail: "Neutral loss of •CH₃ (15 Da) from current structure's [M]⁺•."
-        });
-      }
-      if (curMs.nominalM - 18 > 14) {
-        dynamicMsEntries.push({
-          mz: curMs.nominalM - 18,
-          kind: "loss",
-          title: "m/z " + (curMs.nominalM - 18) + " — [M − H₂O]⁺•",
-          detail: "Dehydration loss of H₂O (18 Da) from current structure's [M]⁺•."
-        });
-      }
-      if (curMs.nominalM - 28 > 14) {
-        dynamicMsEntries.push({
-          mz: curMs.nominalM - 28,
-          kind: "loss",
-          title: "m/z " + (curMs.nominalM - 28) + " — [M − CO]⁺• or [C₂H₄]",
-          detail: "Loss of 28 Da from current structure's [M]⁺•."
-        });
-      }
-    }
-
-    const fullMsDb = dynamicMsEntries.concat(MS_DB);
-
-    let matches = [];
-    if (method === "ir") {
-      matches = IR_DB.filter(function(item) {
-        const inRange = val >= item.min - 25 && val <= item.max + 25;
-        const traitOk = trait === "any" || item.shape === trait;
-        return inRange && traitOk;
-      });
-    }
-    else if (method === "hnmr") {
-      matches = HNMR_DB.filter(function(item) {
-        const inRange = val >= item.min - 0.35 && val <= item.max + 0.35;
-        const traitOk = trait === "any" || item.mults.indexOf(trait) !== -1;
-        return inRange && traitOk;
-      });
-    } else if (method === "cnmr") {
-      matches = CNMR_DB.filter(function(item) {
-        return val >= item.min - 5 && val <= item.max + 5;
-      });
-    } else if (method === "ms") {
-      matches = fullMsDb.filter(function(item) {
-        const inRange = Math.abs(item.mz - val) <= 0.6;
-        const traitOk = trait === "any" || item.kind === trait;
-        return inRange && traitOk;
-      });
-    }
-    
-    if (matches.length === 0) {
-      outEl.innerHTML = '<div class="history-item"><div class="history-item-head">No Direct Match</div><div>Try adjusting the peak value or setting band shape / multiplicity / ion type to "Any".</div></div>';
-      return;
-    }
-
-    outEl.innerHTML = matches.map(function(m) {
-      return '<div class="history-item" style="border-left:3px solid var(--brand-green);">' +
-        '<div class="history-item-head" style="color:var(--text-primary);">' + m.title + "</div>" +
-        '<div style="font-size:0.74rem;color:var(--text-secondary);">' + m.detail + "</div>" +
-      "</div>";
-    }).join("");
   }
 
   function analyzeMolecule() {
@@ -12161,9 +12187,9 @@ function exportStructurePng() {
     renderSpectroscopyPanel();
 
     if (molState.sideTab === "3d") {
-  if (mol3dState.debounceTimer) clearTimeout(mol3dState.debounceTimer);
-  mol3dState.debounceTimer = setTimeout(refresh3dFromCanvas, 320);
-}
+      if (mol3dState.debounceTimer) clearTimeout(mol3dState.debounceTimer);
+      mol3dState.debounceTimer = setTimeout(refresh3dFromCanvas, 320);
+    }
 
     const localName = generateIupacName(molState.atoms, molState.bonds, adj);
     const smiles = buildCanonicalSmiles(molState.atoms, molState.bonds, adj);
@@ -12344,28 +12370,28 @@ function exportStructurePng() {
     onEl("orgTabSpecBtn", "click", function() { activateOrgSideTab("spec"); });
     onEl("orgTab3dBtn", "click", function() { activateOrgSideTab("3d"); });
 
- document.querySelectorAll("[data-3d-style]").forEach(function(btn) {
-   btn.addEventListener("click", function() {
-     mol3dState.style = btn.dataset["3dStyle"];
-     document.querySelectorAll("[data-3d-style]").forEach(function(b) {
-       b.classList.toggle("active", b === btn);
-     });
-     apply3dStyle();
-   });
- });
+    document.querySelectorAll("[data-3d-style]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        mol3dState.style = btn.dataset["3dStyle"];
+        document.querySelectorAll("[data-3d-style]").forEach(function(b) {
+          b.classList.toggle("active", b === btn);
+        });
+        apply3dStyle();
+      });
+    });
 
- onEl("mol3dResetViewBtn", "click", function() {
-   if (mol3dState.viewer) {
-     mol3dState.viewer.zoomTo();
-     mol3dState.viewer.render();
-   }
- });
+    onEl("mol3dResetViewBtn", "click", function() {
+      if (mol3dState.viewer) {
+        mol3dState.viewer.zoomTo();
+        mol3dState.viewer.render();
+      }
+    });
 
- onEl("mol3dClearSelBtn", "click", function() {
-   mol3dState.selectedAtoms = [];
-   draw3dMeasurements();
-   if (mol3dState.viewer) mol3dState.viewer.render();
- });
+    onEl("mol3dClearSelBtn", "click", function() {
+      mol3dState.selectedAtoms = [];
+      draw3dMeasurements();
+      if (mol3dState.viewer) mol3dState.viewer.render();
+    });
 
     onEl("specModeSimBtn", "click", function() {
       molState.specMode = "sim";
@@ -12651,7 +12677,7 @@ function exportStructurePng() {
         canvas.style.cursor = "grabbing";
         return;
       }
-      
+
       const pt = getCanvasCoords(e);
       const hitAtom = findAtomNear(pt.x, pt.y, 18);
       const hitBond = findBondNear(pt.x, pt.y, 10);
@@ -12926,7 +12952,7 @@ function exportStructurePng() {
     molState.undoStack = [];
     updateUndoRedoButtons();
   }
-
+  
   /* =====================================================================
      6. INTERACTIVE VIRTUAL LABS (MOBILE STACKED CHROMATOGRAPHY + ZOOM/PAN)
   ===================================================================== */
