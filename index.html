@@ -1772,6 +1772,63 @@
   }
 
   /* ================= RRL FINDER ================= */
+  .btn-icon-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-icon-inline svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .rrl-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .rrl-pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    background: rgba(27, 94, 32, 0.12);
+    color: var(--brand-green);
+    border: 1px solid rgba(27, 94, 32, 0.35);
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+
+  .rrl-pdf-btn:hover {
+    background: var(--brand-green);
+    color: #ffffff;
+    border-color: var(--brand-green);
+  }
+
+  [data-theme="dark"] .rrl-pdf-btn {
+    background: rgba(74, 222, 128, 0.14);
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.35);
+  }
+
+  [data-theme="dark"] .rrl-pdf-btn:hover {
+    background: #16a34a;
+    color: #ffffff;
+    border-color: #16a34a;
+  }
   .rrl-source-row {
     display: flex;
     flex-wrap: wrap;
@@ -3815,8 +3872,14 @@
                 <label for="rrlQueryInput">Keywords, Topic, Title, DOI, or Boolean Query</label>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <input type="text" id="rrlQueryInput" class="input-box" style="flex:1;min-width:220px;" value="bioremediation PFAS Pseudomonas" placeholder='e.g., (PFAS OR GenX) AND Pseudomonas NOT review'>
-                  <button type="button" class="primary-btn" id="rrlSearchBtn">Search Literature</button>
-                  <button type="button" class="secondary-btn" id="rrlToggleAdvBtn" aria-expanded="false">Filters &amp; Boolean</button>
+                  <button type="button" class="primary-btn btn-icon-inline" id="rrlSearchBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span>Search</span>
+                  </button>
+                  <button type="button" class="secondary-btn btn-icon-inline" id="rrlToggleAdvBtn" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span id="rrlToggleAdvLabel">Filters &amp; Boolean</span>
+                  </button>
                 </div>
               </div>
 
@@ -8670,6 +8733,14 @@ let autoUnlocked = false;
           })
         ));
         const pubCountry = (w.primary_location && w.primary_location.source && w.primary_location.source.country_code) || "";
+          const pdfUrl =
+          (w.best_oa_location && w.best_oa_location.pdf_url) ||
+          (w.primary_location && w.primary_location.pdf_url) ||
+          (Array.isArray(w.locations)
+            ? (w.locations.find(function(loc) { return loc && loc.is_oa && loc.pdf_url; }) || {}).pdf_url
+            : "") ||
+          (w.open_access && w.open_access.oa_url && /\.pdf(?:$|\?)/i.test(w.open_access.oa_url) ? w.open_access.oa_url : "") ||
+          "";
         return {
           id: w.id || doi || w.title,
           doi: doi,
@@ -8685,6 +8756,7 @@ let autoUnlocked = false;
           workType: w.type || "",
           countries: instCountries,
           pubCountry: pubCountry,
+          pdfUrl: pdfUrl,
           citedBy: typeof w.cited_by_count === "number" ? w.cited_by_count : null,
           abstract: reconstructOpenAlexAbstract(w.abstract_inverted_index),
           isOa: Boolean(w.open_access && w.open_access.is_oa),
@@ -8740,7 +8812,15 @@ let autoUnlocked = false;
       const title = Array.isArray(it.title) ? it.title[0] : (it.title || "Untitled Work");
       const authors = (it.author || []).map(function(a) {
         return { given: a.given || "", family: a.family || "" };
-      });
+      const pdfLinkObj = Array.isArray(it.link)
+        ? it.link.find(function(lk) {
+            return lk && lk.URL && (
+              (lk["content-type"] || "").toLowerCase() === "application/pdf" ||
+              /\.pdf(?:$|\?)/i.test(lk.URL)
+            );
+          })
+        : null;
+      const pdfUrl = pdfLinkObj ? pdfLinkObj.URL : "";
       return {
         id: doi || it.URL || title,
         doi: doi,
@@ -8754,6 +8834,7 @@ let autoUnlocked = false;
         workType: it.type || "",
         countries: [],
         pubCountry: "",
+        pdfUrl: pdfUrl,
         citedBy: typeof it["is-referenced-by-count"] === "number" ? it["is-referenced-by-count"] : null,
         abstract: cleanCrossrefAbstract(it.abstract),
         isOa: false,
@@ -8780,6 +8861,7 @@ let autoUnlocked = false;
           if (!existing.pages && rec.pages) existing.pages = rec.pages;
           if (!existing.journal && rec.journal) existing.journal = rec.journal;
           if (!existing.pubCountry && rec.pubCountry) existing.pubCountry = rec.pubCountry;
+          if (!existing.pdfUrl && rec.pdfUrl) existing.pdfUrl = rec.pdfUrl;
           if (existing.citedBy === null && rec.citedBy !== null) existing.citedBy = rec.citedBy;
           else if (rec.citedBy !== null && rec.citedBy > existing.citedBy) existing.citedBy = rec.citedBy;
           if ((!existing.countries || !existing.countries.length) && rec.countries && rec.countries.length) {
@@ -8843,10 +8925,10 @@ let autoUnlocked = false;
     }
 
     function updateAdvFilterBtnLabel() {
-      const btn = document.getElementById("rrlToggleAdvBtn");
-      if (!btn) return;
+      const lbl = document.getElementById("rrlToggleAdvLabel");
+      if (!lbl) return;
       const cnt = countActiveRrlFilters();
-      btn.textContent = cnt > 0 ? "Filters & Boolean (" + cnt + ")" : "Filters & Boolean";
+      lbl.textContent = cnt > 0 ? "Filters & Boolean (" + cnt + ")" : "Filters & Boolean";
     }
 
     function isRrlSaved(item) {
@@ -8923,10 +9005,21 @@ let autoUnlocked = false;
           badgeList.push('<span class="fg-badge">' + rrlEscape(item.countries.slice(0, 2).join(", ")) + "</span>");
         }
 
+        const safePdfUrl = item.pdfUrl && /^https?:\/\//i.test(item.pdfUrl) ? item.pdfUrl : "";
+        const pdfBtnHtml = safePdfUrl
+          ? '<a href="' + rrlEscape(safePdfUrl) + '" target="_blank" rel="noopener noreferrer" class="rrl-pdf-btn" title="Open or Download PDF">' +
+              '<svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+              "<span>PDF</span>" +
+            "</a>"
+          : "";
+
         return '<div class="rrl-result-card">' +
           '<div class="rrl-result-head">' +
             '<div class="rrl-result-title">' + rrlEscape(item.title) + "</div>" +
-            '<button type="button" class="btn-small" data-rrl-save="' + globalIdx + '">' + (saved ? "Saved ✓" : "+ Save") + "</button>" +
+            '<div class="rrl-card-actions">' +
+              pdfBtnHtml +
+              '<button type="button" class="btn-small" data-rrl-save="' + globalIdx + '">' + (saved ? "Saved ✓" : "+ Save") + "</button>" +
+            "</div>" +
           "</div>" +
           '<div class="rrl-badges-row">' + badgeList.join(" ") + "</div>" +
           (item.abstract ? '<div class="rrl-abstract">' + rrlEscape(item.abstract.slice(0, 320)) + (item.abstract.length > 320 ? "…" : "") + "</div>" : "") +
