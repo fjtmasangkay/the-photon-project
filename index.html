@@ -1918,6 +1918,18 @@
     color: var(--text-primary);
   }
 
+  #molLockBtn {
+  display: none;
+  }
+
+  @media (max-width: 768px) {
+  #molLockBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
   .org-drawer-bar {
     display: none;
     flex-wrap: wrap;
@@ -3816,6 +3828,9 @@
                 </button>
                 <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
                   <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+                <button type="button" id="molLockBtn" class="btn-small" aria-pressed="false" title="Lock canvas to prevent accidental edits on touchscreens">
+                  🔓 Lock Canvas
                 </button>
                 <div class="mol-export-group" title="Export Structure as PNG">
               <select id="molExportBgSelect" class="mol-export-select" aria-label="Export PNG Background">
@@ -6103,7 +6118,7 @@ let autoUnlocked = false;
       }
     }
   
-    function renderPubchemStructureFallback(containerEl, cid, titleStr) {
+  function renderPubchemStructureFallback(containerEl, cid, titleStr) {
       if (!containerEl) return;
 
       const safeText = (typeof escapeHtml === "function")
@@ -6122,14 +6137,20 @@ let autoUnlocked = false;
         return;
       }
 
+      const isDark = Boolean(typeof ptState !== "undefined" && ptState.darkMode);
       const imgUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/" + encodeURIComponent(cid) + "/PNG";
+      const blendStyle = isDark
+        ? "mix-blend-mode:screen;filter:invert(0.92) hue-rotate(180deg) contrast(1.1);"
+        : "mix-blend-mode:multiply;contrast(1.05);";
 
       containerEl.innerHTML =
         '<img src="' +
         imgUrl +
         '" alt="2D structure of ' +
         safeText(titleStr || "compound") +
-        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;" />';
+        '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:transparent;' +
+        blendStyle +
+        '" />';
 
       const imgEl = containerEl.querySelector("img");
       if (imgEl) {
@@ -9790,17 +9811,19 @@ function exportStructurePng() {
     const tbody = document.getElementById("specTableBody");
     if (!canvas || !thead || !tbody) return;
 
+    const dpr = window.devicePixelRatio || 1;
     const rect = canvas.parentElement.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    }
+    const W = rect.width > 0 ? rect.width : (canvas.clientWidth || 330);
+    const H = rect.height > 0 ? rect.height : (canvas.clientHeight || 165);
+
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
 
     const ctx = canvas.getContext("2d");
-    const W = canvas.width || 330;
-    const H = canvas.height || 165;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-
     const textColor = ptState.darkMode ? "#cbd5e1" : "#334155";
     const gridColor = ptState.darkMode ? "rgba(148,163,184,0.16)" : "rgba(100,116,139,0.18)";
     const spec = predictSpectraFromGraph();
@@ -9822,7 +9845,7 @@ function exportStructurePng() {
 
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
-      ctx.font = "600 9px Inter, sans-serif";
+      ctx.font = "600 10px Inter, sans-serif";
       [4000, 3000, 2000, 1500, 1000, 500].forEach(function(wn) {
         const x = padL + ((4000 - wn) / 3600) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -9858,7 +9881,7 @@ function exportStructurePng() {
 
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
-      ctx.font = "600 9px Inter, sans-serif";
+      ctx.font = "600 10px Inter, sans-serif";
       for (let ppm = 12; ppm >= 0; ppm -= 2) {
         const x = padL + ((13 - ppm) / 13) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -9917,7 +9940,7 @@ function exportStructurePng() {
     }
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
-      ctx.font = "600 9px Inter, sans-serif";
+      ctx.font = "600 10px Inter, sans-serif";
       [200, 160, 120, 80, 40, 0].forEach(function(ppm) {
         const x = padL + ((220 - ppm) / 220) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -9956,7 +9979,7 @@ function exportStructurePng() {
       const maxMz = Math.max(120, (ms.nominalM || 100) + 15);
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
-      ctx.font = "600 9px Inter, sans-serif";
+      ctx.font = "600 10px Inter, sans-serif";
       const step = maxMz > 240 ? 50 : 25;
       for (let mz = 0; mz <= maxMz; mz += step) {
         const x = padL + (mz / maxMz) * plotW;
@@ -10669,6 +10692,30 @@ function exportStructurePng() {
       btn.addEventListener("click", function() { loadMolPreset(btn.dataset.preset); });
     });
 
+    function updateCanvasLockUI() {
+      const lockBtn = document.getElementById("molLockBtn");
+      const locked = Boolean(molState.canvasLocked);
+      if (lockBtn) {
+        lockBtn.setAttribute("aria-pressed", String(locked));
+        lockBtn.textContent = locked ? "🔒 Locked" : "🔓 Lock";
+        lockBtn.classList.toggle("active", locked);
+      }
+      if (canvas) {
+        canvas.style.cursor = (locked || molState.tool === "pan") ? "grab" : "crosshair";
+      }
+    }
+
+    onEl("molLockBtn", "click", function() {
+      molState.canvasLocked = !molState.canvasLocked;
+      molState.dragStartAtomId = null;
+      molState.dragAnnoStart = null;
+      molState.lassoPoints = null;
+      molState.lassoDragLast = null;
+      molState.pointerPos = null;
+      updateCanvasLockUI();
+      drawMolecule();
+    });
+
     function getClientPoint(e) {
       const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
       const clientX = touch ? touch.clientX : e.clientX;
@@ -10686,7 +10733,7 @@ function exportStructurePng() {
     }
 
     function onPointerDown(e) {
-      if (molState.tool === "pan" || e.button === 1) {
+      if (molState.canvasLocked || molState.tool === "pan" || e.button === 1) {
         const cp = getClientPoint(e);
         molState.panDragStart = {
           x: cp.clientX,
@@ -10697,7 +10744,7 @@ function exportStructurePng() {
         canvas.style.cursor = "grabbing";
         return;
       }
-
+      
       const pt = getCanvasCoords(e);
       const hitAtom = findAtomNear(pt.x, pt.y, 18);
       const hitBond = findBondNear(pt.x, pt.y, 10);
@@ -10870,10 +10917,10 @@ function exportStructurePng() {
     function onPointerUp(e) {
       if (molState.panDragStart) {
         molState.panDragStart = null;
-        canvas.style.cursor = molState.tool === "pan" ? "grab" : "crosshair";
+        canvas.style.cursor = (molState.canvasLocked || molState.tool === "pan") ? "grab" : "crosshair";
         return;
       }
-
+      if (molState.canvasLocked) return;
       if (molState.tool === "lasso") {
         if (molState.lassoPoints && molState.lassoPoints.length > 2) {
           const poly = molState.lassoPoints;
@@ -10963,8 +11010,11 @@ function exportStructurePng() {
     canvas.addEventListener("touchstart", function(e) { e.preventDefault(); onPointerDown(e); }, { passive: false });
     canvas.addEventListener("touchmove", function(e) { e.preventDefault(); onPointerMove(e); }, { passive: false });
     canvas.addEventListener("touchend", onPointerUp);
+    const isMobileViewport = window.matchMedia("(max-width: 768px)").matches || ("ontouchstart" in window && window.innerWidth <= 900);
+    molState.canvasLocked = isMobileViewport;
 
     resizeMolCanvas();
+    updateCanvasLockUI();
     loadMolPreset("ethanol");
     molState.undoStack = [];
     updateUndoRedoButtons();
@@ -11020,13 +11070,19 @@ function exportStructurePng() {
   function resizeLabCanvas() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
     const rect = canvas.parentElement.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    }
-  }
+    const cssW = rect.width > 0 ? rect.width : (canvas.clientWidth || 600);
+    const cssH = rect.height > 0 ? rect.height : (canvas.clientHeight || 330);
 
+    canvas.dataset.cssW = String(cssW);
+    canvas.dataset.cssH = String(cssH);
+    canvas.width = Math.max(1, Math.round(cssW * dpr));
+    canvas.height = Math.max(1, Math.round(cssH * dpr));
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+  }
+  
   function resetVLabViewport() {
     vlabState.zoom = 1.0;
     vlabState.panX = 0;
@@ -11129,11 +11185,13 @@ function exportStructurePng() {
   function renderActiveVLab() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width || 600;
-    const H = canvas.height || 330;
-    ctx.clearRect(0, 0, W, H);
+    const dpr = window.devicePixelRatio || 1;
+    const W = parseFloat(canvas.dataset.cssW) || canvas.clientWidth || 600;
+    const H = parseFloat(canvas.dataset.cssH) || canvas.clientHeight || 330;
 
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
     const textColor = ptState.darkMode ? "#cbd5e1" : "#334155";
     const gridColor = ptState.darkMode ? "rgba(148, 163, 184, 0.18)" : "rgba(100, 116, 139, 0.2)";
 
