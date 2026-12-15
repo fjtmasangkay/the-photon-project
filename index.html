@@ -2023,7 +2023,7 @@
   display: none;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 900px) {
   #molLockBtn {
     display: inline-flex;
     align-items: center;
@@ -3806,7 +3806,6 @@
               </div>
             </div>
           </div>
-        </div>
 
         <!-- 3I. RRL Browser (OpenAlex & Crossref) -->
           <div id="subtab-rrl" class="tool-panel">
@@ -3869,7 +3868,8 @@
               </div>
             </div>
           </div>
-        
+        </div>
+          
         <!-- Calculation History & Export Sidebar -->
         <aside class="history-sidebar">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -5147,14 +5147,16 @@ let autoUnlocked = false;
 
     const toolEntries = [
       { title: "Periodic Table (All 118 Elements)", tag: "Periodic Table", action: function() { switchView("periodic"); } },
-      { title: "IR & NMR Spectroscopy Predictor & Peak Identifier", tag: "Structure Builder", action: function() { switchView("organic"); activateOrgSideTab("spec"); } },
+      { title: "Spectral Lines Predictor & Peak Identifier", tag: "Structure Builder", action: function() { switchView("organic"); activateOrgSideTab("spec"); } },
       { title: "Equation Balancer & Stoichiometry", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("balancer"); } },
       { title: "Solution Prep & Stock Dilution", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("dilution"); } },
-      { title: "Buffer Prep (Henderson-Hasselbalch)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("buffer"); } },
+      { title: "Buffer Prep", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("buffer"); } },
+      { title: "Compound Finder (PubChem Structure, Hazards & Ecotoxicity)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("compound"); } },
       { title: "Reaction Yield & Percent Yield", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("yield"); } },
       { title: "Unit & Constants Converter", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("converter"); } },
-      { title: "Proximate Analysis (Moisture, Ash, Kjeldahl, Fat, Fiber)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("proximate"); } },
-      { title: "Fats & Oils Analysis (Acid No., Peroxide, Saponification, SG)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("fats"); } },
+      { title: "Proximate Analysis", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("proximate"); } },
+      { title: "Fats & Oils Analysis", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("fats"); } },
+      { title: "RRL Finder (Literature Search)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("rrl"); } },
       { title: "2D Structure Builder & IUPAC Naming", tag: "Structure Builder", action: function() { switchView("organic"); activateOrgSideTab("props"); } },
       { title: "Acid-Base Titration Simulator", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("titration"); } },
       { title: "UV-Vis Standard Curve & Linear Regression", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("beer"); } },
@@ -9061,10 +9063,12 @@ let autoUnlocked = false;
     const cx = MOL_STAGE_W / 2, cy = MOL_STAGE_H / 2, L = 48;
 
     // 1. Detect pure molecular formula (e.g., C4H10, C2H6O) vs SMILES
+    const elemTokens = text.match(/[A-Z][a-z]?/g) || [];
+    const hasUniqueElems = elemTokens.length > 0 && new Set(elemTokens).size === elemTokens.length;
     const isPlainFormula =
       /^[A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*)*$/.test(text) &&
-      !/(\d).*\1/.test(text) &&
-      (/[A-Z][a-z]?\d+/.test(text) && (text.indexOf("H") !== -1 || text.length <= 6));
+      /[A-Z][a-z]?\d+/.test(text) &&
+      (text.indexOf("H") !== -1 || (hasUniqueElems && !/1.*1/.test(text)));
 
     if (isPlainFormula && parseSubCounts(text)) {
       const counts = parseSubCounts(text);
@@ -10862,6 +10866,7 @@ function exportStructurePng() {
       bondOrderSum[a.id] = 0;
     });
     molState.bonds.forEach(function(b) {
+      if (!adj[b.a] || !adj[b.b]) return;
       const numOrder = typeof b.order === "number" ? b.order : 1;
       adj[b.a].push({ to: b.b, order: numOrder });
       adj[b.b].push({ to: b.a, order: numOrder });
@@ -12727,11 +12732,19 @@ function exportStructurePng() {
       if (currentRows.length >= 12) return;
       const last = currentRows[currentRows.length - 1] || { c: 0, a: 0 };
       const prev = currentRows[currentRows.length - 2] || { c: 0, a: 0 };
-      const stepC = Math.max(1, (parseFloat(last.c) - parseFloat(prev.c)) || 10);
-      const stepA = Math.max(0.01, (parseFloat(last.a) - parseFloat(prev.a)) || 0.18);
+      const lastC = parseFloat(last.c);
+      const lastA = parseFloat(last.a);
+      const prevC = parseFloat(prev.c);
+      const prevA = parseFloat(prev.a);
+      const baseC = Number.isFinite(lastC) ? lastC : (Number.isFinite(prevC) ? prevC : 0);
+      const baseA = Number.isFinite(lastA) ? lastA : (Number.isFinite(prevA) ? prevA : 0);
+      const diffC = (Number.isFinite(lastC) && Number.isFinite(prevC)) ? (lastC - prevC) : 10;
+      const diffA = (Number.isFinite(lastA) && Number.isFinite(prevA)) ? (lastA - prevA) : 0.18;
+      const stepC = Math.max(1, diffC || 10);
+      const stepA = Math.max(0.01, diffA || 0.18);
       currentRows.push({
-        c: +(parseFloat(last.c) + stepC).toFixed(2),
-        a: +(parseFloat(last.a) + stepA).toFixed(3)
+        c: +(baseC + stepC).toFixed(2),
+        a: +(baseA + stepA).toFixed(3)
       });
       renderBeerRows(currentRows);
       renderActiveVLab();
