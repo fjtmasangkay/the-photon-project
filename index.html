@@ -1771,7 +1771,108 @@
     word-break: break-word;
   }
 
-  /* ================= ORGANIC BUILDER + IR & NMR SIDE PANEL ================= */
+  /* ================= RRL FINDER ================= */
+  .rrl-source-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .rrl-source-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rrl-results-list,
+  .rrl-saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rrl-result-card {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    transition: border-color 0.15s ease;
+  }
+
+  .rrl-result-card:hover {
+    border-color: var(--brand-maroon);
+  }
+
+  .rrl-result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .rrl-result-title {
+    font-weight: 700;
+    font-size: 0.86rem;
+    line-height: 1.38;
+    color: var(--text-primary);
+  }
+
+  .rrl-badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 8px;
+  }
+
+  .rrl-abstract {
+    font-size: 0.76rem;
+    line-height: 1.48;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .rrl-cite-box {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--brand-maroon);
+    user-select: all;
+  }
+
+  .rrl-saved-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .rrl-saved-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .rrl-result-head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  /* ================= ORGANIC BUILDER + SPECTRAL SIDE PANEL ================= */
   .org-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 375px;
@@ -2960,6 +3061,7 @@
         <button type="button" class="subtab-btn" data-subtab="converter">Unit &amp; Constants Converter</button>
         <button type="button" class="subtab-btn" data-subtab="proximate">Proximate Analysis</button>
         <button type="button" class="subtab-btn" data-subtab="fats">Fats &amp; Oils Analysis</button>
+        <button type="button" class="subtab-btn" data-subtab="rrl">RRL Finder</button>
       </div>
 
       <div class="labassist-layout">
@@ -3706,6 +3808,68 @@
           </div>
         </div>
 
+        <!-- 3I. RRL Browser (OpenAlex & Crossref) -->
+          <div id="subtab-rrl" class="tool-panel">
+            <div class="form-card">
+              <h4>RRL Finder</h4>
+              <div class="field-group">
+                <label for="rrlQueryInput">Keywords, Topic, Title, or DOI</label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <input type="text" id="rrlQueryInput" class="input-box" style="flex:1;min-width:220px;" value="bioremediation PFAS Pseudomonas" placeholder="e.g., bioremediation PFAS Pseudomonas, proximate analysis sweet potato">
+                  <button type="button" class="primary-btn" id="rrlSearchBtn">Search Literature</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="rrlYearFrom">Published From (Year)</label>
+                  <input type="number" id="rrlYearFrom" class="input-box" value="2020" min="1900" max="2030">
+                </div>
+                <div class="field-group">
+                  <label for="rrlCiteStyle">Citation Format</label>
+                  <select id="rrlCiteStyle" class="input-box">
+                    <option value="apa7" selected>APA 7th</option>
+                    <option value="acs4">ACS 4th</option>
+                    <option value="cse9">CSE 9th</option>
+                    <option value="nature">Nature</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="rrl-source-row">
+                <label>
+                  <input type="checkbox" id="rrlSrcOpenAlex" checked> OpenAlex
+                </label>
+                <label>
+                  <input type="checkbox" id="rrlSrcCrossref" checked> Crossref
+                </label>
+                <label>
+                  <input type="checkbox" id="rrlOaOnly"> Open Access only
+                </label>
+              </div>
+
+              <div id="rrlStatusBar" class="res-note" style="margin-top:0;padding-top:0;border-top:none;margin-bottom:10px;">
+                Ready to search OpenAlex and Crossref.
+              </div>
+
+              <div id="rrlResultsList" class="rrl-results-list"></div>
+            </div>
+
+            <div class="form-card" style="margin-top:16px;">
+              <div class="rrl-saved-header">
+                <h4 style="margin-bottom:0;">Saved RRL Reading List (<span id="rrlSavedCount">0</span>)</h4>
+                <div class="rrl-saved-actions">
+                  <button type="button" class="secondary-btn" id="rrlExportBibBtn">Export .bib</button>
+                  <button type="button" class="secondary-btn" id="rrlExportMdBtn">Export Matrix (.md)</button>
+                  <button type="button" class="btn-small" id="rrlClearSavedBtn">Clear Saved</button>
+                </div>
+              </div>
+              <div id="rrlSavedList" class="rrl-saved-list">
+                <div style="font-size:0.78rem;color:var(--text-muted);">No papers saved yet.</div>
+              </div>
+            </div>
+          </div>
+        
         <!-- Calculation History & Export Sidebar -->
         <aside class="history-sidebar">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -8036,10 +8200,519 @@ let autoUnlocked = false;
         "</div>";
       logCalculation("Specific Gravity", "Apparent = " + apparentSG.toFixed(4) + " | Corrected (" + refTemp + "°C) = " + correctedSG.toFixed(4));
     });
+
+    /* =====================================================================
+     4B. RRL FINDER
+  ===================================================================== */
+  const RRL_STORAGE_KEY = "labassist_rrl_saved_v1";
+  const rrlState = {
+    results: [],
+    saved: [],
+    style: "apa7"
+  };
+
+  try {
+    const parsedSaved = JSON.parse(localStorage.getItem(RRL_STORAGE_KEY) || "[]");
+    if (Array.isArray(parsedSaved)) rrlState.saved = parsedSaved;
+  } catch (e) {
+    rrlState.saved = [];
+  }
+
+  function rrlEscape(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizeRrlDoi(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//, "")
+      .trim();
+  }
+
+  function reconstructOpenAlexAbstract(invIdx) {
+    if (!invIdx || typeof invIdx !== "object") return "";
+    const words = [];
+    Object.keys(invIdx).forEach(function(token) {
+      const positions = invIdx[token];
+      if (Array.isArray(positions)) {
+        positions.forEach(function(pos) {
+          words[pos] = token;
+        });
+      }
+    });
+    return words.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  function cleanCrossrefAbstract(rawAbs) {
+    if (!rawAbs) return "";
+    return String(rawAbs)
+      .replace(/<jats:title>.*?<\/jats:title>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function parseAuthorName(fullOrObj) {
+    if (fullOrObj && typeof fullOrObj === "object" && (fullOrObj.family || fullOrObj.given)) {
+      const family = (fullOrObj.family || "").trim();
+      const given = (fullOrObj.given || "").trim();
+      const initials = given
+        .split(/[\s.-]+/)
+        .filter(Boolean)
+        .map(function(part) { return part[0].toUpperCase() + "."; })
+        .join(" ");
+      return { family: family, given: given, initials: initials };
+    }
+    const raw = String(fullOrObj || "").trim();
+    if (!raw) return { family: "", given: "", initials: "" };
+    if (raw.indexOf(",") !== -1) {
+      const parts = raw.split(",");
+      const family = parts[0].trim();
+      const given = (parts[1] || "").trim();
+      const initials = given
+        .split(/[\s.-]+/)
+        .filter(Boolean)
+        .map(function(part) { return part[0].toUpperCase() + "."; })
+        .join(" ");
+      return { family: family, given: given, initials: initials };
+    }
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    const family = tokens.pop() || "";
+    const given = tokens.join(" ");
+    const initials = tokens
+      .map(function(part) { return part[0].toUpperCase() + "."; })
+      .join(" ");
+    return { family: family, given: given, initials: initials };
+  }
+
+  function formatRrlCitation(item, style) {
+    const authors = (item.authors || []).map(parseAuthorName).filter(function(a) { return a.family; });
+    const year = item.year || "n.d.";
+    const title = (item.title || "Untitled").replace(/\.+$/, "");
+    const journal = item.journal || "Unknown Source";
+    const vol = item.volume || "";
+    const issue = item.issue || "";
+    const pages = item.pages || "";
+    const doi = normalizeRrlDoi(item.doi);
+    const doiUrl = doi ? "https://doi.org/" + doi : "";
+
+    if (style === "acs4") {
+      // ACS 4th ed.: Last, F. M.; Last2, F. M. Title. Journal Year, Vol (Issue), Pages. DOI
+      const acsAuthors = authors.length
+        ? authors.map(function(a) { return a.family + (a.initials ? ", " + a.initials : ""); }).join("; ")
+        : "Anon.";
+      let tail = " <strong>" + rrlEscape(year) + "</strong>";
+      if (vol) tail += ", <em>" + rrlEscape(vol) + "</em>" + (issue ? " (" + rrlEscape(issue) + ")" : "");
+      if (pages) tail += ", " + rrlEscape(pages);
+      const doiPart = doi ? " DOI: " + rrlEscape(doi) : "";
+      return rrlEscape(acsAuthors) + ". " + rrlEscape(title) + ". <em>" + rrlEscape(journal) + "</em>" + tail + "." + doiPart;
+    }
+
+    if (style === "cse9") {
+      // CSE 9th ed. (Name-Year): Last FM, Last2 FM. Year. Title. Journal. Vol(Issue):Pages.
+      const cseAuthors = authors.length
+        ? authors.map(function(a) {
+            const noDots = a.initials.replace(/\./g, "").replace(/\s+/g, "");
+            return a.family + (noDots ? " " + noDots : "");
+          }).join(", ")
+        : "Anon";
+      let loc = "";
+      if (vol) {
+        loc = rrlEscape(vol) + (issue ? "(" + rrlEscape(issue) + ")" : "") + (pages ? ":" + rrlEscape(pages) : "");
+      } else if (pages) {
+        loc = rrlEscape(pages);
+      }
+      return rrlEscape(cseAuthors) + ". " + rrlEscape(year) + ". " + rrlEscape(title) + ". " + rrlEscape(journal) + (loc ? ". " + loc : "") + ".";
+    }
+
+    if (style === "nature") {
+      // Nature style: Last, F. M., Last2, F. M. et al. Title. Journal Vol, Pages (Year).
+      let natAuthors = "Anon.";
+      if (authors.length === 1) {
+        natAuthors = authors[0].family + (authors[0].initials ? ", " + authors[0].initials : "");
+      } else if (authors.length > 1) {
+        const shown = authors.slice(0, Math.min(authors.length, 3)).map(function(a) {
+          return a.family + (a.initials ? ", " + a.initials : "");
+        });
+        natAuthors = shown.join(", ") + (authors.length > 3 ? " et al." : "");
+      }
+      const volPage = [vol ? "<strong>" + rrlEscape(vol) + "</strong>" : "", pages ? rrlEscape(pages) : ""].filter(Boolean).join(", ");
+      return rrlEscape(natAuthors) + " " + rrlEscape(title) + ". <em>" + rrlEscape(journal) + "</em>" + (volPage ? " " + volPage : "") + " (" + rrlEscape(year) + ")." + (doiUrl ? " " + rrlEscape(doiUrl) : "");
+    }
+
+    // Default: APA 7th ed.
+    let apaAuthors = "Anon.";
+    if (authors.length === 1) {
+      apaAuthors = authors[0].family + (authors[0].initials ? ", " + authors[0].initials : "");
+    } else if (authors.length > 1 && authors.length <= 20) {
+      const head = authors.slice(0, -1).map(function(a) {
+        return a.family + (a.initials ? ", " + a.initials : "");
+      });
+      const last = authors[authors.length - 1];
+      apaAuthors = head.join(", ") + ", & " + last.family + (last.initials ? ", " + last.initials : "");
+    } else if (authors.length > 20) {
+      const first19 = authors.slice(0, 19).map(function(a) {
+        return a.family + (a.initials ? ", " + a.initials : "");
+      });
+      const last = authors[authors.length - 1];
+      apaAuthors = first19.join(", ") + ", ... " + last.family + (last.initials ? ", " + last.initials : "");
+    }
+    let issuePart = "";
+    if (vol) {
+      issuePart = ", <em>" + rrlEscape(vol) + "</em>" + (issue ? "(" + rrlEscape(issue) + ")" : "") + (pages ? ", " + rrlEscape(pages) : "");
+    } else if (pages) {
+      issuePart = ", " + rrlEscape(pages);
+    }
+    return rrlEscape(apaAuthors) + " (" + rrlEscape(year) + "). " + rrlEscape(title) + ". <em>" + rrlEscape(journal) + "</em>" + issuePart + "." + (doiUrl ? " " + rrlEscape(doiUrl) : "");
+  }
+
+  async function fetchOpenAlexWorks(query, yearFrom, oaOnly) {
+    const filters = [];
+    if (yearFrom) filters.push("from_publication_date:" + yearFrom + "-01-01");
+    if (oaOnly) filters.push("is_oa:true");
+    const url =
+      "https://api.openalex.org/works?search=" +
+      encodeURIComponent(query) +
+      "&per-page=12" +
+      (filters.length ? "&filter=" + encodeURIComponent(filters.join(",")) : "");
+
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("OpenAlex request failed (" + resp.status + ")");
+    const data = await resp.json();
+    const list = Array.isArray(data.results) ? data.results : [];
+
+    return list.map(function(w) {
+      const doi = normalizeRrlDoi(w.doi);
+      const biblio = w.biblio || {};
+      const pageStr = biblio.first_page
+        ? (biblio.last_page && biblio.last_page !== biblio.first_page ? biblio.first_page + "-" + biblio.last_page : biblio.first_page)
+        : "";
+      return {
+        id: w.id || doi || w.title,
+        doi: doi,
+        title: w.title || "Untitled Work",
+        authors: (w.authorships || []).map(function(au) {
+          return au.author && au.author.display_name ? au.author.display_name : "";
+        }).filter(Boolean),
+        year: w.publication_year ? String(w.publication_year) : "",
+        journal: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "",
+        volume: biblio.volume || "",
+        issue: biblio.issue || "",
+        pages: pageStr,
+        abstract: reconstructOpenAlexAbstract(w.abstract_inverted_index),
+        isOa: Boolean(w.open_access && w.open_access.is_oa),
+        url: doi ? "https://doi.org/" + doi : (w.id || ""),
+        sources: ["OpenAlex"]
+      };
+    });
+  }
+
+  async function fetchCrossrefWorks(query, yearFrom, oaOnly) {
+    const filters = [];
+    if (yearFrom) filters.push("from-pub-date:" + yearFrom);
+    const url =
+      "https://api.crossref.org/works?query=" +
+      encodeURIComponent(query) +
+      "&rows=12" +
+      (filters.length ? "&filter=" + encodeURIComponent(filters.join(",")) : "");
+
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("Crossref request failed (" + resp.status + ")");
+    const data = await resp.json();
+    const items = (data.message && Array.isArray(data.message.items)) ? data.message.items : [];
+
+    return items.map(function(it) {
+      const doi = normalizeRrlDoi(it.DOI);
+      const dateParts = (it.published && it.published["date-parts"] && it.published["date-parts"][0]) ||
+        (it["published-print"] && it["published-print"]["date-parts"] && it["published-print"]["date-parts"][0]) ||
+        [];
+      const year = dateParts[0] ? String(dateParts[0]) : "";
+      const containerTitle = Array.isArray(it["container-title"]) ? it["container-title"][0] : (it["container-title"] || "");
+      const title = Array.isArray(it.title) ? it.title[0] : (it.title || "Untitled Work");
+      const authors = (it.author || []).map(function(a) {
+        return { given: a.given || "", family: a.family || "" };
+      });
+      return {
+        id: doi || it.URL || title,
+        doi: doi,
+        title: title,
+        authors: authors,
+        year: year,
+        journal: containerTitle,
+        volume: it.volume || "",
+        issue: it.issue || "",
+        pages: it.page || "",
+        abstract: cleanCrossrefAbstract(it.abstract),
+        isOa: false,
+        url: doi ? "https://doi.org/" + doi : (it.URL || ""),
+        sources: ["Crossref"]
+      };
+    }).filter(function(rec) {
+      return !oaOnly || rec.isOa;
+    });
+  }
+
+  function mergeDeduplicateRrl(records) {
+    const map = new Map();
+    records.forEach(function(rec) {
+      const normTitle = String(rec.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const key = rec.doi ? "doi:" + rec.doi : "t:" + normTitle + ":" + (rec.year || "");
+      if (!map.has(key)) {
+        map.set(key, Object.assign({}, rec, { sources: rec.sources.slice() }));
+      } else {
+        const existing = map.get(key);
+        rec.sources.forEach(function(s) {
+          if (existing.sources.indexOf(s) === -1) existing.sources.push(s);
+        });
+        if (!existing.abstract && rec.abstract) existing.abstract = rec.abstract;
+        if (!existing.volume && rec.volume) existing.volume = rec.volume;
+        if (!existing.issue && rec.issue) existing.issue = rec.issue;
+        if (!existing.pages && rec.pages) existing.pages = rec.pages;
+        if (!existing.journal && rec.journal) existing.journal = rec.journal;
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function isRrlSaved(item) {
+    const normDoi = normalizeRrlDoi(item.doi);
+    return rrlState.saved.some(function(s) {
+      if (normDoi && normalizeRrlDoi(s.doi) === normDoi) return true;
+      return String(s.title || "").toLowerCase() === String(item.title || "").toLowerCase() && (s.year || "") === (item.year || "");
+    });
+  }
+
+  function saveRrlSavedList() {
+    try {
+      localStorage.setItem(RRL_STORAGE_KEY, JSON.stringify(rrlState.saved));
+    } catch (e) {}
+  }
+
+  function renderRrlSavedList() {
+    const listEl = document.getElementById("rrlSavedList");
+    const countEl = document.getElementById("rrlSavedCount");
+    if (countEl) countEl.textContent = String(rrlState.saved.length);
+    if (!listEl) return;
+
+    if (!rrlState.saved.length) {
+      listEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">No papers saved yet.</div>';
+      return;
+    }
+
+    listEl.innerHTML = rrlState.saved.map(function(item, idx) {
+      const citeHtml = formatRrlCitation(item, rrlState.style);
+      return '<div class="history-item">' +
+        '<div class="history-item-head"><span>' + rrlEscape(item.year || "n.d.") + " • " + rrlEscape(item.journal || "Literature") + '</span><button type="button" class="btn-small" data-rrl-remove="' + idx + '">Remove</button></div>' +
+        '<div style="font-size:0.78rem;line-height:1.45;margin-top:4px;">' + citeHtml + "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function renderRrlResults() {
+    const listEl = document.getElementById("rrlResultsList");
+    if (!listEl) return;
+
+    if (!rrlState.results.length) {
+      listEl.innerHTML = '<div class="res-note" style="margin-top:0;border-top:none;">No matching works found. Try broader keywords or an earlier year filter.</div>';
+      return;
+    }
+
+    listEl.innerHTML = rrlState.results.map(function(item, idx) {
+      const saved = isRrlSaved(item);
+      const citeHtml = formatRrlCitation(item, rrlState.style);
+      const badges = (item.sources || []).map(function(src) {
+        return '<span class="fg-badge">' + rrlEscape(src) + "</span>";
+      }).join(" ");
+
+      return '<div class="rrl-result-card">' +
+        '<div class="rrl-result-head">' +
+          '<div class="rrl-result-title">' + rrlEscape(item.title) + "</div>" +
+          '<button type="button" class="btn-small" data-rrl-save="' + idx + '">' + (saved ? "Saved ✓" : "+ Save") + "</button>" +
+        "</div>" +
+        '<div class="rrl-badges-row">' + badges + "</div>" +
+        (item.abstract ? '<div class="rrl-abstract">' + rrlEscape(item.abstract.slice(0, 320)) + (item.abstract.length > 320 ? "…" : "") + "</div>" : "") +
+        '<div class="rrl-cite-box">' + citeHtml + "</div>" +
+        (item.url ? '<div style="margin-top:6px;font-size:0.74rem;"><a href="' + rrlEscape(item.url) + '" target="_blank" rel="noopener noreferrer" class="news-link">View Source ↗</a></div>' : "") +
+      "</div>";
+    }).join("");
+  }
+
+  async function runRrlSearch() {
+    const qEl = document.getElementById("rrlQueryInput");
+    const statusEl = document.getElementById("rrlStatusBar");
+    const useOa = document.getElementById("rrlSrcOpenAlex");
+    const useCr = document.getElementById("rrlSrcCrossref");
+    const yearEl = document.getElementById("rrlYearFrom");
+    const oaOnlyEl = document.getElementById("rrlOaOnly");
+    if (!qEl || !statusEl) return;
+
+    const query = qEl.value.trim();
+    if (!query) {
+      statusEl.textContent = "Enter a search query or DOI first.";
+      return;
+    }
+
+    const fetchOa = useOa ? useOa.checked : true;
+    const fetchCr = useCr ? useCr.checked : true;
+    if (!fetchOa && !fetchCr) {
+      statusEl.textContent = "Select at least one source (OpenAlex or Crossref).";
+      return;
+    }
+
+    const yearFrom = yearEl && yearEl.value ? parseInt(yearEl.value, 10) : null;
+    const oaOnly = oaOnlyEl ? Boolean(oaOnlyEl.checked) : false;
+
+    statusEl.textContent = "Searching literature…";
+    const tasks = [];
+    if (fetchOa) tasks.push(fetchOpenAlexWorks(query, yearFrom, oaOnly));
+    if (fetchCr) tasks.push(fetchCrossrefWorks(query, yearFrom, oaOnly));
+
+    const settled = await Promise.allSettled(tasks);
+    const combined = [];
+    const errors = [];
+
+    settled.forEach(function(res) {
+      if (res.status === "fulfilled") combined.push.apply(combined, res.value);
+      else errors.push(res.reason && res.reason.message ? res.reason.message : "Source error");
+    });
+
+    rrlState.results = mergeDeduplicateRrl(combined);
+    renderRrlResults();
+
+    statusEl.textContent =
+      "Found " + rrlState.results.length + " unique record(s) for \"" + query + "\"" +
+      (errors.length ? " (" + errors.join("; ") + ")" : ".");
+  }
+
+  function exportRrlBibtex() {
+    if (!rrlState.saved.length) return;
+    const entries = rrlState.saved.map(function(item, idx) {
+      const firstAuth = parseAuthorName((item.authors || [])[0]);
+      const keyBase = ((firstAuth.family || "ref") + (item.year || "") + "_" + (idx + 1)).replace(/[^a-zA-Z0-9_]/g, "");
+      const authorsBib = (item.authors || []).map(function(a) {
+        const p = parseAuthorName(a);
+        return p.family && p.given ? p.family + ", " + p.given : (p.family || String(a));
+      }).join(" and ");
+      const lines = [
+        "@article{" + keyBase + ",",
+        "  title = {" + (item.title || "").replace(/[{}]/g, "") + "},",
+        "  author = {" + authorsBib.replace(/[{}]/g, "") + "},",
+        "  journal = {" + (item.journal || "").replace(/[{}]/g, "") + "}"
+      ];
+      if (item.year) lines.push("  year = {" + item.year + "},");
+      if (item.volume) lines.push("  volume = {" + item.volume + "},");
+      if (item.issue) lines.push("  number = {" + item.issue + "},");
+      if (item.pages) lines.push("  pages = {" + item.pages + "},");
+      if (item.doi) lines.push("  doi = {" + normalizeRrlDoi(item.doi) + "},");
+      lines.push("}");
+      return lines.join("\n");
+    }).join("\n\n");
+
+    const blob = new Blob([entries], { type: "application/x-bibtex;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "labassist-rrl.bib";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportRrlMarkdownMatrix() {
+    if (!rrlState.saved.length) return;
+    const rows = rrlState.saved.map(function(item) {
+      const plainCite = formatRrlCitation(item, rrlState.style).replace(/<[^>]+>/g, "");
+      const linkStr = item.doi ? "https://doi.org/" + normalizeRrlDoi(item.doi) : (item.url || "");
+      return "| " +
+        (item.title || "").replace(/\|/g, "\\|") + " | " +
+        (item.year || "") + " | " +
+        (item.journal || "").replace(/\|/g, "\\|") + " | " +
+        linkStr + " | " +
+        plainCite.replace(/\|/g, "\\|") + " |";
+    });
+    const md = [
+      "| Title | Year | Journal | DOI / Link | Formatted Citation (" + rrlState.style.toUpperCase() + ") |",
+      "| --- | --- | --- | --- | --- |",
+      rows.join("\n")
+    ].join("\n");
+
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "labassist-rrl-matrix.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function setupRrlFinder() {
+    const styleSel = document.getElementById("rrlCiteStyle");
+    if (styleSel) {
+      rrlState.style = styleSel.value || "apa7";
+      styleSel.addEventListener("change", function() {
+        rrlState.style = styleSel.value;
+        renderRrlResults();
+        renderRrlSavedList();
+      });
+    }
+
+    onEl("rrlSearchBtn", "click", runRrlSearch);
+    const qInput = document.getElementById("rrlQueryInput");
+    if (qInput) {
+      qInput.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runRrlSearch();
+        }
+      });
+    }
+
+    onEl("rrlResultsList", "click", function(e) {
+      const btn = e.target.closest("[data-rrl-save]");
+      if (!btn) return;
+      const item = rrlState.results[parseInt(btn.dataset.rrlSave, 10)];
+      if (!item || isRrlSaved(item)) return;
+      rrlState.saved.push(item);
+      saveRrlSavedList();
+      renderRrlResults();
+      renderRrlSavedList();
+    });
+
+    onEl("rrlSavedList", "click", function(e) {
+      const btn = e.target.closest("[data-rrl-remove]");
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.rrlRemove, 10);
+      if (idx >= 0 && idx < rrlState.saved.length) {
+        rrlState.saved.splice(idx, 1);
+        saveRrlSavedList();
+        renderRrlResults();
+        renderRrlSavedList();
+      }
+    });
+
+    onEl("rrlExportBibBtn", "click", exportRrlBibtex);
+    onEl("rrlExportMdBtn", "click", exportRrlMarkdownMatrix);
+    onEl("rrlClearSavedBtn", "click", function() {
+      rrlState.saved = [];
+      saveRrlSavedList();
+      renderRrlResults();
+      renderRrlSavedList();
+    });
+
+    renderRrlSavedList();
+  }
+
+  setupRrlFinder();
   }
 
   /* =====================================================================
-     5. ORGANIC STRUCTURE BUILDER + OPTION B (IR & NMR SPECTROSCOPY SUITE)
+     5. ORGANIC STRUCTURE BUILDER
   ===================================================================== */
   const VALENCES = { C: 4, N: 3, O: 2, S: 2, P: 3, F: 1, Cl: 1, Br: 1, I: 1, B: 3, Si: 4, Se: 2, Li: 1, Na: 1, K: 1, Mg: 2, Fe: 3, Cu: 2, Zn: 2, Pd: 2 };
   const ATOM_COLORS = {
