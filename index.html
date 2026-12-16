@@ -8106,46 +8106,6 @@ let autoUnlocked = false;
     green: { short: "Green Chem", full: "Green Chemistry Metrics" },
     colligative: { short: "Colligative", full: "Colligative Properties" },
     kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
-    ksp: { short: "Solubility", full: "Ksp & Solubility" }
-    polarimetry: { short: "Polarimetry", full: "Polarimetry" }
-  };
-
-  function activateOtherDomain(domain) {
-    let activeOrgChemDomain = "mech";
-  const ORGCHEM_DOMAIN_META = {
-    mech: "Reaction Predictor",
-    cip: "CIP Priority Ranker (R/S & E/Z)",
-    fischer: "Fischer & Haworth Projection Converter",
-    chair: "Chair Conformation & Newman Projection"
-  };
-
-  function activateTechDomain(domain) {
-    if (!TECH_DOMAIN_META[domain]) domain = "foods";
-    activeTechDomain = domain;
-    const meta = TECH_DOMAIN_META[domain];
-
-    const lbl = document.getElementById("techTabLabel");
-    if (lbl) lbl.textContent = "Technical Analysis: " + meta.short;
-    const heading = document.getElementById("techDomainHeading");
-    if (heading) heading.textContent = meta.full;
-
-    document.querySelectorAll("#techSubtabMenu [data-tech-domain]").forEach(function(b) {
-      b.classList.toggle("active", b.dataset.techDomain === domain);
-    });
-    document.querySelectorAll("#techDomainPills [data-tech-domain]").forEach(function(b) {
-      b.classList.toggle("active", b.dataset.techDomain === domain);
-    });
-    document.querySelectorAll("#subtab-technical .tech-domain-section").forEach(function(sec) {
-      sec.classList.toggle("active", sec.id === "tech-domain-" + domain);
-    });
-  }
-
-  let activeOtherDomain = "ice";
-  const OTHER_DOMAIN_META = {
-    ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
-    green: { short: "Green Chem", full: "Green Chemistry Metrics" },
-    colligative: { short: "Colligative", full: "Colligative Properties" },
-    kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
     ksp: { short: "Solubility", full: "Ksp & Solubility" },
     polarimetry: { short: "Polarimetry", full: "Polarimetry" }
   };
@@ -8178,7 +8138,7 @@ let autoUnlocked = false;
     fischer: "Fischer & Haworth Projection Converter",
     chair: "Chair Conformation & Newman Projection"
   };
-    
+
   function activateOrgChemDomain(domain) {
     if (!ORGCHEM_DOMAIN_META[domain]) domain = "mech";
     activeOrgChemDomain = domain;
@@ -8192,7 +8152,7 @@ let autoUnlocked = false;
       sec.classList.toggle("active", sec.id === "orgchem-domain-" + domain);
     });
   }
-    
+
   function activateLabSubtab(subtabId, subDomain) {
     if (subtabId === "balancer" || subtabId === "yield") subtabId = "stoichiometry";
     if (subtabId === "proximate") { subtabId = "technical"; subDomain = subDomain || "foods"; }
@@ -8213,7 +8173,7 @@ let autoUnlocked = false;
       }
       return;
     }
-
+    
     document.querySelectorAll("#labSubtabs .subtab-btn").forEach(function(b) {
       const matchesDirect = b.dataset.subtab === subtabId;
       const matchesTech = subtabId === "technical" && b.id === "techSubtabBtn";
