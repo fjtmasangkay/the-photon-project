@@ -3357,6 +3357,7 @@
         <button type="button" class="subtab-btn" data-subtab="stoichiometry">Stoichiometry &amp; Yield</button>
         <button type="button" class="subtab-btn" data-subtab="dilution">Solution Prep &amp; Dilution</button>
         <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Prep</button>
+        <button type="button" class="subtab-btn" data-subtab="orgchem">OrgChem Toolkit</button>
 
         <div class="subtab-dropdown-wrap" id="techSubtabWrap">
           <button type="button" class="subtab-btn" id="techSubtabBtn" aria-haspopup="true" aria-expanded="false">
@@ -3384,19 +3385,21 @@
           </button>
           <div class="subtab-dropdown-menu" id="otherSubtabMenu" role="menu">
             <button type="button" class="subtab-dropdown-item active" data-other-domain="ice" role="menuitem">
-              <span>ICE Table &amp; Equilibrium</span>
+              <span>Chemical Equilibrium</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
-              <span>Green Chemistry Metrics</span>
+              <span>Green Chemistry</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="colligative" role="menuitem">
               <span>Colligative Properties</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="kinetics" role="menuitem">
-              <span>Rate Law &amp; Arrhenius</span>
+              <span>Rate Law</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
-              <span>Ksp &amp; Solubility</span>
+              <span>Solubility</span>
+            <button type="button" class="subtab-dropdown-item" data-other-domain="polarimetry" role="menuitem">
+              <span>Polarimetry</span>
             </button>
           </div>
         </div>
@@ -3951,7 +3954,468 @@
               </div>
             </div>
           </div>
-          
+                
+          <!-- 3G-PRE. OrgChem Toolkit -->
+          <div id="subtab-orgchem" class="tool-panel">
+            <div class="tech-domain-bar">
+              <div>
+                <div class="prop-label" style="margin-bottom:2px;">OrgChem Toolkit</div>
+                <h4 id="orgChemDomainHeading" style="font-size:1rem;font-weight:800;">Reaction Predictor</h4>
+              </div>
+              <div class="tech-domain-pills" id="orgChemDomainPills">
+                <button type="button" class="chip-btn active" data-orgchem-domain="mech">Reaction Predictor</button>
+                <button type="button" class="chip-btn" data-orgchem-domain="cip">CIP Priority</button>
+                <button type="button" class="chip-btn" data-orgchem-domain="fischer">Fischer &amp; Haworth</button>
+                <button type="button" class="chip-btn" data-orgchem-domain="chair">Chair &amp; Newman</button>
+              </div>
+            </div>
+
+            <!-- Pill 1: Reaction Predictor (Aliphatic, Alkenes/Alkynes, Aromatic) -->
+            <div id="orgchem-domain-mech" class="tech-domain-section active">
+              <div class="tool-grid-2">
+                <div class="form-card">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">Conditions</h4>
+                    <select id="mechFamily" class="input-box" style="width:auto;min-width:190px;padding:4px 8px;font-size:0.76rem;font-weight:700;" aria-label="Reaction Family">
+                      <option value="aliphatic" selected>Aliphatic (SN1/SN2/E1/E2/E1cb)</option>
+                      <option value="alkene">Alkenes &amp; Alkynes (Additions)</option>
+                      <option value="aromatic">Aromatic (EAS &amp; SₙAr)</option>
+                      <option value="carbonyl">Carbonyls (NucAS, AN &amp; 1,2/1,4)</option>
+                      <option value="pericyclic">Pericyclic (Woodward–Hoffmann)</option>
+                    </select>
+                  </div>
+
+                  <!-- Mode 1: Aliphatic -->
+                  <div id="mechAliphBox">
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                      <button type="button" class="chip-btn mech-preset" data-sub="1" data-lg="good" data-nuc="strong_weakbase" data-solv="aprotic" data-heat="0">SN2 Primary</button>
+                      <button type="button" class="chip-btn mech-preset" data-sub="2" data-lg="good" data-nuc="bulky_base" data-solv="protic" data-heat="1">E2 Hofmann</button>
+                      <button type="button" class="chip-btn mech-preset" data-sub="3" data-lg="good" data-nuc="weak" data-solv="protic" data-heat="0">SN1 / E1</button>
+                      <button type="button" class="chip-btn mech-preset" data-sub="ewg_beta" data-lg="poor" data-nuc="strong_base" data-solv="protic" data-heat="1">E1cb (Aldol)</button>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="mechSub">Substrate</label>
+                        <select id="mechSub" class="input-box">
+                          <option value="methyl">Methyl (CH₃–X)</option>
+                          <option value="1" selected>1° Unhindered</option>
+                          <option value="1_beta">1° β-Branched (Neopentyl)</option>
+                          <option value="2">2° Secondary</option>
+                          <option value="3">3° Tertiary</option>
+                          <option value="benz">1°/2° Allylic or Benzylic</option>
+                          <option value="ewg_beta">β-LG + α-EWG (Aldol / β-OH C=O)</option>
+                          <option value="aryl">Aryl / Vinyl (sp² C–X)</option>
+                        </select>
+                      </div>
+                      <div class="field-group">
+                        <label for="mechLg">Leaving Group</label>
+                        <select id="mechLg" class="input-box">
+                          <option value="good" selected>Good (I⁻, Br⁻, OTs⁻)</option>
+                          <option value="mod">Moderate (Cl⁻)</option>
+                          <option value="poor">Poor (−OH, −OR, −NH₂)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <label for="mechNuc">Nucleophile / Base</label>
+                      <select id="mechNuc" class="input-box">
+                        <option value="strong_weakbase" selected>Strong Nuc / Weak Base (CN⁻, RS⁻, I⁻, N₃⁻)</option>
+                        <option value="strong_base">Strong Unhindered Base &amp; Nuc (HO⁻, MeO⁻, EtO⁻)</option>
+                        <option value="bulky_base">Strong Bulky Base (t-BuO⁻, LDA, DBU)</option>
+                        <option value="weak">Weak Nuc / Weak Base (H₂O, ROH, AcOH)</option>
+                      </select>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="mechSolv">Solvent</label>
+                        <select id="mechSolv" class="input-box">
+                          <option value="aprotic" selected>Polar Aprotic (DMSO, DMF, Acetone)</option>
+                          <option value="protic">Polar Protic (H₂O, EtOH, MeOH)</option>
+                        </select>
+                      </div>
+                      <div class="field-group">
+                        <label for="mechHeat">Temperature</label>
+                        <select id="mechHeat" class="input-box">
+                          <option value="0" selected>Room Temp. (25 °C)</option>
+                          <option value="1">Heated (Δ)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mode 2: Alkenes & Alkynes -->
+                  <div id="mechAlkBox" style="display:none;">
+                    <div class="field-group">
+                      <label for="alkSub">π-Substrate</label>
+                      <select id="alkSub" class="input-box">
+                        <option value="alkene_unsym" selected>Unsymmetrical Alkene (R–CH=CH₂)</option>
+                        <option value="alkene_sym">Symmetrical Alkene (cis/trans R–CH=CH–R)</option>
+                        <option value="alkyne_term">Terminal Alkyne (R–C≡CH)</option>
+                        <option value="alkyne_int">Internal Alkyne (R–C≡C–R')</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="alkReag">Reagent</label>
+                      <select id="alkReag" class="input-box">
+                        <option value="hx" selected>HX (HCl / HBr / HI)</option>
+                        <option value="hbr_roor">HBr + ROOR (Peroxides, hν/Δ)</option>
+                        <option value="h2o_h">H₂O / H₂SO₄ (Acid Hydration; + Hg²⁺ for alkynes)</option>
+                        <option value="oxymerc">1) Hg(OAc)₂, H₂O  2) NaBH₄</option>
+                        <option value="hydrobor">1) BH₃·THF  2) H₂O₂, OH⁻</option>
+                        <option value="x2">Br₂ or Cl₂ (in CH₂Cl₂)</option>
+                        <option value="x2_h2o">Br₂ or Cl₂ in H₂O (Halohydrin)</option>
+                        <option value="mcpba">mCPBA (Peracid Epoxidation)</option>
+                        <option value="oso4">OsO₄ / NMO (or cold KMnO₄, OH⁻)</option>
+                        <option value="o3">1) O₃  2) DMS (Ozonolysis)</option>
+                        <option value="h2_pd">H₂ / Pd-C (Catalytic Hydrogenation)</option>
+                        <option value="lindlar">H₂ / Lindlar Catalyst</option>
+                        <option value="na_nh3">Na / NH₃(l) (Dissolving Metal)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Mode 3: Aromatic (EAS & SnAr) -->
+                  <div id="mechAromBox" style="display:none;">
+                    <div class="field-group">
+                      <label for="aromSub">Existing Ring Substituent</label>
+                      <select id="aromSub" class="input-box">
+                        <option value="none" selected>None (Benzene)</option>
+                        <option value="act_strong">Strong Activator (−OH, −O⁻, −NH₂, −NR₂)</option>
+                        <option value="act_mod">Moderate Activator (−OR, −NHCOR)</option>
+                        <option value="act_weak">Weak Activator (−R, −Ph)</option>
+                        <option value="halo">Halogen (−F, −Cl, −Br, −I)</option>
+                        <option value="deact_mod">Moderate Deactivator (−CHO, −COR, −COOH, −COOR)</option>
+                        <option value="deact_strong">Strong Deactivator (−NO₂, −CN, −CF₃, −SO₃H)</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="aromReag">Reagent / Reaction</label>
+                      <select id="aromReag" class="input-box">
+                        <option value="eas_br" selected>EAS: Br₂ / FeBr₃ (Bromination)</option>
+                        <option value="eas_cl">EAS: Cl₂ / FeCl₃ (Chlorination)</option>
+                        <option value="eas_no2">EAS: HNO₃ / H₂SO₄ (Nitration)</option>
+                        <option value="eas_so3h">EAS: SO₃ / H₂SO₄ (Sulfonation)</option>
+                        <option value="eas_fca">EAS: R–Cl / AlCl₃ (Friedel–Crafts Alkylation)</option>
+                        <option value="eas_fcac">EAS: RCOCl / AlCl₃ (Friedel–Crafts Acylation)</option>
+                        <option value="snar_nuc">Nucleophile: Good Nuc (RO⁻, HO⁻, RNH₂, RS⁻)</option>
+                        <option value="snar_harsh">Harsh Base: NaNH₂ / NH₃ (or NaOH, 350 °C)</option>
+                      </select>
+                    </div>
+                    <div class="field-row" id="aromSnarRow" style="display:none;">
+                      <div class="field-group">
+                        <label for="aromLg">Aryl Leaving Group</label>
+                        <select id="aromLg" class="input-box">
+                          <option value="f" selected>−F (Fluoride)</option>
+                          <option value="clbr">−Cl, −Br, or −I</option>
+                          <option value="none">None</option>
+                        </select>
+                      </div>
+                      <div class="field-group">
+                        <label for="aromPos">EWG Position to LG</label>
+                        <select id="aromPos" class="input-box">
+                          <option value="op" selected>ortho / para (−NO₂, −CN, −C=O)</option>
+                          <option value="meta">meta only</option>
+                          <option value="none">No strong EWG</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Mode 4: Carbonyls (NucAS, AN, 1,2 vs 1,4) -->
+                  <div id="mechCarbBox" style="display:none;">
+                    <div class="field-group">
+                      <label for="carbSub">Carbonyl Substrate</label>
+                      <select id="carbSub" class="input-box">
+                        <option value="acyl_cl" selected>Acyl Chloride (RCOCl)</option>
+                        <option value="anhydride">Acid Anhydride ((RCO)₂O)</option>
+                        <option value="ester">Ester (RCOOR')</option>
+                        <option value="acid">Carboxylic Acid (RCOOH)</option>
+                        <option value="amide">Amide (RCONR₂)</option>
+                        <option value="ald_ket">Aldehyde / Ketone (RCHO / R₂C=O)</option>
+                        <option value="enone">α,β-Unsaturated Carbonyl (Enone)</option>
+                      </select>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="carbReag">Nucleophile / Reagent</label>
+                        <select id="carbReag" class="input-box">
+                          <option value="h2o">H₂O (Hydrolysis)</option>
+                          <option value="roh" selected>ROH / RO⁻ (Alcoholysis)</option>
+                          <option value="amine1">NH₃ or 1° Amine (RNH₂)</option>
+                          <option value="amine2">2° Amine (R₂NH)</option>
+                          <option value="nabh4">NaBH₄ (Mild Hydride)</option>
+                          <option value="lialh4">LiAlH₄ (Strong Hydride)</option>
+                          <option value="rmgbr">RMgBr / RLi (Hard Carbon Nuc)</option>
+                          <option value="cuprate">R₂CuLi (Gilman Cuprate, Soft)</option>
+                          <option value="wittig">Ph₃P=CHR (Wittig Ylide)</option>
+                          <option value="enolate">Enolate / Carbon Nuc</option>
+                        </select>
+                      </div>
+                      <div class="field-group">
+                        <label for="carbCond">Conditions</label>
+                        <select id="carbCond" class="input-box">
+                          <option value="neutral" selected>Neutral</option>
+                          <option value="acid">Acid-Catalyzed (H⁺, Δ)</option>
+                          <option value="base">Basic (HO⁻ / RO⁻)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mode 5: Pericyclic (Woodward-Hoffmann) -->
+                  <div id="mechPeriBox" style="display:none;">
+                    <div class="field-group">
+                      <label for="periType">Pericyclic Reaction</label>
+                      <select id="periType" class="input-box">
+                        <option value="electro" selected>Electrocyclic Ring Opening / Closing</option>
+                        <option value="diels">Diels–Alder [4+2] Cycloaddition</option>
+                        <option value="cyclo22">[2+2] Cycloaddition</option>
+                        <option value="sig33">[3,3]-Sigmatropic (Cope / Claisen)</option>
+                        <option value="sig15">[1,5]-Sigmatropic H-Shift</option>
+                        <option value="sig13">[1,3]-Sigmatropic H-Shift</option>
+                      </select>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group" id="periPiGroup">
+                        <label for="periPi">Conjugated π-Electrons</label>
+                        <select id="periPi" class="input-box">
+                          <option value="4n" selected>4n π e⁻ (e.g., 4 e⁻ Butadiene)</option>
+                          <option value="4n2">4n + 2 π e⁻ (e.g., 6 e⁻ Hexatriene)</option>
+                        </select>
+                      </div>
+                      <div class="field-group">
+                        <label for="periCond">Activation</label>
+                        <select id="periCond" class="input-box">
+                          <option value="thermal" selected>Thermal (Δ)</option>
+                          <option value="photo">Photochemical (hν)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" class="primary-btn" id="calcMechBtn">Predict</button>
+                </div>
+
+                <div class="form-card">
+                  <h4>Predicted Outcome</h4>
+                  <div id="mechResultBox" class="result-banner" style="margin-top:0;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pill 2: CIP Priority Ranker (R/S & E/Z) -->
+            <div id="orgchem-domain-cip" class="tech-domain-section">
+              <div class="tool-grid-2">
+                <div class="form-card">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">CIP Priority &amp; Configuration</h4>
+                    <select id="cipMode" class="input-box" style="width:auto;padding:4px 8px;font-size:0.76rem;font-weight:700;">
+                      <option value="rs" selected>Tetrahedral (R / S)</option>
+                      <option value="ez">Alkene (E / Z)</option>
+                    </select>
+                  </div>
+
+                  <div id="cipRsPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn cip-preset" data-mode="rs" data-g="OH,CHO,CH2OH,H">Glyceraldehyde</button>
+                    <button type="button" class="chip-btn cip-preset" data-mode="rs" data-g="Br,CH2CH3,CH3,H">2-Bromobutane</button>
+                    <button type="button" class="chip-btn cip-preset" data-mode="rs" data-g="NH2,COOH,CH3,H">Alanine</button>
+                    <button type="button" class="chip-btn cip-preset" data-mode="rs" data-g="Ph,C(CH3)3,CH=CH2,D">Tricky Ties</button>
+                  </div>
+                  <div id="cipEzPresets" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn cip-preset" data-mode="ez" data-g="CH3,H,H,CH3">(E)-2-Butene</button>
+                    <button type="button" class="chip-btn cip-preset" data-mode="ez" data-g="Br,F,Cl,H">1-Bromo-2-chloro-1-fluoroethene</button>
+                  </div>
+
+                  <div id="cipRsInputs">
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="cipTop">Top (In-Plane)</label>
+                        <input type="text" id="cipTop" class="input-box mono" value="OH">
+                      </div>
+                      <div class="field-group">
+                        <label for="cipLeft">Left (In-Plane)</label>
+                        <input type="text" id="cipLeft" class="input-box mono" value="CHO">
+                      </div>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="cipWedge">Wedge (Front ▲)</label>
+                        <input type="text" id="cipWedge" class="input-box mono" value="CH2OH">
+                      </div>
+                      <div class="field-group">
+                        <label for="cipDash">Dash (Back ┆)</label>
+                        <input type="text" id="cipDash" class="input-box mono" value="H">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="cipEzInputs" style="display:none;">
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="cipC1Top">C1 Top</label>
+                        <input type="text" id="cipC1Top" class="input-box mono" value="Br">
+                      </div>
+                      <div class="field-group">
+                        <label for="cipC2Top">C2 Top</label>
+                        <input type="text" id="cipC2Top" class="input-box mono" value="Cl">
+                      </div>
+                    </div>
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="cipC1Bot">C1 Bottom</label>
+                        <input type="text" id="cipC1Bot" class="input-box mono" value="F">
+                      </div>
+                      <div class="field-group">
+                        <label for="cipC2Bot">C2 Bottom</label>
+                        <input type="text" id="cipC2Bot" class="input-box mono" value="H">
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" class="primary-btn" id="calcCipBtn">Rank &amp; Assign</button>
+                </div>
+
+                <div class="form-card">
+                  <h4>Diagram &amp; Step-by-Step CIP</h4>
+                  <div id="cipSvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px;margin-bottom:10px;display:flex;justify-content:center;"></div>
+                  <div id="cipResultBox" class="result-banner" style="margin-top:0;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pill 3: Fischer & Haworth Projection Converter -->
+            <div id="orgchem-domain-fischer" class="tech-domain-section">
+              <div class="tool-grid-2">
+                <div class="form-card">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">Fischer Chain Builder</h4>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="btn-small" id="fischAddRowBtn">+ Center</button>
+                      <button type="button" class="btn-small" id="fischRemRowBtn">− Center</button>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn fisch-preset" data-top="CHO" data-bot="CH2OH" data-rows="H|OH,OH|H,H|OH,H|OH">D-Glucose</button>
+                    <button type="button" class="chip-btn fisch-preset" data-top="CHO" data-bot="CH2OH" data-rows="H|OH,OH|H,OH|H,H|OH">D-Galactose</button>
+                    <button type="button" class="chip-btn fisch-preset" data-top="CHO" data-bot="CH2OH" data-rows="H|OH,H|OH,H|OH">D-Ribose</button>
+                    <button type="button" class="chip-btn fisch-preset" data-top="COOH" data-bot="CH3" data-rows="NH2|H">L-Alanine</button>
+                    <button type="button" class="chip-btn fisch-preset" data-top="COOH" data-bot="COOH" data-rows="H|OH,H|OH">meso-Tartaric</button>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="fischTop">Top Group (C1)</label>
+                      <input type="text" id="fischTop" class="input-box mono" value="CHO">
+                    </div>
+                    <div class="field-group">
+                      <label for="fischBot">Bottom Group</label>
+                      <input type="text" id="fischBot" class="input-box mono" value="CH2OH">
+                    </div>
+                  </div>
+
+                  <div id="fischRowsWrap" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    <button type="button" class="secondary-btn" id="fischRot180Btn">↻ Rotate 180°</button>
+                    <button type="button" class="secondary-btn" id="fischMirrorBtn">⇄ Mirror Image</button>
+                    <button type="button" class="primary-btn" id="calcFischerBtn">Convert</button>
+                  </div>
+                </div>
+
+                <div class="form-card">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">Converted Projections</h4>
+                    <select id="fischOutView" class="input-box" style="width:auto;padding:4px 8px;font-size:0.76rem;font-weight:700;">
+                      <option value="zigzag" selected>Fischer ⇄ Wedge-Dash</option>
+                      <option value="haworth_alpha">Haworth (α-Anomer)</option>
+                      <option value="haworth_beta">Haworth (β-Anomer)</option>
+                    </select>
+                  </div>
+
+                  <div id="fischSvgWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;"></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+                    <button type="button" class="secondary-btn" id="fischToChairBtn" style="display:none;">Send Pyranose to Chair →</button>
+                  </div>
+                  <div id="fischResultBox" class="result-banner" style="margin-top:0;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pill 4: Chair Conformation & Newman Projection -->
+            <div id="orgchem-domain-chair" class="tech-domain-section">
+              <div class="tool-grid-2">
+                <div class="form-card">
+                  <h4>Cyclohexane Chair Flip &amp; A-Values</h4>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn chair-preset" data-spec="1:u:CH3,2:d:CH3">trans-1,2-Me₂</button>
+                    <button type="button" class="chip-btn chair-preset" data-spec="1:u:CH3,3:u:CH3">cis-1,3-Me₂</button>
+                    <button type="button" class="chip-btn chair-preset" data-spec="1:u:tBu,4:u:CH3">cis-1-tBu-4-Me</button>
+                    <button type="button" class="chip-btn chair-preset" data-spec="1:d:OH,2:u:OH,3:d:OH,4:u:OH,5:u:CH2OH">α-D-Glucopyranose</button>
+                  </div>
+
+                  <div class="cal-table-wrap" style="max-height:215px;">
+                    <table class="cal-table">
+                      <thead><tr><th style="width:42px;">Pos.</th><th>Up (Wedge ▲)</th><th>Down (Dash ┆)</th></tr></thead>
+                      <tbody id="chairInputsTbody"></tbody>
+                    </table>
+                  </div>
+
+                  <div id="chairSvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:6px;margin-bottom:10px;display:flex;justify-content:center;overflow-x:auto;"></div>
+                  <div id="chairResultBox" class="result-banner" style="margin-top:0;"></div>
+                </div>
+
+                <div class="form-card">
+                  <h4>Newman Projection &amp; Dihedral Energy</h4>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn newm-preset" data-f="CH3,H,H" data-b="CH3,H,H" data-ang="180">Butane (C2–C3)</button>
+                    <button type="button" class="chip-btn newm-preset" data-f="H,H,H" data-b="H,H,H" data-ang="60">Ethane</button>
+                    <button type="button" class="chip-btn newm-preset" data-f="Cl,H,H" data-b="Cl,H,H" data-ang="60">1,2-Dichloroethane</button>
+                    <button type="button" class="chip-btn newm-preset" data-f="CH3,CH3,H" data-b="CH3,H,H" data-ang="180">2-Methylbutane</button>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label>Front Carbon (12, 8, 4 o'clock)</label>
+                      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+                        <select id="newmF1" class="input-box"></select>
+                        <select id="newmF2" class="input-box"></select>
+                        <select id="newmF3" class="input-box"></select>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <label>Back Carbon (at θ = 0°)</label>
+                      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+                        <select id="newmB1" class="input-box"></select>
+                        <select id="newmB2" class="input-box"></select>
+                        <select id="newmB3" class="input-box"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="slider-group" style="margin-bottom:8px;">
+                    <div class="slider-header">
+                      <span>Dihedral Angle θ (°)</span>
+                      <input type="number" id="newmAngleNum" class="num-inline" min="0" max="360" step="5" value="180">
+                    </div>
+                    <input type="range" id="newmAngle" min="0" max="360" step="5" value="180">
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                    <button type="button" class="btn-small newm-ang-btn" data-ang="0">0° Eclipsed</button>
+                    <button type="button" class="btn-small newm-ang-btn" data-ang="60">60° Gauche</button>
+                    <button type="button" class="btn-small newm-ang-btn" data-ang="180">180° Anti</button>
+                    <button type="button" class="btn-small" id="newmStepPlusBtn">+60°</button>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px;">
+                    <div id="newmSvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:4px;display:flex;justify-content:center;"></div>
+                    <div id="newmEnergySvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:4px;"></div>
+                  </div>
+                  <div id="newmResultBox" class="result-banner" style="margin-top:0;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+                
           <!-- 3G. Technical Analysis -->
           <div id="subtab-technical" class="tool-panel">
             <div class="tech-domain-bar">
@@ -5284,6 +5748,76 @@
                   </div>
                   <button type="button" class="primary-btn" id="calcQspBtn">Check Precipitation</button>
                   <div id="qspResultBox" class="result-banner"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Domain 6: Polarimetry -->
+            <div id="other-domain-polarimetry" class="tech-domain-section">
+              <div class="tool-grid-2">
+                <div class="form-card">
+                  <h4>Specific Rotation [α] &amp; Optical Purity</h4>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn pol-preset" data-aobs="1.38" data-m="0.50" data-v="10" data-l="1" data-amax="59.0">(S)-Ibuprofen</button>
+                    <button type="button" class="chip-btn pol-preset" data-aobs="-4.96" data-m="0.40" data-v="5" data-l="1" data-amax="-62.0">(R)-Carvone</button>
+                    <button type="button" class="chip-btn pol-preset" data-aobs="6.65" data-m="1.00" data-v="10" data-l="1" data-amax="66.5">Sucrose</button>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="polAlphaObs">Observed α (°)</label>
+                      <input type="number" id="polAlphaObs" class="input-box mono" value="1.38" step="any">
+                    </div>
+                    <div class="field-group">
+                      <label for="polAlphaMax">Pure [α]max (° , optional)</label>
+                      <input type="number" id="polAlphaMax" class="input-box mono" value="59.0" step="any">
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="polMass">Sample Mass</label>
+                      <div class="input-with-unit">
+                        <input type="number" id="polMass" class="input-box mono" value="0.50" step="any">
+                        <select id="polMassUnit" class="unit-select">
+                          <option value="g" selected>g</option>
+                          <option value="mg">mg</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <label for="polVol">Solution Vol. (mL)</label>
+                      <input type="number" id="polVol" class="input-box mono" value="10.0" step="any">
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="polPathLen">Cell Path Length (l)</label>
+                    <div class="input-with-unit">
+                      <input type="number" id="polPathLen" class="input-box mono" value="1.0" step="any">
+                      <select id="polPathUnit" class="unit-select">
+                        <option value="dm" selected>dm</option>
+                        <option value="cm">cm</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button type="button" class="primary-btn" id="calcPolBtn">Calculate</button>
+                  <div id="polResultBox" class="result-banner"></div>
+                </div>
+
+                <div class="form-card">
+                  <h4>Enantiomer Ratio ↔ % ee</h4>
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="eeConvMode">Input Given</label>
+                      <select id="eeConvMode" class="input-box">
+                        <option value="ee_to_er" selected>% ee → Ratio</option>
+                        <option value="major_to_ee">% Major → % ee</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="eeInputVal" id="eeInputLabel">Enantiomeric Excess (% ee)</label>
+                      <input type="number" id="eeInputVal" class="input-box mono" value="80.0" min="0" max="100" step="any">
+                    </div>
+                  </div>
+                  <button type="button" class="primary-btn" id="calcEeBtn">Convert</button>
+                  <div id="eeResultBox" class="result-banner"></div>
                 </div>
               </div>
             </div>
@@ -6631,6 +7165,7 @@ let autoUnlocked = false;
       if (extra && extra.subtab) entry.subtab = extra.subtab;
       if (extra && extra.techDomain) entry.techDomain = extra.techDomain;
       if (extra && extra.otherDomain) entry.otherDomain = extra.otherDomain;
+      if (extra && extra.orgChemDomain) entry.orgChemDomain = extra.orgChemDomain;
       if (extra && extra.vlab) entry.vlab = extra.vlab;
       if (extra && extra.specTab) entry.specTab = true;
       list.unshift(entry);
@@ -6658,7 +7193,7 @@ let autoUnlocked = false;
         const item = list[parseInt(btn.dataset.recIdx, 10)];
         if (!item) return;
         switchView(item.view);
-        if (item.subtab) activateLabSubtab(item.subtab, item.techDomain || item.otherDomain);
+        if (item.subtab) activateLabSubtab(item.subtab, item.techDomain || item.otherDomain || item.orgChemDomain);
         if (item.vlab) activateVLab(item.vlab);
         if (item.specTab) activateOrgSideTab("spec");
       });
@@ -6681,6 +7216,11 @@ let autoUnlocked = false;
     { label: "Colligative Properties", view: "labassist", subtab: "othercalc", otherDomain: "colligative" },
     { label: "Rate Law & Arrhenius", view: "labassist", subtab: "othercalc", otherDomain: "kinetics" },
     { label: "Ksp & Solubility", view: "labassist", subtab: "othercalc", otherDomain: "ksp" },
+    { label: "Polarimetry", view: "labassist", subtab: "othercalc", otherDomain: "polarimetry" },
+    { label: "Reaction Predictor (OChem)", view: "labassist", subtab: "orgchem", orgChemDomain: "mech" },
+    { label: "CIP Priority (R/S & E/Z)", view: "labassist", subtab: "orgchem", orgChemDomain: "cip" },
+    { label: "Fischer & Haworth", view: "labassist", subtab: "orgchem", orgChemDomain: "fischer" },
+    { label: "Chair & Newman", view: "labassist", subtab: "orgchem", orgChemDomain: "chair" },
     { label: "Crystal Field & CFT Lab", view: "labs", vlab: "cft" },
     { label: "Chromatography Lab", view: "labs", vlab: "chrom" },
     { label: "Chemical Kinetics Lab", view: "labs", vlab: "kinetics" },
@@ -6789,6 +7329,11 @@ let autoUnlocked = false;
       { title: "Other Calculators: Colligative Properties (ΔTf, ΔTb, Osmotic Pressure, ΔP)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "colligative"); } },
       { title: "Other Calculators: Rate Law & Arrhenius Solver", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "kinetics"); } },
       { title: "Other Calculators: Ksp, Solubility & Precipitation Check", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "ksp"); } },
+      { title: "Other Calculators: Polarimetry (Specific Rotation, % ee, Enantiomer Ratio)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "polarimetry"); } },
+      { title: "OrgChem Toolkit: Reaction Predictor (SN1/SN2/E1/E2/E1cb, Alkenes, EAS, SₙAr)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "mech"); } },
+      { title: "OrgChem Toolkit: CIP Priority Ranker (R/S & E/Z)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "cip"); } },
+      { title: "OrgChem Toolkit: Fischer & Haworth Projection Converter", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "fischer"); } },
+      { title: "OrgChem Toolkit: Chair Conformation & Newman Projection", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "chair"); } },
       { title: "RRL Finder (Literature Search)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("rrl"); } },
       { title: "2D Structure Builder & IUPAC Naming", tag: "Structure Builder", action: function() { switchView("organic"); activateOrgSideTab("props"); } },
       { title: "Acid-Base Titration Simulator", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("titration"); } },
@@ -7609,7 +8154,48 @@ let autoUnlocked = false;
     green: { short: "Green Chem", full: "Green Chemistry Metrics" },
     colligative: { short: "Colligative", full: "Colligative Properties" },
     kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
-    ksp: { short: "Ksp & Solubility", full: "Ksp & Solubility" }
+    ksp: { short: "Solubility", full: "Ksp & Solubility" }
+    polarimetry: { short: "Polarimetry", full: "Polarimetry" }
+  };
+
+  function activateOtherDomain(domain) {
+    let activeOrgChemDomain = "mech";
+  const ORGCHEM_DOMAIN_META = {
+    mech: "Reaction Predictor",
+    cip: "CIP Priority Ranker (R/S & E/Z)",
+    fischer: "Fischer & Haworth Projection Converter",
+    chair: "Chair Conformation & Newman Projection"
+  };
+
+  function activateTechDomain(domain) {
+    if (!TECH_DOMAIN_META[domain]) domain = "foods";
+    activeTechDomain = domain;
+    const meta = TECH_DOMAIN_META[domain];
+
+    const lbl = document.getElementById("techTabLabel");
+    if (lbl) lbl.textContent = "Technical Analysis: " + meta.short;
+    const heading = document.getElementById("techDomainHeading");
+    if (heading) heading.textContent = meta.full;
+
+    document.querySelectorAll("#techSubtabMenu [data-tech-domain]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.techDomain === domain);
+    });
+    document.querySelectorAll("#techDomainPills [data-tech-domain]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.techDomain === domain);
+    });
+    document.querySelectorAll("#subtab-technical .tech-domain-section").forEach(function(sec) {
+      sec.classList.toggle("active", sec.id === "tech-domain-" + domain);
+    });
+  }
+
+  let activeOtherDomain = "ice";
+  const OTHER_DOMAIN_META = {
+    ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
+    green: { short: "Green Chem", full: "Green Chemistry Metrics" },
+    colligative: { short: "Colligative", full: "Colligative Properties" },
+    kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
+    ksp: { short: "Solubility", full: "Ksp & Solubility" },
+    polarimetry: { short: "Polarimetry", full: "Polarimetry" }
   };
 
   function activateOtherDomain(domain) {
@@ -7633,6 +8219,28 @@ let autoUnlocked = false;
     });
   }
 
+  let activeOrgChemDomain = "mech";
+  const ORGCHEM_DOMAIN_META = {
+    mech: "Reaction Predictor",
+    cip: "CIP Priority Ranker (R/S & E/Z)",
+    fischer: "Fischer & Haworth Projection Converter",
+    chair: "Chair Conformation & Newman Projection"
+  };
+
+  function activateOrgChemDomain(domain) {
+    if (!ORGCHEM_DOMAIN_META[domain]) domain = "mech";
+    activeOrgChemDomain = domain;
+    const heading = document.getElementById("orgChemDomainHeading");
+    if (heading) heading.textContent = ORGCHEM_DOMAIN_META[domain];
+
+    document.querySelectorAll("#orgChemDomainPills [data-orgchem-domain]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.orgchemDomain === domain);
+    });
+    document.querySelectorAll("#subtab-orgchem .tech-domain-section").forEach(function(sec) {
+      sec.classList.toggle("active", sec.id === "orgchem-domain-" + domain);
+    });
+  }
+    
   function activateLabSubtab(subtabId, subDomain) {
     if (subtabId === "balancer" || subtabId === "yield") subtabId = "stoichiometry";
     if (subtabId === "proximate") { subtabId = "technical"; subDomain = subDomain || "foods"; }
@@ -7668,7 +8276,9 @@ let autoUnlocked = false;
       activateTechDomain(subDomain || activeTechDomain);
     } else if (subtabId === "othercalc") {
       activateOtherDomain(subDomain || activeOtherDomain);
-    }
+    } else if (subtabId === "orgchem") {
+      activateOrgChemDomain(subDomain || activeOrgChemDomain);
+    } 
   }
 
   function gcd(a, b) {
@@ -8282,6 +8892,14 @@ let autoUnlocked = false;
       if (pill) {
         closeAllSubtabMenus();
         activateLabSubtab("othercalc", pill.dataset.otherDomain);
+      }
+    });
+
+    onEl("orgChemDomainPills", "click", function(e) {
+      const pill = e.target.closest("[data-orgchem-domain]");
+      if (pill) {
+        closeAllSubtabMenus();
+        activateLabSubtab("orgchem", pill.dataset.orgchemDomain);
       }
     });
 
@@ -12506,7 +13124,1466 @@ let autoUnlocked = false;
     syncKspUi();
     runKsp(false);
     runQsp(false);
-    
+
+    // --- 8F. Polarimetry ---
+    function runPolarimetry(logIt) {
+      const aObs = parseFloat(document.getElementById("polAlphaObs").value);
+      const aMax = parseFloat(document.getElementById("polAlphaMax").value);
+      const mRaw = parseFloat(document.getElementById("polMass").value);
+      const mUnit = document.getElementById("polMassUnit").value;
+      const volMl = parseFloat(document.getElementById("polVol").value);
+      const lRaw = parseFloat(document.getElementById("polPathLen").value);
+      const lUnit = document.getElementById("polPathUnit").value;
+      const out = document.getElementById("polResultBox");
+
+      if (isNaN(aObs) || !(mRaw > 0 && volMl > 0 && lRaw > 0)) {
+        out.classList.add("error");
+        out.textContent = "Enter valid α_obs and positive mass, volume, and path length.";
+        return;
+      }
+      out.classList.remove("error");
+
+      const massG = mUnit === "mg" ? mRaw / 1000 : mRaw;
+      const concGml = massG / volMl;
+      const pathDm = lUnit === "cm" ? lRaw / 10 : lRaw;
+      const specRot = aObs / (concGml * pathDm);
+
+      let eeHtml = "";
+      let eeLog = "";
+      if (!isNaN(aMax) && Math.abs(aMax) > 1e-9) {
+        const rawEe = (specRot / aMax) * 100;
+        const absEe = Math.min(100, Math.abs(rawEe));
+        const major = 50 + absEe / 2;
+        const minor = 100 - major;
+        const signMatch = (specRot * aMax >= 0) ? "Same sign as pure ref." : "Opposite enantiomer to ref.";
+        const warn = Math.abs(rawEe) > 100.5 ? " (Exceeds 100% — check inputs)" : "";
+        eeHtml =
+          '<div class="res-metric"><div class="res-metric-label">% ee</div><div class="res-metric-val">' + formatPctHtml(absEe, 1) + '%</div><div class="res-metric-sub">' + signMatch + warn + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Major : Minor</div><div class="res-metric-val" style="font-size:0.84rem;">' + major.toFixed(1) + "% : " + minor.toFixed(1) + "%</div></div>";
+        eeLog = " | %ee = " + absEe.toFixed(1) + "%";
+      }
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Specific Rotation [α]</div><div class="res-metric-val">' + (specRot >= 0 ? "+" : "") + specRot.toFixed(2) + '°</div><div class="res-metric-sub">c = ' + concGml.toFixed(4) + " g/mL, l = " + pathDm.toFixed(2) + " dm</div></div>" +
+          eeHtml +
+        "</div>";
+      if (logIt) logCalculation("Polarimetry", "[α] = " + specRot.toFixed(2) + "°" + eeLog);
+    }
+
+    onEl("calcPolBtn", "click", function() { runPolarimetry(true); });
+    document.querySelectorAll(".pol-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("polAlphaObs").value = btn.dataset.aobs;
+        document.getElementById("polMass").value = btn.dataset.m;
+        document.getElementById("polMassUnit").value = "g";
+        document.getElementById("polVol").value = btn.dataset.v;
+        document.getElementById("polPathLen").value = btn.dataset.l;
+        document.getElementById("polPathUnit").value = "dm";
+        document.getElementById("polAlphaMax").value = btn.dataset.amax;
+        runPolarimetry(true);
+      });
+    });
+
+    function runEeConv(logIt) {
+      const mode = document.getElementById("eeConvMode").value;
+      const val = parseFloat(document.getElementById("eeInputVal").value);
+      const out = document.getElementById("eeResultBox");
+      if (isNaN(val)) { out.classList.add("error"); out.textContent = "Enter a valid percentage."; return; }
+
+      let ee = 0, major = 50, minor = 50;
+      if (mode === "ee_to_er") {
+        if (val < 0 || val > 100) { out.classList.add("error"); out.textContent = "% ee must be between 0 and 100."; return; }
+        ee = val; major = 50 + ee / 2; minor = 100 - major;
+      } else {
+        if (val < 50 || val > 100) { out.classList.add("error"); out.textContent = "% Major must be between 50 and 100."; return; }
+        major = val; minor = 100 - major; ee = major - minor;
+      }
+      out.classList.remove("error");
+      const erText = minor > 0.01 ? ((major / minor).toFixed(2) + " : 1") : "100 : 0 (Pure)";
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">% ee</div><div class="res-metric-val">' + ee.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Major : Minor</div><div class="res-metric-val" style="font-size:0.86rem;">' + major.toFixed(1) + "% : " + minor.toFixed(1) + '%</div><div class="res-metric-sub">er ≈ ' + erText + "</div></div>" +
+        "</div>";
+      if (logIt) logCalculation("Polarimetry ee", ee.toFixed(1) + "% ee (" + major.toFixed(1) + ":" + minor.toFixed(1) + ")");
+    }
+
+    onEl("eeConvMode", "change", function() {
+      const lbl = document.getElementById("eeInputLabel");
+      const isEe = document.getElementById("eeConvMode").value === "ee_to_er";
+      if (lbl) lbl.textContent = isEe ? "Enantiomeric Excess (% ee)" : "Major Enantiomer (%)";
+      document.getElementById("eeInputVal").value = isEe ? "80.0" : "90.0";
+      runEeConv(false);
+    });
+    onEl("calcEeBtn", "click", function() { runEeConv(true); });
+    runPolarimetry(false);
+    runEeConv(false);
+
+    // --- 9A. OrgChem Toolkit — Reaction Predictor (Aliphatic, Alkenes/Alkynes, Aromatic) ---
+    function syncMechUi() {
+      const fam = document.getElementById("mechFamily").value;
+      document.getElementById("mechAliphBox").style.display = fam === "aliphatic" ? "block" : "none";
+      document.getElementById("mechAlkBox").style.display = fam === "alkene" ? "block" : "none";
+      document.getElementById("mechAromBox").style.display = fam === "aromatic" ? "block" : "none";
+      document.getElementById("mechCarbBox").style.display = fam === "carbonyl" ? "block" : "none";
+      document.getElementById("mechPeriBox").style.display = fam === "pericyclic" ? "block" : "none";
+      const aromReag = document.getElementById("aromReag").value;
+      const snarRow = document.getElementById("aromSnarRow");
+      if (snarRow) snarRow.style.display = aromReag.indexOf("snar_") === 0 ? "grid" : "none";
+      const periType = document.getElementById("periType").value;
+      const periPiGrp = document.getElementById("periPiGroup");
+      if (periPiGrp) periPiGrp.style.display = periType === "electro" ? "flex" : "none";
+    }
+
+    function predictAliphaticMech() {
+      const sub = document.getElementById("mechSub").value;
+      const lg = document.getElementById("mechLg").value;
+      const nuc = document.getElementById("mechNuc").value;
+      const solv = document.getElementById("mechSolv").value;
+      const heat = document.getElementById("mechHeat").value === "1";
+
+      let pathway = "No Reaction", rateLaw = "—", stereo = "—", regio = "—", note = "";
+
+      if (sub === "aryl") {
+        pathway = "No Aliphatic SN1/SN2/E1/E2";
+        note = "sp² C–X bonds block backside SN2 and stable carbocations. Switch Reaction Family to Aromatic (EAS & SₙAr).";
+      } else if (sub === "ewg_beta") {
+        if (nuc === "strong_base" || nuc === "bulky_base") {
+          pathway = "E1cb (Conjugate Base)";
+          rateLaw = "Rate = k[Sub][Base]";
+          stereo = "Conjugated (E)-alkene favored";
+          regio = "α,β-Unsaturated EWG product";
+          note = (lg === "poor" ? "Base deprotonates acidic α-H to form an enolate/carbanion, expelling even poor β-leaving groups like −OH (e.g., aldol dehydration)." : "Stabilized α-carbanion forms rapidly before β-elimination.");
+        } else {
+          pathway = heat ? "Slow E1cb / Acid-Catalyzed if H⁺" : "No E1cb (Needs Base)";
+          note = "E1cb requires a base to deprotonate the α-proton next to C=O, NO₂, or CN.";
+        }
+      } else if (lg === "poor") {
+        pathway = "No Direct Reaction";
+        note = "Poor leaving group (−OH, −OR, −NH₂) must be protonated (H⁺) or activated (e.g., −OTs, PBr₃, SOCl₂).";
+      } else if (sub === "methyl") {
+        if (nuc === "weak") {
+          pathway = "Very Slow / No Reaction";
+          note = "Methyl carbocations are unstable and weak nucleophiles react negligibly.";
+        } else {
+          pathway = "SN2";
+          rateLaw = "Rate = k[R–X][Nuc]";
+          stereo = "Concerted backside attack (no β-H)";
+          note = solv === "aprotic" ? "Polar aprotic solvent accelerates SN2." : "SN2 proceeds cleanly.";
+        }
+      } else if (sub === "1") {
+        if (nuc === "bulky_base") {
+          pathway = "E2 (Hofmann)"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Terminal / less-substituted alkene";
+        } else if (nuc === "weak") {
+          pathway = "Very Slow / Negligible"; note = "Primary carbocations are too unstable for SN1/E1.";
+        } else {
+          pathway = (nuc === "strong_base" && heat) ? "SN2 (Major) + E2 (Minor)" : "SN2";
+          rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+        }
+      } else if (sub === "1_beta") {
+        if (nuc === "bulky_base" || nuc === "strong_base") {
+          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
+          note = "β-branching blocks backside SN2 attack, forcing E2.";
+        } else {
+          pathway = "Very Slow SN2"; note = "β-branching strongly retards SN2.";
+        }
+      } else if (sub === "2") {
+        if (nuc === "strong_weakbase") {
+          pathway = "SN2"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+        } else if (nuc === "bulky_base") {
+          pathway = "E2 (Hofmann)"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Less-substituted alkene";
+        } else if (nuc === "strong_base") {
+          pathway = heat ? "E2 (Major)" : (solv === "aprotic" ? "SN2 / E2 Competing" : "E2 (Major) + SN2");
+          rateLaw = "Rate = k[R–X][Base]"; stereo = "E2: Anti-periplanar | SN2: Inversion"; regio = "Zaitsev (more-substituted)";
+        } else {
+          pathway = solv === "protic" ? (heat ? "E1 (Major) + SN1" : "SN1 + E1 (Slow)") : "Very Slow";
+          rateLaw = "Rate = k[R–X]"; stereo = "Racemization"; regio = "Zaitsev (for E1)";
+          note = "Check adjacent carbons for 1,2-hydride or methyl shift rearrangement.";
+        }
+      } else if (sub === "3") {
+        if (nuc === "strong_base" || nuc === "bulky_base") {
+          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
+          regio = nuc === "bulky_base" ? "Hofmann (less-substituted)" : "Zaitsev (more-substituted)";
+        } else {
+          pathway = heat ? "E1 (Major) + SN1" : "SN1 + E1";
+          rateLaw = "Rate = k[R–X]"; stereo = "Racemization (planar 3° C⁺)"; regio = "Zaitsev";
+          note = nuc === "strong_weakbase" ? "3° substrate blocks SN2; solvolysis/SN1 dominates in protic solvent." : "Stable 3° carbocation forms readily; heat favors E1.";
+        }
+      } else if (sub === "benz") {
+        if (nuc === "strong_weakbase" || (nuc === "strong_base" && solv === "aprotic")) {
+          pathway = "SN2 (Rapid)"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+        } else if (nuc === "bulky_base" || (nuc === "strong_base" && heat)) {
+          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
+        } else {
+          pathway = "SN1 (Resonance-Stabilized)"; rateLaw = "Rate = k[R–X]"; stereo = "Racemization";
+        }
+      }
+      return { pathway: pathway, m2Label: "Rate Law", m2Val: rateLaw, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, note: note, log: sub + " → " + pathway };
+    }
+
+    function predictAlkeneMech() {
+      const sub = document.getElementById("alkSub").value;
+      const reag = document.getElementById("alkReag").value;
+      const isAlkyne = sub.indexOf("alkyne_") === 0;
+      const isTerm = sub === "alkyne_term";
+      const isUnsym = sub === "alkene_unsym" || isTerm;
+
+      let pathway = "Addition", stereo = "Mixed (Syn + Anti)", regio = "N/A (Symmetrical)", product = "—", note = "";
+
+      if (reag === "hx") {
+        pathway = isAlkyne ? "Electrophilic Addition (Alkyne)" : "Electrophilic Addition";
+        regio = isUnsym ? "Markovnikov (X on more-substituted C)" : "Regioisomers if unsymmetrical";
+        stereo = isAlkyne ? "Anti-addition (1 eq) / Gem-dihalide (2 eq)" : "Racemic (planar carbocation)";
+        product = isAlkyne ? "Vinyl Halide (1 eq) → Gem-Dihalide (2 eq)" : "Alkyl Halide";
+        note = !isAlkyne ? "Carbocation rearrangement possible if adjacent C is more branched." : "Follows Markovnikov rule twice with excess HX.";
+      } else if (reag === "hbr_roor") {
+        pathway = "Free-Radical Chain Addition";
+        regio = isUnsym ? "Anti-Markovnikov (Br on less-substituted C)" : "Identical positions";
+        stereo = "Non-stereospecific (racemic / E+Z vinyl radical)";
+        product = isAlkyne ? "Vinyl Bromide (E/Z mix)" : "Less-substituted Alkyl Bromide";
+        note = "Peroxide effect works specifically with HBr (not HCl or HI).";
+      } else if (reag === "h2o_h") {
+        pathway = isAlkyne ? "Acid/Hg²⁺-Catalyzed Alkyne Hydration" : "Acid-Catalyzed Hydration";
+        regio = isUnsym ? "Markovnikov" : "Single alcohol / ketone";
+        stereo = isAlkyne ? "Enol tautomerizes → Ketone" : "Racemic (via carbocation)";
+        product = isAlkyne ? (isTerm ? "Methyl Ketone (R–COCH₃)" : "Ketone(s)") : "Markovnikov Alcohol";
+        note = !isAlkyne ? "Carbocation rearrangements can occur." : "HgSO₄ / H₂SO₄ converts terminal alkynes cleanly to methyl ketones.";
+      } else if (reag === "oxymerc") {
+        pathway = isAlkyne ? "Oxymercuration" : "Oxymercuration–Demercuration";
+        regio = isUnsym ? "Markovnikov (OH on more-substituted C)" : "Single alcohol";
+        stereo = isAlkyne ? "Tautomerizes → Ketone" : "Anti-addition (non-stereospecific overall)";
+        product = isAlkyne ? "Ketone" : "Markovnikov Alcohol";
+        note = "No carbocation rearrangement occurs.";
+      } else if (reag === "hydrobor") {
+        pathway = "Hydroboration–Oxidation";
+        regio = isUnsym ? "Anti-Markovnikov (OH on less-substituted C)" : "Single product";
+        stereo = isAlkyne ? "Syn-addition → Enol tautomerizes" : "100% Syn-addition (H & OH on same face)";
+        product = isAlkyne ? (isTerm ? "Aldehyde (R–CH₂CHO)" : "Ketone") : "Anti-Markovnikov Alcohol";
+        note = "No rearrangement. Terminal alkynes yield aldehydes (use bulky 9-BBN or Sia₂BH for clean mono-addition).";
+      } else if (reag === "x2") {
+        pathway = "Halogenation (Cyclic Halonium Ion)";
+        regio = "Vicinal addition";
+        stereo = "100% Anti-addition";
+        product = isAlkyne ? "trans-Dihaloalkene (1 eq) → Tetrahalide (2 eq)" : "trans-Vicinal Dihalide";
+        note = !isAlkyne ? "cis-Alkene gives racemic enantiomers; trans-alkene gives meso compound (when symmetrical)." : "";
+      } else if (reag === "x2_h2o") {
+        pathway = "Halohydrin Formation";
+        regio = isUnsym ? "Markovnikov (OH on more-substituted C, X on less)" : "Vicinal halohydrin";
+        stereo = "100% Anti-addition";
+        product = isAlkyne ? "α-Haloketone" : "trans-Halohydrin";
+        note = "H₂O attacks the more-substituted carbon of the halonium ion (δ⁺ character).";
+      } else if (reag === "mcpba") {
+        pathway = isAlkyne ? "Slow / Unstable Oxirene" : "Concerted Epoxidation";
+        regio = "Across C=C";
+        stereo = isAlkyne ? "—" : "100% Syn (cis/trans geometry retained)";
+        product = isAlkyne ? "Complex oxidation products" : "Epoxide (Oxirane)";
+      } else if (reag === "oso4") {
+        pathway = isAlkyne ? "Oxidation to α-Diketone" : "Syn-Dihydroxylation";
+        regio = "Across π-bond";
+        stereo = isAlkyne ? "—" : "100% Syn-addition (cis-diol on rings)";
+        product = isAlkyne ? "1,2-Diketone / Carboxylic acids" : "Vicinal cis-Diol";
+      } else if (reag === "o3") {
+        pathway = "Reductive Ozonolysis";
+        regio = "Cleaves π and σ bonds completely";
+        stereo = "Destroys alkene geometry";
+        product = isAlkyne ? (isTerm ? "Carboxylic Acid + CO₂" : "Two Carboxylic Acids") : "Aldehydes and/or Ketones";
+      } else if (reag === "h2_pd") {
+        pathway = "Catalytic Hydrogenation";
+        regio = "Saturates all C=C / C≡C";
+        stereo = "100% Syn-addition";
+        product = "Alkane";
+      } else if (reag === "lindlar") {
+        pathway = isAlkyne ? "Poisoned Partial Hydrogenation" : "Slow / Unreactive";
+        regio = isAlkyne ? "Stops cleanly at alkene" : "—";
+        stereo = isAlkyne ? "100% Syn-addition → cis (Z)-Alkene" : "—";
+        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "cis-(Z)-Alkene") : "Alkane (if over-reduced)";
+      } else if (reag === "na_nh3") {
+        pathway = isAlkyne ? "Dissolving-Metal Radical Anion Reduction" : "No Reaction";
+        regio = isAlkyne ? "Stops at alkene" : "—";
+        stereo = isAlkyne ? "Anti-addition → trans (E)-Alkene" : "—";
+        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "trans-(E)-Alkene") : "Unreacted Alkene (use H₂/Pd instead)";
+      }
+
+      return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, note: note, log: sub + " + " + reag + " → " + product };
+    }
+
+    function predictAromaticMech() {
+      const sub = document.getElementById("aromSub").value;
+      const reag = document.getElementById("aromReag").value;
+
+      let pathway = "—", rate = "—", regio = "—", product = "—", note = "";
+
+      if (reag.indexOf("eas_") === 0) {
+        const isFc = reag === "eas_fca" || reag === "eas_fcac";
+        if (isFc && (sub === "deact_mod" || sub === "deact_strong")) {
+          pathway = "No Reaction (Friedel–Crafts Fails)";
+          rate = "Strongly Deactivated";
+          note = "Moderate/strong EWGs (−NO₂, −C=O, −CN, −CF₃, −SO₃H) prevent Friedel–Crafts carbocation/acylium attack.";
+          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: "No Reaction", note: note, log: "EAS FC Fails" };
+        }
+        if (isFc && sub === "act_strong") {
+          pathway = "No Clean FC (Lewis Acid Complex)";
+          rate = "Catalyst Poisoned";
+          note = "Basic −NH₂/−NR₂ (and −OH) complex with AlCl₃, turning into a deactivating group; protect amine as an amide (−NHAc) first.";
+          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: "Blocked", note: note, log: "EAS FC Blocked" };
+        }
+
+        pathway = "EAS (Arenium Ion)";
+        const rateMap = {
+          none: "Reference (1×)", act_strong: "Strongly Activated (Very Fast)",
+          act_mod: "Moderately Activated (Fast)", act_weak: "Weakly Activated",
+          halo: "Weakly Deactivated (Slower)", deact_mod: "Moderately Deactivated", deact_strong: "Strongly Deactivated (Harsh)"
+        };
+        rate = rateMap[sub];
+        regio = sub === "none" ? "Single monosubstituted product" : ((sub === "deact_mod" || sub === "deact_strong") ? "meta-Director" : "ortho / para-Director (para major)");
+
+        const eMap = { eas_br: "Ar–Br", eas_cl: "Ar–Cl", eas_no2: "Ar–NO₂", eas_so3h: "Ar–SO₃H", eas_fca: "Ar–R (Alkyl)", eas_fcac: "Ar–COR (Aryl Ketone)" };
+        product = eMap[reag];
+
+        if (reag === "eas_fca") note = "Warning: 1° R–Cl undergoes carbocation rearrangement, and alkylation activates the ring toward polyalkylation (use FC Acylation + Clemmensen/Wolff–Kishner instead).";
+        else if (sub === "act_strong" && (reag === "eas_br" || reag === "eas_cl")) note = "Aniline/Phenol react rapidly to give 2,4,6-trisubstituted product unless moderated.";
+        else if (sub === "halo") note = "Halogens are inductive deactivators yet resonance ortho/para-directors.";
+      } else {
+        const lg = document.getElementById("aromLg").value;
+        const pos = document.getElementById("aromPos").value;
+        if (lg === "none") {
+          pathway = "No Leaving Group";
+          note = "Aryl C–H or C–O does not leave in SₙAr/Benzyne; an aryl halide (F, Cl, Br, I) is required.";
+        } else if (pos === "op") {
+          pathway = "SₙAr (Addition–Elimination)";
+          rate = lg === "f" ? "Fastest (F⁻ > Cl⁻ > Br⁻ > I⁻)" : "Proceeds via Meisenheimer Complex";
+          regio = "Ipso substitution (exclusively at LG carbon)";
+          product = "Ar–Nuc";
+          note = "o/p-EWG stabilizes the anionic Meisenheimer intermediate; F⁻ is fastest because C–F polarization speeds the rate-determining addition step.";
+        } else if (reag === "snar_harsh") {
+          pathway = "Benzyne (Elimination–Addition)";
+          rate = "Requires Harsh Base / Heat";
+          regio = "Mixture of ipso + cine (meta) isomers";
+          product = "Regioisomeric Ar–NH₂ / Ar–OH";
+          note = "Requires an ortho-H next to the leaving group to form the strained benzyne triple bond.";
+        } else {
+          pathway = "No Reaction";
+          rate = "Unactivated Ring";
+          note = "Mild nucleophiles cannot perform SₙAr without an ortho or para strong EWG (meta EWG does not stabilize the Meisenheimer complex).";
+        }
+      }
+      return { pathway: pathway, m2Label: "Rate / Reactivity", m2Val: rate, m3Label: "Regioselectivity", m3Val: regio, m4Label: "Product", m4Val: product, note: note, log: pathway + " → " + product };
+    }
+
+    function predictCarbonylMech() {
+      const sub = document.getElementById("carbSub").value;
+      const reag = document.getElementById("carbReag").value;
+      const cond = document.getElementById("carbCond").value;
+
+      let pathway = "—", product = "—", stoich = "1 eq", note = "";
+
+      if (sub === "enone") {
+        if (reag === "rmgbr" || reag === "lialh4") {
+          pathway = "1,2-Direct Addition (Hard Nuc)";
+          product = "Allylic Alcohol";
+          note = "Hard nucleophiles (RLi, RMgBr, LiAlH₄) attack the carbonyl carbon directly.";
+        } else if (reag === "cuprate" || reag === "enolate" || reag === "amine1" || reag === "amine2" || reag === "roh") {
+          pathway = "1,4-Conjugate (Michael) Addition";
+          product = "β-Substituted Ketone/Aldehyde";
+          note = "Soft nucleophiles (R₂CuLi, enolates, amines) add to the β-carbon, preserving C=O.";
+        } else if (reag === "nabh4") {
+          pathway = "Mixed 1,2 + 1,4 Reduction";
+          product = "Allylic + Saturated Alcohols";
+          note = "Add CeCl₃ (Luche conditions) to enforce selective 1,2-reduction.";
+        } else {
+          pathway = "Slow / Check Conditions";
+        }
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Selectivity", m3Val: pathway.indexOf("1,2") !== -1 ? "Carbonyl C (Kinetic)" : "β-Carbon (Conjugate)", m4Label: "Equiv.", m4Val: stoich, note: note, log: "Enone → " + pathway };
+      }
+
+      if (sub === "ald_ket") {
+        pathway = "Nucleophilic Addition (AN)";
+        if (reag === "nabh4" || reag === "lialh4") { product = "1° (from RCHO) or 2° Alcohol"; }
+        else if (reag === "rmgbr") { product = "2° or 3° Alcohol"; }
+        else if (reag === "cuprate") { pathway = "No Reaction"; product = "Unreactive"; note = "Gilman cuprates do not add to simple aldehydes or ketones (use RMgBr/RLi)."; }
+        else if (reag === "roh") {
+          product = cond === "acid" ? "Acetal / Ketal (+ H₂O)" : "Hemiacetal (Reversible)";
+          note = cond === "acid" ? "Acid catalysis drives full acetal formation (remove H₂O)." : "Requires H⁺ catalysis to reach the acetal.";
+        } else if (reag === "amine1") {
+          product = "Imine (C=NR) + H₂O";
+          note = "Optimal near mild acid (pH 4–5).";
+        } else if (reag === "amine2") {
+          product = "Enamine (C=C–NR₂) + H₂O";
+        } else if (reag === "wittig") {
+          product = "Alkene (C=CHR) + Ph₃P=O";
+          note = "Unstabilized ylides favor (Z)-alkene; stabilized ylides favor (E)-alkene.";
+        } else if (reag === "enolate") {
+          product = "β-Hydroxy Carbonyl (Aldol)";
+          note = "With heat + base/acid, dehydrates via E1cb to α,β-unsaturated carbonyl.";
+        } else {
+          product = "Hydrate (Gem-Diol, Reversible)";
+        }
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Intermediate", m3Val: "Tetrahedral (No LG)", m4Label: "Conditions", m4Val: cond, note: note, log: "Ald/Ket → " + product };
+      }
+
+      // Acyl Derivatives (NucAS): acyl_cl > anhydride > ester > acid > amide
+      const rank = { acyl_cl: 5, anhydride: 4, ester: 3, acid: 2, amide: 1 };
+      if (reag === "nabh4") {
+        if (sub === "acyl_cl") { pathway = "Reduction (NucAS + AN)"; product = "1° Alcohol"; stoich = "Excess"; }
+        else { pathway = "No Reaction"; product = "Unreactive"; note = "NaBH₄ is too mild for esters, acids, anhydrides, or amides (use LiAlH₄)."; }
+      } else if (reag === "lialh4") {
+        pathway = "Complete Hydride Reduction";
+        stoich = "2+ eq";
+        product = sub === "amide" ? "Amine (RCH₂NR₂)" : "1° Alcohol (RCH₂OH)";
+      } else if (reag === "rmgbr") {
+        if (sub === "acid") { pathway = "Acid–Base Trap (No NucAS)"; product = "RCOO⁻ + R–H (Alkane)"; note = "Grignard deprotonates RCOOH instantaneously instead of adding to C=O."; }
+        else if (sub === "amide") { pathway = "Very Slow / Unreactive"; product = "Minimal reaction"; }
+        else { pathway = "Double Addition (NucAS + AN)"; stoich = "2 eq"; product = "3° Alcohol"; }
+      } else if (reag === "cuprate") {
+        if (sub === "acyl_cl") { pathway = "NucAS (Stops at Ketone)"; product = "Ketone (RCOR')"; }
+        else { pathway = "No Reaction"; product = "Unreactive"; note = "Gilman cuprates only react cleanly with acyl chlorides."; }
+      } else if (sub === "acid") {
+        if (reag === "roh" && cond === "acid") { pathway = "Fischer Esterification (NucAS)"; product = "Ester (RCOOR') + H₂O"; }
+        else if (cond === "base" || reag === "amine1" || reag === "amine2") {
+          pathway = "Deprotonation (No NucAS)"; product = "Carboxylate Salt (RCOO⁻)";
+          note = "Convert RCOOH to RCOCl (SOCl₂) or use acid catalysis / DCC coupling.";
+        } else {
+          pathway = "Unfavorable / Reversible"; product = "Requires H⁺ or SOCl₂";
+        }
+      } else if (sub === "amide") {
+        if (reag === "h2o" && cond !== "neutral") {
+          pathway = cond === "acid" ? "Acidic Amide Hydrolysis" : "Basic Amide Hydrolysis";
+          product = cond === "acid" ? "RCOOH + NH₄⁺" : "RCOO⁻ + NH₃/RNH₂";
+          note = "Amides are the least reactive acyl derivative; requires strong acid/base and prolonged heat.";
+        } else {
+          pathway = "Thermodynamically Uphill / Blocked"; product = "No Reaction";
+          note = "NH₂⁻/NR₂⁻ is a poor leaving group; hydrolysis requires H⁺/OH⁻ + Δ.";
+        }
+      } else {
+        // acyl_cl, anhydride, ester
+        const prodMap = { h2o: "Carboxylic Acid (or RCOO⁻ in base)", roh: "Ester", amine1: "1°/2° Amide", amine2: "3° Amide" };
+        if (prodMap[reag]) {
+          if (sub === "ester" && reag === "h2o" && cond === "neutral") {
+            pathway = "Very Slow"; product = "Needs H⁺ or OH⁻ (Saponification)";
+          } else if (sub === "ester" && reag === "h2o" && cond === "base") {
+            pathway = "Saponification (Irreversible)"; product = "Carboxylate (RCOO⁻) + ROH";
+          } else {
+            pathway = "NucAS (Addition–Elimination)";
+            product = prodMap[reag];
+            note = rank[sub] >= 4 ? "Proceeds rapidly (excellent leaving group)." : "Proceeds cleanly" + (cond !== "neutral" ? " under catalysis." : " (faster with heat/catalysis).");
+          }
+        } else {
+          pathway = "Check Reagent"; product = "—";
+        }
+      }
+      return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stoichiometry", m3Val: stoich, m4Label: "Conditions", m4Val: cond, note: note, log: sub + " + " + reag + " → " + product };
+    }
+
+    function predictPericyclicMech() {
+      const type = document.getElementById("periType").value;
+      const pi = document.getElementById("periPi").value;
+      const cond = document.getElementById("periCond").value;
+      const isTh = cond === "thermal";
+
+      let pathway = "Allowed", sym = "—", stereo = "—", note = "";
+      if (type === "electro") {
+        const is4n = pi === "4n";
+        pathway = "Symmetry-Allowed (Concerted)";
+        sym = is4n ? (isTh ? "Conrotatory" : "Disrotatory") : (isTh ? "Disrotatory" : "Conrotatory");
+        stereo = sym + " ring closure/opening";
+        note = "Woodward–Hoffmann rule: " + (is4n ? "4n π" : "4n+2 π") + " under " + (isTh ? "Δ" : "hν") + " → " + sym + ".";
+      } else if (type === "diels") {
+        pathway = isTh ? "Allowed [4s + 2s] Cycloaddition" : "Symmetry-Forbidden (Concerted)";
+        sym = isTh ? "Suprafacial–Suprafacial" : "Antarafacial required";
+        stereo = isTh ? "Syn-addition; Endo favored; s-cis diene" : "—";
+        note = isTh ? "6 π electrons: EDG on diene + EWG on dienophile accelerates reaction; gives ortho/para regioselectivity." : "Standard Diels–Alder is thermally allowed.";
+      } else if (type === "cyclo22") {
+        pathway = isTh ? "Symmetry-Forbidden (Concerted)" : "Allowed [2s + 2s] Cycloaddition";
+        sym = isTh ? "Suprafacial–Suprafacial forbidden (4 π)" : "Suprafacial–Suprafacial";
+        stereo = isTh ? "—" : "Cyclobutane ring formed";
+      } else if (type === "sig33") {
+        pathway = isTh ? "Allowed [3,3]-Sigmatropic" : "Symmetry-Forbidden";
+        sym = isTh ? "Suprafacial–Suprafacial (6 e⁻)" : "—";
+        stereo = isTh ? "Chair-like 6-membered TS (E-alkene favored)" : "—";
+      } else if (type === "sig15") {
+        pathway = isTh ? "Allowed [1,5]-H Shift" : "Geometrically Disfavored (Antarafacial)";
+        sym = isTh ? "Suprafacial (6 e⁻)" : "Antarafacial";
+        stereo = isTh ? "Retention across π-system" : "Sterically blocked in small rings";
+      } else if (type === "sig13") {
+        pathway = isTh ? "Thermally Forbidden (Antarafacial Blocked)" : "Allowed [1,3]-H Shift";
+        sym = isTh ? "Antarafacial (4 e⁻)" : "Suprafacial (4 e⁻)";
+        stereo = isTh ? "Cannot span small rings suprafacially" : "Proceeds under hν";
+      }
+      return { pathway: pathway, m2Label: "Orbital Symmetry", m2Val: sym, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Activation", m4Val: isTh ? "Thermal (Δ)" : "Photo (hν)", note: note, log: type + " (" + cond + ") → " + pathway };
+    }
+
+    function runMechanismPredictor(logIt) {
+      const fam = document.getElementById("mechFamily").value;
+      const out = document.getElementById("mechResultBox");
+      if (!out) return;
+
+      let res;
+      if (fam === "aliphatic") res = predictAliphaticMech();
+      else if (fam === "alkene") res = predictAlkeneMech();
+      else if (fam === "aromatic") res = predictAromaticMech();
+      else if (fam === "carbonyl") res = predictCarbonylMech();
+      else res = predictPericyclicMech();
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Dominant Pathway</div><div class="res-metric-val">' + res.pathway + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + res.m2Label + '</div><div class="res-metric-val" style="font-size:0.84rem;">' + res.m2Val + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + res.m3Label + '</div><div class="res-metric-val" style="font-size:0.8rem;">' + res.m3Val + "</div></div>" +
+          (res.m4Val !== "—" ? '<div class="res-metric"><div class="res-metric-label">' + res.m4Label + '</div><div class="res-metric-val" style="font-size:0.8rem;">' + res.m4Val + "</div></div>" : "") +
+        "</div>" +
+        (res.note ? '<div class="res-note">' + res.note + "</div>" : "");
+
+      if (logIt) logCalculation("Reaction Predictor", res.log);
+    }
+
+    onEl("mechFamily", "change", function() { syncMechUi(); runMechanismPredictor(false); });
+    onEl("aromReag", "change", function() { syncMechUi(); runMechanismPredictor(false); });
+    onEl("periType", "change", function() { syncMechUi(); runMechanismPredictor(false); });
+    ["mechSub", "mechLg", "mechNuc", "mechSolv", "mechHeat", "alkSub", "alkReag", "aromSub", "aromLg", "aromPos", "carbSub", "carbReag", "carbCond", "periPi", "periCond"].forEach(function(id) {
+      onEl(id, "change", function() { runMechanismPredictor(false); });
+    });
+    onEl("calcMechBtn", "click", function() { runMechanismPredictor(true); });
+    document.querySelectorAll(".mech-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("mechFamily").value = "aliphatic";
+        document.getElementById("mechSub").value = btn.dataset.sub;
+        document.getElementById("mechLg").value = btn.dataset.lg;
+        document.getElementById("mechNuc").value = btn.dataset.nuc;
+        document.getElementById("mechSolv").value = btn.dataset.solv;
+        document.getElementById("mechHeat").value = btn.dataset.heat;
+        syncMechUi();
+        runMechanismPredictor(true);
+      });
+    });
+
+    syncMechUi();
+    runMechanismPredictor(false);
+
+    // --- 9B. Step-by-Step CIP Priority Ranker (R/S & E/Z) ---
+    const CIP_Z = { H: 1, B: 5, C: 6, N: 7, O: 8, F: 9, Si: 14, P: 15, S: 16, Cl: 17, Br: 35, I: 53 };
+    const CIP_DEFAULT_MASS = { H: 1.008, B: 10.81, C: 12.01, N: 14.01, O: 16.00, F: 19.00, Si: 28.09, P: 30.97, S: 32.06, Cl: 35.45, Br: 79.90, I: 126.90 };
+    const CIP_VALENCE = { H: 1, B: 3, C: 4, N: 3, O: 2, F: 1, Si: 4, P: 3, S: 2, Cl: 1, Br: 1, I: 1 };
+
+    function normalizeCipFragment(raw) {
+      let s = String(raw || "").trim().replace(/^[-–—]\s*/, "").replace(/≡/g, "#").replace(/\s+/g, "");
+      if (!s) return "";
+      if (/^(D|2H|\^2H)$/i.test(s)) return "[2H]";
+      if (/^(T|3H|\^3H)$/i.test(s)) return "[3H]";
+      if (/^(H|1H)$/i.test(s)) return "H";
+
+      const exactMap = {
+        Ph: "c1ccccc1", C6H5: "c1ccccc1", Cy: "C1CCCCC1", C6H11: "C1CCCCC1",
+        Me: "C", Et: "CC", Pr: "CCC", nPr: "CCC", iPr: "C(C)C", tBu: "C(C)(C)C",
+        Ac: "C(=O)C", CHO: "C(=O)H", COOH: "C(=O)O", CO2H: "C(=O)O",
+        COCH3: "C(=O)C", COMe: "C(=O)C", COOCH3: "C(=O)OC", CO2Me: "C(=O)OC",
+        CONH2: "C(=O)N", CN: "C#N", NO2: "N(=O)O", SO3H: "S(=O)(=O)O",
+        CF3: "C(F)(F)F", CCl3: "C(Cl)(Cl)Cl", OCH3: "OC", OMe: "OC", OEt: "OCC",
+        CH2OH: "CO", CH2Cl: "CCl", CH2Br: "CBr", CH2NH2: "CN", CH2Ph: "Cc1ccccc1",
+        NH2: "N", NHCH3: "NC", NHMe: "NC", NMe2: "N(C)C"
+      };
+      if (exactMap[s]) return exactMap[s];
+
+      s = s
+        .replace(/COOH/g, "C(=O)O")
+        .replace(/CO2H/g, "C(=O)O")
+        .replace(/CHO/g, "C(=O)H")
+        .replace(/COCH3/g, "C(=O)C")
+        .replace(/CONH2/g, "C(=O)N")
+        .replace(/NO2/g, "N(=O)O")
+        .replace(/SO3H/g, "S(=O)(=O)O")
+        .replace(/Ph/g, "c1ccccc1")
+        .replace(/C6H5/g, "c1ccccc1")
+        .replace(/CH3/g, "C")
+        .replace(/CH2/g, "C")
+        .replace(/CH/g, "C");
+
+      s = s.replace(/\(([^()]+)\)(\d+)/g, function(_, grp, cnt) {
+        return ("(" + grp + ")").repeat(Math.min(4, parseInt(cnt, 10)));
+      });
+      return s;
+    }
+
+    function buildCipTreeFromFragment(rawStr) {
+      const smi = normalizeCipFragment(rawStr);
+      if (!smi) return null;
+
+      const nodes = [];
+      const edges = [];
+      const ringMap = {};
+      const branchStack = [];
+      let prevId = null;
+      let nextOrder = 1;
+      let i = 0;
+
+      function addEdge(u, v, ord) {
+        if (u === null || v === null || u === v) return;
+        const exists = edges.some(function(e) { return (e.a === u && e.b === v) || (e.a === v && e.b === u); });
+        if (!exists) edges.push({ a: u, b: v, order: ord });
+      }
+
+      while (i < smi.length) {
+        const ch = smi[i];
+        if (ch === "=") { nextOrder = 2; i++; continue; }
+        if (ch === "#") { nextOrder = 3; i++; continue; }
+        if (ch === "-") { nextOrder = 1; i++; continue; }
+        if (ch === "(") { branchStack.push(prevId); nextOrder = 1; i++; continue; }
+        if (ch === ")") { prevId = branchStack.pop(); nextOrder = 1; i++; continue; }
+        if (/\d/.test(ch)) {
+          if (prevId !== null) {
+            if (ringMap[ch]) {
+              addEdge(ringMap[ch].id, prevId, nextOrder !== 1 ? nextOrder : ringMap[ch].order);
+              delete ringMap[ch];
+            } else {
+              ringMap[ch] = { id: prevId, order: nextOrder };
+            }
+          }
+          nextOrder = 1; i++; continue;
+        }
+        if (ch === "[") {
+          const endIdx = smi.indexOf("]", i);
+          if (endIdx === -1) return null;
+          const inner = smi.slice(i + 1, endIdx);
+          i = endIdx + 1;
+          const m = inner.match(/^(\d+)?([A-Za-z][a-z]?)/);
+          if (!m) return null;
+          const elem = m[2][0].toUpperCase() + (m[2][1] ? m[2][1].toLowerCase() : "");
+          const z = CIP_Z[elem];
+          if (!z) return null;
+          const mass = m[1] ? parseFloat(m[1]) : CIP_DEFAULT_MASS[elem];
+          const id = nodes.length;
+          nodes.push({ id: id, elem: elem, z: z, mass: mass, arom: false });
+          addEdge(prevId, id, nextOrder);
+          prevId = id; nextOrder = 1; continue;
+        }
+        if (/[A-Za-z]/.test(ch)) {
+          let elem = ch, arom = false;
+          if (ch >= "a" && ch <= "z") {
+            arom = true; elem = ch.toUpperCase(); i++;
+          } else if (i + 1 < smi.length && /[a-z]/.test(smi[i + 1]) && CIP_Z[ch + smi[i + 1]]) {
+            elem = ch + smi[i + 1]; i += 2;
+          } else {
+            i++;
+          }
+          const z = CIP_Z[elem];
+          if (!z) return null;
+          const id = nodes.length;
+          nodes.push({ id: id, elem: elem, z: z, mass: CIP_DEFAULT_MASS[elem], arom: arom });
+          addEdge(prevId, id, nextOrder);
+          prevId = id; nextOrder = 1; continue;
+        }
+        i++;
+      }
+
+      if (!nodes.length) return null;
+
+      const aromUsed = new Set();
+      edges.forEach(function(e) {
+        if (e.order === 1 && nodes[e.a].arom && nodes[e.b].arom && !aromUsed.has(e.a) && !aromUsed.has(e.b)) {
+          e.order = 2; aromUsed.add(e.a); aromUsed.add(e.b);
+        }
+      });
+
+      const adj = nodes.map(function() { return []; });
+      edges.forEach(function(e) {
+        adj[e.a].push({ to: e.b, order: e.order });
+        adj[e.b].push({ to: e.a, order: e.order });
+      });
+
+      function expandNode(nodeId, parentId, depth, pathSet) {
+        const nd = nodes[nodeId];
+        const treeNode = { elem: nd.elem, z: nd.z, mass: nd.mass, isPhantom: false, label: nd.elem, children: [] };
+        if (depth >= 5) return treeNode;
+
+        let usedValence = parentId !== null ? (adj[nodeId].find(function(e) { return e.to === parentId; }) || { order: 1 }).order : 1;
+        if (parentId !== null) {
+          const parentEdge = adj[nodeId].find(function(e) { return e.to === parentId; });
+          const pOrder = parentEdge ? parentEdge.order : 1;
+          for (let dup = 1; dup < pOrder; dup++) {
+            const pnd = nodes[parentId];
+            treeNode.children.push({ elem: pnd.elem, z: pnd.z, mass: pnd.mass, isPhantom: true, label: "(" + pnd.elem + ")", children: [] });
+          }
+        }
+
+        adj[nodeId].forEach(function(e) {
+          if (e.to === parentId) return;
+          usedValence += e.order;
+          const childNd = nodes[e.to];
+          if (pathSet.has(e.to)) {
+            for (let k = 0; k < e.order; k++) {
+              treeNode.children.push({ elem: childNd.elem, z: childNd.z, mass: childNd.mass, isPhantom: true, label: "(" + childNd.elem + ")", children: [] });
+            }
+          } else {
+            const nextPath = new Set(pathSet);
+            nextPath.add(e.to);
+            treeNode.children.push(expandNode(e.to, nodeId, depth + 1, nextPath));
+            for (let dup = 1; dup < e.order; dup++) {
+              treeNode.children.push({ elem: childNd.elem, z: childNd.z, mass: childNd.mass, isPhantom: true, label: "(" + childNd.elem + ")", children: [] });
+            }
+          }
+        });
+
+        if (nd.elem !== "H") {
+          const impH = Math.max(0, (CIP_VALENCE[nd.elem] || 4) - usedValence);
+          for (let h = 0; h < impH; h++) {
+            treeNode.children.push({ elem: "H", z: 1, mass: 1.008, isPhantom: false, label: "H", children: [] });
+          }
+        }
+
+        treeNode.children.sort(function(a, b) { return compareCipTrees(b, a).cmp; });
+        return treeNode;
+      }
+
+      return expandNode(0, null, 0, new Set([0]));
+    }
+
+    function compareCipTrees(a, b) {
+      if (a.z !== b.z) {
+        return { cmp: a.z > b.z ? 1 : -1, sphere: 1, reason: a.label + " (Z=" + a.z + ") vs " + b.label + " (Z=" + b.z + ")" };
+      }
+      if (Math.abs(a.mass - b.mass) > 0.2) {
+        return { cmp: a.mass > b.mass ? 1 : -1, sphere: 1, reason: "Isotope mass " + a.label + " (" + a.mass.toFixed(1) + ") vs " + b.label + " (" + b.mass.toFixed(1) + ")" };
+      }
+
+      let levelA = [a], levelB = [b];
+      for (let sp = 2; sp <= 6; sp++) {
+        const nextA = [], nextB = [];
+        const maxLen = Math.max(levelA.length, levelB.length);
+        for (let idx = 0; idx < maxLen; idx++) {
+          const chA = levelA[idx] ? levelA[idx].children : [];
+          const chB = levelB[idx] ? levelB[idx].children : [];
+          const cLen = Math.max(chA.length, chB.length);
+          for (let j = 0; j < cLen; j++) {
+            const nA = chA[j] || { z: 0, mass: 0, label: "∅", children: [] };
+            const nB = chB[j] || { z: 0, mass: 0, label: "∅", children: [] };
+            if (nA.z !== nB.z) {
+              const listA = chA.map(function(x) { return x.label; }).join(",") || "∅";
+              const listB = chB.map(function(x) { return x.label; }).join(",") || "∅";
+              return { cmp: nA.z > nB.z ? 1 : -1, sphere: sp, reason: "(" + listA + ") vs (" + listB + "): " + nA.label + " (Z=" + nA.z + ") vs " + nB.label + " (Z=" + nB.z + ")" };
+            }
+            if (Math.abs(nA.mass - nB.mass) > 0.2) {
+              return { cmp: nA.mass > nB.mass ? 1 : -1, sphere: sp, reason: "Isotope " + nA.label + " (" + nA.mass.toFixed(1) + ") vs " + nB.label + " (" + nB.mass.toFixed(1) + ")" };
+            }
+            if (chA[j]) nextA.push(chA[j]);
+            if (chB[j]) nextB.push(chB[j]);
+          }
+        }
+        if (!nextA.length && !nextB.length) break;
+        levelA = nextA; levelB = nextB;
+      }
+      return { cmp: 0, sphere: 0, reason: "Identical substituents" };
+    }
+
+    function runCipRanker(logIt) {
+      const mode = document.getElementById("cipMode").value;
+      const out = document.getElementById("cipResultBox");
+      const svgWrap = document.getElementById("cipSvgWrap");
+      if (!out || !svgWrap) return;
+
+      const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const textCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+
+      if (mode === "rs") {
+        const items = [
+          { slot: "Top", pos: [0.0, 1.0, 0.0], raw: document.getElementById("cipTop").value.trim() },
+          { slot: "Left", pos: [-0.942809, -0.333333, 0.0], raw: document.getElementById("cipLeft").value.trim() },
+          { slot: "Wedge", pos: [0.471405, -0.333333, 0.816497], raw: document.getElementById("cipWedge").value.trim() },
+          { slot: "Dash", pos: [0.471405, -0.333333, -0.816497], raw: document.getElementById("cipDash").value.trim() }
+        ];
+
+        for (let i = 0; i < 4; i++) {
+          items[i].tree = buildCipTreeFromFragment(items[i].raw);
+          if (!items[i].tree) {
+            out.classList.add("error");
+            out.textContent = "Could not parse group '" + (items[i].raw || "(empty)") + "' at " + items[i].slot + ".";
+            return;
+          }
+        }
+
+        const sorted = items.slice().sort(function(a, b) { return compareCipTrees(b.tree, a.tree).cmp; });
+        let hasTie = false;
+        const stepLines = [];
+        for (let k = 0; k < 3; k++) {
+          const cmpRes = compareCipTrees(sorted[k].tree, sorted[k + 1].tree);
+          if (cmpRes.cmp === 0) hasTie = true;
+          stepLines.push("<li><strong>#" + (k + 1) + " " + escapeHtml(sorted[k].raw) + " &gt; #" + (k + 2) + " " + escapeHtml(sorted[k + 1].raw) + "</strong> (Sphere " + cmpRes.sphere + "): " + escapeHtml(cmpRes.reason) + "</li>");
+        }
+        sorted.forEach(function(item, idx) { item.prio = idx + 1; });
+
+        function badgeFor(slotName) {
+          const it = items.find(function(x) { return x.slot === slotName; });
+          return { text: it.raw, prio: it.prio };
+        }
+        const bTop = badgeFor("Top"), bLeft = badgeFor("Left"), bWedge = badgeFor("Wedge"), bDash = badgeFor("Dash");
+        svgWrap.innerHTML =
+          '<svg width="260" height="160" viewBox="0 0 260 160">' +
+            '<line x1="130" y1="82" x2="130" y2="30" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="130" y1="82" x2="62" y2="118" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<polygon points="130,82 186,125 193,113" fill="' + strokeCol + '"/>' +
+            '<line x1="130" y1="82" x2="188" y2="52" stroke="' + strokeCol + '" stroke-width="2.2" stroke-dasharray="4,3"/>' +
+            '<text x="130" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(bTop.text) + ' <tspan fill="#dc2626">[#' + bTop.prio + "]</tspan></text>" +
+            '<text x="42" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(bLeft.text) + ' <tspan fill="#dc2626">[#' + bLeft.prio + "]</tspan></text>" +
+            '<text x="208" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(bWedge.text) + ' <tspan fill="#dc2626">[#' + bWedge.prio + "]</tspan></text>" +
+            '<text x="208" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(bDash.text) + ' <tspan fill="#dc2626">[#' + bDash.prio + "]</tspan></text>" +
+          "</svg>";
+
+        out.classList.remove("error");
+        if (hasTie) {
+          out.innerHTML =
+            '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Stereocenter</div><div class="res-metric-val">Achiral (Tie)</div><div class="res-metric-sub">Two identical groups attached</div></div></div>' +
+            '<ul class="protocol-steps">' + stepLines.join("") + "</ul>";
+          return;
+        }
+
+        const p1 = sorted[0].pos, p2 = sorted[1].pos, p3 = sorted[2].pos, p4 = sorted[3].pos;
+        const v1 = [p1[0] - p4[0], p1[1] - p4[1], p1[2] - p4[2]];
+        const v2 = [p2[0] - p4[0], p2[1] - p4[1], p2[2] - p4[2]];
+        const v3 = [p3[0] - p4[0], p3[1] - p4[1], p3[2] - p4[2]];
+        const det =
+          v1[0] * (v2[1] * v3[2] - v2[2] * v3[1]) -
+          v1[1] * (v2[0] * v3[2] - v2[2] * v3[0]) +
+          v1[2] * (v2[0] * v3[1] - v2[1] * v3[0]);
+        const config = det < 0 ? "(R)" : "(S)";
+        const p4Slot = sorted[3].slot;
+        const p4Hint = p4Slot === "Dash"
+          ? "Priority #4 on Dash → read 1→2→3 directly."
+          : (p4Slot === "Wedge" ? "Priority #4 on Wedge → reverse 1→2→3." : "Priority #4 In-Plane (" + p4Slot + ") → solved via 3D parity.");
+
+        out.innerHTML =
+          '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Configuration</div><div class="res-metric-val">' + config + '</div><div class="res-metric-sub">' + p4Hint + "</div></div></div>" +
+          '<ol class="protocol-steps" style="margin-top:8px;">' + stepLines.join("") + "</ol>";
+
+        if (logIt) logCalculation("CIP R/S", config + " | " + sorted.map(function(s, i) { return "#" + (i + 1) + " " + s.raw; }).join(" > "));
+      } else {
+        const c1T = { raw: document.getElementById("cipC1Top").value.trim(), tree: null };
+        const c1B = { raw: document.getElementById("cipC1Bot").value.trim(), tree: null };
+        const c2T = { raw: document.getElementById("cipC2Top").value.trim(), tree: null };
+        const c2B = { raw: document.getElementById("cipC2Bot").value.trim(), tree: null };
+
+        [c1T, c1B, c2T, c2B].forEach(function(g) { g.tree = buildCipTreeFromFragment(g.raw); });
+        if (!c1T.tree || !c1B.tree || !c2T.tree || !c2B.tree) {
+          out.classList.add("error");
+          out.textContent = "Enter 4 valid substituent fragments on the alkene.";
+          return;
+        }
+
+        const cmp1 = compareCipTrees(c1T.tree, c1B.tree);
+        const cmp2 = compareCipTrees(c2T.tree, c2B.tree);
+        const p1Top = cmp1.cmp >= 0 ? 1 : 2;
+        const p2Top = cmp2.cmp >= 0 ? 1 : 2;
+
+        svgWrap.innerHTML =
+          '<svg width="260" height="140" viewBox="0 0 260 140">' +
+            '<line x1="100" y1="67" x2="160" y2="67" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="100" y1="73" x2="160" y2="73" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="100" y1="70" x2="64" y2="35" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="100" y1="70" x2="64" y2="105" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="160" y1="70" x2="196" y2="35" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<line x1="160" y1="70" x2="196" y2="105" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+            '<text x="52" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(c1T.raw) + ' <tspan fill="#dc2626">[#' + p1Top + "]</tspan></text>" +
+            '<text x="52" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(c1B.raw) + ' <tspan fill="#dc2626">[#' + (3 - p1Top) + "]</tspan></text>" +
+            '<text x="208" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(c2T.raw) + ' <tspan fill="#dc2626">[#' + p2Top + "]</tspan></text>" +
+            '<text x="208" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(c2B.raw) + ' <tspan fill="#dc2626">[#' + (3 - p2Top) + "]</tspan></text>" +
+          "</svg>";
+
+        out.classList.remove("error");
+        if (cmp1.cmp === 0 || cmp2.cmp === 0) {
+          out.innerHTML = '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Alkene Stereochemistry</div><div class="res-metric-val">No E/Z Isomerism</div><div class="res-metric-sub">Identical groups on at least one sp² carbon</div></div></div>';
+          return;
+        }
+
+        const isZ = (cmp1.cmp > 0 && cmp2.cmp > 0) || (cmp1.cmp < 0 && cmp2.cmp < 0);
+        const ezCfg = isZ ? "(Z)" : "(E)";
+        out.innerHTML =
+          '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Configuration</div><div class="res-metric-val">' + ezCfg + '</div><div class="res-metric-sub">' + (isZ ? "Same side (Zusammen)" : "Opposite sides (Entgegen)") + "</div></div></div>" +
+          '<ul class="protocol-steps" style="margin-top:8px;">' +
+            "<li><strong>C1:</strong> " + escapeHtml(cmp1.cmp > 0 ? c1T.raw + " > " + c1B.raw : c1B.raw + " > " + c1T.raw) + " (Sphere " + cmp1.sphere + ": " + escapeHtml(cmp1.reason) + ")</li>" +
+            "<li><strong>C2:</strong> " + escapeHtml(cmp2.cmp > 0 ? c2T.raw + " > " + c2B.raw : c2B.raw + " > " + c2T.raw) + " (Sphere " + cmp2.sphere + ": " + escapeHtml(cmp2.reason) + ")</li>" +
+          "</ul>";
+        if (logIt) logCalculation("CIP E/Z", ezCfg + " | C1: " + c1T.raw + "/" + c1B.raw + ", C2: " + c2T.raw + "/" + c2B.raw);
+      }
+    }
+
+    onEl("cipMode", "change", function() {
+      const isRs = document.getElementById("cipMode").value === "rs";
+      document.getElementById("cipRsInputs").style.display = isRs ? "block" : "none";
+      document.getElementById("cipEzInputs").style.display = isRs ? "none" : "block";
+      document.getElementById("cipRsPresets").style.display = isRs ? "flex" : "none";
+      document.getElementById("cipEzPresets").style.display = isRs ? "none" : "flex";
+      runCipRanker(false);
+    });
+    onEl("calcCipBtn", "click", function() { runCipRanker(true); });
+    document.querySelectorAll(".cip-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        const m = btn.dataset.mode;
+        const g = btn.dataset.g.split(",");
+        document.getElementById("cipMode").value = m;
+        document.getElementById("cipRsInputs").style.display = m === "rs" ? "block" : "none";
+        document.getElementById("cipEzInputs").style.display = m === "rs" ? "none" : "block";
+        document.getElementById("cipRsPresets").style.display = m === "rs" ? "flex" : "none";
+        document.getElementById("cipEzPresets").style.display = m === "rs" ? "none" : "flex";
+        if (m === "rs") {
+          document.getElementById("cipTop").value = g[0];
+          document.getElementById("cipLeft").value = g[1];
+          document.getElementById("cipWedge").value = g[2];
+          document.getElementById("cipDash").value = g[3];
+        } else {
+          document.getElementById("cipC1Top").value = g[0];
+          document.getElementById("cipC1Bot").value = g[1];
+          document.getElementById("cipC2Top").value = g[2];
+          document.getElementById("cipC2Bot").value = g[3];
+        }
+        runCipRanker(true);
+      });
+    });
+    runCipRanker(false);
+
+    // --- 9C. Fischer & Haworth Projection Converter ---
+    let fischRows = [
+      { L: "H", R: "OH" },
+      { L: "OH", R: "H" },
+      { L: "H", R: "OH" },
+      { L: "H", R: "OH" }
+    ];
+
+    function renderFischerInputs() {
+      const wrap = document.getElementById("fischRowsWrap");
+      if (!wrap) return;
+      wrap.innerHTML = fischRows.map(function(row, idx) {
+        return '<div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;">' +
+          '<span class="mono" style="font-size:0.74rem;font-weight:700;color:var(--text-muted);">C' + (idx + 2) + "</span>" +
+          '<input type="text" class="input-box mono fisch-in-l" data-idx="' + idx + '" value="' + escapeHtml(row.L) + '" placeholder="Left">' +
+          '<button type="button" class="btn-small fisch-swap-row" data-idx="' + idx + '" title="Swap Left/Right">⇄</button>' +
+          '<input type="text" class="input-box mono fisch-in-r" data-idx="' + idx + '" value="' + escapeHtml(row.R) + '" placeholder="Right">' +
+        "</div>";
+      }).join("");
+
+      wrap.querySelectorAll(".fisch-in-l").forEach(function(inp) {
+        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].L = inp.value; });
+      });
+      wrap.querySelectorAll(".fisch-in-r").forEach(function(inp) {
+        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].R = inp.value; });
+      });
+      wrap.querySelectorAll(".fisch-swap-row").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          const i = parseInt(btn.dataset.idx, 10);
+          const tmp = fischRows[i].L;
+          fischRows[i].L = fischRows[i].R;
+          fischRows[i].R = tmp;
+          renderFischerInputs();
+          runFischerConverter(false);
+        });
+      });
+    }
+
+    function buildFischerBackboneStr(isTopDir, fromIdx, topCap, botCap) {
+      let segs = [];
+      if (isTopDir) {
+        segs.push(normalizeCipFragment(topCap) || "C");
+        for (let k = 0; k < fromIdx; k++) {
+          const lSmi = normalizeCipFragment(fischRows[k].L) || "H";
+          const rSmi = normalizeCipFragment(fischRows[k].R) || "H";
+          const br = [];
+          if (lSmi !== "H") br.push("(" + lSmi + ")");
+          if (rSmi !== "H") br.push("(" + rSmi + ")");
+          segs.push("C" + br.join(""));
+        }
+        return segs.reverse().join("");
+      }
+      for (let k = fromIdx + 1; k < fischRows.length; k++) {
+        const lSmi = normalizeCipFragment(fischRows[k].L) || "H";
+        const rSmi = normalizeCipFragment(fischRows[k].R) || "H";
+        const br = [];
+        if (lSmi !== "H") br.push("(" + lSmi + ")");
+        if (rSmi !== "H") br.push("(" + rSmi + ")");
+        segs.push("C" + br.join(""));
+      }
+      segs.push(normalizeCipFragment(botCap) || "C");
+      return segs.join("");
+    }
+
+    function computeFischerCenterRS(idx, topCap, botCap) {
+      const fPos = [
+        { pos: [0, 0.8, -0.6], raw: buildFischerBackboneStr(true, idx, topCap, botCap) },
+        { pos: [0, -0.8, -0.6], raw: buildFischerBackboneStr(false, idx, topCap, botCap) },
+        { pos: [-0.8, 0, 0.6], raw: fischRows[idx].L.trim() },
+        { pos: [0.8, 0, 0.6], raw: fischRows[idx].R.trim() }
+      ];
+      for (let i = 0; i < 4; i++) {
+        fPos[i].tree = buildCipTreeFromFragment(fPos[i].raw);
+        if (!fPos[i].tree) return "?";
+      }
+      const sorted = fPos.slice().sort(function(a, b) { return compareCipTrees(b.tree, a.tree).cmp; });
+      for (let k = 0; k < 3; k++) {
+        if (compareCipTrees(sorted[k].tree, sorted[k + 1].tree).cmp === 0) return "Achiral";
+      }
+      const p1 = sorted[0].pos, p2 = sorted[1].pos, p3 = sorted[2].pos, p4 = sorted[3].pos;
+      const v1 = [p1[0] - p4[0], p1[1] - p4[1], p1[2] - p4[2]];
+      const v2 = [p2[0] - p4[0], p2[1] - p4[1], p2[2] - p4[2]];
+      const v3 = [p3[0] - p4[0], p3[1] - p4[1], p3[2] - p4[2]];
+      const det =
+        v1[0] * (v2[1] * v3[2] - v2[2] * v3[1]) -
+        v1[1] * (v2[0] * v3[2] - v2[2] * v3[0]) +
+        v1[2] * (v2[0] * v3[1] - v2[1] * v3[0]);
+      return det < 0 ? "R" : "S";
+    }
+
+    let lastHaworthPyranoseSpec = null;
+
+    function runFischerConverter(logIt) {
+      const topCap = document.getElementById("fischTop").value.trim() || "CHO";
+      const botCap = document.getElementById("fischBot").value.trim() || "CH2OH";
+      const viewMode = document.getElementById("fischOutView").value;
+      const svgWrap = document.getElementById("fischSvgWrap");
+      const out = document.getElementById("fischResultBox");
+      const toChairBtn = document.getElementById("fischToChairBtn");
+      if (!svgWrap || !out) return;
+
+      const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const textCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+      const rsList = fischRows.map(function(_, idx) { return computeFischerCenterRS(idx, topCap, botCap); });
+
+      const botRow = fischRows[fischRows.length - 1];
+      let dlLabel = "—";
+      if (botRow) {
+        const isL = /^(OH|NH2|Cl|Br|F|OCH3)$/i.test(botRow.L.trim()) && !/^(OH|NH2|Cl|Br|F|OCH3)$/i.test(botRow.R.trim());
+        const isD = /^(OH|NH2|Cl|Br|F|OCH3)$/i.test(botRow.R.trim()) && !/^(OH|NH2|Cl|Br|F|OCH3)$/i.test(botRow.L.trim());
+        if (isD) dlLabel = "D-Configuration";
+        else if (isL) dlLabel = "L-Configuration";
+      }
+
+      let isMeso = false;
+      if (topCap.toUpperCase() === botCap.toUpperCase() && fischRows.length >= 2) {
+        let sym = true;
+        for (let k = 0; k < Math.floor(fischRows.length / 2); k++) {
+          const rA = fischRows[k], rB = fischRows[fischRows.length - 1 - k];
+          if (rA.L.trim() !== rB.L.trim() || rA.R.trim() !== rB.R.trim()) { sym = false; break; }
+        }
+        if (sym && rsList.some(function(x) { return x === "R" || x === "S"; })) isMeso = true;
+      }
+
+      const nR = fischRows.length;
+      const fH = 70 + nR * 44;
+      const topY = 26, botY = fH - 18;
+      const fLines = [
+        '<line x1="110" y1="' + topY + '" x2="110" y2="' + (botY - 10) + '" stroke="' + strokeCol + '" stroke-width="2.2"/>',
+        '<text x="110" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(topCap) + "</text>",
+        '<text x="110" y="' + (botY + 5) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(botCap) + "</text>"
+      ];
+      fischRows.forEach(function(rw, idx) {
+        const y = 52 + idx * 44;
+        fLines.push('<line x1="72" y1="' + y + '" x2="148" y2="' + y + '" stroke="' + strokeCol + '" stroke-width="2.2"/>');
+        fLines.push('<text x="64" y="' + (y + 4) + '" text-anchor="end" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(rw.L) + "</text>");
+        fLines.push('<text x="156" y="' + (y + 4) + '" text-anchor="start" font-size="12" font-weight="700" fill="' + textCol + '">' + escapeHtml(rw.R) + "</text>");
+        fLines.push('<text x="195" y="' + (y + 4) + '" text-anchor="start" font-size="10" font-weight="700" fill="#dc2626">(' + rsList[idx] + ")</text>");
+      });
+      const fischerSvg =
+        '<div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px;text-align:center;">' +
+          '<div class="prop-label" style="margin-bottom:4px;">Fischer Projection</div>' +
+          '<svg width="225" height="' + fH + '" viewBox="0 0 225 ' + fH + '">' + fLines.join("") + "</svg>" +
+        "</div>";
+
+      let rightSvg = "";
+      lastHaworthPyranoseSpec = null;
+
+      if (viewMode === "zigzag") {
+        if (toChairBtn) toChairBtn.style.display = "none";
+        const stepX = 38, baseX = 36, midY = 82;
+        const pts = [{ x: baseX, y: midY + 18, label: topCap }];
+        for (let k = 0; k < nR; k++) {
+          pts.push({ x: baseX + (k + 1) * stepX, y: k % 2 === 0 ? (midY - 14) : (midY + 18), row: fischRows[k], up: k % 2 === 0 });
+        }
+        pts.push({ x: baseX + (nR + 1) * stepX, y: nR % 2 === 0 ? (midY - 14) : (midY + 18), label: botCap });
+
+        const zW = Math.max(230, baseX * 2 + (nR + 1) * stepX);
+        const zElems = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          zElems.push('<line x1="' + pts[i].x + '" y1="' + pts[i].y + '" x2="' + pts[i + 1].x + '" y2="' + pts[i + 1].y + '" stroke="' + strokeCol + '" stroke-width="2.2"/>');
+        }
+        zElems.push('<text x="' + (pts[0].x - 4) + '" y="' + (pts[0].y + 14) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + textCol + '">' + escapeHtml(topCap) + "</text>");
+        const lastPt = pts[pts.length - 1];
+        zElems.push('<text x="' + (lastPt.x + 4) + '" y="' + (lastPt.y + (lastPt.y < midY ? -8 : 14)) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + textCol + '">' + escapeHtml(botCap) + "</text>");
+
+        for (let k = 0; k < nR; k++) {
+          const p = pts[k + 1];
+          const wedgeLbl = p.up ? p.row.L : p.row.R;
+          const dashLbl = p.up ? p.row.R : p.row.L;
+          const dirY = p.up ? -1 : 1;
+          const wx = p.x - 14, wy = p.y + dirY * 32;
+          const dx = p.x + 14, dy = p.y + dirY * 32;
+          zElems.push('<polygon points="' + p.x + "," + p.y + " " + (wx - 4) + "," + wy + " " + (wx + 4) + "," + wy + '" fill="' + strokeCol + '"/>');
+          zElems.push('<line x1="' + p.x + '" y1="' + p.y + '" x2="' + dx + '" y2="' + dy + '" stroke="' + strokeCol + '" stroke-width="2" stroke-dasharray="3,2"/>');
+          zElems.push('<text x="' + (wx - 2) + '" y="' + (wy + dirY * 11) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + textCol + '">' + escapeHtml(wedgeLbl) + "</text>");
+          zElems.push('<text x="' + (dx + 2) + '" y="' + (dy + dirY * 11) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + textCol + '">' + escapeHtml(dashLbl) + "</text>");
+        }
+        rightSvg =
+          '<div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px;text-align:center;overflow-x:auto;">' +
+            '<div class="prop-label" style="margin-bottom:4px;">Wedge–Dash Zigzag</div>' +
+            '<svg width="' + zW + '" height="164" viewBox="0 0 ' + zW + ' 164">' + zElems.join("") + "</svg>" +
+          "</div>";
+      } else {
+        const isBeta = viewMode === "haworth_beta";
+        if (nR !== 4 && nR !== 3) {
+          if (toChairBtn) toChairBtn.style.display = "none";
+          rightSvg = '<div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:12px;display:flex;align-items:center;justify-content:center;font-size:0.78rem;color:var(--text-secondary);">Haworth cyclization requires 3 chiral centers (pentofuranose) or 4 chiral centers (hexopyranose).</div>';
+        } else {
+          const isD = dlLabel !== "L-Configuration";
+          const ch2ohUp = isD;
+          const c1OhUp = isBeta ? ch2ohUp : !ch2ohUp;
+
+          if (nR === 4) {
+            const c2Up = fischRows[0].L.trim() === "OH";
+            const c3Up = fischRows[1].L.trim() === "OH";
+            const c4Up = fischRows[2].L.trim() === "OH";
+            lastHaworthPyranoseSpec = [
+              { c: 1, dir: c1OhUp ? "u" : "d", g: "OH" },
+              { c: 2, dir: c2Up ? "u" : "d", g: "OH" },
+              { c: 3, dir: c3Up ? "u" : "d", g: "OH" },
+              { c: 4, dir: c4Up ? "u" : "d", g: "OH" },
+              { c: 5, dir: ch2ohUp ? "u" : "d", g: "CH2OH" }
+            ];
+            if (toChairBtn) toChairBtn.style.display = "inline-flex";
+
+            function hBond(x, y, up, lbl) {
+              const ty = up ? (y - 24) : (y + 24);
+              const ly = up ? (ty - 6) : (ty + 11);
+              return '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + ty + '" stroke="' + strokeCol + '" stroke-width="2"/>' +
+                '<text x="' + x + '" y="' + ly + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (lbl === "OH" || lbl === "CH₂OH" ? "#dc2626" : textCol) + '">' + lbl + "</text>";
+            }
+
+            rightSvg =
+              '<div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px;text-align:center;">' +
+                '<div class="prop-label" style="margin-bottom:4px;">Haworth (' + (isBeta ? "β" : "α") + "-" + (isD ? "D" : "L") + "-Pyranose)</div>" +
+                '<svg width="240" height="170" viewBox="0 0 240 170">' +
+                  '<polygon points="150,55 190,85 162,115 78,115 50,85 90,55" fill="none" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+                  '<line x1="78" y1="115" x2="162" y2="115" stroke="' + strokeCol + '" stroke-width="4.2"/>' +
+                  '<rect x="138" y="45" width="22" height="18" fill="var(--bg-secondary)"/>' +
+                  '<text x="149" y="59" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">O</text>' +
+                  hBond(190, 85, c1OhUp, "OH") + hBond(162, 115, c2Up, "OH") + hBond(78, 115, c3Up, "OH") + hBond(50, 85, c4Up, "OH") + hBond(90, 55, ch2ohUp, "CH₂OH") +
+                "</svg>" +
+              "</div>";
+          } else {
+            if (toChairBtn) toChairBtn.style.display = "none";
+            const c2Up = fischRows[0].L.trim() === "OH";
+            const c3Up = fischRows[1].L.trim() === "OH";
+            function fBond(x, y, up, lbl) {
+              const ty = up ? (y - 24) : (y + 24);
+              const ly = up ? (ty - 6) : (ty + 11);
+              return '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + ty + '" stroke="' + strokeCol + '" stroke-width="2"/>' +
+                '<text x="' + x + '" y="' + ly + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (lbl === "OH" || lbl === "CH₂OH" ? "#dc2626" : textCol) + '">' + lbl + "</text>";
+            }
+            rightSvg =
+              '<div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px;text-align:center;">' +
+                '<div class="prop-label" style="margin-bottom:4px;">Haworth (' + (isBeta ? "β" : "α") + "-" + (isD ? "D" : "L") + "-Furanose)</div>" +
+                '<svg width="240" height="170" viewBox="0 0 240 170">' +
+                  '<polygon points="120,44 176,78 152,116 88,116 64,78" fill="none" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+                  '<line x1="88" y1="116" x2="152" y2="116" stroke="' + strokeCol + '" stroke-width="4.2"/>' +
+                  '<rect x="109" y="34" width="22" height="18" fill="var(--bg-secondary)"/>' +
+                  '<text x="120" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">O</text>' +
+                  fBond(176, 78, c1OhUp, "OH") + fBond(152, 116, c2Up, "OH") + fBond(88, 116, c3Up, "OH") + fBond(64, 78, ch2ohUp, "CH₂OH") +
+                "</svg>" +
+              "</div>";
+          }
+        }
+      }
+
+      svgWrap.innerHTML = fischerSvg + rightSvg;
+      out.classList.remove("error");
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Descriptors (C2–C' + (nR + 1) + ')</div><div class="res-metric-val" style="font-size:0.86rem;">' + rsList.map(function(r, i) { return (i + 2) + r; }).join(", ") + '</div><div class="res-metric-sub">' + dlLabel + (isMeso ? " • Meso (Achiral)" : "") + "</div></div>" +
+        "</div>";
+      if (logIt) logCalculation("Fischer / Haworth", topCap + "… → " + rsList.map(function(r, i) { return (i + 2) + r; }).join(",") + " (" + dlLabel + ")");
+    }
+
+    onEl("fischAddRowBtn", "click", function() { if (fischRows.length < 4) { fischRows.push({ L: "H", R: "OH" }); renderFischerInputs(); runFischerConverter(false); } });
+    onEl("fischRemRowBtn", "click", function() { if (fischRows.length > 1) { fischRows.pop(); renderFischerInputs(); runFischerConverter(false); } });
+    onEl("fischRot180Btn", "click", function() {
+      const tmp = document.getElementById("fischTop").value;
+      document.getElementById("fischTop").value = document.getElementById("fischBot").value;
+      document.getElementById("fischBot").value = tmp;
+      fischRows = fischRows.slice().reverse().map(function(r) { return { L: r.R, R: r.L }; });
+      renderFischerInputs(); runFischerConverter(false);
+    });
+    onEl("fischMirrorBtn", "click", function() {
+      fischRows = fischRows.map(function(r) { return { L: r.R, R: r.L }; });
+      renderFischerInputs(); runFischerConverter(false);
+    });
+    onEl("fischOutView", "change", function() { runFischerConverter(false); });
+    onEl("calcFischerBtn", "click", function() { runFischerConverter(true); });
+    document.querySelectorAll(".fisch-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("fischTop").value = btn.dataset.top;
+        document.getElementById("fischBot").value = btn.dataset.bot;
+        fischRows = btn.dataset.rows.split(",").map(function(pair) { const lr = pair.split("|"); return { L: lr[0], R: lr[1] }; });
+        renderFischerInputs(); runFischerConverter(true);
+      });
+    });
+
+    onEl("fischToChairBtn", "click", function() {
+      if (!lastHaworthPyranoseSpec) return;
+      chairState = [{ u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }];
+      lastHaworthPyranoseSpec.forEach(function(item) { chairState[item.c - 1][item.dir] = item.g; });
+      renderChairInputs();
+      runChairCalculator(false);
+      activateOrgChemDomain("chair");
+    });
+
+    renderFischerInputs();
+    runFischerConverter(false);
+
+    // --- 9D. Chair Conformation & Newman Projection ---
+    const CHAIR_A_VALUES = { H: 0.0, F: 0.6, CN: 0.7, Cl: 2.0, Br: 2.0, OCH3: 3.1, OH: 3.7, CH2OH: 7.3, COOH: 5.9, CH3: 7.3, Et: 7.5, iPr: 9.2, Ph: 12.1, tBu: 20.5 };
+    const CHAIR_GROUP_OPTIONS = ["H", "CH3", "Et", "iPr", "tBu", "Ph", "OH", "OCH3", "CH2OH", "Cl", "Br", "F", "CN", "COOH"];
+
+    let chairState = [
+      { u: "CH3", d: "H" }, { u: "H", d: "CH3" }, { u: "H", d: "H" },
+      { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }
+    ];
+
+    function renderChairInputs() {
+      const tb = document.getElementById("chairInputsTbody");
+      if (!tb) return;
+      tb.innerHTML = chairState.map(function(row, idx) {
+        const optsU = CHAIR_GROUP_OPTIONS.map(function(g) { return '<option value="' + g + '"' + (row.u === g ? " selected" : "") + ">" + g + "</option>"; }).join("");
+        const optsD = CHAIR_GROUP_OPTIONS.map(function(g) { return '<option value="' + g + '"' + (row.d === g ? " selected" : "") + ">" + g + "</option>"; }).join("");
+        return "<tr><td class='mono'><strong>C" + (idx + 1) + "</strong></td><td><select class='chair-sel-u' data-idx='" + idx + "'>" + optsU + "</select></td><td><select class='chair-sel-d' data-idx='" + idx + "'>" + optsD + "</select></td></tr>";
+      }).join("");
+
+      tb.querySelectorAll(".chair-sel-u").forEach(function(sel) {
+        sel.addEventListener("change", function() { chairState[parseInt(sel.dataset.idx, 10)].u = sel.value; runChairCalculator(false); });
+      });
+      tb.querySelectorAll(".chair-sel-d").forEach(function(sel) {
+        sel.addEventListener("change", function() { chairState[parseInt(sel.dataset.idx, 10)].d = sel.value; runChairCalculator(false); });
+      });
+    }
+
+    function runChairCalculator(logIt) {
+      const svgWrap = document.getElementById("chairSvgWrap");
+      const out = document.getElementById("chairResultBox");
+      if (!svgWrap || !out) return;
+
+      let e1 = 0, e2 = 0;
+      const axialList1 = [], axialList2 = [];
+      for (let i = 0; i < 6; i++) {
+        const odd = i % 2 === 0;
+        const axGrp1 = odd ? chairState[i].u : chairState[i].d;
+        const axGrp2 = odd ? chairState[i].d : chairState[i].u;
+        e1 += CHAIR_A_VALUES[axGrp1] || 0;
+        e2 += CHAIR_A_VALUES[axGrp2] || 0;
+        if (axGrp1 !== "H") axialList1.push({ up: odd });
+        if (axGrp2 !== "H") axialList2.push({ up: !odd });
+      }
+      function diaxialPenalty(list) {
+        let pen = 0;
+        for (let a = 0; a < list.length; a++) {
+          for (let b = a + 1; b < list.length; b++) { if (list[a].up === list[b].up) pen += 8.0; }
+        }
+        return pen;
+      }
+      e1 += diaxialPenalty(axialList1);
+      e2 += diaxialPenalty(axialList2);
+
+      const dG = e2 - e1;
+      const keq = Math.exp(-dG / (8.31446 * 298.15 / 1000));
+      const pct1 = (1 / (1 + keq)) * 100;
+      const pct2 = 100 - pct1;
+      const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const textCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+
+      function drawChairSvg(ox, isFlipped, title) {
+        const v1 = isFlipped
+          ? [ [ox + 150, 82], [ox + 112, 102], [ox + 58, 92], [ox + 26, 56], [ox + 64, 38], [ox + 118, 48] ]
+          : [ [ox + 150, 56], [ox + 118, 92], [ox + 64, 102], [ox + 26, 82], [ox + 58, 48], [ox + 112, 38] ];
+        const eqDir = [ [18, 6], [14, -10], [-14, 10], [-18, -6], [-14, 10], [14, -10] ];
+        const parts = [
+          '<text x="' + (ox + 88) + '" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="' + textCol + '">' + title + "</text>",
+          '<polygon points="' + v1.map(function(p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.1"/>'
+        ];
+        for (let i = 0; i < 6; i++) {
+          const odd = i % 2 === 0;
+          const upIsAx = isFlipped ? !odd : odd;
+          const axG = upIsAx ? chairState[i].u : chairState[i].d;
+          const eqG = upIsAx ? chairState[i].d : chairState[i].u;
+          const pt = v1[i];
+          const ay = upIsAx ? (pt[1] - 22) : (pt[1] + 22);
+          const ex = pt[0] + eqDir[i][0], ey = pt[1] + eqDir[i][1];
+          if (axG !== "H") {
+            parts.push('<line x1="' + pt[0] + '" y1="' + pt[1] + '" x2="' + pt[0] + '" y2="' + ay + '" stroke="#dc2626" stroke-width="2"/>');
+            parts.push('<text x="' + pt[0] + '" y="' + (upIsAx ? ay - 4 : ay + 10) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dc2626">' + axG + "</text>");
+          }
+          if (eqG !== "H") {
+            parts.push('<line x1="' + pt[0] + '" y1="' + pt[1] + '" x2="' + ex + '" y2="' + ey + '" stroke="#16a34a" stroke-width="2"/>');
+            parts.push('<text x="' + (ex + (eqDir[i][0] > 0 ? 10 : -10)) + '" y="' + (ey + 3) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#16a34a">' + eqG + "</text>");
+          }
+        }
+        return parts.join("");
+      }
+
+      svgWrap.innerHTML =
+        '<svg width="390" height="136" viewBox="0 0 390 136">' +
+          drawChairSvg(0, false, "Chair 1 (" + pct1.toFixed(0) + "%)") +
+          '<text x="195" y="74" text-anchor="middle" font-size="16" font-weight="700" fill="' + strokeCol + '">⇌</text>' +
+          drawChairSvg(214, true, "Chair 2 (" + pct2.toFixed(0) + "%)") +
+        "</svg>";
+
+      const favLbl = Math.abs(pct1 - pct2) < 1 ? "Equal Energy (50:50)" : (pct1 > pct2 ? "Chair 1 Favored (" + pct1.toFixed(1) + "%)" : "Chair 2 Favored (" + pct2.toFixed(1) + "%)");
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Favored Conformer</div><div class="res-metric-val" style="font-size:0.86rem;">' + favLbl + '</div><div class="res-metric-sub">Axial=Red, Eq=Green</div></div>' +
+          '<div class="res-metric"><div class="res-metric-label">Strain E₁ / E₂</div><div class="res-metric-val" style="font-size:0.84rem;">' + e1.toFixed(1) + " / " + e2.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">ΔG = ' + dG.toFixed(2) + " kJ/mol</div></div>" +
+        "</div>";
+      if (logIt) logCalculation("Chair Flip", favLbl + " (E₁=" + e1.toFixed(1) + ", E₂=" + e2.toFixed(1) + " kJ/mol)");
+    }
+
+    document.querySelectorAll(".chair-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        chairState = [{ u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }, { u: "H", d: "H" }];
+        btn.dataset.spec.split(",").forEach(function(part) {
+          const seg = part.split(":");
+          chairState[parseInt(seg[0], 10) - 1][seg[1]] = seg[2];
+        });
+        renderChairInputs(); runChairCalculator(true);
+      });
+    });
+    renderChairInputs();
+    runChairCalculator(false);
+
+    const NEWM_GROUPS = ["H", "CH3", "Et", "iPr", "tBu", "Cl", "Br", "OH", "Ph"];
+    (function populateNewmanSelects() {
+      const ids = ["newmF1", "newmF2", "newmF3", "newmB1", "newmB2", "newmB3"];
+      const defs = ["CH3", "H", "H", "CH3", "H", "H"];
+      ids.forEach(function(id, i) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = NEWM_GROUPS.map(function(g) { return '<option value="' + g + '"' + (g === defs[i] ? " selected" : "") + ">" + g + "</option>"; }).join("");
+        el.addEventListener("change", runNewman);
+      });
+    })();
+
+    function newmanPairStrain(g1, g2, absDeltaDeg) {
+      const w1 = CHAIR_A_VALUES[g1] || 0, w2 = CHAIR_A_VALUES[g2] || 0;
+      const isBothH = g1 === "H" && g2 === "H";
+      const isOneH = (g1 === "H") !== (g2 === "H");
+      const eclipPeak = isBothH ? 4.0 : (isOneH ? (4.0 + 0.25 * (w1 + w2)) : (4.5 + 0.55 * (w1 + w2)));
+      const gauchePeak = (!isBothH && !isOneH) ? (0.26 * (w1 + w2)) : 0;
+      const rad = (absDeltaDeg * Math.PI) / 180;
+      return eclipPeak * Math.pow(Math.cos(1.5 * rad), 2) * (absDeltaDeg < 60 ? 1 : 0.2) + gauchePeak * Math.exp(-Math.pow((absDeltaDeg - 60) / 28, 2));
+    }
+
+    function computeNewmanTotalStrain(fArr, bArr, thetaDeg) {
+      const fAng = [0, 120, 240];
+      let total = 0;
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          let diff = Math.abs(fAng[i] - ((fAng[j] + thetaDeg) % 360)) % 360;
+          if (diff > 180) diff = 360 - diff;
+          if (diff < 95) total += newmanPairStrain(fArr[i], bArr[j], diff);
+        }
+      }
+      return total;
+    }
+
+    function runNewman() {
+      const fArr = [document.getElementById("newmF1").value, document.getElementById("newmF2").value, document.getElementById("newmF3").value];
+      const bArr = [document.getElementById("newmB1").value, document.getElementById("newmB2").value, document.getElementById("newmB3").value];
+      const theta = ((parseFloat(document.getElementById("newmAngleNum").value) || 0) % 360 + 360) % 360;
+      const svgWrap = document.getElementById("newmSvgWrap");
+      const eWrap = document.getElementById("newmEnergySvgWrap");
+      const out = document.getElementById("newmResultBox");
+      if (!svgWrap || !eWrap || !out) return;
+
+      const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const textCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+      const cx = 75, cy = 75, R = 28, fDegs = [0, 120, 240];
+      const parts = ['<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>'];
+
+      fDegs.forEach(function(baseD, idx) {
+        const rad = ((baseD + theta - 90) * Math.PI) / 180;
+        const x1 = cx + R * Math.cos(rad), y1 = cy + R * Math.sin(rad);
+        const x2 = cx + 52 * Math.cos(rad), y2 = cy + 52 * Math.sin(rad);
+        const lx = cx + 63 * Math.cos(rad), ly = cy + 63 * Math.sin(rad) + 3.5;
+        parts.push('<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#2563eb" stroke-width="2.1"/>');
+        parts.push('<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">' + bArr[idx] + "</text>");
+      });
+      fDegs.forEach(function(d, idx) {
+        const rad = ((d - 90) * Math.PI) / 180;
+        const x2 = cx + 44 * Math.cos(rad), y2 = cy + 44 * Math.sin(rad);
+        const lx = cx + 57 * Math.cos(rad), ly = cy + 57 * Math.sin(rad) + 3.5;
+        parts.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="2.4"/>');
+        parts.push('<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + textCol + '">' + fArr[idx] + "</text>");
+      });
+      parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="' + strokeCol + '"/>');
+      svgWrap.innerHTML = '<svg width="150" height="150" viewBox="0 0 150 150">' + parts.join("") + "</svg>";
+
+      const ePts = [];
+      let maxE = 1;
+      for (let a = 0; a <= 360; a += 10) {
+        const ev = computeNewmanTotalStrain(fArr, bArr, a);
+        ePts.push({ a: a, e: ev });
+        if (ev > maxE) maxE = ev;
+      }
+      const curE = computeNewmanTotalStrain(fArr, bArr, theta);
+      const pw = 160, ph = 110, padL = 12, padT = 16;
+      const poly = ePts.map(function(p) {
+        return (padL + (p.a / 360) * (pw - 24)).toFixed(1) + "," + (padT + (ph - 28) - (p.e / maxE) * (ph - 36)).toFixed(1);
+      }).join(" ");
+      const curX = padL + (theta / 360) * (pw - 24);
+      const curY = padT + (ph - 28) - (curE / maxE) * (ph - 36);
+
+      eWrap.innerHTML =
+        '<svg width="100%" height="132" viewBox="0 0 160 120">' +
+          '<text x="80" y="12" text-anchor="middle" font-size="9" font-weight="700" fill="' + textCol + '">Strain Energy (0°–360°)</text>' +
+          '<polyline fill="none" stroke="#dc2626" stroke-width="2" points="' + poly + '"/>' +
+          '<circle cx="' + curX.toFixed(1) + '" cy="' + curY.toFixed(1) + '" r="4.5" fill="#16a34a"/>' +
+          '<text x="12" y="114" font-size="8.5" fill="' + textCol + '">0°</text>' +
+          '<text x="72" y="114" font-size="8.5" fill="' + textCol + '">180°</text>' +
+          '<text x="132" y="114" font-size="8.5" fill="' + textCol + '">360°</text>' +
+        "</svg>";
+
+      const rem = theta % 120;
+      const nearEclipsed = rem < 18 || rem > 102;
+      const confName = nearEclipsed
+        ? (theta < 20 || theta > 340 ? "Syn-Periplanar (Eclipsed)" : "Eclipsed")
+        : (Math.abs(theta - 180) <= 22 ? "Anti-Periplanar (Lowest)" : "Gauche (Staggered)");
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Conformation</div><div class="res-metric-val" style="font-size:0.84rem;">' + confName + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Total Strain</div><div class="res-metric-val">' + curE.toFixed(1) + " kJ/mol</div></div>" +
+        "</div>";
+    }
+
+    bindRangeAndNumber("newmAngle", "newmAngleNum", runNewman);
+    document.querySelectorAll(".newm-ang-btn").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("newmAngle").value = btn.dataset.ang;
+        document.getElementById("newmAngleNum").value = btn.dataset.ang;
+        runNewman();
+      });
+    });
+    onEl("newmStepPlusBtn", "click", function() {
+      const next = ((parseFloat(document.getElementById("newmAngleNum").value) || 0) + 60) % 360;
+      document.getElementById("newmAngle").value = next;
+      document.getElementById("newmAngleNum").value = next;
+      runNewman();
+    });
+    document.querySelectorAll(".newm-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        const f = btn.dataset.f.split(","), b = btn.dataset.b.split(",");
+        document.getElementById("newmF1").value = f[0];
+        document.getElementById("newmF2").value = f[1];
+        document.getElementById("newmF3").value = f[2];
+        document.getElementById("newmB1").value = b[0];
+        document.getElementById("newmB2").value = b[1];
+        document.getElementById("newmB3").value = b[2];
+        document.getElementById("newmAngle").value = btn.dataset.ang;
+        document.getElementById("newmAngleNum").value = btn.dataset.ang;
+        runNewman();
+      });
+    });
+    runNewman();
+  
 /* =====================================================================
        4B. RRL FINDER (OPENALEX + CROSSREF, BOOLEAN, FILTERS, PAGING, LOG)
     ===================================================================== */
