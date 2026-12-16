@@ -3412,12 +3412,12 @@
           <!-- 3B. Stoichiometry & Yield (Merged Balancer + Limiting Reagent + Yield & Purity) -->
           <div id="subtab-stoichiometry" class="tool-panel">
             <div class="form-card" style="margin-bottom:16px;">
-              <h4>1. Equation Balancer &amp; Limiting Reagent</h4>
+              <h4>1. Equation Balancer</h4>
               <div class="field-group">
-                <label for="eqInput">Chemical Equation (use <code>-&gt;</code> or <code>=</code>)</label>
+                <label for="eqInput">Equation (use <code>-&gt;</code> or <code>=</code>)</label>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <input type="text" id="eqInput" class="input-box mono" style="flex:1;min-width:220px;" value="Fe2O3 + CO -> Fe + CO2">
-                  <button type="button" class="primary-btn" id="balanceEqBtn">Balance &amp; Compute</button>
+                  <button type="button" class="primary-btn" id="balanceEqBtn">Balance</button>
                 </div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
@@ -3433,12 +3433,11 @@
               <div class="stoich-table-wrap" id="stoichTableContainer"></div>
             </div>
 
-            <div class="form-card">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-                <h4 style="margin-bottom:0;">2. Reaction Yield &amp; Purity</h4>
-                <select id="yldModeSelect" class="input-box" style="width:auto;min-width:210px;padding:5px 9px;font-size:0.76rem;font-weight:700;" aria-label="Yield Input Mode">
-                  <option value="linked" selected>Linked to Balanced Equation Above</option>
-                  <option value="manual">Manual Entry (Standalone)</option>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <h4 style="margin-bottom:0;">2. Yield &amp; Purity</h4>
+                <select id="yldModeSelect" class="input-box" style="width:auto;min-width:185px;padding:5px 9px;font-size:0.76rem;font-weight:700;" aria-label="Yield Input Mode">
+                  <option value="linked" selected>Linked to Equation</option>
+                  <option value="manual">Manual Entry</option>
                 </select>
               </div>
 
@@ -3446,16 +3445,16 @@
               <div id="yldLinkedFields">
                 <div class="field-row">
                   <div class="field-group">
-                    <label for="yldTargetProductSelect">Target Product (from Equation)</label>
+                    <label for="yldTargetProductSelect">Target Product</label>
                     <select id="yldTargetProductSelect" class="input-box"></select>
                   </div>
                   <div class="field-group">
-                    <label>Auto-Synced Theoretical Yield</label>
+                    <label>Theoretical Yield</label>
                     <div id="yldLinkedSummary" class="input-box mono" style="background:var(--bg-secondary);font-weight:700;color:var(--brand-green);">—</div>
                   </div>
                 </div>
               </div>
-
+            
               <!-- Manual Mode -->
               <div id="yldManualFields" style="display:none;">
                 <div class="field-row">
@@ -3486,16 +3485,16 @@
 
               <div class="field-row">
                 <div class="field-group">
-                  <label for="yldActualMass">Actual Crude Mass Collected (g)</label>
+                  <label for="yldActualMass">Actual Mass (g)</label>
                   <input type="number" id="yldActualMass" class="input-box" value="6.15" step="any">
                 </div>
                 <div class="field-group">
-                  <label for="yldProductPurity">Product Purity (% w/w)</label>
+                  <label for="yldProductPurity">Purity (% w/w)</label>
                   <input type="number" id="yldProductPurity" class="input-box" value="100" min="0.1" max="100" step="any">
                 </div>
               </div>
 
-              <button type="button" class="primary-btn" id="calcYieldBtn">Calculate Yield &amp; Log</button>
+              <button type="button" class="primary-btn" id="calcYieldBtn">Calculate</button>
               <div id="yieldResult" class="result-banner"></div>
             </div>
           </div>
@@ -3847,7 +3846,7 @@
             <div class="tool-grid-2">
               <!-- Top-Left: Unified Unit + Concentration Converter -->
               <div class="form-card">
-                <h4>Unit &amp; Concentration Converter</h4>
+                <h4>Unit Converter</h4>
                 <div class="field-row">
                   <div class="field-group">
                     <label for="unitCategory">Quantity</label>
@@ -3866,7 +3865,7 @@
                 </div>
 
                 <div class="field-group" id="unitMwGroup">
-                  <label for="unitConcMW">Solute Molar Mass (g/mol)</label>
+                  <label for="unitConcMW">Molar Mass (g/mol)</label>
                   <input type="number" id="unitConcMW" class="input-box" value="58.44" step="any">
                 </div>
 
@@ -3888,18 +3887,18 @@
 
               <!-- Top-Right: Significant Figures (SF) Calculator -->
               <div class="form-card">
-                <h4>SF Calculator (PEMDAS)</h4>
+                <h4>SigFigs Calculator</h4>
                 <div class="field-group">
-                  <label for="sfExprInput">Arithmetic Expression (<code>+ - * / ^ ( )</code> &amp; <code>exact(n)</code>)</label>
+                  <label for="sfExprInput">Expression (<code>+ - * / ^ ( )</code> &amp; <code>exact(n)</code>)</label>
                   <input type="text" id="sfExprInput" class="input-box mono" value="(12.45 + 3.1) * 0.0450 / 2.10" placeholder="e.g., (12.45 + 3.1) * 0.0450 / 2.10">
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-                  <button type="button" class="chip-btn sf-preset" data-sf="(12.45 + 3.1) * 0.0450 / 2.10">Mixed PEMDAS</button>
-                  <button type="button" class="chip-btn sf-preset" data-sf="4.52e-3 * (18.4 - 6.12)">Sci. Notation</button>
+                  <button type="button" class="chip-btn sf-preset" data-sf="(12.45 + 3.1) * 0.0450 / 2.10">Mixed</button>
+                  <button type="button" class="chip-btn sf-preset" data-sf="4.52e-3 * (18.4 - 6.12)">Scientific</button>
                   <button type="button" class="chip-btn sf-preset" data-sf="(2.50)^2 * 3.1416">Exponent</button>
                   <button type="button" class="chip-btn sf-preset" data-sf="(12.45 + 12.55) / exact(2)">exact(n)</button>
                 </div>
-                <button type="button" class="primary-btn" id="calcSfBtn">Evaluate &amp; Round SF</button>
+                <button type="button" class="primary-btn" id="calcSfBtn">Calculate</button>
                 <div id="sfResultBox" class="result-banner"></div>
               </div>
 
@@ -7187,10 +7186,9 @@ let autoUnlocked = false;
     }).join("");
 
     wrap.innerHTML =
-      '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;color:var(--text-secondary);">Stoichiometry &amp; Limiting Reagent Table (Edit Reactant Masses in g)</div>' +
-      '<table class="stoich-table"><thead><tr><th>Species</th><th>MW (g/mol)</th><th>Input Mass (g)</th><th>Moles</th><th>Status / Theoretical Yield</th></tr></thead><tbody>' +
+      '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;color:var(--text-secondary);">Stoichiometry Table (edit masses in g)</div>' +
+      '<table class="stoich-table"><thead><tr><th>Species</th><th>MW (g/mol)</th><th>Mass (g)</th><th>Moles</th><th>Status / Yield</th></tr></thead><tbody>' +
       rowsHtml + "</tbody></table>";
-
     wrap.querySelectorAll(".stoich-mass-in").forEach(function(inp) {
       inp.addEventListener("input", updateStoichCalculations);
     });
@@ -8750,8 +8748,8 @@ let autoUnlocked = false;
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Limiting (' + limitingLabel + ')</div><div class="res-metric-val">' + limitingMolText + "</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">Theo. Yield (' + prodName + ')</div><div class="res-metric-val">' + formatLabNumberHtml(theo, 3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Pure Actual Mass</div><div class="res-metric-val">' + formatLabNumberHtml(pureMass, 3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Percent Yield</div><div class="res-metric-val">' + formatPctHtml(purePct, 2) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Pure Mass</div><div class="res-metric-val">' + formatLabNumberHtml(pureMass, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">% Yield</div><div class="res-metric-val">' + formatPctHtml(purePct, 2) + "%</div></div>" +
         "</div>" + yieldNote;
 
       if (logIt) {
@@ -9265,7 +9263,7 @@ let autoUnlocked = false;
         out.classList.remove("error");
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric" style="grid-column:1 / -1;"><div class="res-metric-label">Converted Value (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
+            '<div class="res-metric" style="grid-column:1 / -1;"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(molar, 5) + " M</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(molar * 1e3, 3) + " mM</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(ppmVal, 2) + "</div></div>" +
@@ -9286,7 +9284,7 @@ let autoUnlocked = false;
       out.classList.remove("error");
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Converted Value (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
         "</div>";
       if (logIt) logCalculation("Unit Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
     }
@@ -9648,9 +9646,9 @@ let autoUnlocked = false;
             '<div class="res-metric"><div class="res-metric-label">Precision</div><div class="res-metric-val" style="font-size:0.84rem;">' + fmt.sfLabel + '</div><div class="res-metric-sub">Unrounded: ' + rawStr + "</div></div>" +
           "</div>" +
           (res.steps.length > 0
-            ? '<div style="margin-top:10px;"><button type="button" class="btn-small" id="sfToggleStepsBtn">' + (sfStepsOpen ? "Hide Step-by-Step Order ▴" : "Show Step-by-Step Order ▾") + "</button></div>" +
+            ? '<div style="margin-top:10px;"><button type="button" class="btn-small" id="sfToggleStepsBtn">' + (sfStepsOpen ? "Hide Steps ▴" : "Show Steps ▾") + "</button></div>" +
               '<div class="sf-steps-wrap' + (sfStepsOpen ? " open" : "") + '" id="sfStepsWrap">' +
-                '<table class="sf-steps-table"><thead><tr><th>#</th><th>Operation (PEMDAS)</th><th>Sig-Fig Rule Applied</th><th>Intermediate (Guard Carried)</th></tr></thead><tbody>' + stepsRows + "</tbody></table>" +
+                '<table class="sf-steps-table"><thead><tr><th>#</th><th>Operation</th><th>Rule</th><th>Intermediate</th></tr></thead><tbody>' + stepsRows + "</tbody></table>" +
               "</div>"
             : "");
 
@@ -9659,7 +9657,7 @@ let autoUnlocked = false;
           const wrap = document.getElementById("sfStepsWrap");
           const tBtn = document.getElementById("sfToggleStepsBtn");
           if (wrap) wrap.classList.toggle("open", sfStepsOpen);
-          if (tBtn) tBtn.textContent = sfStepsOpen ? "Hide Step-by-Step Order ▴" : "Show Step-by-Step Order ▾";
+          if (tBtn) tBtn.textContent = sfStepsOpen ? "Hide Steps ▴" : "Show Steps ▾";
         });
 
         if (logIt) {
