@@ -7691,13 +7691,17 @@ let autoUnlocked = false;
 
     const species = reactants.concat(products);
     const parsed = [];
+    const initCoeffs = [];
     const elemSet = new Set();
 
     for (let i = 0; i < species.length; i++) {
-      const sp = species[i].replace(/^\d+\s*/, "");
+      const mLead = species[i].match(/^(\d+)\s*(.+)$/);
+      const initC = mLead ? parseInt(mLead[1], 10) : 1;
+      const sp = mLead ? mLead[2].trim() : species[i];
       const counts = parseSubCounts(sp);
       if (!counts || Object.keys(counts).length === 0) return { ok: false, msg: "Unrecognized formula: " + species[i] };
       const mwRes = calculateMolarMass(sp);
+      initCoeffs.push(initC);
       parsed.push({ formula: sp, displayFormula: formatChemFormula(sp), counts: counts, mw: mwRes.ok ? mwRes.mass : 0, isReactant: i < reactants.length });
       Object.keys(counts).forEach(function(el) { elemSet.add(el); });
     }
@@ -7705,6 +7709,18 @@ let autoUnlocked = false;
     const elements = Array.from(elemSet);
     const rows = elements.length;
     const cols = species.length;
+
+    function isBalancedBy(coeffsArr) {
+      return coeffsArr.every(function(c) { return c > 0; }) && elements.every(function(el) {
+        let sum = 0;
+        for (let c = 0; c < cols; c++) {
+          const cnt = parsed[c].counts[el] || 0;
+          sum += (parsed[c].isReactant ? cnt : -cnt) * coeffsArr[c];
+        }
+        return Math.abs(sum) < 1e-6;
+      });
+    }
+
     const M = [];
     for (let r = 0; r < rows; r++) {
       const row = [];
@@ -7746,24 +7762,48 @@ let autoUnlocked = false;
     for (let c = 0; c < cols; c++) {
       if (pivotCols.indexOf(c) === -1) freeCols.push(c);
     }
-    if (freeCols.length !== 1) return { ok: false, msg: "No unique integer balance found." };
+    if (freeCols.length === 0) return { ok: false, msg: "No positive integer balance found." };
 
-    const freeCol = freeCols[0];
-    const vec = new Array(cols).fill(0);
-    vec[freeCol] = 1;
-    for (let r = 0; r < pivotCols.length; r++) vec[pivotCols[r]] = -M[r][freeCol];
+    let coeffs = null;
+    if (freeCols.length === 1) {
+      const freeCol = freeCols[0];
+      const vec = new Array(cols).fill(0);
+      vec[freeCol] = 1;
+      for (let r = 0; r < pivotCols.length; r++) vec[pivotCols[r]] = -M[r][freeCol];
 
-    let scale = 1;
-    for (let d = 1; d <= 1000; d++) {
-      let allInt = true;
-      for (let c = 0; c < cols; c++) {
-        if (Math.abs(vec[c] * d - Math.round(vec[c] * d)) > 1e-5) { allInt = false; break; }
+      let scale = 1;
+      for (let d = 1; d <= 1000; d++) {
+        let allInt = true;
+        for (let c = 0; c < cols; c++) {
+          if (Math.abs(vec[c] * d - Math.round(vec[c] * d)) > 1e-5) { allInt = false; break; }
+        }
+        if (allInt) { scale = d; break; }
       }
-      if (allInt) { scale = d; break; }
+      coeffs = vec.map(function(v) { return Math.round(v * scale); });
+    } else if (isBalancedBy(initCoeffs)) {
+      coeffs = initCoeffs.slice();
+    } else if (freeCols.length === 2) {
+      let bestSum = Infinity;
+      for (let k1 = 1; k1 <= 8; k1++) {
+        for (let k2 = 1; k2 <= 8; k2++) {
+          const vec = new Array(cols).fill(0);
+          vec[freeCols[0]] = k1;
+          vec[freeCols[1]] = k2;
+          for (let r = 0; r < pivotCols.length; r++) {
+            vec[pivotCols[r]] = -(M[r][freeCols[0]] * k1 + M[r][freeCols[1]] * k2);
+          }
+          if (vec.every(function(v) { return v > 1e-5 && Math.abs(v - Math.round(v)) < 1e-5; })) {
+            const cand = vec.map(function(v) { return Math.round(v); });
+            const sum = cand.reduce(function(a, b) { return a + b; }, 0);
+            if (sum < bestSum) { bestSum = sum; coeffs = cand; }
+          }
+        }
+      }
     }
 
-    const coeffs = vec.map(function(v) { return Math.round(v * scale); });
-    if (coeffs.some(function(v) { return v <= 0; })) return { ok: false, msg: "No positive integer balance found." };
+    if (!coeffs || coeffs.some(function(v) { return v <= 0; })) {
+      return { ok: false, msg: "No unique integer balance found." };
+    }
 
     let g = coeffs[0];
     for (let c = 1; c < cols; c++) g = gcd(g, coeffs[c]);
@@ -11632,6 +11672,7 @@ let autoUnlocked = false;
       const res = balanceChemicalEquation(eqIn.value);
       if (!res.ok) {
         grnParsedSpecies = [];
+        prodSel.innerHTML = "";
         rWrap.innerHTML = '<div class="result-banner error">' + res.msg + "</div>";
         return;
       }
