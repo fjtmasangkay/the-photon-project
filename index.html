@@ -120,6 +120,45 @@
     font-family: var(--font-mono);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--brand-maroon);
+    outline-offset: 2px;
+  }
+
+  [data-theme="dark"] button:focus-visible {
+    outline-color: #f87171;
+  }
+
+  .history-list, .spec-table-wrap, .cal-table-wrap, .pt-grid-wrapper, .mol-canvas-scroller {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+  }
+
+  .cal-table input::-webkit-outer-spin-button,
+  .cal-table input::-webkit-inner-spin-button,
+  .num-inline::-webkit-outer-spin-button,
+  .num-inline::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .pt-mobile-hint {
+    display: none;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 920px) {
+    .pt-mobile-hint {
+      display: block;
+    }
+  }
+
   /* Beta Access Gate Overlay */
   .beta-overlay {
     position: fixed;
@@ -557,7 +596,8 @@
     border-bottom: none;
   }
 
-  .search-result-item:hover {
+  .search-result-item:hover,
+  .search-result-item.active {
     background: var(--bg-tertiary);
   }
 
@@ -1138,6 +1178,13 @@
     border-radius: 4px;
   }
 
+  .legend-item.active {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-weight: 700;
+    outline: 1.5px solid var(--brand-maroon);
+  }
+  
   .legend-swatch {
     width: 12px;
     height: 12px;
@@ -2847,7 +2894,7 @@
     position: fixed;
     right: 22px;
     bottom: 22px;
-    z-index: 60;
+    z-index: 45;
     background: var(--brand-maroon);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.22);
@@ -2870,6 +2917,17 @@
 
   body.locked .feedback-fab {
     display: none;
+  }
+
+  @media (max-width: 600px) {
+    .feedback-fab {
+      right: 14px;
+      bottom: 14px;
+      padding: 10px 13px;
+    }
+    .feedback-fab span:last-child {
+      display: none;
+    }
   }
 
   .feedback-modal-overlay {
@@ -3137,6 +3195,7 @@
           <div class="home-search-input-wrap">
             <span>🔍</span>
             <input type="text" id="homeSearchInput" placeholder="Search elements, equations, buffers, IR/NMR spectroscopy, simulations..." autocomplete="off" aria-label="Global Search">
+            <button type="button" class="clear-inline-btn" id="homeSearchClearBtn" title="Clear search" aria-label="Clear search" style="display:none;margin-right:4px;">✕</button>
             <button type="button" class="home-search-btn" id="homeSearchGoBtn">Open</button>
           </div>
           <div class="search-dropdown" id="homeSearchDropdown"></div>
@@ -3267,6 +3326,7 @@
     <main class="pt-workspace">
       <div class="pt-grid-wrapper">
         <div class="pt-legend" id="legendContainer"></div>
+        <div class="pt-mobile-hint">Swipe horizontally to view all 18 groups ↔</div>
         <div class="periodic-grid" id="periodicGrid" role="grid" aria-label="Periodic Table of Elements"></div>
       </div>
 
@@ -7006,6 +7066,18 @@ let autoUnlocked = false;
     if (fabBtn && modal) {
       fabBtn.addEventListener("click", function() {
         setStatus("", "");
+        const activeSec = document.querySelector(".view-section.active");
+        const modSel = document.getElementById("feedbackModule");
+        if (activeSec && modSel) {
+          const modMap = {
+            "view-home": "General / Workbench",
+            "view-periodic": "Periodic Table",
+            "view-labassist": "LabAssist",
+            "view-organic": "Structure Builder",
+            "view-labs": "Virtual Labs"
+          };
+          if (modMap[activeSec.id]) modSel.value = modMap[activeSec.id];
+        }
         modal.classList.add("open");
         if (msgInput) msgInput.focus();
       });
@@ -7022,6 +7094,12 @@ let autoUnlocked = false;
         if (e.target === modal) modal.classList.remove("open");
       });
     }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && modal && modal.classList.contains("open")) {
+        modal.classList.remove("open");
+      }
+    });
 
     if (form) {
       form.addEventListener("submit", async function(e) {
@@ -7086,6 +7164,8 @@ let autoUnlocked = false;
 
   function switchView(viewId) {
     stopAllVLabAnimations();
+    const insp = document.getElementById("inspectorPanel");
+    if (insp) insp.classList.remove("open");
     document.querySelectorAll(".view-section").forEach(function(sec) {
       sec.classList.toggle("active", sec.id === "view-" + viewId);
     });
@@ -7185,7 +7265,9 @@ let autoUnlocked = false;
     const shuffled = QUICK_SUGGESTIONS_POOL.slice().sort(function() { return Math.random() - 0.5; }).slice(0, 5);
     row.innerHTML = '<span>Try:</span>' + shuffled.map(function(s, i) {
       return '<button type="button" class="chip-btn" data-qs-idx="' + i + '">' + s.label + "</button>";
-    }).join("");
+    }).join("") + '<button type="button" class="chip-btn" id="refreshQuickBtn" title="Shuffle suggestions">↻</button>';
+    onEl("refreshQuickBtn", "click", renderQuickSuggestions);
+
     row.querySelectorAll("[data-qs-idx]").forEach(function(btn) {
       btn.addEventListener("click", function() {
         const item = shuffled[parseInt(btn.dataset.qsIdx, 10)];
@@ -7263,10 +7345,22 @@ let autoUnlocked = false;
     const dropdown = document.getElementById("homeSearchDropdown");
     const goBtn = document.getElementById("homeSearchGoBtn");
     if (!input || !dropdown) return;
+    let activeIdx = -1;
 
     const toolEntries = [
       { title: "Periodic Table (All 118 Elements)", tag: "Periodic Table", action: function() { switchView("periodic"); } },
       { title: "Spectral Lines Predictor & Peak Identifier", tag: "Structure Builder", action: function() { switchView("organic"); activateOrgSideTab("spec"); } },
+      { title: "Molar Mass & Formula Calculator", tag: "Periodic Table", action: function() {
+        switchView("periodic");
+        const bar = document.getElementById("molarBar");
+        const btn = document.getElementById("toggleCalcDrawerBtn");
+        if (bar && bar.classList.contains("collapsed")) {
+          bar.classList.remove("collapsed");
+          if (btn) { btn.classList.add("open"); btn.setAttribute("aria-expanded", "true"); }
+        }
+        const fIn = document.getElementById("formulaInput");
+        if (fIn) { fIn.focus(); fIn.select(); }
+      } },
       { title: "Stoichiometry, Equation Balancer & Yield / Purity", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("stoichiometry"); } },
       { title: "Solution Prep & Stock Dilution", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("dilution"); } },
       { title: "Buffer Prep", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("buffer"); } },
@@ -7327,14 +7421,21 @@ let autoUnlocked = false;
       if (sliced.length === 0) {
         dropdown.innerHTML = '<div class="search-result-item"><span>No matching modules or elements found.</span></div>';
       } else {
+        activeIdx = 0;
         dropdown.innerHTML = sliced.map(function(m, idx) {
-          return '<div class="search-result-item" data-sr-idx="' + idx + '"><span>' + m.title + '</span><span class="search-result-tag">' + m.tag + "</span></div>";
+          return '<div class="search-result-item' + (idx === 0 ? " active" : "") + '" data-sr-idx="' + idx + '"><span>' + m.title + '</span><span class="search-result-tag">' + m.tag + "</span></div>";
         }).join("");
         dropdown.querySelectorAll("[data-sr-idx]").forEach(function(row) {
           row.addEventListener("click", function() {
             const chosen = sliced[parseInt(row.dataset.srIdx, 10)];
             dropdown.classList.remove("open");
-            if (chosen) chosen.action();
+            if (chosen) {
+              if (chosen.tag !== "Element") {
+                const viewMap = { "Periodic Table": "periodic", "LabAssist": "labassist", "Structure Builder": "organic", "Virtual Labs": "labs" };
+                trackRecentTool(chosen.title.split(" (")[0], viewMap[chosen.tag] || "home");
+              }
+              chosen.action();
+            }
           });
         });
       }
@@ -7342,16 +7443,49 @@ let autoUnlocked = false;
       return sliced;
     }
 
-    input.addEventListener("input", function() { buildResults(input.value); });
+    const clearSearchBtn = document.getElementById("homeSearchClearBtn");
+    let lastSearchMatches = [];
+    input.addEventListener("input", function() {
+      if (clearSearchBtn) clearSearchBtn.style.display = input.value ? "inline-block" : "none";
+      lastSearchMatches = buildResults(input.value);
+    });
+    if (clearSearchBtn) {
+      clearSearchBtn.addEventListener("click", function() {
+        input.value = "";
+        clearSearchBtn.style.display = "none";
+        dropdown.classList.remove("open");
+        input.focus();
+      });
+    }
     input.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") {
+        dropdown.classList.remove("open");
+        input.blur();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const rows = dropdown.querySelectorAll("[data-sr-idx]");
+        if (!rows.length) return;
+        e.preventDefault();
+        activeIdx = e.key === "ArrowDown" ? (activeIdx + 1) % rows.length : (activeIdx - 1 + rows.length) % rows.length;
+        rows.forEach(function(r, i) { r.classList.toggle("active", i === activeIdx); });
+        rows[activeIdx].scrollIntoView({ block: "nearest" });
+        return;
+      }
       if (e.key === "Enter") {
-        const res = buildResults(input.value);
-        if (res.length > 0) {
+        const res = lastSearchMatches.length ? lastSearchMatches : buildResults(input.value);
+        const chosen = res[Math.max(0, activeIdx)] || res[0];
+        if (chosen) {
           dropdown.classList.remove("open");
-          res[0].action();
+          if (chosen.tag !== "Element") {
+            const viewMap = { "Periodic Table": "periodic", "LabAssist": "labassist", "Structure Builder": "organic", "Virtual Labs": "labs" };
+            trackRecentTool(chosen.title.split(" (")[0], viewMap[chosen.tag] || "home");
+          }
+          chosen.action();
         }
       }
     });
+    
     if (goBtn) {
       goBtn.addEventListener("click", function() {
         const res = buildResults(input.value);
@@ -7662,7 +7796,8 @@ let autoUnlocked = false;
     if (ptState.colorMode === "category") {
       legendEl.innerHTML = Object.keys(CATEGORIES).map(function(key) {
         const info = CATEGORIES[key];
-        return '<div class="legend-item" data-legend-cat="' + key + '"><span class="legend-swatch ' + info.cls + '"></span><span>' + info.label + "</span></div>";
+        const isAct = ptState.activeFilter === "cat:" + key ? " active" : "";
+        return '<div class="legend-item' + isAct + '" data-legend-cat="' + key + '"><span class="legend-swatch ' + info.cls + '"></span><span>' + info.label + "</span></div>";
       }).join("");
       legendEl.querySelectorAll("[data-legend-cat]").forEach(function(item) {
         item.addEventListener("click", function() {
@@ -7765,10 +7900,19 @@ let autoUnlocked = false;
         posStyle += "background-color:" + styleInfo.inlineBg + ";border-color:" + styleInfo.inlineBorder + ";";
       }
 
-      const subMetric = ptState.colorMode === "electronegativity"
-        ? (el.en !== null ? el.en.toFixed(2) : "—")
+      const subMetricMap = {
+        electronegativity: el.en !== null ? el.en.toFixed(2) : "—",
+        radius: el.radius !== null ? el.radius + " pm" : "—",
+        ionization: el.ionization !== null ? el.ionization.toFixed(1) + " eV" : "—",
+        halflife: formatHalfLife(el.halfLife),
+        state: el.state,
+        block: el.block + "-block"
+      };
+      
+      const subMetric = subMetricMap[ptState.colorMode] !== undefined
+        ? subMetricMap[ptState.colorMode]
         : (typeof el.mass === "number" ? el.mass : "(" + el.mass + ")");
-
+      
       const sortedBadgeHtml = !isStandard
         ? '<div class="el-metric-badge">' + formatSortMetric(el, ptState.sortBy) + "</div>"
         : "";
@@ -7839,6 +7983,9 @@ let autoUnlocked = false;
   function updatePillUI() {
     document.querySelectorAll("#filterPills .pill-btn").forEach(function(btn) {
       btn.classList.toggle("active", btn.dataset.filter === ptState.activeFilter);
+    });
+    document.querySelectorAll("#legendContainer [data-legend-cat]").forEach(function(item) {
+      item.classList.toggle("active", ptState.activeFilter === "cat:" + item.dataset.legendCat);
     });
   }
 
@@ -7921,6 +8068,11 @@ let autoUnlocked = false;
     const formulaInput = document.getElementById("formulaInput");
     const molarOutput = document.getElementById("molarOutput");
     if (!formulaInput || !molarOutput) return;
+    if (!formulaInput.value.trim()) {
+      molarOutput.classList.remove("error");
+      molarOutput.textContent = "— g/mol";
+      return;
+    }
     const res = calculateMolarMass(formulaInput.value);
     if (res.ok) {
       molarOutput.classList.remove("error");
@@ -7979,6 +8131,20 @@ let autoUnlocked = false;
     document.getElementById("searchInput").addEventListener("input", function(e) {
       ptState.searchQuery = e.target.value;
       renderGrid();
+    });
+    
+    document.getElementById("searchInput").addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && e.target.value) {
+        e.target.value = "";
+        ptState.searchQuery = "";
+        renderGrid();
+      }
+    });
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && inspectorPanel.classList.contains("open")) {
+        inspectorPanel.classList.remove("open");
+      }
     });
 
     document.getElementById("sortBySelect").addEventListener("change", function(e) {
@@ -8040,6 +8206,14 @@ let autoUnlocked = false;
     document.getElementById("closeInspectorBtn").addEventListener("click", function() {
       inspectorPanel.classList.remove("open");
     });
+    const ptGridWrap = document.querySelector(".pt-grid-wrapper");
+    if (ptGridWrap) {
+      ptGridWrap.addEventListener("click", function(e) {
+        if (window.innerWidth <= 1080 && inspectorPanel.classList.contains("open") && !e.target.closest(".el-tile")) {
+          inspectorPanel.classList.remove("open");
+        }
+      });
+    }
   }
 
 /* =====================================================================
@@ -20115,6 +20289,15 @@ function runExperimentalPeakIdentifier() {
   function initApp() {
     startInactivityWatcher();
     setupBetaGate();
+    try {
+      if (localStorage.getItem("photon_theme_v1") === "dark") {
+        ptState.darkMode = true;
+        document.documentElement.setAttribute("data-theme", "dark");
+        const ti = document.getElementById("themeIcon"), tl = document.getElementById("themeLabel");
+        if (ti) ti.textContent = "☀️";
+        if (tl) tl.textContent = "Light";
+      }
+    } catch (e) {}
     setupFeedbackWidget();
 
     document.querySelectorAll(".nav-tab-btn").forEach(function(btn) {
@@ -20139,6 +20322,7 @@ function runExperimentalPeakIdentifier() {
     onEl("themeToggle", "click", function() {
       ptState.darkMode = !ptState.darkMode;
       document.documentElement.setAttribute("data-theme", ptState.darkMode ? "dark" : "light");
+      try { localStorage.setItem("photon_theme_v1", ptState.darkMode ? "dark" : "light"); } catch (e) {}
       document.getElementById("themeIcon").textContent = ptState.darkMode ? "☀️" : "🌙";
       document.getElementById("themeLabel").textContent = ptState.darkMode ? "Light" : "Dark";
       renderLegend();
