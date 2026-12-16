@@ -3398,6 +3398,7 @@
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
               <span>Solubility</span>
+            </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="polarimetry" role="menuitem">
               <span>Polarimetry</span>
             </button>
@@ -3817,57 +3818,7 @@
               </div>
             </div>
           </div>
-
-          <!-- 3E. Yield & Purity -->
-          <div id="subtab-yield" class="tool-panel">
-            <div class="tool-grid-2">
-              <div class="form-card">
-                <h4>Reaction Yield</h4>
-                <div class="field-row">
-                  <div class="field-group">
-                    <label for="yldLimitingMass">Limiting Reactant Mass (g)</label>
-                    <input type="number" id="yldLimitingMass" class="input-box" value="5.00" step="any">
-                  </div>
-                  <div class="field-group">
-                    <label for="yldLimitingMW">Reactant MW (g/mol)</label>
-                    <input type="number" id="yldLimitingMW" class="input-box" value="138.12" step="any">
-                  </div>
-                </div>
-                <div class="field-row">
-                  <div class="field-group">
-                    <label for="yldCoeffR">Reactant Coefficient</label>
-                    <input type="number" id="yldCoeffR" class="input-box" value="1" min="1">
-                  </div>
-                  <div class="field-group">
-                    <label for="yldCoeffP">Product Coefficient</label>
-                    <input type="number" id="yldCoeffP" class="input-box" value="1" min="1">
-                  </div>
-                </div>
-                <div class="field-row">
-                  <div class="field-group">
-                    <label for="yldProdMW">Product MW (g/mol)</label>
-                    <input type="number" id="yldProdMW" class="input-box" value="180.16" step="any">
-                  </div>
-                  <div class="field-group">
-                    <label for="yldActualMass">Actual Yield (g)</label>
-                    <input type="number" id="yldActualMass" class="input-box" value="5.42" step="any">
-                  </div>
-                </div>
-                <button type="button" class="primary-btn" id="calcYieldBtn">Calculate Yield</button>
-              </div>
-              <div class="form-card">
-                <h4>Yield Summary</h4>
-                <div id="yieldResult" class="result-banner">
-                  <div class="res-grid">
-                    <div class="res-metric"><div class="res-metric-label">Limiting Moles</div><div class="res-metric-val">0.03620 mol</div></div>
-                    <div class="res-metric"><div class="res-metric-label">Theoretical Yield</div><div class="res-metric-val">6.522 g</div></div>
-                    <div class="res-metric"><div class="res-metric-label">Percent Yield</div><div class="res-metric-val">83.10%</div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+          
           <!-- 3F. Unit & Constants Converter (Unified Unit/Conc Converter + SF Calculator + Constants) -->
           <div id="subtab-converter" class="tool-panel">
             <div class="tool-grid-2">
@@ -5221,6 +5172,7 @@
                 <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
                 <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
                 <button type="button" class="chip-btn" data-other-domain="ksp">Ksp &amp; Solubility</button>
+                <button type="button" class="chip-btn" data-other-domain="polarimetry">Polarimetry</button>
               </div>
             </div>
 
@@ -7240,7 +7192,7 @@ let autoUnlocked = false;
         if (!item) return;
         trackRecentTool(item.label, item.view, item);
         switchView(item.view);
-        if (item.subtab) activateLabSubtab(item.subtab, item.techDomain || item.otherDomain);
+        if (item.subtab) activateLabSubtab(item.subtab, item.techDomain || item.otherDomain || item.orgChemDomain);
         if (item.vlab) activateVLab(item.vlab);
         if (item.specTab) activateOrgSideTab("spec");
       });
@@ -8226,7 +8178,7 @@ let autoUnlocked = false;
     fischer: "Fischer & Haworth Projection Converter",
     chair: "Chair Conformation & Newman Projection"
   };
-
+    
   function activateOrgChemDomain(domain) {
     if (!ORGCHEM_DOMAIN_META[domain]) domain = "mech";
     activeOrgChemDomain = domain;
@@ -13701,6 +13653,7 @@ let autoUnlocked = false;
       s = s.replace(/\(([^()]+)\)(\d+)/g, function(_, grp, cnt) {
         return ("(" + grp + ")").repeat(Math.min(4, parseInt(cnt, 10)));
       });
+      s = s.replace(/^((?:\([^()]+\))+)([A-Z][a-z]?)/, "$2$1");
       return s;
     }
 
@@ -13717,7 +13670,7 @@ let autoUnlocked = false;
       let i = 0;
 
       function addEdge(u, v, ord) {
-        if (u === null || v === null || u === v) return;
+        if (u == null || v == null || u === v) return;
         const exists = edges.some(function(e) { return (e.a === u && e.b === v) || (e.a === v && e.b === u); });
         if (!exists) edges.push({ a: u, b: v, order: ord });
       }
@@ -13728,7 +13681,7 @@ let autoUnlocked = false;
         if (ch === "#") { nextOrder = 3; i++; continue; }
         if (ch === "-") { nextOrder = 1; i++; continue; }
         if (ch === "(") { branchStack.push(prevId); nextOrder = 1; i++; continue; }
-        if (ch === ")") { prevId = branchStack.pop(); nextOrder = 1; i++; continue; }
+        if (ch === ")") { if (branchStack.length) prevId = branchStack.pop(); nextOrder = 1; i++; continue; }
         if (/\d/.test(ch)) {
           if (prevId !== null) {
             if (ringMap[ch]) {
@@ -14681,15 +14634,16 @@ let autoUnlocked = false;
     // Recursive-descent Boolean evaluator for Crossref results & NOT exclusions
     function evaluateBooleanOnText(haystackLower, rawQuery) {
       const tokens = [];
-      const re = /"([^"]+)"|\(|\)|\bAND\b|\bOR\b|\bNOT\b|-[^\s()"]+|[^\s()"]+/g;
+      const re = /"([^"]+)"|\(|\)|\bAND\b|\bOR\b|\bNOT\b|-[^\s()"]+|[^\s()"]+/gi;
       let m;
       while ((m = re.exec(rawQuery)) !== null) {
         if (m[1] !== undefined) {
           tokens.push({ type: "TERM", val: m[1].toLowerCase() });
         } else {
           const tok = m[0];
+          const upper = tok.toUpperCase();
           if (tok === "(" || tok === ")") tokens.push({ type: tok });
-          else if (tok === "AND" || tok === "OR" || tok === "NOT") tokens.push({ type: tok });
+          else if (upper === "AND" || upper === "OR" || upper === "NOT") tokens.push({ type: upper });
           else if (tok[0] === "-" && tok.length > 1) {
             tokens.push({ type: "NOT" });
             tokens.push({ type: "TERM", val: tok.slice(1).toLowerCase() });
