@@ -8745,11 +8745,14 @@ let autoUnlocked = false;
           ? '<div class="res-note">Crude yield is ' + formatPctHtml(crudePct, 2) + "% before purity correction (" + purityPct.toFixed(1) + "% w/w).</div>"
           : "");
 
+      const theoCardHtml = mode === "manual"
+        ? '<div class="res-metric"><div class="res-metric-label">Theo. Yield</div><div class="res-metric-val">' + formatLabNumberHtml(theo, 3) + " g</div></div>"
+        : "";
+
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Limiting (' + limitingLabel + ')</div><div class="res-metric-val">' + limitingMolText + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Theo. Yield (' + prodName + ')</div><div class="res-metric-val">' + formatLabNumberHtml(theo, 3) + " g</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Pure Mass</div><div class="res-metric-val">' + formatLabNumberHtml(pureMass, 3) + " g</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (mode === "linked" ? "Limiting (" + limitingLabel + ")" : "Limiting Moles") + '</div><div class="res-metric-val">' + limitingMolText + "</div></div>" +
+          theoCardHtml +
           '<div class="res-metric"><div class="res-metric-label">% Yield</div><div class="res-metric-val">' + formatPctHtml(purePct, 2) + "%</div></div>" +
         "</div>" + yieldNote;
 
@@ -9264,13 +9267,9 @@ let autoUnlocked = false;
         out.classList.remove("error");
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric" style="grid-column:1 / -1;"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Molarity</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(molar, 5) + " M</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Millimolar</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(molar * 1e3, 3) + " mM</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">ppm (mg/L)</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatLabNumberHtml(ppmVal, 2) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">% w/v</div><div class="res-metric-val" style="font-size:0.82rem;">' + formatPctHtml(pctVal, 4) + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
           "</div>";
-
+        
         if (logIt) logCalculation("Conc. Converter", val + " " + fromKey + " = " + formatted + " " + toKey + " (MW " + mw + ")");
         return;
       }
