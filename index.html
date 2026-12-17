@@ -2857,11 +2857,8 @@
     z-index: 2;
   }
 
-  .cal-table input {
-    width: 100%;
-    min-width: 0;
-    .cal-table input,
-    .cal-table select {
+  .cal-table input,
+  .cal-table select {
     width: 100%;
     min-width: 0;
     padding: 4px 6px;
@@ -9809,7 +9806,6 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 
       containerEl.innerHTML =
         '<div role="note" style="' +
-          "margin:10px 0 12px;" +
           "margin:4px 0 10px;" +
           "padding:7px 10px;" +
           "border-radius:6px;" +
@@ -12449,7 +12445,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     }
 
     onEl("iceBuildBtn", "click", function() { renderIceTableInputs(); solveIceEquilibrium(false); });
-    onEl("iceEqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); renderIceTableInputs();
+    onEl("iceEqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); renderIceTableInputs(); solveIceEquilibrium(false); } });
     onEl("iceUnit", "change", function() { renderIceTableInputs(); solveIceEquilibrium(false); });
     onEl("solveIceBtn", "click", function() { solveIceEquilibrium(true); });
     document.querySelectorAll(".ice-preset").forEach(function(btn) {
@@ -13488,10 +13484,69 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     runPolarimetry(false);
     runEeConv(false);
 
-    // --- 9A. OrgChem Toolkit — Reaction Predictor (Aliphatic, Alkenes/Alkynes, Aromatic) ---
+    // --- 9A. OrgChem Toolkit — Reaction Predictor ---
+    const MECH_PRESETS = {
+      aliphatic: [
+        { label: "SN2 Primary", set: { mechSub: "1", mechLg: "good", mechNuc: "strong_weakbase", mechSolv: "aprotic", mechHeat: "0" } },
+        { label: "E2 Hofmann", set: { mechSub: "2", mechLg: "good", mechNuc: "bulky_base", mechSolv: "protic", mechHeat: "1" } },
+        { label: "SN1 / E1", set: { mechSub: "3", mechLg: "good", mechNuc: "weak", mechSolv: "protic", mechHeat: "0" } },
+        { label: "E1cb (Aldol)", set: { mechSub: "ewg_beta", mechLg: "poor", mechNuc: "strong_base", mechSolv: "protic", mechHeat: "1" } }
+      ],
+      alcohol_redox: [
+        { label: "1° ROH + PCC", set: { redoxSub: "alc1", redoxReag: "pcc" } },
+        { label: "1° ROH + Jones", set: { redoxSub: "alc1", redoxReag: "jones" } },
+        { label: "2° ROH + PBr₃", set: { redoxSub: "alc2", redoxReag: "pbr3" } },
+        { label: "Ester + DIBAL", set: { redoxSub: "ester", redoxReag: "dibal" } }
+      ],
+      alkene: [
+        { label: "Hydroboration", set: { alkSub: "alkene_unsym", alkReag: "hydrobor" } },
+        { label: "Anti-Markov. HBr", set: { alkSub: "alkene_unsym", alkReag: "hbr_roor" } },
+        { label: "Alkyne → cis", set: { alkSub: "alkyne_int", alkReag: "lindlar" } },
+        { label: "Alkyne Alkylation", set: { alkSub: "alkyne_term", alkReag: "nanh2_rx" } }
+      ],
+      aromatic: [
+        { label: "EAS Nitration", set: { aromSub: "act_mod", aromReag: "eas_no2" } },
+        { label: "SₙAr (o/p EWG)", set: { aromSub: "deact_strong", aromReag: "snar_nuc", aromLg: "f", aromPos: "op" } },
+        { label: "Benzylic Oxid.", set: { aromSub: "act_weak", aromReag: "side_kmno4" } }
+      ],
+      carbonyl: [
+        { label: "Enone 1,4-Cuprate", set: { carbSub: "enone", carbReag: "cuprate", carbCond: "neutral" } },
+        { label: "Enone 1,2-Grignard", set: { carbSub: "enone", carbReag: "rmgbr", carbCond: "neutral" } },
+        { label: "Acid → RCOCl", set: { carbSub: "acid", carbReag: "socl2", carbCond: "neutral" } }
+      ],
+      pericyclic: [
+        { label: "4π Thermal (Δ)", set: { periType: "electro", periPi: "4n", periCond: "thermal" } },
+        { label: "Diels–Alder", set: { periType: "diels", periCond: "thermal" } },
+        { label: "[2+2] Photo (hν)", set: { periType: "cyclo22", periCond: "photo" } }
+      ]
+    };
+
+    function renderMechPresets() {
+      const box = document.getElementById("mechDynamicPresets");
+      const fam = document.getElementById("mechFamily").value;
+      if (!box) return;
+      const list = MECH_PRESETS[fam] || [];
+      box.innerHTML = list.map(function(p, idx) {
+        return '<button type="button" class="chip-btn mech-dyn-preset" data-idx="' + idx + '">' + p.label + "</button>";
+      }).join("");
+      box.querySelectorAll(".mech-dyn-preset").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          const item = list[parseInt(btn.dataset.idx, 10)];
+          if (!item) return;
+          Object.keys(item.set).forEach(function(id) {
+            const el = document.getElementById(id);
+            if (el) el.value = item.set[id];
+          });
+          syncMechUi();
+          runMechanismPredictor(true);
+        });
+      });
+    }
+
     function syncMechUi() {
       const fam = document.getElementById("mechFamily").value;
       document.getElementById("mechAliphBox").style.display = fam === "aliphatic" ? "block" : "none";
+      document.getElementById("mechRedoxBox").style.display = fam === "alcohol_redox" ? "block" : "none";
       document.getElementById("mechAlkBox").style.display = fam === "alkene" ? "block" : "none";
       document.getElementById("mechAromBox").style.display = fam === "aromatic" ? "block" : "none";
       document.getElementById("mechCarbBox").style.display = fam === "carbonyl" ? "block" : "none";
@@ -13504,6 +13559,29 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (periPiGrp) periPiGrp.style.display = periType === "electro" ? "flex" : "none";
     }
 
+    function buildEnergyProfileSvg(steps, label) {
+      if (!steps) return "";
+      const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const textCol = ptState.darkMode ? "#cbd5e1" : "#475569";
+      const pathD = steps === 1
+        ? "M 18 68 Q 42 68 62 42 Q 90 8 118 44 Q 138 74 176 74"
+        : "M 18 68 Q 38 68 54 34 Q 72 10 88 32 Q 100 46 112 32 Q 126 16 140 42 Q 154 74 178 74";
+      const intBadge = steps === 2
+        ? '<circle cx="100" cy="39" r="3" fill="#d97706"/><text x="100" y="54" text-anchor="middle" font-size="8" font-weight="700" fill="#d97706">Int.</text>'
+        : '<circle cx="90" cy="24" r="3" fill="#dc2626"/><text x="90" y="13" text-anchor="middle" font-size="8" font-weight="700" fill="#dc2626">‡ TS</text>';
+      return '<div style="margin-top:8px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+        '<svg width="196" height="86" viewBox="0 0 196 86">' +
+          '<line x1="12" y1="8" x2="12" y2="78" stroke="' + textCol + '" stroke-width="1.2"/>' +
+          '<line x1="12" y1="78" x2="188" y2="78" stroke="' + textCol + '" stroke-width="1.2"/>' +
+          '<path d="' + pathD + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+          intBadge +
+          '<text x="20" y="61" font-size="8" fill="' + textCol + '">R</text>' +
+          '<text x="172" y="67" font-size="8" fill="' + textCol + '">P</text>' +
+        "</svg>" +
+        '<div style="flex:1;min-width:130px;font-size:0.74rem;color:var(--text-secondary);"><strong style="color:var(--text-primary);">Energy Profile:</strong><br>' + label + "</div>" +
+      "</div>";
+    }
+
     function predictAliphaticMech() {
       const sub = document.getElementById("mechSub").value;
       const lg = document.getElementById("mechLg").value;
@@ -13511,83 +13589,148 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const solv = document.getElementById("mechSolv").value;
       const heat = document.getElementById("mechHeat").value === "1";
 
-      let pathway = "No Reaction", rateLaw = "—", stereo = "—", regio = "—", note = "";
+      let pathway = "No Reaction", rateLaw = "—", stereo = "—", regio = "—", scheme = "R–X → No Reaction", steps = 0, stepDesc = "", note = "";
 
       if (sub === "aryl") {
-        pathway = "No Aliphatic SN1/SN2/E1/E2";
+        pathway = "No Aliphatic SN1/SN2/E1/E2"; scheme = "Ar–X / Vinyl–X → Blocked";
         note = "sp² C–X bonds block backside SN2 and stable carbocations. Switch Reaction Family to Aromatic (EAS & SₙAr).";
       } else if (sub === "ewg_beta") {
         if (nuc === "strong_base" || nuc === "bulky_base") {
-          pathway = "E1cb (Conjugate Base)";
-          rateLaw = "Rate = k[Sub][Base]";
-          stereo = "Conjugated (E)-alkene favored";
-          regio = "α,β-Unsaturated EWG product";
-          note = (lg === "poor" ? "Base deprotonates acidic α-H to form an enolate/carbanion, expelling even poor β-leaving groups like −OH (e.g., aldol dehydration)." : "Stabilized α-carbanion forms rapidly before β-elimination.");
+          pathway = "E1cb (Conjugate Base)"; rateLaw = "Rate = k[Sub][Base]"; stereo = "(E)-Alkene favored"; regio = "α,β-Unsaturated EWG";
+          scheme = "EWG–CH₂–CH(LG)R + Base → EWG–CH=CHR"; steps = 2; stepDesc = "2-step via stabilized α-carbanion/enolate intermediate.";
+          note = lg === "poor" ? "Base deprotonates acidic α-H to form an enolate, expelling even −OH (e.g., aldol dehydration)." : "Stabilized α-carbanion forms rapidly before β-elimination.";
         } else {
-          pathway = heat ? "Slow E1cb / Acid-Catalyzed if H⁺" : "No E1cb (Needs Base)";
-          note = "E1cb requires a base to deprotonate the α-proton next to C=O, NO₂, or CN.";
+          pathway = "Needs Base for E1cb"; scheme = "No E1cb without Base";
+          note = "E1cb requires a base to deprotonate the α-H adjacent to C=O, NO₂, or CN.";
         }
       } else if (lg === "poor") {
-        pathway = "No Direct Reaction";
-        note = "Poor leaving group (−OH, −OR, −NH₂) must be protonated (H⁺) or activated (e.g., −OTs, PBr₃, SOCl₂).";
+        pathway = "Activate Leaving Group First"; scheme = "R–OH / R–OR → No Direct Substitution";
+        note = "Poor leaving groups (−OH, −OR, −NH₂) must be protonated or converted (−OTs, SOCl₂, PBr₃). Switch to 'Alcohols & Redox'.";
       } else if (sub === "methyl") {
         if (nuc === "weak") {
-          pathway = "Very Slow / No Reaction";
+          pathway = "Negligible Reaction"; scheme = "CH₃–X + Weak Nuc → Very Slow";
           note = "Methyl carbocations are unstable and weak nucleophiles react negligibly.";
         } else {
-          pathway = "SN2";
-          rateLaw = "Rate = k[R–X][Nuc]";
-          stereo = "Concerted backside attack (no β-H)";
+          pathway = "SN2"; rateLaw = "Rate = k[CH₃X][Nuc]"; stereo = "Backside attack (no β-H)"; regio = "Methyl product";
+          scheme = "CH₃–X + Nuc⁻ → CH₃–Nuc + X⁻"; steps = 1; stepDesc = "1-step concerted backside attack (no intermediate).";
           note = solv === "aprotic" ? "Polar aprotic solvent accelerates SN2." : "SN2 proceeds cleanly.";
         }
       } else if (sub === "1") {
         if (nuc === "bulky_base") {
-          pathway = "E2 (Hofmann)"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Terminal / less-substituted alkene";
+          pathway = "E2 (Hofmann)"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Terminal alkene";
+          scheme = "R–CH₂CH₂–X + Bulky Base → R–CH=CH₂"; steps = 1; stepDesc = "1-step concerted β-elimination.";
         } else if (nuc === "weak") {
-          pathway = "Very Slow / Negligible"; note = "Primary carbocations are too unstable for SN1/E1.";
+          pathway = "Very Slow / Negligible"; scheme = "1° R–X + Weak Nuc → Too Unstable";
+          note = "Primary carbocations are too high in energy for SN1/E1 solvolysis.";
         } else {
           pathway = (nuc === "strong_base" && heat) ? "SN2 (Major) + E2 (Minor)" : "SN2";
-          rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+          rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion"; regio = "Primary carbon";
+          scheme = "1° R–X + Nuc⁻ → R–Nuc (inverted)"; steps = 1; stepDesc = "1-step concerted inversion; heat raises minor E2 competition.";
         }
       } else if (sub === "1_beta") {
         if (nuc === "bulky_base" || nuc === "strong_base") {
-          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
-          note = "β-branching blocks backside SN2 attack, forcing E2.";
+          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Alkene (if β-H exists)";
+          scheme = "Neopentyl-type X + Base → Elimination (if β-H)"; steps = 1; stepDesc = "1-step concerted E2.";
+          note = "β-branching blocks backside SN2; note true neopentyl (Me₃C–CH₂X) has no β-H and is inert to E2 too.";
         } else {
-          pathway = "Very Slow SN2"; note = "β-branching strongly retards SN2.";
+          pathway = "Very Slow SN2"; scheme = "β-Branched 1° R–X → Sterically Blocked";
+          note = "β-branching crowds the backside SN2 trajectory by >10⁴×.";
         }
       } else if (sub === "2") {
         if (nuc === "strong_weakbase") {
-          pathway = "SN2"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+          pathway = "SN2"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion"; regio = "Secondary carbon";
+          scheme = "2° R–X + Strong Nuc → R–Nuc (inverted)"; steps = 1; stepDesc = "1-step concerted backside attack.";
         } else if (nuc === "bulky_base") {
           pathway = "E2 (Hofmann)"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Less-substituted alkene";
+          scheme = "2° R–X + Bulky Base → Hofmann Alkene"; steps = 1; stepDesc = "1-step concerted E2.";
         } else if (nuc === "strong_base") {
           pathway = heat ? "E2 (Major)" : (solv === "aprotic" ? "SN2 / E2 Competing" : "E2 (Major) + SN2");
           rateLaw = "Rate = k[R–X][Base]"; stereo = "E2: Anti-periplanar | SN2: Inversion"; regio = "Zaitsev (more-substituted)";
+          scheme = "2° R–X + HO⁻/RO⁻ → Zaitsev Alkene" + (!heat && solv === "aprotic" ? " + SN2" : "");
+          steps = 1; stepDesc = "1-step concerted pathway(s); heat shifts ΔS‡ toward E2.";
         } else {
           pathway = solv === "protic" ? (heat ? "E1 (Major) + SN1" : "SN1 + E1 (Slow)") : "Very Slow";
-          rateLaw = "Rate = k[R–X]"; stereo = "Racemization"; regio = "Zaitsev (for E1)";
-          note = "Check adjacent carbons for 1,2-hydride or methyl shift rearrangement.";
+          rateLaw = "Rate = k[R–X]"; stereo = "Racemization"; regio = "Zaitsev (E1)";
+          scheme = "2° R–X + ROH/H₂O → R–OR/OH + Alkene"; steps = solv === "protic" ? 2 : 0; stepDesc = "2-step via planar 2° carbocation intermediate.";
+          note = "Watch for 1,2-hydride or methyl shifts if an adjacent carbon is 3° or benzylic.";
         }
       } else if (sub === "3") {
         if (nuc === "strong_base" || nuc === "bulky_base") {
           pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
           regio = nuc === "bulky_base" ? "Hofmann (less-substituted)" : "Zaitsev (more-substituted)";
+          scheme = "3° R–X + Base → " + (nuc === "bulky_base" ? "Hofmann" : "Zaitsev") + " Alkene";
+          steps = 1; stepDesc = "1-step concerted E2 (3° blocks SN2 completely).";
         } else {
           pathway = heat ? "E1 (Major) + SN1" : "SN1 + E1";
           rateLaw = "Rate = k[R–X]"; stereo = "Racemization (planar 3° C⁺)"; regio = "Zaitsev";
-          note = nuc === "strong_weakbase" ? "3° substrate blocks SN2; solvolysis/SN1 dominates in protic solvent." : "Stable 3° carbocation forms readily; heat favors E1.";
+          scheme = "3° R–X + H₂O/ROH → 3° R–OH/OR" + (heat ? " (E1 favored)" : "");
+          steps = 2; stepDesc = "2-step via rate-determining 3° carbocation.";
+          note = nuc === "strong_weakbase" ? "3° substrate blocks SN2; solvolysis/SN1 dominates in protic solvent." : "Leaving group rate order: R–I > R–Br > R–Cl ≫ R–F.";
         }
       } else if (sub === "benz") {
         if (nuc === "strong_weakbase" || (nuc === "strong_base" && solv === "aprotic")) {
-          pathway = "SN2 (Rapid)"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion";
+          pathway = "SN2 (Rapid)"; rateLaw = "Rate = k[R–X][Nuc]"; stereo = "100% Walden Inversion"; regio = "Benzylic / Allylic C";
+          scheme = "ArCH₂–X + Nuc⁻ → ArCH₂–Nuc (fast SN2)"; steps = 1; stepDesc = "1-step concerted SN2 (π-system stabilizes TS).";
         } else if (nuc === "bulky_base" || (nuc === "strong_base" && heat)) {
-          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar";
+          pathway = "E2"; rateLaw = "Rate = k[R–X][Base]"; stereo = "Anti-periplanar"; regio = "Conjugated alkene";
+          scheme = "ArCH₂CH₂–X + Base → Conjugated Alkene"; steps = 1; stepDesc = "1-step concerted E2.";
         } else {
-          pathway = "SN1 (Resonance-Stabilized)"; rateLaw = "Rate = k[R–X]"; stereo = "Racemization";
+          pathway = "SN1 (Resonance-Stabilized)"; rateLaw = "Rate = k[R–X]"; stereo = "Racemization"; regio = "Resonance-delocalized C⁺";
+          scheme = "ArCH(R)–X + Solv → ArCH(R)–Solv"; steps = 2; stepDesc = "2-step via resonance-stabilized allylic/benzylic C⁺.";
         }
       }
-      return { pathway: pathway, m2Label: "Rate Law", m2Val: rateLaw, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, note: note, log: sub + " → " + pathway };
+      return { pathway: pathway, m2Label: "Rate Law", m2Val: rateLaw, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, scheme: scheme, steps: steps, stepDesc: stepDesc, note: note, log: sub + " → " + pathway };
+    }
+
+    function predictRedoxMech() {
+      const sub = document.getElementById("redoxSub").value;
+      const reag = document.getElementById("redoxReag").value;
+      let pathway = "No Reaction", product = "Unreactive", stereo = "—", scheme = "", note = "";
+
+      if (reag === "pcc") {
+        if (sub === "alc1") { pathway = "Mild Oxidation"; product = "Aldehyde (R–CHO)"; scheme = "R–CH₂OH + PCC/DMP → R–CHO"; note = "Anhydrous CH₂Cl₂ prevents hydrate formation, stopping cleanly at the aldehyde."; }
+        else if (sub === "alc2") { pathway = "Oxidation"; product = "Ketone (R₂C=O)"; scheme = "R₂CH–OH + PCC/DMP → R₂C=O"; }
+        else if (sub === "alc3") { pathway = "No Reaction"; product = "Unreactive (No α-H)"; scheme = "3° R₃C–OH + PCC → No Reaction"; note = "3° alcohols lack an α-C–H proton for chromate/periodinane elimination."; }
+        else { pathway = "No Reaction"; product = "Already Oxidized / Unreactive"; scheme = "No Oxidation"; }
+      } else if (reag === "jones") {
+        if (sub === "alc1" || sub === "ald") { pathway = "Strong Aqueous Oxidation"; product = "Carboxylic Acid (R–COOH)"; scheme = sub === "alc1" ? "R–CH₂OH + CrO₃/H₃O⁺ → R–COOH" : "R–CHO + CrO₃/H₃O⁺ → R–COOH"; }
+        else if (sub === "alc2") { pathway = "Oxidation"; product = "Ketone (R₂C=O)"; scheme = "R₂CH–OH + CrO₃/H₃O⁺ → R₂C=O"; }
+        else { pathway = "No Reaction"; product = "Unreactive"; scheme = "No Oxidation"; }
+      } else if (reag === "nabh4") {
+        if (sub === "ald") { pathway = "Mild Hydride Reduction"; product = "1° Alcohol (R–CH₂OH)"; stereo = "—"; scheme = "R–CHO + NaBH₄ → R–CH₂OH"; }
+        else if (sub === "ket") { pathway = "Mild Hydride Reduction"; product = "2° Alcohol (R₂CH–OH)"; stereo = "Racemic (both faces)"; scheme = "R₂C=O + NaBH₄ → R₂CH–OH"; }
+        else { pathway = "No Reaction"; product = "Unreactive"; scheme = "Ester / Acid + NaBH₄ → No Reaction"; note = "NaBH₄ is too mild for esters or carboxylic acids; use LiAlH₄."; }
+      } else if (reag === "lialh4") {
+        if (sub === "ald" || sub === "acid" || sub === "ester") {
+          pathway = "Strong Hydride Reduction"; product = sub === "ester" ? "1° Alcohol + R'OH" : "1° Alcohol (R–CH₂OH)";
+          scheme = (sub === "acid" ? "R–COOH" : (sub === "ester" ? "R–COOR'" : "R–CHO")) + " + LiAlH₄ → R–CH₂OH";
+        } else if (sub === "ket") { pathway = "Strong Hydride Reduction"; product = "2° Alcohol (R₂CH–OH)"; stereo = "Racemic"; scheme = "R₂C=O + LiAlH₄ → R₂CH–OH"; }
+        else { pathway = "Deprotonation Only"; product = "Alkoxide (R–O⁻) → R–OH on workup"; scheme = "R–OH + LiAlH₄ → H₂↑ + R–O⁻"; }
+      } else if (reag === "dibal") {
+        if (sub === "ester") { pathway = "Controlled Reduction (−78 °C)"; product = "Aldehyde (R–CHO) + R'OH"; scheme = "R–COOR' + DIBAL-H (−78 °C) → R–CHO"; note = "Low temperature stabilizes the tetrahedral intermediate until H₂O workup."; }
+        else if (sub === "ald" || sub === "ket") { pathway = "Hydride Reduction"; product = sub === "ald" ? "1° Alcohol" : "2° Alcohol"; scheme = "Carbonyl + DIBAL-H → Alcohol"; }
+        else { pathway = "Partial / Slow"; product = "Use LiAlH₄ for acids"; scheme = "Check substrate"; }
+      } else if (reag === "socl2_py") {
+        if (sub === "alc1" || sub === "alc2") { pathway = "Chlorosulfite + SN2"; product = "Alkyl Chloride (R–Cl)"; stereo = "Inversion (with Pyridine)"; scheme = "R–OH + SOCl₂/Py → R–Cl + SO₂↑"; }
+        else if (sub === "acid") { pathway = "Acyl Chlorination"; product = "Acyl Chloride (R–COCl)"; scheme = "R–COOH + SOCl₂ → R–COCl + SO₂↑"; }
+        else { pathway = "Variable / E1"; product = sub === "alc3" ? "3° R–Cl / Alkene" : "No Reaction"; scheme = "Best for 1°/2° R–OH and R–COOH"; }
+      } else if (reag === "pbr3") {
+        if (sub === "alc1" || sub === "alc2") { pathway = "SN2 (Phosphite LG)"; product = "Alkyl Bromide (R–Br)"; stereo = "100% Inversion (No Rearrangement)"; scheme = "3 R–OH + PBr₃ → 3 R–Br + H₃PO₃"; }
+        else { pathway = "Not Suitable"; product = "No Clean SN2"; scheme = "3° R–OH blocks SN2 with PBr₃ (use HBr)"; }
+      } else if (reag === "hx") {
+        if (sub === "alc1") { pathway = "SN2 (Protonated –OH₂⁺)"; product = "1° Alkyl Halide (R–X)"; stereo = "Inversion"; scheme = "R–CH₂OH + HBr → R–CH₂Br + H₂O"; note = "HCl requires ZnCl₂ (Lucas reagent) + heat for 1° alcohols."; }
+        else if (sub === "alc2") { pathway = "SN1 (with Rearrangement Risk)"; product = "2° (or Rearranged) R–X"; stereo = "Racemic"; scheme = "2° R–OH + HX → R–X (Watch for C⁺ shifts)"; }
+        else if (sub === "alc3") { pathway = "SN1 (Rapid)"; product = "3° Alkyl Halide (R₃C–X)"; stereo = "Racemic"; scheme = "3° R–OH + HX → R₃C–X + H₂O"; }
+        else { pathway = "Protonation Only"; product = "No Substitution"; scheme = "No reaction"; }
+      } else if (reag === "h2so4_heat") {
+        if (sub === "alc1" || sub === "alc2" || sub === "alc3") {
+          pathway = sub === "alc1" ? "E2 (after protonation)" : "E1 (Carbocation)";
+          product = "Zaitsev Alkene + H₂O"; stereo = "More-substituted (E) alkene";
+          scheme = "Alcohol + H₂SO₄, Δ → Alkene + H₂O";
+          note = sub === "alc1" ? "At 140 °C with excess 1° alcohol, bimolecular etherification (R–O–R) competes." : "E1 carbocation rearrangements can occur on 2° alcohols.";
+        } else { pathway = "No Dehydration"; product = "—"; scheme = "Requires alcohol"; }
+      }
+      return { pathway: pathway, m2Label: "Major Product", m2Val: product, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Chemoselectivity", m4Val: sub.toUpperCase(), scheme: scheme, steps: 0, stepDesc: "", note: note, log: sub + " + " + reag + " → " + product };
     }
 
     function predictAlkeneMech() {
@@ -13597,210 +13740,240 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const isTerm = sub === "alkyne_term";
       const isUnsym = sub === "alkene_unsym" || isTerm;
 
-      let pathway = "Addition", stereo = "Mixed (Syn + Anti)", regio = "N/A (Symmetrical)", product = "—", note = "";
+      let pathway = "Addition", stereo = "Mixed (Syn + Anti)", regio = "N/A (Symmetrical)", product = "—", scheme = "", note = "";
 
       if (reag === "hx") {
         pathway = isAlkyne ? "Electrophilic Addition (Alkyne)" : "Electrophilic Addition";
-        regio = isUnsym ? "Markovnikov (X on more-substituted C)" : "Regioisomers if unsymmetrical";
-        stereo = isAlkyne ? "Anti-addition (1 eq) / Gem-dihalide (2 eq)" : "Racemic (planar carbocation)";
+        regio = isUnsym ? "Markovnikov (X on more-sub C)" : "Regioisomers if unsym.";
+        stereo = isAlkyne ? "Anti (1 eq) / Gem-dihalide (2 eq)" : "Racemic (planar C⁺)";
         product = isAlkyne ? "Vinyl Halide (1 eq) → Gem-Dihalide (2 eq)" : "Alkyl Halide";
+        scheme = (isAlkyne ? "C≡C" : "C=C") + " + HX → " + product;
         note = !isAlkyne ? "Carbocation rearrangement possible if adjacent C is more branched." : "Follows Markovnikov rule twice with excess HX.";
       } else if (reag === "hbr_roor") {
-        pathway = "Free-Radical Chain Addition";
-        regio = isUnsym ? "Anti-Markovnikov (Br on less-substituted C)" : "Identical positions";
-        stereo = "Non-stereospecific (racemic / E+Z vinyl radical)";
-        product = isAlkyne ? "Vinyl Bromide (E/Z mix)" : "Less-substituted Alkyl Bromide";
-        note = "Peroxide effect works specifically with HBr (not HCl or HI).";
+        pathway = "Free-Radical Chain Addition"; regio = isUnsym ? "Anti-Markovnikov (Br on less-sub C)" : "Identical positions";
+        stereo = "Non-stereospecific"; product = isAlkyne ? "Vinyl Bromide (E/Z mix)" : "Less-substituted Alkyl Bromide";
+        scheme = "R–CH=CH₂ + HBr / ROOR → R–CH₂CH₂Br"; note = "Peroxide effect works specifically with HBr (not HCl or HI).";
       } else if (reag === "h2o_h") {
-        pathway = isAlkyne ? "Acid/Hg²⁺-Catalyzed Alkyne Hydration" : "Acid-Catalyzed Hydration";
+        pathway = isAlkyne ? "Hg²⁺/H⁺ Alkyne Hydration" : "Acid-Catalyzed Hydration";
         regio = isUnsym ? "Markovnikov" : "Single alcohol / ketone";
-        stereo = isAlkyne ? "Enol tautomerizes → Ketone" : "Racemic (via carbocation)";
+        stereo = isAlkyne ? "Enol tautomerizes → Ketone" : "Racemic (via C⁺)";
         product = isAlkyne ? (isTerm ? "Methyl Ketone (R–COCH₃)" : "Ketone(s)") : "Markovnikov Alcohol";
-        note = !isAlkyne ? "Carbocation rearrangements can occur." : "HgSO₄ / H₂SO₄ converts terminal alkynes cleanly to methyl ketones.";
+        scheme = isAlkyne ? "R–C≡CH + H₂O/HgSO₄/H₂SO₄ → R–COCH₃" : "Alkene + H₂O/H⁺ → Markovnikov Alcohol";
+        note = !isAlkyne ? "Carbocation rearrangements can occur." : "Hg²⁺ catalyzes terminal alkyne hydration cleanly to methyl ketones.";
       } else if (reag === "oxymerc") {
         pathway = isAlkyne ? "Oxymercuration" : "Oxymercuration–Demercuration";
-        regio = isUnsym ? "Markovnikov (OH on more-substituted C)" : "Single alcohol";
-        stereo = isAlkyne ? "Tautomerizes → Ketone" : "Anti-addition (non-stereospecific overall)";
+        regio = isUnsym ? "Markovnikov (OH on more-sub C)" : "Single alcohol";
+        stereo = isAlkyne ? "Tautomerizes → Ketone" : "Non-stereospecific overall";
         product = isAlkyne ? "Ketone" : "Markovnikov Alcohol";
-        note = "No carbocation rearrangement occurs.";
+        scheme = "Alkene + 1) Hg(OAc)₂, H₂O  2) NaBH₄ → Markovnikov Alcohol"; note = "No carbocation rearrangement occurs.";
       } else if (reag === "hydrobor") {
         pathway = "Hydroboration–Oxidation";
-        regio = isUnsym ? "Anti-Markovnikov (OH on less-substituted C)" : "Single product";
-        stereo = isAlkyne ? "Syn-addition → Enol tautomerizes" : "100% Syn-addition (H & OH on same face)";
+        regio = isUnsym ? "Anti-Markovnikov (OH on less-sub C)" : "Single product";
+        stereo = isAlkyne ? "Syn → Enol tautomerizes" : "100% Syn-addition (H & OH same face)";
         product = isAlkyne ? (isTerm ? "Aldehyde (R–CH₂CHO)" : "Ketone") : "Anti-Markovnikov Alcohol";
-        note = "No rearrangement. Terminal alkynes yield aldehydes (use bulky 9-BBN or Sia₂BH for clean mono-addition).";
+        scheme = isTerm ? "R–C≡CH + BH₃ / H₂O₂,OH⁻ → R–CH₂CHO" : "Alkene + BH₃ / H₂O₂,OH⁻ → Anti-Markovnikov Alcohol";
+        note = "Concerted syn-addition; no rearrangement. Use bulky 9-BBN/Sia₂BH for terminal alkynes.";
       } else if (reag === "x2") {
-        pathway = "Halogenation (Cyclic Halonium Ion)";
-        regio = "Vicinal addition";
-        stereo = "100% Anti-addition";
+        pathway = "Halogenation (Halonium Ion)"; regio = "Vicinal"; stereo = "100% Anti-addition";
         product = isAlkyne ? "trans-Dihaloalkene (1 eq) → Tetrahalide (2 eq)" : "trans-Vicinal Dihalide";
-        note = !isAlkyne ? "cis-Alkene gives racemic enantiomers; trans-alkene gives meso compound (when symmetrical)." : "";
+        scheme = "π-Bond + X₂ (CH₂Cl₂) → " + product;
+        note = !isAlkyne ? "cis-Alkene gives racemic enantiomers; trans-alkene gives meso (when symmetrical)." : "";
       } else if (reag === "x2_h2o") {
-        pathway = "Halohydrin Formation";
-        regio = isUnsym ? "Markovnikov (OH on more-substituted C, X on less)" : "Vicinal halohydrin";
-        stereo = "100% Anti-addition";
-        product = isAlkyne ? "α-Haloketone" : "trans-Halohydrin";
-        note = "H₂O attacks the more-substituted carbon of the halonium ion (δ⁺ character).";
+        pathway = "Halohydrin Formation"; regio = isUnsym ? "Markovnikov (OH on more-sub C, X on less)" : "Vicinal halohydrin";
+        stereo = "100% Anti-addition"; product = isAlkyne ? "α-Haloketone" : "trans-Halohydrin";
+        scheme = "Alkene + Br₂ / H₂O → trans-Bromohydrin"; note = "H₂O attacks the more-substituted carbon of the cyclic halonium ion (greater δ⁺).";
       } else if (reag === "mcpba") {
-        pathway = isAlkyne ? "Slow / Unstable Oxirene" : "Concerted Epoxidation";
-        regio = "Across C=C";
-        stereo = isAlkyne ? "—" : "100% Syn (cis/trans geometry retained)";
-        product = isAlkyne ? "Complex oxidation products" : "Epoxide (Oxirane)";
+        pathway = isAlkyne ? "Unstable Oxirene" : "Concerted Epoxidation";
+        regio = "Across C=C"; stereo = isAlkyne ? "—" : "100% Syn (cis/trans geometry retained)";
+        product = isAlkyne ? "Complex mixture" : "Epoxide (Oxirane)"; scheme = "Alkene + mCPBA → Epoxide (Retains cis/trans)";
+      } else if (reag === "simmons") {
+        pathway = isAlkyne ? "Slow / Unreactive" : "Simmons–Smith Cyclopropanation";
+        regio = "Across C=C"; stereo = isAlkyne ? "—" : "100% Syn (Stereospecific)";
+        product = isAlkyne ? "No clean cyclopropene" : "Cyclopropane (retains alkene cis/trans)"; scheme = "Alkene + CH₂I₂ / Zn(Cu) → Cyclopropane";
       } else if (reag === "oso4") {
         pathway = isAlkyne ? "Oxidation to α-Diketone" : "Syn-Dihydroxylation";
-        regio = "Across π-bond";
-        stereo = isAlkyne ? "—" : "100% Syn-addition (cis-diol on rings)";
-        product = isAlkyne ? "1,2-Diketone / Carboxylic acids" : "Vicinal cis-Diol";
+        regio = "Across π-bond"; stereo = isAlkyne ? "—" : "100% Syn-addition (cis-diol)";
+        product = isAlkyne ? "1,2-Diketone / Acids" : "Vicinal cis-Diol"; scheme = "Alkene + OsO₄ / NMO → cis-1,2-Diol";
+      } else if (reag === "kmno4_hot") {
+        pathway = "Hot Oxidative Cleavage"; regio = "Cleaves C=C / C≡C completely"; stereo = "Destroys alkene geometry";
+        product = isAlkyne ? (isTerm ? "R–COOH + CO₂" : "Two Carboxylic Acids") : "Ketones, Carboxylic Acids &/or CO₂";
+        scheme = "C=C or C≡C + KMnO₄, H⁺, Δ → Carboxylic Acids / Ketones / CO₂";
+        note = "Any =CH₂ or ≡CH carbon oxidizes all the way to CO₂; =CHR oxidizes to R–COOH.";
       } else if (reag === "o3") {
-        pathway = "Reductive Ozonolysis";
-        regio = "Cleaves π and σ bonds completely";
-        stereo = "Destroys alkene geometry";
+        pathway = "Reductive Ozonolysis"; regio = "Cleaves π and σ bonds"; stereo = "Destroys alkene geometry";
         product = isAlkyne ? (isTerm ? "Carboxylic Acid + CO₂" : "Two Carboxylic Acids") : "Aldehydes and/or Ketones";
+        scheme = "Alkene + 1) O₃  2) DMS → Aldehydes / Ketones";
       } else if (reag === "h2_pd") {
-        pathway = "Catalytic Hydrogenation";
-        regio = "Saturates all C=C / C≡C";
-        stereo = "100% Syn-addition";
-        product = "Alkane";
+        pathway = "Catalytic Hydrogenation"; regio = "Saturates all C=C / C≡C"; stereo = "100% Syn-addition"; product = "Alkane";
+        scheme = "π-Bond + H₂ / Pd-C → Alkane";
       } else if (reag === "lindlar") {
-        pathway = isAlkyne ? "Poisoned Partial Hydrogenation" : "Slow / Unreactive";
-        regio = isAlkyne ? "Stops cleanly at alkene" : "—";
-        stereo = isAlkyne ? "100% Syn-addition → cis (Z)-Alkene" : "—";
-        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "cis-(Z)-Alkene") : "Alkane (if over-reduced)";
+        pathway = isAlkyne ? "Poisoned Partial Hydrogenation" : "Slow / Over-reduces";
+        regio = isAlkyne ? "Stops at alkene" : "—"; stereo = isAlkyne ? "100% Syn → cis-(Z)-Alkene" : "—";
+        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "cis-(Z)-Alkene") : "Alkane";
+        scheme = "Internal Alkyne + H₂ / Lindlar → cis-(Z)-Alkene";
       } else if (reag === "na_nh3") {
-        pathway = isAlkyne ? "Dissolving-Metal Radical Anion Reduction" : "No Reaction";
-        regio = isAlkyne ? "Stops at alkene" : "—";
-        stereo = isAlkyne ? "Anti-addition → trans (E)-Alkene" : "—";
-        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "trans-(E)-Alkene") : "Unreacted Alkene (use H₂/Pd instead)";
+        pathway = isAlkyne ? "Dissolving-Metal Reduction" : "No Reaction";
+        regio = isAlkyne ? "Stops at alkene" : "—"; stereo = isAlkyne ? "Anti → trans-(E)-Alkene" : "—";
+        product = isAlkyne ? (isTerm ? "Terminal Alkene" : "trans-(E)-Alkene") : "Unreacted Alkene";
+        scheme = "Internal Alkyne + Na / NH₃(l) → trans-(E)-Alkene";
+      } else if (reag === "nanh2_rx") {
+        if (isTerm) {
+          pathway = "Acetylide SN2 Alkylation"; regio = "Terminal alkyne sp C–H"; stereo = "SN2 on 1° R–X";
+          product = "Internal Alkyne (R–C≡C–R')"; scheme = "R–C≡CH + 1) NaNH₂  2) 1° R'–X → R–C≡C–R'";
+          note = "Requires unhindered 1° or methyl R'–X (2°/3° halides undergo E2 elimination instead).";
+        } else {
+          pathway = "No Reaction (No Acidic ≡C–H)"; regio = "—"; stereo = "—"; product = "Requires terminal alkyne";
+          scheme = "Requires R–C≡CH (pKₐ ≈ 25)";
+        }
       }
-
-      return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, note: note, log: sub + " + " + reag + " → " + product };
+      return { pathway: pathway, m2Label: "Major Product", m2Val: product, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Regioselectivity", m4Val: regio, scheme: scheme, steps: 0, stepDesc: "", note: note, log: sub + " + " + reag + " → " + product };
     }
 
     function predictAromaticMech() {
       const sub = document.getElementById("aromSub").value;
       const reag = document.getElementById("aromReag").value;
+      let pathway = "—", rate = "—", regio = "—", product = "—", scheme = "", note = "";
 
-      let pathway = "—", rate = "—", regio = "—", product = "—", note = "";
+      if (reag === "side_kmno4") {
+        if (sub === "act_weak") {
+          pathway = "Benzylic Oxidation"; rate = "Needs ≥1 benzylic C–H"; regio = "Side-chain cleaved at benzylic C"; product = "Ar–COOH (Benzoic Acid)";
+          scheme = "Ar–CH₂R + KMnO₄, Δ → Ar–COOH"; note = "t-Butyl groups (Ar–C(CH₃)₃) have no benzylic H and do NOT oxidize.";
+        } else {
+          pathway = "No Benzylic Side-Chain"; rate = "—"; product = "Requires alkyl substituent"; scheme = "Select Weak Activator (−CH₂R)";
+        }
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Requirement", m3Val: rate, m4Label: "Regio", m4Val: regio, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "Benzylic KMnO4 → " + product };
+      }
+      if (reag === "side_red_no2") {
+        pathway = "Nitro Reduction"; rate = "Converts meta-EWG → o/p-EDG"; regio = "Ipso (at –NO₂)"; product = "Ar–NH₂ (Aniline)";
+        scheme = "Ar–NO₂ + Sn/HCl (then OH⁻) → Ar–NH₂";
+        note = "Classic synthesis trick: nitrate first, then reduce –NO₂ → –NH₂ (or protect as –NHAc).";
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Directing Flip", m3Val: rate, m4Label: "Regio", m4Val: regio, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "Ar-NO2 → Ar-NH2" };
+      }
+      if (reag === "side_clemm") {
+        pathway = "Aryl Ketone Deoxygenation"; rate = "Converts meta-EWG → o/p-EDG"; regio = "C=O → CH₂"; product = "Ar–CH₂R (Alkylbenzene)";
+        scheme = "Ar–COR + Zn(Hg)/HCl (or NH₂NH₂/OH⁻) → Ar–CH₂R";
+        note = "Paired with Friedel–Crafts Acylation to synthesize unrearranged primary alkylbenzenes.";
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Directing Flip", m3Val: rate, m4Label: "Regio", m4Val: regio, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "Clemmensen/WK → " + product };
+      }
 
       if (reag.indexOf("eas_") === 0) {
         const isFc = reag === "eas_fca" || reag === "eas_fcac";
         if (isFc && (sub === "deact_mod" || sub === "deact_strong")) {
-          pathway = "No Reaction (Friedel–Crafts Fails)";
-          rate = "Strongly Deactivated";
-          note = "Moderate/strong EWGs (−NO₂, −C=O, −CN, −CF₃, −SO₃H) prevent Friedel–Crafts carbocation/acylium attack.";
-          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: "No Reaction", note: note, log: "EAS FC Fails" };
+          pathway = "No Reaction (FC Fails)"; rate = "Strongly Deactivated"; product = "No Reaction"; scheme = "Deactivated Ring + AlCl₃ → Blocked";
+          note = "Moderate/strong EWGs (−NO₂, −C=O, −CN, −CF₃, −SO₃H) prevent Friedel–Crafts attack.";
+          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: product, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "EAS FC Fails" };
         }
         if (isFc && sub === "act_strong") {
-          pathway = "No Clean FC (Lewis Acid Complex)";
-          rate = "Catalyst Poisoned";
-          note = "Basic −NH₂/−NR₂ (and −OH) complex with AlCl₃, turning into a deactivating group; protect amine as an amide (−NHAc) first.";
-          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: "Blocked", note: note, log: "EAS FC Blocked" };
+          pathway = "No Clean FC (Lewis Acid Complex)"; rate = "Catalyst Poisoned"; product = "Blocked"; scheme = "Ar–NH₂ / Ar–OH + AlCl₃ → Complexed";
+          note = "Basic −NH₂/−NR₂ reacts with AlCl₃ to form a deactivating ammonium salt; protect amine as an amide (−NHAc) first.";
+          return { pathway: pathway, m2Label: "Rate vs Benzene", m2Val: rate, m3Label: "Directing", m3Val: "—", m4Label: "Product", m4Val: product, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "EAS FC Blocked" };
         }
-
         pathway = "EAS (Arenium Ion)";
         const rateMap = {
-          none: "Reference (1×)", act_strong: "Strongly Activated (Very Fast)",
-          act_mod: "Moderately Activated (Fast)", act_weak: "Weakly Activated",
-          halo: "Weakly Deactivated (Slower)", deact_mod: "Moderately Deactivated", deact_strong: "Strongly Deactivated (Harsh)"
+          none: "Reference (1×)", act_strong: "Strongly Activated (Fast)", act_mod: "Moderately Activated",
+          act_weak: "Weakly Activated", halo: "Weakly Deactivated", deact_mod: "Moderately Deactivated", deact_strong: "Strongly Deactivated"
         };
         rate = rateMap[sub];
-        regio = sub === "none" ? "Single monosubstituted product" : ((sub === "deact_mod" || sub === "deact_strong") ? "meta-Director" : "ortho / para-Director (para major)");
-
+        regio = sub === "none" ? "Monosubstituted" : ((sub === "deact_mod" || sub === "deact_strong") ? "meta-Director" : "ortho / para (para major)");
         const eMap = { eas_br: "Ar–Br", eas_cl: "Ar–Cl", eas_no2: "Ar–NO₂", eas_so3h: "Ar–SO₃H", eas_fca: "Ar–R (Alkyl)", eas_fcac: "Ar–COR (Aryl Ketone)" };
         product = eMap[reag];
-
-        if (reag === "eas_fca") note = "Warning: 1° R–Cl undergoes carbocation rearrangement, and alkylation activates the ring toward polyalkylation (use FC Acylation + Clemmensen/Wolff–Kishner instead).";
+        scheme = "Arene + EAS Reagent → " + product + (sub !== "none" ? " (" + regio + ")" : "");
+        if (reag === "eas_fca") note = "Warning: 1° R–Cl undergoes carbocation rearrangement + polyalkylation; use FC Acylation + Clemmensen/Wolff–Kishner instead.";
+        else if (reag === "eas_so3h") note = "Sulfonation is reversible with dilute H₂SO₄ / H₂O, Δ (useful as a temporary para-blocking group).";
         else if (sub === "act_strong" && (reag === "eas_br" || reag === "eas_cl")) note = "Aniline/Phenol react rapidly to give 2,4,6-trisubstituted product unless moderated.";
         else if (sub === "halo") note = "Halogens are inductive deactivators yet resonance ortho/para-directors.";
       } else {
         const lg = document.getElementById("aromLg").value;
         const pos = document.getElementById("aromPos").value;
         if (lg === "none") {
-          pathway = "No Leaving Group";
-          note = "Aryl C–H or C–O does not leave in SₙAr/Benzyne; an aryl halide (F, Cl, Br, I) is required.";
+          pathway = "No Leaving Group"; scheme = "Need Aryl Halide (Ar–X)"; note = "Aryl C–H or C–O does not leave in SₙAr/Benzyne; an aryl halide is required.";
         } else if (pos === "op") {
-          pathway = "SₙAr (Addition–Elimination)";
-          rate = lg === "f" ? "Fastest (F⁻ > Cl⁻ > Br⁻ > I⁻)" : "Proceeds via Meisenheimer Complex";
-          regio = "Ipso substitution (exclusively at LG carbon)";
-          product = "Ar–Nuc";
-          note = "o/p-EWG stabilizes the anionic Meisenheimer intermediate; F⁻ is fastest because C–F polarization speeds the rate-determining addition step.";
+          pathway = "SₙAr (Addition–Elimination)"; rate = lg === "f" ? "Fastest (F⁻ > Cl⁻ > Br⁻ > I⁻)" : "Via Meisenheimer Complex";
+          regio = "Ipso (at LG carbon)"; product = "Ar–Nuc"; scheme = "o/p-EWG–Ar–X + Nuc⁻ → Ar–Nuc";
+          note = "o/p-EWG stabilizes the anionic Meisenheimer intermediate; F⁻ is fastest because C–F polarization speeds addition.";
         } else if (reag === "snar_harsh") {
-          pathway = "Benzyne (Elimination–Addition)";
-          rate = "Requires Harsh Base / Heat";
-          regio = "Mixture of ipso + cine (meta) isomers";
-          product = "Regioisomeric Ar–NH₂ / Ar–OH";
+          pathway = "Benzyne (Elimination–Addition)"; rate = "Harsh Base / Heat"; regio = "Ipso + cine (meta) mix";
+          product = "Regioisomeric Ar–NH₂ / Ar–OH"; scheme = "Ar–X + NaNH₂ / NH₃ → Benzyne → Ar–NH₂";
           note = "Requires an ortho-H next to the leaving group to form the strained benzyne triple bond.";
         } else {
-          pathway = "No Reaction";
-          rate = "Unactivated Ring";
-          note = "Mild nucleophiles cannot perform SₙAr without an ortho or para strong EWG (meta EWG does not stabilize the Meisenheimer complex).";
+          pathway = "No Reaction"; rate = "Unactivated Ring"; scheme = "Requires o/p Strong EWG";
+          note = "Mild nucleophiles cannot perform SₙAr without an ortho or para strong EWG (meta EWG fails).";
         }
       }
-      return { pathway: pathway, m2Label: "Rate / Reactivity", m2Val: rate, m3Label: "Regioselectivity", m3Val: regio, m4Label: "Product", m4Val: product, note: note, log: pathway + " → " + product };
+      return { pathway: pathway, m2Label: "Rate / Reactivity", m2Val: rate, m3Label: "Regioselectivity", m3Val: regio, m4Label: "Product", m4Val: product, scheme: scheme, steps: 0, stepDesc: "", note: note, log: pathway + " → " + product };
     }
 
     function predictCarbonylMech() {
       const sub = document.getElementById("carbSub").value;
       const reag = document.getElementById("carbReag").value;
       const cond = document.getElementById("carbCond").value;
+      let pathway = "—", product = "—", stoich = "1 eq", scheme = "", note = "";
 
-      let pathway = "—", product = "—", stoich = "1 eq", note = "";
+      if (reag === "dibal") {
+        if (sub === "ester" || sub === "acyl_cl") {
+          pathway = "Controlled Reduction (−78 °C)"; product = "Aldehyde (R–CHO)"; scheme = sub + " + DIBAL-H (−78 °C) → R–CHO";
+          note = "Stops cleanly at the aldehyde at −78 °C before aqueous workup.";
+        } else if (sub === "ald_ket") {
+          pathway = "Hydride Reduction"; product = "1° or 2° Alcohol"; scheme = "Ald/Ket + DIBAL-H → Alcohol";
+        } else {
+          pathway = "Slow / Needs LiAlH₄"; product = "Check substrate"; scheme = "Use LiAlH₄ for acids/amides";
+        }
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stoichiometry", m3Val: stoich, m4Label: "Conditions", m4Val: "−78 °C", scheme: scheme, steps: 0, stepDesc: "", note: note, log: sub + " + DIBAL → " + product };
+      }
+      if (reag === "socl2") {
+        if (sub === "acid") {
+          pathway = "Acyl Chlorination"; product = "Acyl Chloride (R–COCl)"; scheme = "R–COOH + SOCl₂ → R–COCl + SO₂↑ + HCl";
+          note = "Activates carboxylic acids into the most reactive acyl derivative.";
+        } else {
+          pathway = "No Acyl Chlorination"; product = "Requires R–COOH"; scheme = "SOCl₂ converts R–COOH → R–COCl";
+        }
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stoichiometry", m3Val: stoich, m4Label: "Conditions", m4Val: cond, scheme: scheme, steps: 0, stepDesc: "", note: note, log: sub + " + SOCl2 → " + product };
+      }
 
       if (sub === "enone") {
-        if (reag === "rmgbr" || reag === "lialh4") {
+        if (reag === "rmgbr" || reag === "lialh4" || reag === "wittig") {
           pathway = "1,2-Direct Addition (Hard Nuc)";
-          product = "Allylic Alcohol";
-          note = "Hard nucleophiles (RLi, RMgBr, LiAlH₄) attack the carbonyl carbon directly.";
+          product = reag === "wittig" ? "Conjugated Diene (C=C–C=CHR)" : "Allylic Alcohol";
+          scheme = "Enone + " + reag + " → " + product;
+          note = reag === "wittig" ? "Wittig ylides react 1,2 at the carbonyl carbon to yield conjugated dienes." : "Hard nucleophiles attack the carbonyl carbon directly.";
         } else if (reag === "cuprate" || reag === "enolate" || reag === "amine1" || reag === "amine2" || reag === "roh") {
-          pathway = "1,4-Conjugate (Michael) Addition";
-          product = "β-Substituted Ketone/Aldehyde";
-          note = "Soft nucleophiles (R₂CuLi, enolates, amines) add to the β-carbon, preserving C=O.";
+          pathway = "1,4-Conjugate (Michael) Addition"; product = "β-Substituted Ketone / Aldehyde";
+          scheme = "Enone + Soft Nuc → β-Adduct (C=O intact)";
+          note = "Soft nucleophiles add at the β-carbon, preserving the stronger C=O bond.";
         } else if (reag === "nabh4") {
-          pathway = "Mixed 1,2 + 1,4 Reduction";
-          product = "Allylic + Saturated Alcohols";
-          note = "Add CeCl₃ (Luche conditions) to enforce selective 1,2-reduction.";
+          pathway = "Mixed 1,2 + 1,4 Reduction"; product = "Allylic + Saturated Alcohols"; scheme = "Enone + NaBH₄ → 1,2/1,4 Mix";
+          note = "Add CeCl₃·7H₂O (Luche conditions) to enforce selective 1,2-reduction.";
         } else {
-          pathway = "Slow / Check Conditions";
+          pathway = "Slow / Check Conditions"; scheme = "Enone + " + reag;
         }
-        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Selectivity", m3Val: pathway.indexOf("1,2") !== -1 ? "Carbonyl C (Kinetic)" : "β-Carbon (Conjugate)", m4Label: "Equiv.", m4Val: stoich, note: note, log: "Enone → " + pathway };
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Selectivity", m3Val: pathway.indexOf("1,2") !== -1 ? "Carbonyl C (Kinetic)" : "β-Carbon (Conjugate)", m4Label: "Equiv.", m4Val: stoich, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "Enone → " + pathway };
       }
 
       if (sub === "ald_ket") {
         pathway = "Nucleophilic Addition (AN)";
-        if (reag === "nabh4" || reag === "lialh4") { product = "1° (from RCHO) or 2° Alcohol"; }
-        else if (reag === "rmgbr") { product = "2° or 3° Alcohol"; }
+        if (reag === "nabh4" || reag === "lialh4") product = "1° (RCHO) or 2° Alcohol (R₂CO)";
+        else if (reag === "rmgbr") product = "2° or 3° Alcohol";
         else if (reag === "cuprate") { pathway = "No Reaction"; product = "Unreactive"; note = "Gilman cuprates do not add to simple aldehydes or ketones (use RMgBr/RLi)."; }
         else if (reag === "roh") {
           product = cond === "acid" ? "Acetal / Ketal (+ H₂O)" : "Hemiacetal (Reversible)";
           note = cond === "acid" ? "Acid catalysis drives full acetal formation (remove H₂O)." : "Requires H⁺ catalysis to reach the acetal.";
-        } else if (reag === "amine1") {
-          product = "Imine (C=NR) + H₂O";
-          note = "Optimal near mild acid (pH 4–5).";
-        } else if (reag === "amine2") {
-          product = "Enamine (C=C–NR₂) + H₂O";
-        } else if (reag === "wittig") {
-          product = "Alkene (C=CHR) + Ph₃P=O";
-          note = "Unstabilized ylides favor (Z)-alkene; stabilized ylides favor (E)-alkene.";
-        } else if (reag === "enolate") {
-          product = "β-Hydroxy Carbonyl (Aldol)";
-          note = "With heat + base/acid, dehydrates via E1cb to α,β-unsaturated carbonyl.";
-        } else {
-          product = "Hydrate (Gem-Diol, Reversible)";
-        }
-        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Intermediate", m3Val: "Tetrahedral (No LG)", m4Label: "Conditions", m4Val: cond, note: note, log: "Ald/Ket → " + product };
+        } else if (reag === "amine1") { product = "Imine (C=NR) + H₂O"; note = "Optimal around mild acid (pH 4–5)."; }
+        else if (reag === "amine2") product = "Enamine (C=C–NR₂) + H₂O";
+        else if (reag === "wittig") { product = "Alkene (C=CHR) + Ph₃P=O"; note = "Unstabilized ylides favor (Z)-alkene; stabilized ylides favor (E)-alkene."; }
+        else if (reag === "enolate") { product = "β-Hydroxy Carbonyl (Aldol)"; note = "With heat + base/acid, dehydrates via E1cb to α,β-unsaturated carbonyl."; }
+        else product = "Hydrate (Gem-Diol, Reversible)";
+        scheme = "Ald/Ket + " + reag + " → " + product;
+        return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Intermediate", m3Val: "Tetrahedral (No LG)", m4Label: "Conditions", m4Val: cond, scheme: scheme, steps: 0, stepDesc: "", note: note, log: "Ald/Ket → " + product };
       }
 
-      // Acyl Derivatives (NucAS): acyl_cl > anhydride > ester > acid > amide
       const rank = { acyl_cl: 5, anhydride: 4, ester: 3, acid: 2, amide: 1 };
       if (reag === "nabh4") {
         if (sub === "acyl_cl") { pathway = "Reduction (NucAS + AN)"; product = "1° Alcohol"; stoich = "Excess"; }
         else { pathway = "No Reaction"; product = "Unreactive"; note = "NaBH₄ is too mild for esters, acids, anhydrides, or amides (use LiAlH₄)."; }
       } else if (reag === "lialh4") {
-        pathway = "Complete Hydride Reduction";
-        stoich = "2+ eq";
-        product = sub === "amide" ? "Amine (RCH₂NR₂)" : "1° Alcohol (RCH₂OH)";
+        pathway = "Complete Hydride Reduction"; stoich = "2+ eq"; product = sub === "amide" ? "Amine (RCH₂NR₂)" : "1° Alcohol (RCH₂OH)";
       } else if (reag === "rmgbr") {
-        if (sub === "acid") { pathway = "Acid–Base Trap (No NucAS)"; product = "RCOO⁻ + R–H (Alkane)"; note = "Grignard deprotonates RCOOH instantaneously instead of adding to C=O."; }
+        if (sub === "acid") { pathway = "Acid–Base Trap"; product = "RCOO⁻ + R–H (Alkane)"; note = "Grignard deprotonates RCOOH instead of adding to C=O."; }
         else if (sub === "amide") { pathway = "Very Slow / Unreactive"; product = "Minimal reaction"; }
         else { pathway = "Double Addition (NucAS + AN)"; stoich = "2 eq"; product = "3° Alcohol"; }
       } else if (reag === "cuprate") {
@@ -13810,37 +13983,30 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         if (reag === "roh" && cond === "acid") { pathway = "Fischer Esterification (NucAS)"; product = "Ester (RCOOR') + H₂O"; }
         else if (cond === "base" || reag === "amine1" || reag === "amine2") {
           pathway = "Deprotonation (No NucAS)"; product = "Carboxylate Salt (RCOO⁻)";
-          note = "Convert RCOOH to RCOCl (SOCl₂) or use acid catalysis / DCC coupling.";
-        } else {
-          pathway = "Unfavorable / Reversible"; product = "Requires H⁺ or SOCl₂";
-        }
+          note = "Convert RCOOH to RCOCl (SOCl₂) first, or use DCC peptide coupling.";
+        } else { pathway = "Unfavorable"; product = "Requires H⁺ or SOCl₂"; }
       } else if (sub === "amide") {
         if (reag === "h2o" && cond !== "neutral") {
           pathway = cond === "acid" ? "Acidic Amide Hydrolysis" : "Basic Amide Hydrolysis";
           product = cond === "acid" ? "RCOOH + NH₄⁺" : "RCOO⁻ + NH₃/RNH₂";
           note = "Amides are the least reactive acyl derivative; requires strong acid/base and prolonged heat.";
         } else {
-          pathway = "Thermodynamically Uphill / Blocked"; product = "No Reaction";
-          note = "NH₂⁻/NR₂⁻ is a poor leaving group; hydrolysis requires H⁺/OH⁻ + Δ.";
+          pathway = "Blocked / Uphill"; product = "No Reaction";
+          note = "NH₂⁻/NR₂⁻ is a poor leaving group; hydrolysis requires H⁺ or OH⁻ + Δ.";
         }
       } else {
-        // acyl_cl, anhydride, ester
         const prodMap = { h2o: "Carboxylic Acid (or RCOO⁻ in base)", roh: "Ester", amine1: "1°/2° Amide", amine2: "3° Amide" };
         if (prodMap[reag]) {
-          if (sub === "ester" && reag === "h2o" && cond === "neutral") {
-            pathway = "Very Slow"; product = "Needs H⁺ or OH⁻ (Saponification)";
-          } else if (sub === "ester" && reag === "h2o" && cond === "base") {
-            pathway = "Saponification (Irreversible)"; product = "Carboxylate (RCOO⁻) + ROH";
-          } else {
-            pathway = "NucAS (Addition–Elimination)";
-            product = prodMap[reag];
-            note = rank[sub] >= 4 ? "Proceeds rapidly (excellent leaving group)." : "Proceeds cleanly" + (cond !== "neutral" ? " under catalysis." : " (faster with heat/catalysis).");
+          if (sub === "ester" && reag === "h2o" && cond === "neutral") { pathway = "Very Slow"; product = "Needs H⁺ or OH⁻ (Saponification)"; }
+          else if (sub === "ester" && reag === "h2o" && cond === "base") { pathway = "Saponification (Irreversible)"; product = "Carboxylate (RCOO⁻) + ROH"; }
+          else {
+            pathway = "NucAS (Addition–Elimination)"; product = prodMap[reag];
+            note = rank[sub] >= 4 ? "Proceeds rapidly (excellent leaving group)." : "Proceeds cleanly" + (cond !== "neutral" ? " under catalysis." : " (faster with heat).");
           }
-        } else {
-          pathway = "Check Reagent"; product = "—";
-        }
+        } else { pathway = "Check Reagent"; product = "—"; }
       }
-      return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stoichiometry", m3Val: stoich, m4Label: "Conditions", m4Val: cond, note: note, log: sub + " + " + reag + " → " + product };
+      scheme = sub + " + " + reag + " → " + product;
+      return { pathway: pathway, m2Label: "Product", m2Val: product, m3Label: "Stoichiometry", m3Val: stoich, m4Label: "Conditions", m4Val: cond, scheme: scheme, steps: 0, stepDesc: "", note: note, log: sub + " + " + reag + " → " + product };
     }
 
     function predictPericyclicMech() {
@@ -13848,37 +14014,173 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const pi = document.getElementById("periPi").value;
       const cond = document.getElementById("periCond").value;
       const isTh = cond === "thermal";
+      let pathway = "Allowed", sym = "—", stereo = "—", scheme = "", note = "";
 
-      let pathway = "Allowed", sym = "—", stereo = "—", note = "";
       if (type === "electro") {
         const is4n = pi === "4n";
         pathway = "Symmetry-Allowed (Concerted)";
         sym = is4n ? (isTh ? "Conrotatory" : "Disrotatory") : (isTh ? "Disrotatory" : "Conrotatory");
         stereo = sym + " ring closure/opening";
+        scheme = (is4n ? "4n π" : "4n+2 π") + " (" + (isTh ? "Δ" : "hν") + ") → " + sym;
         note = "Woodward–Hoffmann rule: " + (is4n ? "4n π" : "4n+2 π") + " under " + (isTh ? "Δ" : "hν") + " → " + sym + ".";
       } else if (type === "diels") {
-        pathway = isTh ? "Allowed [4s + 2s] Cycloaddition" : "Symmetry-Forbidden (Concerted)";
+        pathway = isTh ? "Allowed [4s + 2s] Cycloaddition" : "Symmetry-Forbidden";
         sym = isTh ? "Suprafacial–Suprafacial" : "Antarafacial required";
         stereo = isTh ? "Syn-addition; Endo favored; s-cis diene" : "—";
-        note = isTh ? "6 π electrons: EDG on diene + EWG on dienophile accelerates reaction; gives ortho/para regioselectivity." : "Standard Diels–Alder is thermally allowed.";
+        scheme = isTh ? "Diene (4π) + Dienophile (2π) → Cyclohexene (Endo)" : "Forbidden under hν";
+        note = isTh ? "EDG on diene + EWG on dienophile accelerates reaction; gives ortho/para regioselectivity." : "Standard Diels–Alder is thermally allowed.";
       } else if (type === "cyclo22") {
         pathway = isTh ? "Symmetry-Forbidden (Concerted)" : "Allowed [2s + 2s] Cycloaddition";
-        sym = isTh ? "Suprafacial–Suprafacial forbidden (4 π)" : "Suprafacial–Suprafacial";
+        sym = isTh ? "Suprafacial–Suprafacial forbidden (4π)" : "Suprafacial–Suprafacial";
         stereo = isTh ? "—" : "Cyclobutane ring formed";
+        scheme = isTh ? "Alkene + Alkene (Δ) → Forbidden" : "Alkene + Alkene (hν) → Cyclobutane";
       } else if (type === "sig33") {
         pathway = isTh ? "Allowed [3,3]-Sigmatropic" : "Symmetry-Forbidden";
         sym = isTh ? "Suprafacial–Suprafacial (6 e⁻)" : "—";
         stereo = isTh ? "Chair-like 6-membered TS (E-alkene favored)" : "—";
+        scheme = isTh ? "1,5-Diene / Allyl Vinyl Ether (Δ) → Cope / Claisen" : "Thermally allowed";
       } else if (type === "sig15") {
-        pathway = isTh ? "Allowed [1,5]-H Shift" : "Geometrically Disfavored (Antarafacial)";
-        sym = isTh ? "Suprafacial (6 e⁻)" : "Antarafacial";
-        stereo = isTh ? "Retention across π-system" : "Sterically blocked in small rings";
+        pathway = isTh ? "Allowed [1,5]-H Shift" : "Geometrically Disfavored";
+        sym = isTh ? "Suprafacial (6 e⁻)" : "Antarafacial"; stereo = isTh ? "Retention across π-system" : "Blocked in small rings";
+        scheme = isTh ? "Conjugated Diene (Δ) → [1,5]-H Shift" : "Antarafacial";
       } else if (type === "sig13") {
-        pathway = isTh ? "Thermally Forbidden (Antarafacial Blocked)" : "Allowed [1,3]-H Shift";
-        sym = isTh ? "Antarafacial (4 e⁻)" : "Suprafacial (4 e⁻)";
-        stereo = isTh ? "Cannot span small rings suprafacially" : "Proceeds under hν";
+        pathway = isTh ? "Thermally Forbidden (Antarafacial)" : "Allowed [1,3]-H Shift";
+        sym = isTh ? "Antarafacial (4 e⁻)" : "Suprafacial (4 e⁻)"; stereo = isTh ? "Cannot span small rings" : "Proceeds under hν";
+        scheme = isTh ? "Alkene (Δ) → Forbidden" : "Alkene (hν) → [1,3]-H Shift";
       }
-      return { pathway: pathway, m2Label: "Orbital Symmetry", m2Val: sym, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Activation", m4Val: isTh ? "Thermal (Δ)" : "Photo (hν)", note: note, log: type + " (" + cond + ") → " + pathway };
+      return { pathway: pathway, m2Label: "Orbital Symmetry", m2Val: sym, m3Label: "Stereochemistry", m3Val: stereo, m4Label: "Activation", m4Val: isTh ? "Thermal (Δ)" : "Photo (hν)", scheme: scheme, steps: (type === "diels" && isTh) || type === "electro" ? 1 : 0, stepDesc: "1-step pericyclic concerted transition state.", note: note, log: type + " (" + cond + ") → " + pathway };
+    }
+
+    function buildGuidedMechanismHtml(fam, res) {
+      const p = String(res.pathway || "");
+      if (!p || /no reaction|blocked|negligible|very slow|fails|requires|unreactive|activate leaving|check|not suitable|uphill/i.test(p)) {
+        return "";
+      }
+      const fg = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const muted = ptState.darkMode ? "#94a3b8" : "#64748b";
+      const red = "#dc2626";
+      const blue = "#2563eb";
+      const green = ptState.darkMode ? "#4ade80" : "#15803d";
+
+      function curvedArrow(x1, y1, x2, y2, lift, col) {
+        const c = col || red;
+        const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const cx = (x1 + x2) / 2 + nx * lift, cy = (y1 + y2) / 2 + ny * lift;
+        const tx = x2 - cx, ty = y2 - cy, tLen = Math.hypot(tx, ty) || 1;
+        const ux = tx / tLen, uy = ty / tLen, pnx = -uy, pny = ux;
+        const p1 = (x2 - ux * 6 + pnx * 3.5).toFixed(1) + "," + (y2 - uy * 6 + pny * 3.5).toFixed(1);
+        const p2 = (x2 - ux * 6 - pnx * 3.5).toFixed(1) + "," + (y2 - uy * 6 - pny * 3.5).toFixed(1);
+        return '<path d="M' + x1 + "," + y1 + " Q" + cx.toFixed(1) + "," + cy.toFixed(1) + " " + x2 + "," + y2 + '" fill="none" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>' +
+          '<polygon points="' + x2 + "," + y2 + " " + p1 + " " + p2 + '" fill="' + c + '"/>';
+      }
+
+      let key = "";
+      if (/e1cb/i.test(p)) key = "e1cb";
+      else if (/sn2|acetylide sn2|chlorosulfite \+ sn2|pbr/i.test(p)) key = "sn2";
+      else if (/sn1/i.test(p)) key = "sn1";
+      else if (/e2/i.test(p)) key = "e2";
+      else if (/e1/i.test(p)) key = "e1";
+      else if (/eas/i.test(p)) key = "eas";
+      else if (/sₙar|snar/i.test(p)) key = "snar";
+      else if (/benzyne/i.test(p)) key = "benzyne";
+      else if (/nucas|saponification|fischer|acyl chlorination/i.test(p)) key = "nuc_as";
+      else if (/1,4-conjugate/i.test(p)) key = "carb_14";
+      else if (/1,2-direct|nucleophilic addition|hydride reduction|controlled reduction/i.test(p)) key = "carb_add";
+      else if (/hydroboration|epoxidation|dihydroxylation|hydrogenation|simmons|dissolving-metal/i.test(p)) key = "add_syn";
+      else if (/electrophilic addition|hydration|oxymercuration|halogenation|halohydrin|free-radical/i.test(p)) key = "add_markov";
+      else if (/oxidation/i.test(p)) key = "redox_alc";
+      else if (/pericyclic|cycloaddition|sigmatropic|h-shift|symmetry-allowed/i.test(p)) key = "pericyclic";
+      if (!key) return "";
+
+      const MECH_CARDS = {
+        sn2: {
+          title: "Concerted Backside Displacement (SN2)",
+          svg: '<text x="34" y="58" font-size="13" font-weight="800" fill="' + blue + '">Nuc:⁻</text><text x="122" y="58" font-size="13" font-weight="800" fill="' + fg + '">C(δ⁺)—LG(δ⁻)</text>' + curvedArrow(64, 44, 120, 44, -22, red) + curvedArrow(147, 50, 174, 44, -18, red) + '<text x="235" y="58" font-size="13" font-weight="800" fill="' + green + '">→ Nuc—C + :LG⁻</text>',
+          steps: ["Nucleophile attacks the electrophilic α-carbon 180° opposite the leaving group.", "C–Nuc forms simultaneously as C–LG breaks in one concerted step.", "Walden inversion occurs at stereocenters."]
+        },
+        sn1: {
+          title: "Two-Step Carbocation Substitution (SN1)",
+          svg: '<text x="18" y="42" font-size="12" font-weight="800" fill="' + fg + '">R₃C—LG</text>' + curvedArrow(46, 35, 70, 28, -14, red) + '<text x="106" y="42" font-size="11" font-weight="700" fill="' + muted + '">slow</text><text x="108" y="56" font-size="13" font-weight="700" fill="' + muted + '">→</text><text x="142" y="42" font-size="12" font-weight="800" fill="#d97706">R₃C⁺</text><text x="140" y="76" font-size="12" font-weight="800" fill="' + blue + '">:Nuc</text>' + curvedArrow(155, 63, 155, 46, -12, red) + '<text x="206" y="56" font-size="12" font-weight="800" fill="' + green + '">→ (±) R₃C—Nuc</text>',
+          steps: ["Slow, rate-determining C–LG ionization yields a planar sp² carbocation (check for 1,2-shifts).", "Nucleophile attacks top or bottom lobe equally (racemization)."]
+        },
+        e2: {
+          title: "Concerted Anti-Periplanar Elimination (E2)",
+          svg: '<text x="18" y="34" font-size="12" font-weight="800" fill="' + blue + '">B:⁻</text><text x="64" y="34" font-size="12" font-weight="800" fill="' + fg + '">H</text><line x1="69" y1="38" x2="69" y2="56" stroke="' + fg + '" stroke-width="2"/><text x="64" y="70" font-size="12" font-weight="800" fill="' + fg + '">C—C</text><line x1="88" y1="74" x2="88" y2="90" stroke="' + fg + '" stroke-width="2"/><text x="82" y="101" font-size="12" font-weight="800" fill="' + fg + '">LG</text>' + curvedArrow(38, 28, 61, 28, -12, red) + curvedArrow(71, 47, 79, 60, 10, red) + curvedArrow(90, 80, 96, 94, 10, red) + '<text x="155" y="64" font-size="13" font-weight="800" fill="' + green + '">→ C=C + BH + :LG⁻</text>',
+          steps: ["Base abstracts an anti-periplanar β-proton (180° to LG).", "C–H electrons collapse into a C=C π-bond as LG departs in one concerted step."]
+        },
+        e1: {
+          title: "Two-Step Unimolecular Elimination (E1)",
+          svg: '<text x="16" y="42" font-size="12" font-weight="800" fill="' + fg + '">H—C—C—LG</text>' + curvedArrow(78, 36, 96, 28, -14, red) + '<text x="112" y="42" font-size="12" font-weight="800" fill="#d97706">→ H—C—C⁺</text><text x="122" y="76" font-size="11" font-weight="800" fill="' + blue + '">:B</text>' + curvedArrow(134, 65, 134, 46, -10, red) + curvedArrow(142, 42, 154, 46, -10, red) + '<text x="206" y="54" font-size="12" font-weight="800" fill="' + green + '">→ C=C (Zaitsev)</text>',
+          steps: ["Slow C–LG cleavage generates a carbocation intermediate.", "Weak base removes a β-H to give the more-substituted (Zaitsev) alkene."]
+        },
+        e1cb: {
+          title: "Conjugate Base Elimination (E1cb)",
+          svg: '<text x="14" y="38" font-size="12" font-weight="800" fill="' + blue + '">B:⁻</text><text x="52" y="38" font-size="12" font-weight="800" fill="' + fg + '">H—CH(EWG)—C—LG</text>' + curvedArrow(34, 32, 50, 32, -12, red) + curvedArrow(63, 38, 76, 46, 12, red) + '<text x="104" y="76" font-size="12" font-weight="800" fill="#d97706">→ [EWG–CH⁻–C–LG]</text>' + curvedArrow(162, 62, 184, 62, -14, red) + curvedArrow(196, 68, 214, 60, -12, red) + '<text x="240" y="76" font-size="12" font-weight="800" fill="' + green + '">→ C=C(EWG)</text>',
+          steps: ["Base deprotonates acidic α-H adjacent to the EWG, forming a stabilized carbanion/enolate.", "Lone pair collapses into C=C and expels even poor β-leaving groups like −OH."]
+        },
+        add_markov: {
+          title: "Electrophilic π-Addition",
+          svg: '<text x="22" y="52" font-size="13" font-weight="800" fill="' + fg + '">C=C</text><text x="86" y="36" font-size="12" font-weight="800" fill="' + blue + '">E⁺</text>' + curvedArrow(35, 44, 84, 34, -18, red) + '<text x="122" y="52" font-size="12" font-weight="800" fill="#d97706">→ C⁺(more-sub)—C—E</text><text x="148" y="84" font-size="12" font-weight="800" fill="' + blue + '">:Nuc⁻</text>' + curvedArrow(158, 72, 152, 56, -10, red) + '<text x="236" y="72" font-size="12" font-weight="800" fill="' + green + '">→ Markovnikov</text>',
+          steps: ["Nucleophilic π-bond attacks the electrophile, placing δ⁺/C⁺ on the more-substituted carbon.", "Nucleophile captures the carbocation (or opens a bridged halonium ion anti)."]
+        },
+        add_syn: {
+          title: "Concerted Syn Addition (No Carbocation)",
+          svg: '<text x="32" y="64" font-size="13" font-weight="800" fill="' + fg + '">C = C</text><text x="30" y="30" font-size="12" font-weight="800" fill="' + blue + '">X — Y</text>' + curvedArrow(38, 52, 34, 34, -10, red) + curvedArrow(58, 34, 62, 52, -10, red) + '<text x="128" y="50" font-size="12" font-weight="800" fill="' + green + '">→ Syn (Same-Face) Product</text>',
+          steps: ["Both new σ-bonds form in a single concerted transition state on the same face.", "No carbocation intermediate forms, preventing 1,2-rearrangements."]
+        },
+        eas: {
+          title: "Electrophilic Aromatic Substitution (Arenium Ion)",
+          svg: '<polygon points="40,26 58,36 58,58 40,68 22,58 22,36" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="47" r="10" fill="none" stroke="' + fg + '" stroke-width="1.4" stroke-dasharray="3,2"/><text x="86" y="34" font-size="12" font-weight="800" fill="' + blue + '">E⁺</text>' + curvedArrow(54, 42, 84, 32, -14, red) + '<text x="118" y="50" font-size="12" font-weight="800" fill="#d97706">→ [Arenium⁺ (H,E)]</text><text x="164" y="82" font-size="11" font-weight="800" fill="' + blue + '">:B</text>' + curvedArrow(176, 72, 184, 54, -10, red) + '<text x="242" y="52" font-size="12" font-weight="800" fill="' + green + '">→ Ar—E + HB⁺</text>',
+          steps: ["Ring π-electrons attack E⁺ to form a resonance-stabilized arenium ion (slow step).", "Weak base abstracts H⁺ to rapidly restore aromaticity."]
+        },
+        snar: {
+          title: "Nucleophilic Aromatic Substitution (Meisenheimer)",
+          svg: '<text x="16" y="48" font-size="12" font-weight="800" fill="' + blue + '">Nuc:⁻</text><text x="68" y="48" font-size="12" font-weight="800" fill="' + fg + '">Ar(EWG)—X</text>' + curvedArrow(46, 38, 74, 38, -16, red) + '<text x="148" y="48" font-size="11.5" font-weight="800" fill="#d97706">→ [Meisenheimer⁻]</text>' + curvedArrow(224, 54, 244, 48, 12, red) + '<text x="262" y="48" font-size="12" font-weight="800" fill="' + green + '">→ Ar—Nuc + X⁻</text>',
+          steps: ["Nucleophile adds to the ipso C–X carbon, pushing negative charge onto ortho/para EWGs.", "Rearomatization expels X⁻ (F⁻ leaves fastest because C–F polarization accelerates Step 1)."]
+        },
+        benzyne: {
+          title: "Elimination–Addition via Benzyne Intermediate",
+          svg: '<text x="14" y="48" font-size="12" font-weight="800" fill="' + blue + '">NH₂⁻</text><text x="64" y="48" font-size="12" font-weight="800" fill="' + fg + '">H—Ar—X</text>' + curvedArrow(42, 38, 66, 38, -14, red) + curvedArrow(102, 46, 118, 38, -12, red) + '<text x="136" y="48" font-size="12" font-weight="800" fill="#d97706">→ [Benzyne ≡]</text><text x="228" y="48" font-size="12" font-weight="800" fill="' + green + '">→ Ipso + Cine</text>',
+          steps: ["Strong base removes an ortho-H, eliminating X⁻ to form a strained benzyne triple bond.", "Nucleophile adds to either end of the benzyne bond, giving an ipso/cine isomer mixture."]
+        },
+        nuc_as: {
+          title: "Nucleophilic Acyl Substitution (Tetrahedral Int.)",
+          svg: '<text x="16" y="54" font-size="12" font-weight="800" fill="' + blue + '">Nuc:</text><text x="62" y="54" font-size="12" font-weight="800" fill="' + fg + '">R—C(=O)—LG</text>' + curvedArrow(40, 44, 80, 44, -18, red) + curvedArrow(84, 38, 92, 24, -10, red) + '<text x="146" y="54" font-size="11.5" font-weight="800" fill="#d97706">→ [R–C(O⁻)(Nuc)LG]</text>' + curvedArrow(192, 36, 184, 48, 10, red) + curvedArrow(228, 52, 246, 44, -12, red) + '<text x="266" y="54" font-size="12" font-weight="800" fill="' + green + '">→ RCONuc</text>',
+          steps: ["Nucleophile attacks the carbonyl C, forming a tetrahedral alkoxide intermediate.", "C=O reforms by expelling the best leaving group (RCOCl > (RCO)₂O > RCOOR' ≈ RCOOH > RCONR₂)."]
+        },
+        carb_add: {
+          title: "Nucleophilic Carbonyl Addition (1,2)",
+          svg: '<text x="18" y="54" font-size="12" font-weight="800" fill="' + blue + '">Nuc⁻ / H⁻</text><text x="96" y="54" font-size="12" font-weight="800" fill="' + fg + '">R₂C=O</text>' + curvedArrow(68, 44, 108, 44, -18, red) + curvedArrow(120, 42, 130, 28, -10, red) + '<text x="162" y="54" font-size="12" font-weight="800" fill="#d97706">→ R₂C(Nuc)O⁻</text><text x="256" y="54" font-size="12" font-weight="800" fill="' + green + '">→ Alcohol</text>',
+          steps: ["Nucleophile attacks the δ⁺ carbonyl carbon while π-electrons move onto oxygen.", "Aqueous workup protonates oxygen to yield the alcohol."]
+        },
+        carb_14: {
+          title: "Conjugate 1,4-Michael Addition (Soft Nucleophile)",
+          svg: '<text x="14" y="54" font-size="12" font-weight="800" fill="' + blue + '">Soft Nuc</text><text x="76" y="54" font-size="12" font-weight="800" fill="' + fg + '">C=C—C=O</text>' + curvedArrow(56, 44, 78, 44, -16, red) + curvedArrow(88, 44, 104, 44, -14, red) + curvedArrow(116, 42, 128, 30, -10, red) + '<text x="156" y="54" font-size="12" font-weight="800" fill="#d97706">→ [Enolate]</text><text x="226" y="54" font-size="12" font-weight="800" fill="' + green + '">→ β-Adduct</text>',
+          steps: ["Soft nucleophile attacks the electrophilic β-carbon, forming a stabilized enolate.", "Tautomerization / workup restores the stronger C=O bond."]
+        },
+        redox_alc: {
+          title: "Alcohol Activation & α-Elimination (Oxidation)",
+          svg: '<text x="18" y="48" font-size="12" font-weight="800" fill="' + fg + '">R–CH(H)–O–Cr/I</text><text x="130" y="78" font-size="11" font-weight="800" fill="' + blue + '">:Base</text>' + curvedArrow(134, 66, 70, 54, 18, red) + curvedArrow(66, 40, 88, 38, -12, red) + curvedArrow(100, 42, 118, 36, -12, red) + '<text x="176" y="48" font-size="12" font-weight="800" fill="' + green + '">→ R–C=O</text>',
+          steps: ["Alcohol oxygen coordinates to Cr(VI) or Dess–Martin I(V), turning –OH into a good leaving group.", "Base removes the α-C–H proton to form C=O (PCC stops at RCHO; Jones oxidizes further to RCOOH)."]
+        },
+        pericyclic: {
+          title: "Concerted Cyclic Redistribution (Woodward–Hoffmann)",
+          svg: '<circle cx="72" cy="50" r="24" fill="none" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3"/>' + curvedArrow(54, 34, 90, 34, -10, red) + curvedArrow(94, 52, 74, 74, -10, red) + curvedArrow(66, 72, 48, 48, -10, red) + '<text x="128" y="54" font-size="12" font-weight="800" fill="' + green + '">→ Concerted Cyclic TS (Orbital Symmetry)</text>',
+          steps: ["Bonds break and form simultaneously in a single cyclic transition state.", "Stereochemistry (conrotatory vs. disrotatory; endo) follows HOMO/LUMO symmetry under Δ or hν."]
+        }
+      };
+
+      const card = MECH_CARDS[key];
+      if (!card) return "";
+      return '<details class="res-note" style="cursor:pointer;">' +
+        '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Guided Mechanism &amp; Arrow Pushing</summary>' +
+        '<div style="margin-top:8px;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px;">' +
+          '<div style="font-size:0.74rem;font-weight:800;margin-bottom:6px;color:var(--text-primary);">' + card.title + "</div>" +
+          '<div style="overflow-x:auto;"><svg width="340" height="106" viewBox="0 0 340 106" style="display:block;">' + card.svg + "</svg></div>" +
+          '<ol class="protocol-steps" style="margin-top:6px;">' + card.steps.map(function(s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" +
+        "</div>" +
+      "</details>";
     }
 
     function runMechanismPredictor(logIt) {
@@ -13888,44 +14190,42 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 
       let res;
       if (fam === "aliphatic") res = predictAliphaticMech();
+      else if (fam === "alcohol_redox") res = predictRedoxMech();
       else if (fam === "alkene") res = predictAlkeneMech();
       else if (fam === "aromatic") res = predictAromaticMech();
       else if (fam === "carbonyl") res = predictCarbonylMech();
       else res = predictPericyclicMech();
 
+      const schemeBanner = res.scheme
+        ? '<div class="mono" style="font-size:0.82rem;font-weight:700;padding:7px 10px;margin-bottom:9px;border-radius:var(--radius-sm);background:var(--bg-primary);border:1px solid var(--border-color);color:var(--text-primary);">' + res.scheme + "</div>"
+        : "";
+      const energyHtml = res.steps ? buildEnergyProfileSvg(res.steps, res.stepDesc) : "";
+
       out.innerHTML =
+        schemeBanner +
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Dominant Pathway</div><div class="res-metric-val">' + res.pathway + "</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">' + res.m2Label + '</div><div class="res-metric-val" style="font-size:0.84rem;">' + res.m2Val + "</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">' + res.m3Label + '</div><div class="res-metric-val" style="font-size:0.8rem;">' + res.m3Val + "</div></div>" +
           (res.m4Val !== "—" ? '<div class="res-metric"><div class="res-metric-label">' + res.m4Label + '</div><div class="res-metric-val" style="font-size:0.8rem;">' + res.m4Val + "</div></div>" : "") +
         "</div>" +
+        energyHtml +
+        buildGuidedMechanismHtml(fam, res) +
         (res.note ? '<div class="res-note">' + res.note + "</div>" : "");
 
       if (logIt) logCalculation("Reaction Predictor", res.log);
     }
 
-    onEl("mechFamily", "change", function() { syncMechUi(); runMechanismPredictor(false); });
+    onEl("mechFamily", "change", function() { syncMechUi(); renderMechPresets(); runMechanismPredictor(false); });
     onEl("aromReag", "change", function() { syncMechUi(); runMechanismPredictor(false); });
     onEl("periType", "change", function() { syncMechUi(); runMechanismPredictor(false); });
-    ["mechSub", "mechLg", "mechNuc", "mechSolv", "mechHeat", "alkSub", "alkReag", "aromSub", "aromLg", "aromPos", "carbSub", "carbReag", "carbCond", "periPi", "periCond"].forEach(function(id) {
+    ["mechSub", "mechLg", "mechNuc", "mechSolv", "mechHeat", "redoxSub", "redoxReag", "alkSub", "alkReag", "aromSub", "aromLg", "aromPos", "carbSub", "carbReag", "carbCond", "periPi", "periCond"].forEach(function(id) {
       onEl(id, "change", function() { runMechanismPredictor(false); });
     });
     onEl("calcMechBtn", "click", function() { runMechanismPredictor(true); });
-    document.querySelectorAll(".mech-preset").forEach(function(btn) {
-      btn.addEventListener("click", function() {
-        document.getElementById("mechFamily").value = "aliphatic";
-        document.getElementById("mechSub").value = btn.dataset.sub;
-        document.getElementById("mechLg").value = btn.dataset.lg;
-        document.getElementById("mechNuc").value = btn.dataset.nuc;
-        document.getElementById("mechSolv").value = btn.dataset.solv;
-        document.getElementById("mechHeat").value = btn.dataset.heat;
-        syncMechUi();
-        runMechanismPredictor(true);
-      });
-    });
 
     syncMechUi();
+    renderMechPresets();
     runMechanismPredictor(false);
 
     // --- 9B. Step-by-Step CIP Priority Ranker (R/S & E/Z) ---
@@ -15440,8 +15740,8 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         if (opts.yearTo && !isNaN(yr) && yr > opts.yearTo) return false;
         if (opts.oaOnly && !item.isOa) return false;
         if (opts.hasAbstract && !item.abstract) return false;
+        if (opts.minCitations && (item.citedBy === null || item.citedBy < opts.minCitations)) return false;
         if (opts.journalFilter) {
-          if (opts.minCitations && (item.citedBy === null || item.citedBy < opts.minCitations)) return false;
           if ((item.journal || "").toLowerCase().indexOf(opts.journalFilter.toLowerCase()) === -1) return false;
         }
         if (opts.country) {
