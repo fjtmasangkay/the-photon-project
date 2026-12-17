@@ -1014,10 +1014,19 @@
     max-width: 100%;
   }
 
-  .input-box:focus {
+  .input-box:focus,
+  .input-box:focus-visible {
+    outline: none;
     border-color: var(--brand-maroon);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
   }
 
+  [data-theme="dark"] .input-box:focus,
+  [data-theme="dark"] .input-box:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+  }
+  
   .molar-bar {
     background-color: var(--bg-primary);
     border: 1px solid var(--border-color);
@@ -8835,7 +8844,24 @@ let autoUnlocked = false;
 /* =====================================================================
      4. LABASSIST TOOLKIT (HISTORY, STOICHIOMETRY, BUFFER, UNITS & CONSTANTS)
   ===================================================================== */
-  const calcHistory = [];
+  const CALC_HISTORY_KEY = "photon_calc_history_v1";
+  const MAX_VISIBLE_HISTORY = 7;
+  let calcHistory = [];
+  let calcHistoryShowAll = false;
+  let restoreRrlFromSnapshot = null;
+
+  try {
+    const savedHist = JSON.parse(localStorage.getItem(CALC_HISTORY_KEY) || "[]");
+    if (Array.isArray(savedHist)) calcHistory = savedHist.slice(0, 25);
+  } catch (e) {
+    calcHistory = [];
+  }
+
+  function saveCalcHistory() {
+    try {
+      localStorage.setItem(CALC_HISTORY_KEY, JSON.stringify(calcHistory));
+    } catch (e) {}
+  }
 
   function logCalculation(toolTitle, summaryText, meta) {
     if (calcHistory.length > 0 && calcHistory[0].tool === toolTitle && calcHistory[0].text === summaryText) {
@@ -8844,6 +8870,7 @@ let autoUnlocked = false;
     const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     calcHistory.unshift({ tool: toolTitle, text: summaryText, time: timeStr, meta: meta || null });
     if (calcHistory.length > 25) calcHistory.pop();
+    saveCalcHistory();
     renderCalcHistory();
   }
 
@@ -8854,8 +8881,11 @@ let autoUnlocked = false;
       listEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">Run any LabAssist tool to log results here.</div>';
       return;
     }
-    listEl.innerHTML = calcHistory.map(function(item, idx) {
-      const rerunBtn = item.meta && item.meta.type === "rrl"
+
+    const visibleItems = calcHistoryShowAll ? calcHistory : calcHistory.slice(0, MAX_VISIBLE_HISTORY);
+    const itemsHtml = visibleItems.map(function(item, idx) {
+      const canRerun = item.meta && item.meta.type === "rrl" && (item.meta.snapshot || typeof item.meta.restore === "function");
+      const rerunBtn = canRerun
         ? '<button type="button" class="btn-small" style="padding:1px 6px;font-size:0.66rem;" data-rerun-rrl="' + idx + '">Re-run</button>'
         : "";
       return '<div class="history-item">' +
@@ -8863,6 +8893,15 @@ let autoUnlocked = false;
         '<div class="history-item-body">' + item.text + "</div>" +
       "</div>";
     }).join("");
+
+    const hiddenCount = calcHistory.length - MAX_VISIBLE_HISTORY;
+    const toggleHtml = hiddenCount > 0
+      ? '<button type="button" class="secondary-btn" id="toggleHistoryMoreBtn" style="width:100%;padding:6px 10px;font-size:0.74rem;">' +
+          (calcHistoryShowAll ? "Hide older logs ▴" : "Show " + hiddenCount + " older log" + (hiddenCount === 1 ? "" : "s") + " ▾") +
+        "</button>"
+      : "";
+
+    listEl.innerHTML = itemsHtml + toggleHtml;
   }
   let activeTechDomain = "foods";
   const TECH_DOMAIN_META = {
@@ -9622,6 +9661,8 @@ let autoUnlocked = false;
 
     onEl("clearHistoryBtn", "click", function() {
       calcHistory.length = 0;
+      calcHistoryShowAll = false;
+      saveCalcHistory();
       renderCalcHistory();
     });
 
@@ -9640,12 +9681,22 @@ let autoUnlocked = false;
     });
 
     onEl("calcHistoryList", "click", function(e) {
+      const toggleBtn = e.target.closest("#toggleHistoryMoreBtn");
+      if (toggleBtn) {
+        calcHistoryShowAll = !calcHistoryShowAll;
+        renderCalcHistory();
+        return;
+      }
       const rerunBtn = e.target.closest("[data-rerun-rrl]");
       if (rerunBtn) {
         const item = calcHistory[parseInt(rerunBtn.dataset.rerunRrl, 10)];
-        if (item && item.meta && typeof item.meta.restore === "function") {
+        if (item && item.meta) {
           activateLabSubtab("rrl");
-          item.meta.restore();
+          if (item.meta.snapshot && typeof restoreRrlFromSnapshot === "function") {
+            restoreRrlFromSnapshot(item.meta.snapshot);
+          } else if (typeof item.meta.restore === "function") {
+            item.meta.restore();
+          }
         }
         return;
       }
@@ -16876,25 +16927,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const snapshotOpts = Object.assign({}, opts, { fetchOa: fetchOa, fetchCr: fetchCr, fetchEpmc: fetchEpmc, fetchDoaj: fetchDoaj });
         logCalculation("RRL Finder", '"' + rawQuery + '"' + yrSpan + " → " + rrlState.results.length + " result(s)", {
           type: "rrl",
-          restore: function() {
-            document.getElementById("rrlQueryInput").value = snapshotOpts.rawQuery;
-            document.getElementById("rrlYearFrom").value = snapshotOpts.yearFrom || "";
-            document.getElementById("rrlYearTo").value = snapshotOpts.yearTo || "";
-            document.getElementById("rrlOaOnly").checked = snapshotOpts.oaOnly;
-            document.getElementById("rrlHasAbstract").checked = snapshotOpts.hasAbstract;
-            document.getElementById("rrlCountry").value = snapshotOpts.country;
-            document.getElementById("rrlCountryScope").value = snapshotOpts.countryScope;
-            document.getElementById("rrlWorkType").value = snapshotOpts.workType;
-            document.getElementById("rrlJournalFilter").value = snapshotOpts.journalFilter;
-            document.getElementById("rrlSortBy").value = snapshotOpts.sortBy;
-            document.getElementById("rrlMinCitations").value = String(snapshotOpts.minCitations || 0);
-            document.getElementById("rrlSrcOpenAlex").checked = snapshotOpts.fetchOa;
-            document.getElementById("rrlSrcCrossref").checked = snapshotOpts.fetchCr;
-            if (useEpmc) useEpmc.checked = snapshotOpts.fetchEpmc;
-            if (useDoaj) useDoaj.checked = snapshotOpts.fetchDoaj;
-            updateAdvFilterBtnLabel();
-            runRrlSearch();
-          }
+          snapshot: snapshotOpts
         });
       } finally {
         if (rrlBtn) rrlBtn.disabled = false;
@@ -17170,7 +17203,56 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         renderRrlResults();
         renderRrlSavedList();
       });
+      function updateRrlReadyStatus() {
+        const statusEl = document.getElementById("rrlStatusBar");
+        if (!statusEl) return;
+        const selected = [
+          ["rrlSrcOpenAlex", "OpenAlex"],
+          ["rrlSrcCrossref", "Crossref"],
+          ["rrlSrcEuropePmc", "Europe PMC"],
+          ["rrlSrcDoaj", "DOAJ"]
+        ]
+          .filter(function(pair) { return Boolean(document.getElementById(pair[0])?.checked); })
+          .map(function(pair) { return pair[1]; });
 
+        if (!selected.length) {
+          statusEl.textContent = "Select at least one literature source.";
+        } else if (selected.length === 1) {
+          statusEl.textContent = "Ready to search " + selected[0] + ".";
+        } else {
+          const last = selected.pop();
+          statusEl.textContent = "Ready to search " + selected.join(", ") + ", and " + last + ".";
+        }
+      }
+
+      ["rrlSrcOpenAlex", "rrlSrcCrossref", "rrlSrcEuropePmc", "rrlSrcDoaj"].forEach(function(id) {
+        onEl(id, "change", updateRrlReadyStatus);
+      });
+      updateRrlReadyStatus();
+
+      restoreRrlFromSnapshot = function(snap) {
+        document.getElementById("rrlQueryInput").value = snap.rawQuery || "";
+        document.getElementById("rrlYearFrom").value = snap.yearFrom || "";
+        document.getElementById("rrlYearTo").value = snap.yearTo || "";
+        document.getElementById("rrlOaOnly").checked = Boolean(snap.oaOnly);
+        document.getElementById("rrlHasAbstract").checked = Boolean(snap.hasAbstract);
+        document.getElementById("rrlCountry").value = snap.country || "";
+        document.getElementById("rrlCountryScope").value = snap.countryScope || "institution";
+        document.getElementById("rrlWorkType").value = snap.workType || "";
+        document.getElementById("rrlJournalFilter").value = snap.journalFilter || "";
+        document.getElementById("rrlSortBy").value = snap.sortBy || "relevance";
+        document.getElementById("rrlMinCitations").value = String(snap.minCitations || 0);
+        document.getElementById("rrlSrcOpenAlex").checked = Boolean(snap.fetchOa);
+        document.getElementById("rrlSrcCrossref").checked = Boolean(snap.fetchCr);
+        const epmcEl = document.getElementById("rrlSrcEuropePmc");
+        const doajEl = document.getElementById("rrlSrcDoaj");
+        if (epmcEl) epmcEl.checked = Boolean(snap.fetchEpmc);
+        if (doajEl) doajEl.checked = Boolean(snap.fetchDoaj);
+        updateAdvFilterBtnLabel();
+        runRrlSearch();
+      };
+
+      renderCalcHistory();
       renderRrlSavedList();
     }
     
