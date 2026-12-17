@@ -7487,6 +7487,8 @@
               <span class="mono" id="vlabZoomReadout" style="font-size:0.74rem;font-weight:700;min-width:44px;text-align:center;">100%</span>
               <button type="button" class="btn-small" id="vlabZoomInBtn" title="Zoom In Graph">+ Zoom</button>
               <button type="button" class="btn-small" id="vlabZoomResetBtn" title="Reset View">Reset</button>
+              <button type="button" class="btn-small" id="vlabExportPngBtn" title="Download Plot as PNG">PNG</button>
+              <button type="button" class="btn-small" id="vlabExportCsvBtn" title="Export Lab Data as CSV">CSV</button>
             </div>
           </div>
           <div class="lab-visual-row">
@@ -7533,6 +7535,15 @@
             <div class="slider-group">
               <div class="slider-header"><span>Analyte Conc. (M)</span><input type="number" id="titCaNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
               <input type="range" id="titCa" min="0.02" max="0.25" step="0.01" value="0.10">
+            </div>
+            <div class="field-row" style="align-items:center;margin-bottom:10px;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="titVaNum">Analyte Vol. (mL)</label>
+                <input type="number" id="titVaNum" class="input-box mono" min="5" max="100" step="1" value="25">
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
+                <input type="checkbox" id="titShowDeriv"> Show ΔpH/ΔV
+              </label>
             </div>
             <div class="slider-group">
               <div class="slider-header"><span>Titrant NaOH (M)</span><input type="number" id="titCbNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
@@ -7612,6 +7623,10 @@
                   <option value="legume">Legumes (pH 6.5)</option>
                 </select>
               </div>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header"><span>Initial Soil pH</span><input type="number" id="soilInitPhNum" class="num-inline" min="3.5" max="7.0" step="0.05" value="4.65"></div>
+              <input type="range" id="soilInitPh" min="3.8" max="6.5" step="0.05" value="4.65">
             </div>
             <div class="slider-group">
               <div class="slider-header"><span>CaCO₃ Applied (t/ha)</span><input type="number" id="soilLimeNum" class="num-inline" min="0" max="20" step="0.1" value="2.0"></div>
@@ -7709,6 +7724,10 @@
                 <option value="fe_h2o" selected>[Fe(H₂O)₆]²⁺ (Octahedral, High-Spin)</option>
                 <option value="fe_cn">[Fe(CN)₆]⁴⁻ (Octahedral, Low-Spin)</option>
                 <option value="cu_nh3">[Cu(NH₃)₄]²⁺ (Square Planar)</option>
+                <option value="ti_h2o">[Ti(H₂O)₆]³⁺ (d¹ Octahedral)</option>
+                <option value="co_nh3">[Co(NH₃)₆]³⁺ (d⁶ Low-Spin)</option>
+                <option value="co_cl">[CoCl₄]²⁻ (d⁷ Tetrahedral)</option>
+                <option value="ni_cn">[Ni(CN)₄]²⁻ (d⁸ Square Planar)</option>
               </select>
             </div>
             <div class="field-row">
@@ -22504,6 +22523,8 @@ function runExperimentalPeakIdentifier() {
     }
     const zEl = document.getElementById("vlabZoomReadout");
     if (zEl) zEl.textContent = Math.round(vlabState.zoom * 100) + "%";
+    const lc = document.getElementById("labCanvas");
+    if (lc) lc.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
     renderActiveVLab();
   }
 
@@ -22577,9 +22598,16 @@ function runExperimentalPeakIdentifier() {
     const strokeCol = ptState.darkMode ? "#94a3b8" : "#475569";
     const dripCircle = isDripping ? '<circle cx="42" cy="184" r="3" fill="#38bdf8" />' : "";
 
+    let ticksSvg = "";
+    for (let m = 0; m <= 50; m += 10) {
+      const ty = 20 + (m / 50) * 135;
+      ticksSvg += '<line x1="33" y1="' + ty.toFixed(1) + '" x2="39" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.1"/>';
+    }
     svg.innerHTML =
       '<rect x="33" y="15" width="18" height="145" rx="3" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>' +
       '<rect x="35" y="' + liquidY.toFixed(1) + '" width="14" height="' + liquidHeight.toFixed(1) + '" fill="rgba(56, 189, 248, 0.55)"/>' +
+      ticksSvg +
+      '<text x="55" y="24" font-size="8" font-weight="700" fill="' + strokeCol + '">' + vb.toFixed(1) + " mL</text>" +
       '<line x1="42" y1="160" x2="42" y2="178" stroke="' + strokeCol + '" stroke-width="2.5"/>' +
       '<rect x="35" y="164" width="14" height="5" rx="2" fill="#7b1113"/>' +
       dripCircle +
@@ -22621,9 +22649,11 @@ function runExperimentalPeakIdentifier() {
     const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
     const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
     const vb = parseFloat(document.getElementById("titVolNum").value) || 0;
-    const va = 25.0;
+    const va = Math.max(5, Math.min(100, parseFloat(document.getElementById("titVaNum")?.value) || 25.0));
+    const showDeriv = Boolean(document.getElementById("titShowDeriv")?.checked);
 
     const vEq = (ca * va) / cb;
+    const maxV = Math.max(50, Math.min(150, Math.ceil((vEq * 1.35) / 10) * 10));
     const curPH = computeTitrationPH(acidType, ca, va, cb, vb);
     const eqPH = computeTitrationPH(acidType, ca, va, cb, vEq);
 
@@ -22631,13 +22661,13 @@ function runExperimentalPeakIdentifier() {
 
     document.getElementById("titReadout").innerHTML =
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + '</div><div class="res-metric-sub">Analyte Vₐ = ' + va.toFixed(0) + " mL</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + ' mL</div><div class="res-metric-sub">pH ' + eqPH.toFixed(2) + " at eq.</div></div>" +
       "</div>";
 
     document.getElementById("labConceptTitle").textContent = "Acid-Base Equivalence & Half-Equivalence";
     document.getElementById("labConceptText").textContent =
-      "Around the half-equivalence point (V = ½ Vₑq), [HA] = [A⁻] and pH = pKₐ. At the equivalence point, conjugate base hydrolysis shifts pH above 7.0 for weak acids.";
+      "Around the half-equivalence point (V = ½ Vₑq), [HA] = [A⁻] and pH = pKₐ. At equivalence, conjugate base hydrolysis shifts pH above 7.0 for weak acids. Toggle ΔpH/ΔV to locate the inflection peak directly.";
 
     const padL = 46, padR = 20, padT = 18, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -22651,14 +22681,15 @@ function runExperimentalPeakIdentifier() {
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
       ctx.fillText(String(p), 20, y + 4);
     }
-    for (let v = 0; v <= 50; v += 10) {
-      const x = padL + (v / 50) * plotW;
+    const vStep = maxV > 80 ? 20 : 10;
+    for (let v = 0; v <= maxV; v += vStep) {
+      const x = padL + (v / maxV) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       ctx.fillText(v + " mL", x - 14, padT + plotH + 18);
     }
 
-    if (vEq <= 50) {
-      const eqX = padL + (vEq / 50) * plotW;
+    if (vEq <= maxV) {
+      const eqX = padL + (vEq / maxV) * plotW;
       const eqY = padT + plotH - (Math.max(0, Math.min(14, eqPH)) / 14) * plotH;
       ctx.save();
       ctx.setLineDash([4, 4]);
@@ -22669,18 +22700,38 @@ function runExperimentalPeakIdentifier() {
       ctx.beginPath(); ctx.arc(eqX, eqY, 5, 0, Math.PI * 2); ctx.fill();
     }
 
+    if (showDeriv) {
+      const derivPts = [];
+      let maxD = 0.5;
+      const dv = 0.25;
+      for (let v = dv; v <= maxV - dv; v += dv) {
+        const d = Math.abs(computeTitrationPH(acidType, ca, va, cb, v + dv) - computeTitrationPH(acidType, ca, va, cb, v - dv)) / (2 * dv);
+        derivPts.push({ v: v, d: d });
+        if (d > maxD) maxD = d;
+      }
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      derivPts.forEach(function(pt, idx) {
+        const x = padL + (pt.v / maxV) * plotW;
+        const y = padT + plotH - (pt.d / maxD) * (plotH * 0.85);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
     ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
     ctx.lineWidth = 2.8;
     ctx.beginPath();
-    for (let v = 0; v <= 50; v += 0.25) {
+    for (let v = 0; v <= maxV; v += 0.25) {
       const ph = computeTitrationPH(acidType, ca, va, cb, v);
-      const x = padL + (v / 50) * plotW;
+      const x = padL + (v / maxV) * plotW;
       const y = padT + plotH - (Math.max(0, Math.min(14, ph)) / 14) * plotH;
       if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    const curX = padL + (Math.min(50, vb) / 50) * plotW;
+    const curX = padL + (Math.min(maxV, vb) / maxV) * plotW;
     const curY = padT + plotH - (Math.max(0, Math.min(14, curPH)) / 14) * plotH;
     ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
@@ -22739,21 +22790,24 @@ function runExperimentalPeakIdentifier() {
     out.classList.remove("error");
     const signStr = intercept >= 0 ? "+ " + intercept.toFixed(4) : "− " + Math.abs(intercept).toFixed(4);
     out.innerHTML =
+      const maxStdC = Math.max.apply(null, points.map(function(p) { return p.c; }));
+    const maxStdA = Math.max.apply(null, points.map(function(p) { return p.a; }));
+    const outOfRange = hasUnk && (unkAbs > maxStdA * 1.02 || unkConcRaw < 0);
+    out.innerHTML =
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Computed Conc.</div><div class="res-metric-val">' + (hasUnk ? unkConcOrig.toFixed(2) + " " + unit : "—") + '</div>' +
           (dilFactor > 1 && hasUnk ? '<div class="res-metric-sub">Cuvette: ' + unkConcRaw.toFixed(2) + " " + unit + " (×" + dilFactor + ")</div>" : "") + "</div>" +
         '<div class="res-metric"><div class="res-metric-label">Linearity (R²)</div><div class="res-metric-val">' + r2.toFixed(5) + '</div><div class="res-metric-sub">n = ' + n + " standards</div></div>" +
       "</div>" +
-      '<div class="res-note">Regression: <strong>A = ' + slope.toFixed(5) + "·C " + signStr + "</strong></div>";
+      '<div class="res-note">Regression: <strong>A = ' + slope.toFixed(5) + "·C " + signStr + "</strong>" +
+        (outOfRange ? '<br><span style="color:#d97706;"><strong>Note:</strong> Unknown absorbance lies outside standard range (extrapolated).</span>' : "") + "</div>";
 
     document.getElementById("labConceptTitle").textContent = "Linear Regression Calibration & Beer-Lambert Interpolation";
     document.getElementById("labConceptText").textContent =
       "Ordinary least squares fits y = mx + b across your standard curve (up to 12 points). Unknown sample concentration is solved via C = (A_unknown − b) / m and multiplied by any dilution factor.";
 
-    const padL = 50, padR = 24, padT = 18, padB = 34;
+    const padL = 50, padR = 24, padT = 18, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxStdC = Math.max.apply(null, points.map(function(p) { return p.c; }));
-    const maxStdA = Math.max.apply(null, points.map(function(p) { return p.a; }));
     const maxC = Math.max(maxStdC * 1.15, hasUnk && unkConcRaw > 0 ? unkConcRaw * 1.15 : 0, 10);
     const maxA = Math.max(maxStdA * 1.15, hasUnk ? unkAbs * 1.15 : 0, 0.5);
 
@@ -22770,8 +22824,9 @@ function runExperimentalPeakIdentifier() {
       const cVal = (maxC / 5) * i;
       const x = padL + (cVal / maxC) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(cVal.toFixed(0) + " " + unit, x - 16, padT + plotH + 18);
+      ctx.fillText(cVal.toFixed(0), x - 8, padT + plotH + 15);
     }
+    ctx.fillText("Conc. (" + unit + ")", padL + plotW / 2 - 28, padT + plotH + 31);
 
     const clipPts = [];
     if (intercept >= 0 && intercept <= maxA) clipPts.push({ x: 0, y: intercept });
@@ -22822,7 +22877,8 @@ function runExperimentalPeakIdentifier() {
 
     const targetMap = { rice: 6.0, corn: 6.2, legume: 6.5 };
     const targetPH = targetMap[crop] || 6.2;
-    const basePH = 4.65;
+    const basePH = Math.max(3.5, Math.min(7.0, parseFloat(document.getElementById("soilInitPhNum")?.value) || 4.65));
+    const maxLime = Math.max(10, Math.ceil(lime / 2) * 2);
     const soilPH = Math.min(7.8, basePH + (lime * 10.5) / cec);
     const baseSat = Math.min(100, Math.round(28 + ((soilPH - 4.5) / 2.8) * 72));
     const reqLime = Math.max(0, ((targetPH - basePH) * cec) / 10.5);
@@ -22863,24 +22919,34 @@ function runExperimentalPeakIdentifier() {
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
       ctx.fillText("pH " + p.toFixed(1), 8, y + 4);
     }
-    for (let l = 0; l <= 10; l += 2) {
-      const x = padL + (l / 10) * plotW;
+    const limeStep = maxLime > 12 ? 4 : 2;
+    for (let l = 0; l <= maxLime; l += limeStep) {
+      const x = padL + (l / maxLime) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       ctx.fillText(l + " t/ha", x - 14, padT + plotH + 18);
     }
 
+    const targY = padT + plotH - ((targetPH - 4) / 4) * plotH;
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "#d97706";
+    ctx.beginPath(); ctx.moveTo(padL, targY); ctx.lineTo(padL + plotW, targY); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#d97706";
+    ctx.fillText("Target pH " + targetPH.toFixed(1), padL + 6, targY - 5);
+
     ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.lineWidth = 2.8;
     ctx.beginPath();
-    for (let l = 0; l <= 10; l += 0.25) {
+    for (let l = 0; l <= maxLime; l += 0.25) {
       const pVal = Math.min(7.8, basePH + (l * 10.5) / cec);
-      const x = padL + (l / 10) * plotW;
+      const x = padL + (l / maxLime) * plotW;
       const y = padT + plotH - ((pVal - 4) / 4) * plotH;
       if (l === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    const sx = padL + (Math.min(10, lime) / 10) * plotW;
+    const sx = padL + (Math.min(maxLime, lime) / maxLime) * plotW;
     const sy = padT + plotH - ((soilPH - 4) / 4) * plotH;
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#7b1113";
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
@@ -22942,8 +23008,13 @@ function runExperimentalPeakIdentifier() {
     });
 
     const sortedByTr = computed.slice().sort(function(a, b) { return a.tr - b.tr; });
-    const wBase = (4 * sortedByTr[0].tr) / Math.sqrt(platesN);
-    const rs = (2 * (sortedByTr[1].tr - sortedByTr[0].tr)) / (wBase * 2 || 0.1);
+    function pairRs(p1, p2) {
+      const w1 = (4 * p1.tr) / Math.sqrt(platesN);
+      const w2 = (4 * p2.tr) / Math.sqrt(platesN);
+      return (2 * (p2.tr - p1.tr)) / ((w1 + w2) || 0.1);
+    }
+    const rs = Math.min(pairRs(sortedByTr[0], sortedByTr[1]), pairRs(sortedByTr[1], sortedByTr[2]));
+    const letters = ["A", "B", "C"];
 
     document.getElementById("chromReadout").innerHTML =
       '<div class="res-grid">' +
@@ -22953,7 +23024,9 @@ function runExperimentalPeakIdentifier() {
           platesN.toLocaleString() + " / " + rs.toFixed(2) + "</div></div>" +
       "</div>" +
       '<div class="res-note">Retention times (tᵣ): ' +
-      computed.map(function(c) { return "<strong>" + c.tr.toFixed(2) + " min</strong>"; }).join(", ") + "</div>";
+      computed.map(function(c, idx) {
+        return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';margin-right:3px;"></span><strong>' + letters[idx] + "</strong> " + c.tr.toFixed(2) + "m";
+      }).join(" &nbsp;•&nbsp; ") + "</div>";
 
     document.getElementById("labConceptTitle").textContent = "Partitioning, Retention Factor (Rf) & Van Deemter Efficiency";
     document.getElementById("labConceptText").textContent =
@@ -22987,6 +23060,7 @@ function runExperimentalPeakIdentifier() {
         const spotX = originX + (frontX - originX) * c.rf;
         ctx.fillStyle = c.color;
         ctx.beginPath(); ctx.arc(spotX, spotY, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = textColor; ctx.fillText(letters[idx], tlcX + 8, spotY + 3.5);
       });
 
       const padL = 24, padR = 16, padT = 148, padB = 28;
@@ -23050,6 +23124,7 @@ function runExperimentalPeakIdentifier() {
       const spotY = originY - (originY - frontY) * c.rf;
       ctx.fillStyle = c.color;
       ctx.beginPath(); ctx.arc(spotX, spotY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = textColor; ctx.fillText(letters[idx], spotX - 3, originY + 13);
     });
 
     const padL = 165, padR = 20, padT = 22, padB = 34;
@@ -23106,18 +23181,73 @@ function runExperimentalPeakIdentifier() {
     document.getElementById("labConceptText").textContent =
       "0th-order reactions yield linear [A] vs. t plots; 1st-order reactions yield linear ln[A] vs. t (half-life independent of [A]₀); 2nd-order reactions yield linear 1/[A] vs. t. Raising temperature or adding a catalyst accelerates k exponentially.";
 
-    const halfW = (W - 75) / 2;
-    const padT = 26, padB = 34, plotH = H - padT - padB;
+    const isNarrow = W < 460;
+    const animT = Math.min(maxT, vlabState.kinTime);
+    const curA = concAt(animT);
 
+    if (isNarrow) {
+      const pL = 44, pR = 16, pW = W - pL - pR;
+      const h1 = (H - 76) / 2;
+      const t1 = 22, t2 = t1 + h1 + 42;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillText("[A] vs. Time (t = " + animT.toFixed(1) + "s, [A] = " + curA.toFixed(3) + " M)", pL, 13);
+      for (let i = 0; i <= 3; i++) {
+        const y = t1 + (h1 / 3) * i;
+        ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
+        ctx.fillText((a0 * (1 - i / 3)).toFixed(2), 6, y + 3.5);
+      }
+      ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 50; i++) {
+        const t = (maxT / 50) * i, x = pL + (t / maxT) * pW, y = t1 + h1 - (concAt(t) / a0) * h1;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath(); ctx.arc(pL + (animT / maxT) * pW, t1 + h1 - (curA / a0) * h1, 5, 0, Math.PI * 2); ctx.fill();
+
+      const rightTitle = order === 0 ? "[A] vs. Time (Linear)" : (order === 1 ? "ln[A] vs. Time (Linear)" : "1/[A] vs. Time (Linear)");
+      ctx.fillStyle = textColor; ctx.fillText(rightTitle, pL, t2 - 8);
+      const vals = [];
+      for (let i = 0; i <= 50; i++) {
+        const t = (maxT / 50) * i, c = Math.max(1e-4, concAt(t));
+        vals.push(order === 0 ? c : (order === 1 ? Math.log(c) : 1 / c));
+      }
+      const minV = Math.min.apply(null, vals), maxV = Math.max.apply(null, vals), spanV = Math.max(0.1, maxV - minV);
+      ctx.strokeStyle = gridColor;
+      for (let i = 0; i <= 3; i++) {
+        const y = t2 + (h1 / 3) * i;
+        ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
+        ctx.fillText((maxV - (spanV / 3) * i).toFixed(1), 6, y + 3.5);
+      }
+      ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.4; ctx.beginPath();
+      vals.forEach(function(v, idx) {
+        const x = pL + (idx / 50) * pW, y = t2 + h1 - ((v - minV) / spanV) * h1;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      for (let k = 0; k <= 4; k++) {
+        ctx.fillStyle = textColor;
+        ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", pL + (k / 4) * pW - 8, t2 + h1 + 14);
+      }
+      return;
+    }
+
+    const halfW = (W - 96) / 2;
+    const padT = 26, padB = 34, plotH = H - padT - padB;
     const L1 = 44;
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
     ctx.font = "600 11px Inter, sans-serif";
-    ctx.fillText("[A] vs. Time (M)", L1, 14);
+    ctx.fillText("[A] vs. Time (" + animT.toFixed(1) + "s → " + curA.toFixed(3) + " M)", L1, 14);
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
       ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + halfW, y); ctx.stroke();
       ctx.fillText((a0 * (1 - i / 4)).toFixed(2), 6, y + 4);
+    }
+    for (let k = 0; k <= 4; k++) {
+      const x = L1 + (k / 4) * halfW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", x - 9, padT + plotH + 17);
     }
     ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
     ctx.lineWidth = 2.6;
@@ -23130,13 +23260,12 @@ function runExperimentalPeakIdentifier() {
     }
     ctx.stroke();
 
-    const animT = Math.min(maxT, vlabState.kinTime);
     const dotX = L1 + (animT / maxT) * halfW;
-    const dotY = padT + plotH - (concAt(animT) / a0) * plotH;
+    const dotY = padT + plotH - (curA / a0) * plotH;
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2); ctx.fill();
 
-    const L2 = L1 + halfW + 44;
+    const L2 = L1 + halfW + 52;
     const rightTitle = order === 0 ? "[A] vs. Time (Linear)" : (order === 1 ? "ln[A] vs. Time (Linear)" : "1/[A] vs. Time (Linear)");
     ctx.fillStyle = textColor;
     ctx.fillText(rightTitle, L2, 14);
@@ -23155,6 +23284,13 @@ function runExperimentalPeakIdentifier() {
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
       ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + halfW, y); ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.fillText((maxV - (spanV / 4) * i).toFixed(1), L2 - 34, y + 4);
+    }
+    for (let k = 0; k <= 4; k++) {
+      const x = L2 + (k / 4) * halfW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", x - 9, padT + plotH + 17);
     }
 
     ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
@@ -23184,6 +23320,26 @@ function runExperimentalPeakIdentifier() {
       document.getElementById("cftMetal").value = "Cu";
       document.getElementById("cftOx").value = "2";
       document.getElementById("cftLigand").value = "NH3";
+      document.getElementById("cftGeom").value = "sqp";
+      } else if (preset === "ti_h2o") {
+      document.getElementById("cftMetal").value = "Ti";
+      document.getElementById("cftOx").value = "3";
+      document.getElementById("cftLigand").value = "H2O";
+      document.getElementById("cftGeom").value = "oct";
+    } else if (preset === "co_nh3") {
+      document.getElementById("cftMetal").value = "Co";
+      document.getElementById("cftOx").value = "3";
+      document.getElementById("cftLigand").value = "NH3";
+      document.getElementById("cftGeom").value = "oct";
+    } else if (preset === "co_cl") {
+      document.getElementById("cftMetal").value = "Co";
+      document.getElementById("cftOx").value = "2";
+      document.getElementById("cftLigand").value = "Cl";
+      document.getElementById("cftGeom").value = "tet";
+    } else if (preset === "ni_cn") {
+      document.getElementById("cftMetal").value = "Ni";
+      document.getElementById("cftOx").value = "2";
+      document.getElementById("cftLigand").value = "CN";
       document.getElementById("cftGeom").value = "sqp";
     }
 
@@ -23282,28 +23438,49 @@ function runExperimentalPeakIdentifier() {
       }
     }
 
-    const lowerSlots = geom === "tet" ? 2 : (geom === "sqp" ? 4 : 3);
-    const upperSlots = 5 - lowerSlots;
+    const slotW = Math.min(68, (W - 110) / Math.max(3, lowerSlots));
+
+    if (geom === "sqp") {
+      const levels = [
+        { y: midY - gapPx * 0.72, slots: 1, e: upperCount, lbl: "dx²−y²" },
+        { y: midY - gapPx * 0.05, slots: 1, e: Math.max(0, Math.min(2, lowerCount - 6)), lbl: "dxy" },
+        { y: midY + gapPx * 0.35, slots: 1, e: Math.max(0, Math.min(2, lowerCount - 4)), lbl: "dz²" },
+        { y: midY + gapPx * 0.72, slots: 2, e: Math.min(4, lowerCount), lbl: "dxz, dyz" }
+      ];
+      levels.forEach(function(lv) {
+        for (let i = 0; i < lv.slots; i++) {
+          const sx = midX - 24 + (i - (lv.slots - 1) / 2) * slotW;
+          const eInSlot = lv.e > i + lv.slots ? 2 : (lv.e > i ? 1 : 0);
+          drawOrbitalSlot(sx, lv.y, eInSlot);
+        }
+        ctx.fillStyle = textColor;
+        ctx.font = "600 11px Inter, sans-serif";
+        ctx.fillText(lv.lbl, midX + 58, lv.y + 4);
+      });
+      return;
+    }
+
     const lowerY = midY + gapPx * 0.45;
     const upperY = midY - gapPx * 0.55;
 
     for (let i = 0; i < upperSlots; i++) {
-      const sx = midX + (i - (upperSlots - 1) / 2) * 74;
+      const sx = midX - 24 + (i - (upperSlots - 1) / 2) * slotW;
       const eInSlot = upperCount > i + upperSlots ? 2 : (upperCount > i ? 1 : 0);
       drawOrbitalSlot(sx, upperY, eInSlot);
     }
     for (let i = 0; i < lowerSlots; i++) {
-      const sx = midX + (i - (lowerSlots - 1) / 2) * 74;
+      const sx = midX - 24 + (i - (lowerSlots - 1) / 2) * slotW;
       const eInSlot = lowerCount > i + lowerSlots ? 2 : (lowerCount > i ? 1 : 0);
       drawOrbitalSlot(sx, lowerY, eInSlot);
     }
 
     ctx.fillStyle = textColor;
     ctx.font = "600 11px Inter, sans-serif";
-    const upperLabel = geom === "oct" ? "eg" : (geom === "tet" ? "t₂" : "dx²−y²");
-    const lowerLabel = geom === "oct" ? "t₂g" : (geom === "tet" ? "e" : "dxy / dz² / dxz,yz");
-    ctx.fillText(upperLabel, W - 120, upperY + 4);
-    ctx.fillText(lowerLabel, W - 120, lowerY + 4);
+    const upperLabel = geom === "oct" ? "eg" : "t₂";
+    const lowerLabel = geom === "oct" ? "t₂g" : "e";
+    const lblX = Math.min(W - 42, midX - 24 + (Math.max(upperSlots, lowerSlots) / 2) * slotW + 22);
+    ctx.fillText(upperLabel, lblX, upperY + 4);
+    ctx.fillText(lowerLabel, lblX, lowerY + 4);
   }
 
   function setupVirtualLabs() {
@@ -23316,6 +23493,78 @@ function runExperimentalPeakIdentifier() {
     onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.25); });
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.25); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
+    onEl("vlabExportPngBtn", "click", function() {
+      const c = document.getElementById("labCanvas");
+      if (!c) return;
+      const out = document.createElement("canvas");
+      out.width = c.width;
+      out.height = c.height;
+      const octx = out.getContext("2d");
+      octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+      octx.fillRect(0, 0, out.width, out.height);
+      octx.drawImage(c, 0, 0);
+      const a = document.createElement("a");
+      a.download = "photon-vlab-" + vlabState.active + ".png";
+      a.href = out.toDataURL("image/png");
+      a.click();
+    });
+
+    onEl("vlabExportCsvBtn", "click", function() {
+      let rows = [];
+      if (vlabState.active === "titration") {
+        const acidType = document.getElementById("titAcidType").value;
+        const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
+        const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
+        const va = Math.max(5, parseFloat(document.getElementById("titVaNum")?.value) || 25);
+        const maxV = Math.max(50, Math.min(150, Math.ceil(((ca * va) / cb * 1.35) / 10) * 10));
+        rows.push("Titrant_mL,pH");
+        for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeTitrationPH(acidType, ca, va, cb, v).toFixed(3));
+      } else if (vlabState.active === "beer") {
+        rows.push("Standard_Conc,Absorbance");
+        document.querySelectorAll("#beerCalTbody tr").forEach(function(tr) {
+          rows.push((tr.querySelector(".cal-c").value || "") + "," + (tr.querySelector(".cal-a").value || ""));
+        });
+      } else if (vlabState.active === "soil") {
+        const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
+        const basePH = parseFloat(document.getElementById("soilInitPhNum")?.value) || 4.65;
+        rows.push("CaCO3_t_per_ha,Soil_pH");
+        for (let l = 0; l <= 12; l += 0.5) rows.push(l.toFixed(1) + "," + Math.min(7.8, basePH + (l * 10.5) / cec).toFixed(3));
+      } else if (vlabState.active === "chrom") {
+        const mode = document.getElementById("chromStationary").value;
+        const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
+        const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
+        const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
+        const t0 = (colLen * 0.25) / flow;
+        rows.push("Analyte,Polarity_Index,Rf,Retention_Time_min");
+        getChromAnalytes(document.getElementById("chromPolarity").value).forEach(function(an) {
+          let rf = mode === "normal" ? (0.08 + 0.84 * (solvPol / (solvPol + an.pol * 0.9))) : (0.08 + 0.84 * ((solvPol + an.pol) / 200));
+          rf = Math.max(0.05, Math.min(0.95, rf));
+          rows.push('"' + an.name + '",' + an.pol + "," + rf.toFixed(3) + "," + (t0 / rf).toFixed(3));
+        });
+      } else if (vlabState.active === "kinetics") {
+        const kp = getKineticsParams();
+        rows.push("Time_s,Concentration_M");
+        for (let i = 0; i <= 40; i++) {
+          const t = (kp.maxT / 40) * i;
+          const c = kp.order === 0 ? Math.max(0, kp.a0 - kp.kEff * t) : (kp.order === 1 ? kp.a0 * Math.exp(-kp.kEff * t) : kp.a0 / (1 + kp.kEff * kp.a0 * t));
+          rows.push(t.toFixed(2) + "," + c.toFixed(5));
+        }
+      } else if (vlabState.active === "cft") {
+        rows.push("Metal,Oxidation,Ligand,Geometry,Summary");
+        rows.push([
+          document.getElementById("cftMetal").value,
+          document.getElementById("cftOx").value,
+          document.getElementById("cftLigand").value,
+          document.getElementById("cftGeom").value,
+          '"' + (document.getElementById("cftColorLabel").textContent || "") + '"'
+        ].join(","));
+      }
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "photon-vlab-" + vlabState.active + ".csv"; a.click();
+      URL.revokeObjectURL(url);
+    });
 
     if (labCanvas) {
       labCanvas.addEventListener("wheel", function(e) {
@@ -23377,6 +23626,8 @@ function runExperimentalPeakIdentifier() {
     bindRangeAndNumber("titVol", "titVolNum", renderActiveVLab);
     onEl("titAcidType", "change", renderActiveVLab);
     onEl("titIndicator", "change", renderActiveVLab);
+    onEl("titVaNum", "input", renderActiveVLab);
+    onEl("titShowDeriv", "change", renderActiveVLab);
 
     onEl("realTitrationBtn", "click", function() {
       if (vlabState.titTimer) {
@@ -23499,6 +23750,7 @@ function runExperimentalPeakIdentifier() {
     bindRangeAndNumber("soilLime", "soilLimeNum", renderActiveVLab);
     onEl("soilTexture", "change", renderActiveVLab);
     onEl("soilCrop", "change", renderActiveVLab);
+    bindRangeAndNumber("soilInitPh", "soilInitPhNum", renderActiveVLab);
 
     bindRangeAndNumber("chromSolv", "chromSolvNum", renderActiveVLab);
     bindRangeAndNumber("chromLen", "chromLenNum", renderActiveVLab);
