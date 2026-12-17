@@ -1500,7 +1500,16 @@
   }
 
   .close-inspector-mobile {
-    display: none;
+    display: inline-flex;
+    margin-left: auto;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   /* ================= LABASSIST TOOLKIT ================= */
@@ -3086,6 +3095,7 @@
     }
 
     .inspector-panel {
+      display: block;
       position: fixed;
       bottom: 0;
       left: 0;
@@ -3104,20 +3114,7 @@
     .inspector-panel.open {
       transform: translateY(0);
     }
-
-    .close-inspector-mobile {
-      display: inline-flex;
-      margin-left: auto;
-      background: var(--bg-tertiary);
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
+    
     .labassist-layout,
     .org-workspace,
     .lab-grid {
@@ -3344,13 +3341,13 @@
             </select>
           </div>
 
-          <button id="toggleCalcDrawerBtn" class="calc-drawer-toggle open" type="button" aria-expanded="true">
+          <button id="toggleCalcDrawerBtn" class="calc-drawer-toggle" type="button" aria-expanded="false">
             <span>⚖️</span> <span>Molar Mass</span>
           </button>
         </div>
       </div>
 
-      <div class="molar-bar" id="molarBar">
+      <div class="molar-bar collapsed" id="molarBar">
         <div class="molar-left">
           <span class="molar-label">Formula</span>
           <div class="formula-input-group">
@@ -3377,13 +3374,13 @@
 
       <aside class="inspector-panel" id="inspectorPanel" aria-live="polite">
         <div class="inspector-header">
-          <div class="inspector-symbol-box cat-alkali" id="inspBox">
-            <span class="num" id="inspZ">87</span>
-            <span class="sym" id="inspSym">Fr</span>
+          <div class="inspector-symbol-box" id="inspBox">
+            <span class="num" id="inspZ">—</span>
+            <span class="sym" id="inspSym">—</span>
           </div>
           <div class="inspector-title">
-            <h2 id="inspName">Francium</h2>
-            <span class="inspector-cat-badge" id="inspCat">Alkali Metal</span>
+            <h2 id="inspName">Select an Element</h2>
+            <span class="inspector-cat-badge" id="inspCat">—</span>
           </div>
           <button class="close-inspector-mobile" id="closeInspectorBtn" type="button">✕ Close</button>
         </div>
@@ -3393,55 +3390,55 @@
         <div class="prop-grid">
           <div class="prop-item">
             <div class="prop-label">Atomic Weight</div>
-            <div class="prop-val" id="inspMass">[223] g/mol</div>
+            <div class="prop-val" id="inspMass">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Group / Period / Block</div>
-            <div class="prop-val" id="inspLoc">G1 • P7 • s-block</div>
+            <div class="prop-val" id="inspLoc">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">State at 25°C</div>
-            <div class="prop-val" id="inspState">Solid</div>
+            <div class="prop-val" id="inspState">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Electronegativity</div>
-            <div class="prop-val" id="inspEN">0.70 (Pauling)</div>
+            <div class="prop-val" id="inspEN">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Melting Point</div>
-            <div class="prop-val" id="inspMP">27 °C</div>
+            <div class="prop-val" id="inspMP">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Boiling Point</div>
-            <div class="prop-val" id="inspBP">677 °C</div>
+            <div class="prop-val" id="inspBP">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Density</div>
-            <div class="prop-val" id="inspDensity">1.87 g/cm³</div>
+            <div class="prop-val" id="inspDensity">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Atomic Radius (Cov.)</div>
-            <div class="prop-val" id="inspRadius">260 pm</div>
+            <div class="prop-val" id="inspRadius">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">1st Ionization Energy</div>
-            <div class="prop-val" id="inspIE">4.073 eV</div>
+            <div class="prop-val" id="inspIE">—</div>
           </div>
           <div class="prop-item">
             <div class="prop-label">Ref. Half-Life</div>
-            <div class="prop-val" id="inspHalfLife">22.0 min</div>
+            <div class="prop-val" id="inspHalfLife">—</div>
           </div>
           <div class="prop-item full">
             <div class="prop-label">Electron Configuration</div>
-            <div class="prop-val" id="inspConfig">[Rn] 7s¹</div>
+            <div class="prop-val" id="inspConfig">—</div>
           </div>
           <div class="prop-item full">
             <div class="prop-label">Common Oxidation States</div>
-            <div class="prop-val" id="inspOx">+1</div>
+            <div class="prop-val" id="inspOx">—</div>
           </div>
           <div class="prop-item full">
             <div class="prop-label">Known Isotopes (IUPAC / NIST / NUBASE)</div>
-            <div class="prop-val" id="inspIsotopes">²²³Fr (22.00 min), ²²¹Fr (4.8 min)</div>
+            <div class="prop-val" id="inspIsotopes">—</div>
           </div>
         </div>
 
@@ -8129,7 +8126,7 @@ let autoUnlocked = false;
      2. PERIODIC TABLE DATA (ALL 118 IUPAC ELEMENTS) & RENDER ENGINE
   ===================================================================== */
   const ptState = {
-    selectedZ: 87,
+    selectedZ: null,
     activeFilter: "all",
     searchQuery: "",
     sortBy: "z",
@@ -8549,7 +8546,7 @@ let autoUnlocked = false;
 
       htmlParts.push(
         '<div class="' + clsList.join(" ") + '" data-z="' + el.z + '" style="' + posStyle + '" role="gridcell" tabindex="0">' +
-          '<div class="el-top"><span>' + el.z + "</span><span>" + el.block + "</span></div>" +
+          '<div class="el-top"><span>' + el.z + "</span></div>" +
           '<div class="el-symbol">' + el.symbol + "</div>" +
           '<div class="el-name">' + el.name + "</div>" +
           '<div class="el-mass">' + subMetric + "</div>" +
@@ -8721,7 +8718,7 @@ let autoUnlocked = false;
       ptState.selectedZ = el.z;
       updateInspector(el);
       renderGrid();
-      if (window.innerWidth <= 1080) inspectorPanel.classList.add("open");
+      if (inspectorPanel) inspectorPanel.classList.add("open");
       if (ptState.builderMode && formulaInput) {
         const cur = formulaInput.value.trim();
         const sameEnd = new RegExp("(" + el.symbol + ")(\\d*)$");
@@ -8769,6 +8766,8 @@ let autoUnlocked = false;
     document.addEventListener("keydown", function(e) {
       if (e.key === "Escape" && inspectorPanel.classList.contains("open")) {
         inspectorPanel.classList.remove("open");
+        ptState.selectedZ = null;
+        renderGrid();
       }
     });
 
@@ -8830,12 +8829,16 @@ let autoUnlocked = false;
 
     document.getElementById("closeInspectorBtn").addEventListener("click", function() {
       inspectorPanel.classList.remove("open");
+      ptState.selectedZ = null;
+      renderGrid();
     });
     const ptGridWrap = document.querySelector(".pt-grid-wrapper");
     if (ptGridWrap) {
       ptGridWrap.addEventListener("click", function(e) {
         if (window.innerWidth <= 1080 && inspectorPanel.classList.contains("open") && !e.target.closest(".el-tile")) {
           inspectorPanel.classList.remove("open");
+          ptState.selectedZ = null;
+          renderGrid();
         }
       });
     }
