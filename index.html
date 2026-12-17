@@ -8034,6 +8034,8 @@ let autoUnlocked = false;
               updateInspector(el);
               renderGrid();
               switchView("periodic");
+              const insp = document.getElementById("inspectorPanel");
+              if (insp) insp.classList.add("open");
             }
           });
         }
@@ -22535,7 +22537,6 @@ function runExperimentalPeakIdentifier() {
     setupPeriodicTableEvents();
     renderLegend();
     renderGrid();
-    updateInspector(ELEMENT_BY_SYMBOL["Fr"]);
     updateMolarCalculator();
     setupLabAssist();
     setupOrganicBuilder();
