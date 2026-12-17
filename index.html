@@ -2305,6 +2305,31 @@
     color: var(--text-primary);
   }
 
+  .tool-chip.fg-chip {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 7px;
+    min-height: 44px;
+    min-width: 48px;
+  }
+
+  .tool-chip.fg-chip svg {
+    width: 36px;
+    height: 22px;
+  }
+
+  .tool-chip.fg-chip span {
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.85;
+  }
+
+  .org-tool-group .tool-chip {
+    padding: 3px 5px;
+    min-height: 26px;
+  }
+
   .mol-lock-group {
     display: none;
   }
@@ -6095,52 +6120,60 @@
           <!-- Primary Two-Row Capsule Toolbar -->
           <div class="org-toolbar" id="orgToolbar">
             <!-- Row 1: History, Atoms, Bonds, Rings & Edit -->
+            <!-- Row 1: History, Core Atoms, Bonds + Stereo, Primary Rings & Edit -->
             <div class="org-toolbar-row">
               <div class="org-tool-group" title="History">
-                <button type="button" class="tool-chip" id="molUndoBtn" title="Undo">
+                <button type="button" class="tool-chip" id="molUndoBtn" title="Undo (Ctrl+Z)">
                   <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
                 </button>
-                <button type="button" class="tool-chip" id="molRedoBtn" title="Redo">
+                <button type="button" class="tool-chip" id="molRedoBtn" title="Redo (Ctrl+Y)">
                   <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
                 </button>
               </div>
 
               <div class="org-tool-group" title="Common Atoms">
-                <button type="button" class="tool-chip active" data-mol-tool="atom:C" title="Carbon">C</button>
-                <button type="button" class="tool-chip" data-mol-tool="atom:N" title="Nitrogen">N</button>
-                <button type="button" class="tool-chip" data-mol-tool="atom:O" title="Oxygen">O</button>
-                <button type="button" class="tool-chip" data-mol-tool="atom:S" title="Sulfur">S</button>
-                <button type="button" class="tool-chip" data-mol-tool="atom:P" title="Phosphorus">P</button>
+                <button type="button" class="tool-chip active" data-mol-tool="atom:C" title="Carbon (C)">C</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:N" title="Nitrogen (N)">N</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:O" title="Oxygen (O)">O</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:S" title="Sulfur (S)">S</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:P" title="Phosphorus (P)">P</button>
+                <button type="button" class="tool-chip" data-mol-tool="atom:F" title="Fluorine (F)">F</button>
                 <button type="button" class="tool-chip" data-mol-tool="atom:Cl" title="Chlorine">Cl</button>
                 <button type="button" class="tool-chip" data-mol-tool="atom:Br" title="Bromine">Br</button>
               </div>
 
-              <div class="org-tool-group" title="Bonds">
-                <button type="button" class="tool-chip" data-mol-tool="bond:1" title="Single Bond">
+              <div class="org-tool-group" title="Bonds &amp; Stereochemistry">
+                <button type="button" class="tool-chip" data-mol-tool="bond:1" title="Single Bond (1)">
                   <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/></svg>
                 </button>
-                <button type="button" class="tool-chip" data-mol-tool="bond:2" title="Double Bond">
+                <button type="button" class="tool-chip" data-mol-tool="bond:2" title="Double Bond (2)">
                   <svg viewBox="0 0 24 24"><line x1="4" y1="16" x2="16" y2="4"/><line x1="8" y1="20" x2="20" y2="8"/></svg>
                 </button>
-                <button type="button" class="tool-chip" data-mol-tool="bond:3" title="Triple Bond">
+                <button type="button" class="tool-chip" data-mol-tool="bond:3" title="Triple Bond (3)">
                   <svg viewBox="0 0 24 24"><line x1="3" y1="14" x2="14" y2="3"/><line x1="6" y1="18" x2="18" y2="6"/><line x1="10" y1="21" x2="21" y2="10"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="bond:wedge" title="Wedged Bond (Up)">
+                  <svg viewBox="0 0 24 24"><polygon points="4,19 20,7 17,4" fill="currentColor" stroke="none"/></svg>
+                </button>
+                <button type="button" class="tool-chip" data-mol-tool="bond:dash" title="Hashed / Broken Bond (Down)">
+                  <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="7" y2="17"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="14" y1="10" x2="18" y2="6"/></svg>
                 </button>
               </div>
 
-              <div class="org-tool-group" title="Rings">
+              <div class="org-tool-group" title="Primary Rings">
                 <button type="button" class="tool-chip" data-mol-tool="ring:benzene" title="Benzene Ring">
                   <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="4.5"/></svg>
-                </button>
-                <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexene" title="Cyclohexene Ring">
-                  <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><line x1="12" y1="6.2" x2="17.2" y2="9.2"/></svg>
                 </button>
                 <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexane" title="Cyclohexane Ring">
                   <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/></svg>
                 </button>
+                <button type="button" class="tool-chip" data-mol-tool="ring:cyclopentane" title="Cyclopentane Ring">
+                  <svg viewBox="0 0 24 24"><polygon points="12,3 21,9.5 17.5,20 6.5,20 3,9.5"/></svg>
+                </button>
               </div>
 
               <div class="org-tool-group org-tool-group--right" title="Erase &amp; Clear">
-                <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase Atom, Bond, or Label">
+                <button type="button" class="tool-chip" data-mol-tool="erase" title="Erase Atom, Bond, or Label (E)">
                   <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l9.6-9.6c.8-.8 2-.8 2.8 0l5.2 5.2c.8.8.8 2 0 2.8L13 19"/><path d="M6 11l7 7"/></svg>
                 </button>
                 <button type="button" class="tool-chip" id="clearMolBtn" title="Clear Canvas">
@@ -6149,118 +6182,225 @@
               </div>
             </div>
 
-            <!-- Row 2: Select, Viewport, Palettes & Export -->
+            <!-- Row 2: Select, Transform, Viewport, 3 Drawers, Export & Continue-In -->
             <div class="org-toolbar-row">
               <div class="org-tool-group" title="Selection &amp; Pan">
-                <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select &amp; Move Atoms">
+                <button type="button" class="tool-chip" data-mol-tool="lasso" title="Lasso Select &amp; Move Atoms (L)">
                   <svg viewBox="0 0 24 24"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/></svg>
-                  <span>Lasso</span>
                 </button>
-                <button type="button" class="tool-chip" data-mol-tool="pan" title="Drag Canvas to Pan">
+                <button type="button" class="tool-chip" data-mol-tool="pan" title="Pan Canvas">
                   <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
-                  <span>Pan</span>
                 </button>
               </div>
 
-              <div class="org-tool-group" title="Layout &amp; Viewport">
+              <div class="org-tool-group" title="Align &amp; Transform">
                 <button type="button" class="tool-chip" id="molAlignBtn" title="Auto-Align Bond Lengths &amp; Angles">
                   <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                  <span>Align</span>
                 </button>
-                <button type="button" class="tool-chip" id="molCenterBtn" title="Center View on Structure">
+                <button type="button" class="tool-chip" id="molFlipHBtn" title="Flip Horizontally">
+                  <svg viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/><polygon points="8,7 3,12 8,17"/><polygon points="16,7 21,12 16,17"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="molFlipVBtn" title="Flip Vertically">
+                  <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2 2"/><polygon points="7,8 12,3 17,8"/><polygon points="7,16 12,21 17,16"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="molRotateBtn" title="Rotate 30°">
+                  <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                </button>
+              </div>
+
+              <div class="org-tool-group" title="Viewport">
+                <button type="button" class="tool-chip" id="molCenterBtn" title="Center View">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
                 </button>
                 <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
-                <span class="mono" id="molZoomReadout" style="font-size:0.7rem;font-weight:600;color:var(--text-muted);padding:0 2px;">100%</span>
+                <span class="mono" id="molZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 2px;">100%</span>
                 <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
               </div>
 
               <div class="org-tool-group" title="Palettes &amp; Annotations">
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups">▾ Groups</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Extended Elements">▾ Elem</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-stereo" title="Stereochemistry, Lone Pairs, Brackets &amp; Charges">▾ Stereo</button>
-                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Text &amp; Reaction Arrows">▾ Text/→</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-fg" title="Functional Groups &amp; Ring Templates">Groups ▾</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-elements" title="Extended Elements, Charges &amp; Lone Pairs">Elem/± ▾</button>
+                <button type="button" class="tool-chip drawer-btn" data-drawer-target="drawer-annotate" title="Reaction Arrows, Curved Arrows, Brackets &amp; Text">Arrows/T ▾</button>
               </div>
 
               <div class="org-tool-group mol-lock-group">
-                <button type="button" id="molLockBtn" class="tool-chip" aria-pressed="false" title="Lock canvas to prevent accidental edits on touchscreens">🔓 Lock</button>
+                <button type="button" id="molLockBtn" class="tool-chip" aria-pressed="false" title="Lock canvas on touchscreens">🔓 Lock</button>
               </div>
 
-              <div class="mol-export-group org-tool-group--right" title="Export Structure as PNG">
-                <select id="molExportBgSelect" class="mol-export-select" aria-label="Export PNG Background">
-                  <option value="white" selected>White</option>
-                  <option value="transparent">Transp.</option>
-                </select>
-                <button type="button" class="tool-chip" id="molExportPngBtn" style="border:none;border-radius:0;min-height:30px;padding:3px 8px;" title="Export Structure as PNG">
-                  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>PNG</span>
-                </button>
+              <div class="org-tool-group--right" style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+                <div class="mol-export-group" title="Export Structure">
+                  <select id="molExportFormatSelect" class="mol-export-select" aria-label="Export Format">
+                    <option value="png-white" selected>PNG • White</option>
+                    <option value="png-transparent">PNG • Transp.</option>
+                    <option value="svg-white">SVG • White</option>
+                    <option value="svg-transparent">SVG • Transp.</option>
+                    <option value="mol">MOL (V2000)</option>
+                    <option value="sdf">SDF (+ Props)</option>
+                    <option value="xyz">XYZ (3D Coords)</option>
+                    <option value="smi">SMILES (.smi)</option>
+                    <option value="json">Scheme (.json)</option>
+                  </select>
+                  <button type="button" class="tool-chip" id="molExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
+                    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                </div>
+
+                <div class="subtab-dropdown-wrap" id="molExtWrap">
+                  <button type="button" class="tool-chip" id="molExtBtn" style="background:var(--bg-primary);border:1px solid var(--border-color);min-height:30px;padding:3px 8px;" title="Continue editing in external editor">Open ▾</button>
+                  <div class="subtab-dropdown-menu" id="molExtMenu" style="left:auto;right:0;min-width:175px;" role="menu">
+                    <button type="button" class="subtab-dropdown-item" id="molOpenMolDrawBtn" role="menuitem">Continue in MolDraw ↗</button>
+                    <button type="button" class="subtab-dropdown-item" id="molOpenMolViewBtn" role="menuitem">Open in MolView ↗</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Collapsible Drawer 1: Functional Groups -->
-          <div id="drawer-fg" class="org-drawer-bar">
-            <span class="drawer-section-label">Functional Groups (Click Atom to Attach):</span>
-            <button type="button" class="tool-chip" data-mol-tool="fg:OH">−OH</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:COOH">−COOH</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:CHO">−CHO</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:COCH3">−COCH₃</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:NH2">−NH₂</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:NO2">−NO₂</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:CN">−C≡N</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:SO3H">−SO₃H</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:OCH3">−OCH₃</button>
-            <button type="button" class="tool-chip" data-mol-tool="fg:Ph">−Ph</button>
-          </div>
-
-          <!-- Collapsible Drawer 2: Other Elements -->
-          <div id="drawer-elements" class="org-drawer-bar">
-            <span class="drawer-section-label">Extended Elements:</span>
-            <button type="button" class="tool-chip" data-mol-tool="atom:F">F</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:I">I</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:B">B</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Si">Si</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Se">Se</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Li">Li</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Na">Na</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:K">K</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Mg">Mg</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Fe">Fe</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Cu">Cu</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Zn">Zn</button>
-            <button type="button" class="tool-chip" data-mol-tool="atom:Pd">Pd</button>
-          </div>
-
-          <!-- Collapsible Drawer 3: Stereochemistry, Lone Pairs, Brackets & Charges -->
-          <div id="drawer-stereo" class="org-drawer-bar">
-            <span class="drawer-section-label">Stereo, Lone Pairs, Brackets &amp; Charges:</span>
-            <button type="button" class="tool-chip" data-mol-tool="bond:wedge" title="Wedged Bond (Up)">
-              <svg viewBox="0 0 24 24"><polygon points="4,19 20,7 17,4" fill="currentColor" stroke="none"/></svg> Wedge
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="bond:dash" title="Broken / Dashed Bond (Down)">
-              <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="7" y2="17"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="14" y1="10" x2="18" y2="6"/></svg> Broken
-            </button>
-            <button type="button" class="tool-chip" data-mol-tool="prop:lonepair" title="Toggle Lone Pair on Atom">•• Lone Pair</button>
-            <button type="button" class="tool-chip" data-mol-tool="prop:chargePlus" title="Increment Positive Charge (+)">⊕ Charge (+)</button>
-            <button type="button" class="tool-chip" data-mol-tool="prop:chargeMinus" title="Increment Negative Charge (−)">⊖ Charge (−)</button>
-            <button type="button" class="tool-chip" data-mol-tool="anno:bracket" title="Click or Drag to Place Brackets [ ]">[ ] Brackets</button>
-          </div>
-
-          <!-- Collapsible Drawer 4: Text & Reaction Arrows -->
-          <div id="drawer-annotate" class="org-drawer-bar" style="flex-direction:column;align-items:stretch;">
+          <!-- Collapsible Drawer 1: Rings & Structural Functional Groups -->
+          <div id="drawer-fg" class="org-drawer-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <span class="drawer-section-label">Arrows (Drag on Canvas):</span>
-              <button type="button" class="tool-chip" data-mol-tool="arrow:forward" title="Forward Reaction Arrow">→ Reaction</button>
-              <button type="button" class="tool-chip" data-mol-tool="arrow:equilibrium" title="Equilibrium Arrow">⇌ Equilibrium</button>
-              <button type="button" class="tool-chip" data-mol-tool="arrow:resonance" title="Resonance Arrow">↔ Resonance</button>
-              <button type="button" class="tool-chip" data-mol-tool="arrow:retro" title="Retrosynthesis Arrow">⇒ Retrosynthesis</button>
+              <span class="drawer-section-label">Rings (Click Canvas or Atom):</span>
+              <button type="button" class="tool-chip" data-mol-tool="ring:cyclopropane" title="Cyclopropane">
+                <svg viewBox="0 0 24 24"><polygon points="12,4 21,19 3,19"/></svg><span>C₃</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="ring:cyclobutane" title="Cyclobutane">
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/></svg><span>C₄</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="ring:cyclohexene" title="Cyclohexene">
+                <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><line x1="12" y1="6.2" x2="17.2" y2="9.2"/></svg><span>Hexene</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="ring:cycloheptane" title="Cycloheptane">
+                <svg viewBox="0 0 24 24"><polygon points="12,3 19,6.5 21,14 16,20 8,20 3,14 5,6.5"/></svg><span>C₇</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="ring:pyridine" title="Pyridine">
+                <svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><circle cx="12" cy="12" r="4.2"/><text x="12" y="21.5" font-size="6.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">N</text></svg><span>Pyridine</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="ring:naphthalene" title="Naphthalene">
+                <svg viewBox="0 0 28 20"><polygon points="7,2 13,5.5 13,14.5 7,18 1,14.5 1,5.5"/><polygon points="19,2 25,5.5 25,14.5 19,18 13,14.5 13,5.5"/></svg><span>Naphthalene</span>
+              </button>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;">
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="drawer-section-label">Functional Groups (Click Atom):</span>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:OH" title="Hydroxyl (-OH)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="13" y2="11" stroke-width="1.8"/><text x="15" y="14.5" font-size="9.5" font-weight="800" fill="currentColor" stroke="none">OH</text></svg>
+                <span>Alcohol</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:COOH" title="Carboxylic Acid (-COOH)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="14" x2="11" y2="14" stroke-width="1.8"/><line x1="9.5" y1="14" x2="9.5" y2="7.5" stroke-width="1.5"/><line x1="12.5" y1="14" x2="12.5" y2="7.5" stroke-width="1.5"/><text x="11" y="6.8" font-size="7.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">O</text><line x1="11" y1="14" x2="19" y2="18.5" stroke-width="1.8"/><text x="21" y="21" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">OH</text></svg>
+                <span>−COOH</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:CHO" title="Aldehyde (-CHO)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="13" x2="12" y2="13" stroke-width="1.8"/><line x1="11" y1="12" x2="17" y2="6.5" stroke-width="1.5"/><line x1="13" y1="14" x2="19" y2="8.5" stroke-width="1.5"/><text x="20" y="8" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">O</text><line x1="12" y1="13" x2="19" y2="18" stroke-width="1.8"/><text x="20.5" y="21" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">H</text></svg>
+                <span>−CHO</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:COCH3" title="Acetyl (-COCH3)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="14" x2="12" y2="14" stroke-width="1.8"/><line x1="10.5" y1="14" x2="10.5" y2="7.5" stroke-width="1.5"/><line x1="13.5" y1="14" x2="13.5" y2="7.5" stroke-width="1.5"/><text x="12" y="6.8" font-size="7.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">O</text><line x1="12" y1="14" x2="21" y2="18.5" stroke-width="1.8"/><text x="22" y="20.5" font-size="7.2" font-weight="800" fill="currentColor" stroke="none">Me</text></svg>
+                <span>−COCH₃</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:NH2" title="Amine (-NH2)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="12" y2="11" stroke-width="1.8"/><text x="14" y="14.5" font-size="9" font-weight="800" fill="currentColor" stroke="none">NH₂</text></svg>
+                <span>Amine</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:NO2" title="Nitro (-NO2)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="12" x2="11" y2="12" stroke-width="1.8"/><text x="12.5" y="15" font-size="8.2" font-weight="800" fill="currentColor" stroke="none">N</text><line x1="18.5" y1="10" x2="23.5" y2="6" stroke-width="1.4"/><line x1="20" y1="12" x2="25" y2="8" stroke-width="1.4"/><text x="26" y="8" font-size="7.2" font-weight="800" fill="currentColor" stroke="none">O</text><line x1="19" y1="14" x2="24.5" y2="18" stroke-width="1.6"/><text x="25.5" y="20.5" font-size="7.2" font-weight="800" fill="currentColor" stroke="none">O⁻</text></svg>
+                <span>−NO₂</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:CN" title="Nitrile (-C≡N)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="11" y2="11" stroke-width="1.8"/><line x1="11" y1="8.2" x2="22" y2="8.2" stroke-width="1.4"/><line x1="11" y1="11" x2="22" y2="11" stroke-width="1.4"/><line x1="11" y1="13.8" x2="22" y2="13.8" stroke-width="1.4"/><text x="24" y="14.5" font-size="9" font-weight="800" fill="currentColor" stroke="none">N</text></svg>
+                <span>−C≡N</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:SO3H" title="Sulfonic Acid (-SO3H)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="10" y2="11" stroke-width="1.8"/><text x="11" y="14" font-size="8.2" font-weight="800" fill="currentColor" stroke="none">S</text><line x1="13" y1="7" x2="13" y2="3" stroke-width="1.3"/><line x1="15.5" y1="7" x2="15.5" y2="3" stroke-width="1.3"/><line x1="13" y1="15" x2="13" y2="19" stroke-width="1.3"/><line x1="15.5" y1="15" x2="15.5" y2="19" stroke-width="1.3"/><line x1="17" y1="11" x2="22" y2="11" stroke-width="1.6"/><text x="23" y="14" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">OH</text></svg>
+                <span>−SO₃H</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:OCH3" title="Methoxy (-OCH3)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="14" x2="11" y2="10" stroke-width="1.8"/><text x="12.5" y="12.5" font-size="8.5" font-weight="800" fill="currentColor" stroke="none">O</text><line x1="20" y1="10" x2="29" y2="14.5" stroke-width="1.8"/></svg>
+                <span>−OCH₃</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:Ph" title="Phenyl Ring (-Ph)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="11" y2="11" stroke-width="1.8"/><polygon points="11,11 15.5,4 24.5,4 29,11 24.5,18 15.5,18" stroke-width="1.7"/><circle cx="20" cy="11" r="3.6" stroke-width="1.4"/></svg>
+                <span>−Ph</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:CF3" title="Trifluoromethyl (-CF3)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="12" y2="11" stroke-width="1.8"/><line x1="12" y1="11" x2="18" y2="5" stroke-width="1.5"/><line x1="12" y1="11" x2="21" y2="11" stroke-width="1.5"/><line x1="12" y1="11" x2="18" y2="17" stroke-width="1.5"/><text x="19" y="6.5" font-size="6.8" font-weight="800" fill="currentColor" stroke="none">F</text><text x="23" y="13.5" font-size="6.8" font-weight="800" fill="currentColor" stroke="none">F</text><text x="19" y="20.5" font-size="6.8" font-weight="800" fill="currentColor" stroke="none">F</text></svg>
+                <span>−CF₃</span>
+              </button>
+              <button type="button" class="tool-chip fg-chip" data-mol-tool="fg:SH" title="Thiol (-SH)">
+                <svg viewBox="0 0 36 22"><line x1="2" y1="11" x2="13" y2="11" stroke-width="1.8"/><text x="15" y="14.5" font-size="9.5" font-weight="800" fill="currentColor" stroke="none">SH</text></svg>
+                <span>Thiol</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Drawer 2: Extended Elements, Charges & Lone Pairs -->
+          <div id="drawer-elements" class="org-drawer-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="drawer-section-label">Extended Elements:</span>
+              <button type="button" class="tool-chip" data-mol-tool="atom:I">I</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:B">B</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Si">Si</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Se">Se</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Li">Li</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Na">Na</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:K">K</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Mg">Mg</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Fe">Fe</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Cu">Cu</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Zn">Zn</button>
+              <button type="button" class="tool-chip" data-mol-tool="atom:Pd">Pd</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="drawer-section-label">Charges &amp; Electrons (Click Atom):</span>
+              <button type="button" class="tool-chip" data-mol-tool="prop:chargePlus" title="Increment Positive Charge (+)">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Charge (+)</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="prop:chargeMinus" title="Increment Negative Charge (−)">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Charge (−)</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="prop:lonepair" title="Cycle Lone Pairs on Atom">
+                <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+                <span>Lone Pair</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Drawer 3: Reaction Arrows, Curved Arrows, Brackets & Text -->
+          <div id="drawer-annotate" class="org-drawer-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="drawer-section-label">Arrows &amp; Brackets (Drag on Canvas):</span>
+              <button type="button" class="tool-chip" data-mol-tool="arrow:forward" title="Forward Reaction Arrow">
+                <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><polyline points="15 7 21 12 15 17"/></svg>
+                <span>Reaction</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="arrow:equilibrium" title="Equilibrium Arrow">
+                <svg viewBox="0 0 24 24"><polyline points="4 10 20 10 16 6"/><polyline points="20 14 4 14 8 18"/></svg>
+                <span>Equilibrium</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="arrow:resonance" title="Resonance Arrow">
+                <svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/></svg>
+                <span>Resonance</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="arrow:retro" title="Retrosynthesis Arrow">
+                <svg viewBox="0 0 24 24"><line x1="3" y1="9.5" x2="17" y2="9.5"/><line x1="3" y1="14.5" x2="17" y2="14.5"/><polyline points="14 6 21 12 14 18"/></svg>
+                <span>Retro</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="arrow:curved" title="Curved Electron-Pushing Arrow">
+                <svg viewBox="0 0 24 24"><path d="M5 17Q12 4 19 13"/><polyline points="15 13 19 13 19 9"/></svg>
+                <span>Curved e⁻</span>
+              </button>
+              <button type="button" class="tool-chip" data-mol-tool="anno:bracket" title="Click or Drag to Place Brackets [ ]">
+                <svg viewBox="0 0 24 24"><polyline points="8 4 4 4 4 20 8 20"/><polyline points="16 4 20 4 20 20 16 20"/></svg>
+                <span>Brackets</span>
+              </button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
               <span class="drawer-section-label">Text Tool:</span>
               <input type="text" id="molTextInput" class="input-box" style="flex:1;min-width:150px;padding:4px 8px;" value="hν / Δ" placeholder="Type label, then toggle X₂ or X²...">
               <button type="button" class="tool-chip" id="molTextSubBtn" style="min-height:28px;padding:3px 9px;" title="Toggle Subscript typing mode (or convert selected text)">X₂</button>
@@ -6274,16 +6414,23 @@
               <button type="button" class="tool-chip" data-mol-tool="anno:text">Place Text</button>
             </div>
           </div>
-
+          
           <div class="mol-canvas-scroller" id="molCanvasScroller">
             <div class="mol-canvas-stage" id="molCanvasStage">
               <canvas id="molCanvas"></canvas>
             </div>
           </div>
 
-          <!-- SMILES / Formula Import & Molecule Templates -->
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
-            <input type="text" id="smilesImportInput" class="input-box mono" style="flex:1;min-width:180px;" placeholder="SMILES or formula (e.g., CC(=O)O, c1ccccc1O, C4H10)">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.7rem;color:var(--text-muted);margin-top:8px;">
+            <span id="molToolStatusText">Active: <strong>Carbon (C)</strong> • Keys: <code class="mono">1/2/3</code> bonds, <code class="mono">C/N/O/S/F</code>, <code class="mono">L</code> lasso, <code class="mono">E</code> erase, <code class="mono">Del</code></span>
+            <span id="molSelCount" class="mono" style="font-weight:700;color:var(--brand-green);"></span>
+          </div>
+
+          <!-- SMILES / Formula / File Import & Molecule Templates -->
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;">
+            <input type="text" id="smilesImportInput" class="input-box mono" style="flex:1;min-width:180px;" placeholder="SMILES, InChI, formula, or drop .mol/.sdf/.xyz/.smi/.json onto canvas">
+            <input type="file" id="molFileInput" accept=".mol,.sdf,.smi,.txt,.xyz,.json" style="display:none;">
+            <button type="button" class="secondary-btn" id="molImportFileBtn" title="Import .mol, .sdf, .smi, .xyz, or .json file">📂 File</button>
             <button type="button" class="primary-btn" id="importSmilesBtn">Import</button>
           </div>
 
@@ -6321,6 +6468,17 @@
               </div>
             </div>
 
+            <div style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:8px 10px;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span class="prop-label" style="margin:0;">Canonical SMILES</span>
+                <div style="display:flex;gap:5px;">
+                  <button type="button" class="btn-small" id="copySmilesBtn" style="padding:2px 8px;font-size:0.68rem;">Copy</button>
+                  <button type="button" class="btn-small" id="sendToCmpBtn" style="padding:2px 8px;font-size:0.68rem;">Hazards ↗</button>
+                </div>
+              </div>
+              <div class="mono" id="molSmilesOut" style="font-size:0.74rem;color:var(--text-secondary);word-break:break-all;">CCO</div>
+            </div>
+            
             <div>
               <div class="prop-label" style="margin-bottom:4px;">Detected Functional Groups</div>
               <div class="fg-badge-list" id="fgDetectedList">
@@ -6374,6 +6532,7 @@
 
               <div class="spec-canvas-wrap">
                 <canvas id="specCanvas"></canvas>
+                <span id="specCursorBadge" class="mono" style="position:absolute;top:6px;right:8px;font-size:0.66rem;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--bg-secondary);border:1px solid var(--border-color);color:var(--text-secondary);pointer-events:none;opacity:0;"></span>
               </div>
 
               <div class="spec-table-wrap">
@@ -6415,6 +6574,12 @@
                   </select>
                 </div>
               </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                <button type="button" class="chip-btn spec-id-preset" data-method="ir" data-val="1715" data-trait="sharp">1715 cm⁻¹</button>
+                <button type="button" class="chip-btn spec-id-preset" data-method="ir" data-val="3350" data-trait="broad">3350 cm⁻¹</button>
+                <button type="button" class="chip-btn spec-id-preset" data-method="hnmr" data-val="7.26" data-trait="m">7.26 ppm</button>
+                <button type="button" class="chip-btn spec-id-preset" data-method="ms" data-val="91" data-trait="any">m/z 91</button>
+              </div>
 
               <div id="specIdMatches" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
             </div>
@@ -6428,6 +6593,9 @@
                 <button type="button" class="spec-pill-btn" data-3d-style="stick">Stick</button>
                 <button type="button" class="spec-pill-btn" data-3d-style="vdw">Spacefill</button>
               </div>
+              <button type="button" class="btn-small" id="mol3dSpinBtn" title="Toggle 3D Auto-Spin">↻ Spin</button>
+              <button type="button" class="btn-small" id="mol3dLabelsBtn" title="Toggle Heavy Atom Labels">Labels</button>
+              <button type="button" class="btn-small" id="mol3dExportSdfBtn" title="Download 3D Conformer (.sdf)">.sdf</button>
               <button type="button" class="btn-small" id="mol3dResetViewBtn" title="Reset 3D Orientation">Reset</button>
             </div>
 
@@ -16276,6 +16444,11 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     P: "#ea580c", F: "#16a34a", Cl: "#15803d", Br: "#991b1b", I: "#6b21a8",
     B: "#be185d", Si: "#0284c7", Se: "#b45309", Fe: "#9a3412", Cu: "#0f766e"
   };
+  const ATOM_COLORS_DARK = {
+    C: "#e2e8f0", N: "#60a5fa", O: "#f87171", S: "#fbbf24",
+    P: "#fb923c", F: "#4ade80", Cl: "#4ade80", Br: "#f87171", I: "#c084fc",
+    B: "#f472b6", Si: "#38bdf8", Se: "#fbbf24", Fe: "#fdba74", Cu: "#2dd4bf"
+  };
 
   const MOL_STAGE_W = 1600;
   const MOL_STAGE_H = 900;
@@ -16298,7 +16471,8 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     redoStack: [],
     sideTab: "props",   // "props" | "spec"
     specMode: "sim",    // "sim" | "id"
-    specType: "ir"      // "ir" | "hnmr" | "cnmr" | "ms"
+    specType: "ir",     // "ir" | "hnmr" | "cnmr" | "ms"
+    specHighlightVal: null
   };
 
   const iupacLookupCache = {};
@@ -16418,21 +16592,276 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     drawMolecule();
   }
 
-  function stampRing(cx, cy, mode) {
-    const r = 46;
+  function stampRing(cx, cy, mode, anchorAtom) {
     const baseId = molState.atoms.reduce(function(m, a) { return Math.max(m, a.id); }, 0) + 1;
-    for (let i = 0; i < 6; i++) {
-      const angle = -Math.PI / 2 + (i * Math.PI) / 3;
-      molState.atoms.push({ id: baseId + i, element: "C", x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), charge: 0, lonePairs: 0 });
+    let centerX = cx, centerY = cy;
+    const isNaph = mode === "naphthalene";
+    const sideMap = { cyclopropane: 3, cyclobutane: 4, cyclopentane: 5, cycloheptane: 7 };
+    const sides = isNaph ? 10 : (sideMap[mode] || 6);
+    const r = isNaph ? 42 : (sides <= 4 ? 38 : (sides === 5 ? 42 : (sides === 7 ? 50 : 46)));
+
+    if (anchorAtom) {
+      let avgDx = 0, avgDy = 0;
+      molState.bonds.forEach(function(b) {
+        const otherId = b.a === anchorAtom.id ? b.b : (b.b === anchorAtom.id ? b.a : null);
+        if (otherId) {
+          const other = molState.atoms.find(function(a) { return a.id === otherId; });
+          if (other) { avgDx += (anchorAtom.x - other.x); avgDy += (anchorAtom.y - other.y); }
+        }
+      });
+      const ang = (avgDx === 0 && avgDy === 0) ? -Math.PI / 6 : Math.atan2(avgDy, avgDx);
+      centerX = anchorAtom.x + (46 + r * (isNaph ? 1.5 : 1)) * Math.cos(ang);
+      centerY = anchorAtom.y + (46 + r * (isNaph ? 1.5 : 1)) * Math.sin(ang);
     }
-    for (let i = 0; i < 6; i++) {
-      let order = 1;
-      if (mode === "benzene" && i % 2 === 0) order = 2;
-      if (mode === "cyclohexene" && i === 0) order = 2;
-      molState.bonds.push({ a: baseId + i, b: baseId + ((i + 1) % 6), order: order });
+
+    if (isNaph) {
+      const d = r * Math.sqrt(3) / 2;
+      const coords = [
+        [-d, -r], [0, -r / 2], [0, r / 2], [-d, r], [-2 * d, r / 2], [-2 * d, -r / 2],
+        [d, -r], [2 * d, -r / 2], [2 * d, r / 2], [d, r]
+      ];
+      coords.forEach(function(pt, i) {
+        molState.atoms.push({ id: baseId + i, element: "C", x: centerX + pt[0], y: centerY + pt[1], charge: 0, lonePairs: 0 });
+      });
+      [
+        [1, 2, 2], [0, 1, 1], [2, 3, 1], [3, 4, 2], [4, 5, 1], [5, 0, 2],
+        [1, 6, 1], [6, 7, 2], [7, 8, 1], [8, 9, 2], [9, 2, 1]
+      ].forEach(function(nb) {
+        molState.bonds.push({ a: baseId + nb[0], b: baseId + nb[1], order: nb[2] });
+      });
+    } else {
+      for (let i = 0; i < sides; i++) {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / sides;
+        const elem = (mode === "pyridine" && i === 3) ? "N" : "C";
+        molState.atoms.push({
+          id: baseId + i, element: elem,
+          x: centerX + r * Math.cos(angle), y: centerY + r * Math.sin(angle),
+          charge: 0, lonePairs: elem === "N" ? 1 : 0
+        });
+      }
+      for (let i = 0; i < sides; i++) {
+        let order = 1;
+        if ((mode === "benzene" || mode === "pyridine") && i % 2 === 0) order = 2;
+        if (mode === "cyclohexene" && i === 0) order = 2;
+        molState.bonds.push({ a: baseId + i, b: baseId + ((i + 1) % sides), order: order });
+      }
+    }
+
+    if (anchorAtom) {
+      let closestId = baseId, minD = Infinity;
+      for (let i = 0; i < sides; i++) {
+        if (isNaph && (i === 1 || i === 2)) continue;
+        const ra = molState.atoms[molState.atoms.length - sides + i];
+        const d = Math.hypot(ra.x - anchorAtom.x, ra.y - anchorAtom.y);
+        if (d < minD) { minD = d; closestId = ra.id; }
+      }
+      molState.bonds.push({ a: anchorAtom.id, b: closestId, order: 1 });
     }
   }
 
+  function transformMolAtoms(mode) {
+    if (!molState.atoms.length) return;
+    const targets = molState.selectedAtomIds.length
+      ? molState.atoms.filter(function(a) { return molState.selectedAtomIds.indexOf(a.id) !== -1; })
+      : molState.atoms;
+    if (!targets.length) return;
+    pushMolHistory();
+    let cx = 0, cy = 0;
+    targets.forEach(function(a) { cx += a.x; cy += a.y; });
+    cx /= targets.length; cy /= targets.length;
+    if (mode === "flipH") {
+      targets.forEach(function(a) { a.x = 2 * cx - a.x; });
+    } else if (mode === "flipV") {
+      targets.forEach(function(a) { a.y = 2 * cy - a.y; });
+    } else if (mode === "rot30") {
+      const rad = Math.PI / 6, cosA = Math.cos(rad), sinA = Math.sin(rad);
+      targets.forEach(function(a) {
+        const dx = a.x - cx, dy = a.y - cy;
+        a.x = cx + dx * cosA - dy * sinA;
+        a.y = cy + dx * sinA + dy * cosA;
+      });
+    }
+    drawMolecule();
+  }
+
+  function buildMolV2000Text() {
+    if (!molState.atoms.length) return "";
+    const idToIdx = {};
+    let cx = 0, cy = 0;
+    molState.atoms.forEach(function(a, i) { idToIdx[a.id] = i + 1; cx += a.x; cy += a.y; });
+    cx /= molState.atoms.length; cy /= molState.atoms.length;
+    function padL(v, w) { const s = String(v); return s.length >= w ? s.slice(0, w) : " ".repeat(w - s.length) + s; }
+    function padR(v, w) { const s = String(v); return s.length >= w ? s.slice(0, w) : s + " ".repeat(w - s.length); }
+    const lines = [
+      (document.getElementById("iupacNameOut").textContent || "PhotonStructure").slice(0, 60),
+      "  Photon2D          2D", "",
+      padL(molState.atoms.length, 3) + padL(molState.bonds.length, 3) + "  0  0  0  0  0  0  0  0999 V2000"
+    ];
+    const charges = [];
+    molState.atoms.forEach(function(a, i) {
+      const x = ((a.x - cx) / 33).toFixed(4), y = (-(a.y - cy) / 33).toFixed(4);
+      const chgCode = a.charge ? (4 - Math.max(-3, Math.min(3, a.charge))) : 0;
+      if (a.charge) charges.push([i + 1, a.charge]);
+      lines.push(padL(x, 10) + padL(y, 10) + "    0.0000 " + padR(a.element, 3) + " 0" + padL(chgCode, 3) + "  0  0  0  0  0  0  0  0  0  0");
+    });
+    molState.bonds.forEach(function(b) {
+      const ord = typeof b.order === "number" ? b.order : 1;
+      const stereo = b.order === "wedge" ? 1 : (b.order === "dash" ? 6 : 0);
+      lines.push(padL(idToIdx[b.a], 3) + padL(idToIdx[b.b], 3) + padL(ord, 3) + padL(stereo, 3) + "  0  0  0");
+    });
+    if (charges.length) {
+      lines.push("M  CHG" + padL(Math.min(8, charges.length), 3) + charges.slice(0, 8).map(function(c) { return padL(c[0], 4) + padL(c[1], 4); }).join(""));
+    }
+    lines.push("M  END");
+    return lines.join("\n");
+  }
+
+  function downloadTextBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function getMolExportSlug() {
+    return (document.getElementById("iupacNameOut").textContent || "structure")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "structure";
+  }
+
+  function exportStructureMol() {
+    const txt = buildMolV2000Text();
+    if (txt) downloadTextBlob(txt, "photon-" + getMolExportSlug() + ".mol", "chemical/x-mdl-molfile;charset=utf-8");
+  }
+
+  function exportStructureSdf() {
+    const mol = buildMolV2000Text();
+    if (!mol) return;
+    const sdf = [
+      mol,
+      "> <IUPAC_NAME>\n" + (document.getElementById("iupacNameOut").textContent || "—"),
+      "> <SMILES>\n" + (buildFullCanvasSmiles() || "—"),
+      "> <FORMULA>\n" + (document.getElementById("molFormulaOut").textContent || "—"),
+      "> <MOLECULAR_WEIGHT>\n" + (document.getElementById("molMassOut").textContent || "—"),
+      "> <IHD>\n" + (document.getElementById("molIhdOut").textContent || "0"),
+      "$$$$"
+    ].join("\n\n");
+    downloadTextBlob(sdf, "photon-" + getMolExportSlug() + ".sdf", "chemical/x-mdl-sdfile;charset=utf-8");
+  }
+
+  function exportStructureXyz() {
+    const sdf3d = buildFallback3dSdfFromGraph();
+    if (!sdf3d) return;
+    const lines = sdf3d.split(/\r?\n/);
+    const nAtoms = parseInt((lines[3] || "").slice(0, 3).trim(), 10);
+    if (!(nAtoms > 0)) return;
+    const xyzLines = [String(nAtoms), (document.getElementById("iupacNameOut").textContent || "Photon3D") + " — VSEPR 3D Coordinates (Angstroms)"];
+    for (let i = 4; i < 4 + nAtoms && i < lines.length; i++) {
+      const x = lines[i].slice(0, 10).trim(), y = lines[i].slice(10, 20).trim(), z = lines[i].slice(20, 30).trim(), el = lines[i].slice(31, 34).trim();
+      xyzLines.push(el.padEnd(3, " ") + " " + x.padStart(11, " ") + " " + y.padStart(11, " ") + " " + z.padStart(11, " "));
+    }
+    downloadTextBlob(xyzLines.join("\n"), "photon-" + getMolExportSlug() + ".xyz", "chemical/x-xyz;charset=utf-8");
+  }
+
+  function exportStructureSmi() {
+    const smi = buildFullCanvasSmiles();
+    if (!smi) return;
+    const title = (document.getElementById("iupacNameOut").textContent || "structure").replace(/\s+/g, "_");
+    downloadTextBlob(smi + "\t" + title + "\n", "photon-" + getMolExportSlug() + ".smi", "chemical/x-daylight-smiles;charset=utf-8");
+  }
+
+  function exportStructureJson() {
+    if (!molState.atoms.length && !molState.annotations.length) return;
+    const payload = JSON.stringify({
+      format: "photon-scheme-v1",
+      atoms: molState.atoms,
+      bonds: molState.bonds,
+      annotations: molState.annotations
+    }, null, 2);
+    downloadTextBlob(payload, "photon-" + getMolExportSlug() + ".json", "application/json;charset=utf-8");
+  }
+
+  function exportStructureSvg(isTransparent) {
+    if (!molState.atoms.length && !molState.annotations.length) return;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    molState.atoms.forEach(function(a) {
+      if (a.x < minX) minX = a.x; if (a.x > maxX) maxX = a.x;
+      if (a.y < minY) minY = a.y; if (a.y > maxY) maxY = a.y;
+    });
+    molState.annotations.forEach(function(an) {
+      [an.x1, an.x2 !== undefined ? an.x2 : an.x1].forEach(function(vx) { if (vx < minX) minX = vx; if (vx > maxX) maxX = vx; });
+      [an.y1, an.y2 !== undefined ? an.y2 : an.y1].forEach(function(vy) { if (vy < minY) minY = vy; if (vy > maxY) maxY = vy; });
+    });
+    const pad = 40;
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(MOL_STAGE_W, maxX + pad); maxY = Math.min(MOL_STAGE_H, maxY + pad);
+    const w = Math.max(160, Math.round(maxX - minX)), h = Math.max(120, Math.round(maxY - minY));
+    const atomMap = {}, bondOrderSum = {};
+    molState.atoms.forEach(function(a) { atomMap[a.id] = a; bondOrderSum[a.id] = 0; });
+    molState.bonds.forEach(function(b) {
+      const ord = typeof b.order === "number" ? b.order : 1;
+      bondOrderSum[b.a] = (bondOrderSum[b.a] || 0) + ord;
+      bondOrderSum[b.b] = (bondOrderSum[b.b] || 0) + ord;
+    });
+    const parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="' + minX.toFixed(1) + " " + minY.toFixed(1) + " " + w + " " + h + '">'];
+    if (!isTransparent) parts.push('<rect x="' + minX.toFixed(1) + '" y="' + minY.toFixed(1) + '" width="' + w + '" height="' + h + '" fill="#ffffff"/>');
+    molState.bonds.forEach(function(b) {
+      const a1 = atomMap[b.a], a2 = atomMap[b.b];
+      if (!a1 || !a2) return;
+      const dx = a2.x - a1.x, dy = a2.y - a1.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      if (b.order === 1) parts.push('<line x1="' + a1.x.toFixed(1) + '" y1="' + a1.y.toFixed(1) + '" x2="' + a2.x.toFixed(1) + '" y2="' + a2.y.toFixed(1) + '" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>');
+      else if (b.order === 2) {
+        const o = 3.5;
+        parts.push('<line x1="' + (a1.x + nx * o).toFixed(1) + '" y1="' + (a1.y + ny * o).toFixed(1) + '" x2="' + (a2.x + nx * o).toFixed(1) + '" y2="' + (a2.y + ny * o).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        parts.push('<line x1="' + (a1.x - nx * o).toFixed(1) + '" y1="' + (a1.y - ny * o).toFixed(1) + '" x2="' + (a2.x - nx * o).toFixed(1) + '" y2="' + (a2.y - ny * o).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+      } else if (b.order === 3) {
+        const o = 4.5;
+        parts.push('<line x1="' + a1.x.toFixed(1) + '" y1="' + a1.y.toFixed(1) + '" x2="' + a2.x.toFixed(1) + '" y2="' + a2.y.toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        parts.push('<line x1="' + (a1.x - nx * o).toFixed(1) + '" y1="' + (a1.y - ny * o).toFixed(1) + '" x2="' + (a2.x - nx * o).toFixed(1) + '" y2="' + (a2.y - ny * o).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+      } else if (b.order === "wedge") {
+        parts.push('<polygon points="' + a1.x.toFixed(1) + "," + a1.y.toFixed(1) + " " + (a2.x + nx * 5.5).toFixed(1) + "," + (a2.y + ny * 5.5).toFixed(1) + " " + (a2.x - nx * 5.5).toFixed(1) + "," + (a2.y - ny * 5.5).toFixed(1) + '" fill="#0f172a"/>');
+      } else if (b.order === "dash") {
+        for (let s = 1; s <= 6; s++) {
+          const t = s / 7, hw = 5.5 * t, px = a1.x + dx * t, py = a1.y + dy * t;
+          parts.push('<line x1="' + (px + nx * hw).toFixed(1) + '" y1="' + (py + ny * hw).toFixed(1) + '" x2="' + (px - nx * hw).toFixed(1) + '" y2="' + (py - ny * hw).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        }
+      }
+    });
+    molState.annotations.forEach(function(an) {
+      if (an.type === "text") {
+        parts.push('<text x="' + an.x1.toFixed(1) + '" y="' + an.y1.toFixed(1) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#0f172a">' + String(an.text).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</text>");
+      } else if (an.type === "bracket") {
+        const x0 = Math.min(an.x1, an.x2), x1 = Math.max(an.x1, an.x2), y0 = Math.min(an.y1, an.y2), y1 = Math.max(an.y1, an.y2);
+        parts.push('<path d="M' + (x0 + 10) + "," + y0 + " L" + x0 + "," + y0 + " L" + x0 + "," + y1 + " L" + (x0 + 10) + "," + y1 + " M" + (x1 - 10) + "," + y0 + " L" + x1 + "," + y0 + " L" + x1 + "," + y1 + " L" + (x1 - 10) + "," + y1 + '" fill="none" stroke="#0f172a" stroke-width="2.2"/>');
+      } else if (an.type === "arrow" && an.style === "curved") {
+        const dx = an.x2 - an.x1, dy = an.y2 - an.y1, len = Math.hypot(dx, dy) || 1;
+        const cx = (an.x1 + an.x2) / 2 + (-dy / len) * (len * 0.36), cy = (an.y1 + an.y2) / 2 + (dx / len) * (len * 0.36);
+        const tLen = Math.hypot(an.x2 - cx, an.y2 - cy) || 1, ux = (an.x2 - cx) / tLen, uy = (an.y2 - cy) / tLen, nx = -uy, ny = ux;
+        parts.push('<path d="M' + an.x1.toFixed(1) + "," + an.y1.toFixed(1) + " Q" + cx.toFixed(1) + "," + cy.toFixed(1) + " " + an.x2.toFixed(1) + "," + an.y2.toFixed(1) + '" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        parts.push('<polyline points="' + (an.x2 - ux * 10 + nx * 6).toFixed(1) + "," + (an.y2 - uy * 10 + ny * 6).toFixed(1) + " " + an.x2.toFixed(1) + "," + an.y2.toFixed(1) + " " + (an.x2 - ux * 10 - nx * 6).toFixed(1) + "," + (an.y2 - uy * 10 - ny * 6).toFixed(1) + '" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+      } else if (an.type === "arrow") {
+        const dx = an.x2 - an.x1, dy = an.y2 - an.y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+        parts.push('<line x1="' + an.x1.toFixed(1) + '" y1="' + an.y1.toFixed(1) + '" x2="' + an.x2.toFixed(1) + '" y2="' + an.y2.toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        parts.push('<polyline points="' + (an.x2 - ux * 10 + nx * 6).toFixed(1) + "," + (an.y2 - uy * 10 + ny * 6).toFixed(1) + " " + an.x2.toFixed(1) + "," + an.y2.toFixed(1) + " " + (an.x2 - ux * 10 - nx * 6).toFixed(1) + "," + (an.y2 - uy * 10 - ny * 6).toFixed(1) + '" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+      }
+    });
+    molState.atoms.forEach(function(a) {
+      const used = bondOrderSum[a.id] || 0, charge = a.charge || 0;
+      const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+      if (a.element !== "C" || used <= 1 || molState.atoms.length === 1 || charge !== 0) {
+        let chgStr = "";
+        if (charge > 0) chgStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
+        if (charge < 0) chgStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
+        const lbl = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chgStr;
+        if (!isTransparent) parts.push('<circle cx="' + a.x.toFixed(1) + '" cy="' + a.y.toFixed(1) + '" r="13" fill="#ffffff"/>');
+        const col = a.element === "C" ? "#0f172a" : (ATOM_COLORS[a.element] || "#dc2626");
+        parts.push('<text x="' + a.x.toFixed(1) + '" y="' + a.y.toFixed(1) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="' + col + '">' + lbl + "</text>");
+      }
+    });
+    parts.push("</svg>");
+    downloadTextBlob(parts.join(""), "photon-" + getMolExportSlug() + (isTransparent ? "-transparent" : "") + ".svg", "image/svg+xml;charset=utf-8");
+  }
+          
   function attachFunctionalGroup(anchorAtom, fgKey) {
     const L = 46;
     let nextId = molState.atoms.reduce(function(m, a) { return Math.max(m, a.id); }, 0) + 1;
@@ -16493,6 +16922,15 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const o2 = addAt("O", anchorAtom.x + ux * 1.2 * L - px * 0.9 * L, anchorAtom.y + uy * 1.2 * L - py * 0.9 * L);
       const o3 = addAt("O", anchorAtom.x + ux * 2.0 * L, anchorAtom.y + uy * 2.0 * L);
       molState.bonds.push({ a: anchorAtom.id, b: sId, order: 1 }, { a: sId, b: o1, order: 2 }, { a: sId, b: o2, order: 2 }, { a: sId, b: o3, order: 1 });
+    } else if (fgKey === "SH") {
+      const sId = addAt("S", anchorAtom.x + ux * L, anchorAtom.y + uy * L, 0, 2);
+      molState.bonds.push({ a: anchorAtom.id, b: sId, order: 1 });
+    } else if (fgKey === "CF3") {
+      const cId = addAt("C", anchorAtom.x + ux * L, anchorAtom.y + uy * L);
+      const f1 = addAt("F", anchorAtom.x + ux * 1.55 * L + px * 0.78 * L, anchorAtom.y + uy * 1.55 * L + py * 0.78 * L, 0, 3);
+      const f2 = addAt("F", anchorAtom.x + ux * 1.55 * L - px * 0.78 * L, anchorAtom.y + uy * 1.55 * L - py * 0.78 * L, 0, 3);
+      const f3 = addAt("F", anchorAtom.x + ux * 1.95 * L, anchorAtom.y + uy * 1.95 * L, 0, 3);
+      molState.bonds.push({ a: anchorAtom.id, b: cId, order: 1 }, { a: cId, b: f1, order: 1 }, { a: cId, b: f2, order: 1 }, { a: cId, b: f3, order: 1 });
     } else if (fgKey === "Ph") {
       const ringCenter = { x: anchorAtom.x + ux * (L + 46), y: anchorAtom.y + uy * (L + 46) };
       const startRingId = nextId;
@@ -16602,9 +17040,165 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     analyzeMolecule();
   }
 
+  function importMolText(molText) {
+    const lines = String(molText || "").replace(/\r\n/g, "\n").split("\n");
+    let cIdx = lines.findIndex(function(l) { return /V2000/i.test(l); });
+    if (cIdx === -1) cIdx = 3;
+    const cLine = lines[cIdx] || "";
+    let nAtoms = parseInt(cLine.slice(0, 3).trim(), 10), nBonds = parseInt(cLine.slice(3, 6).trim(), 10);
+    if (isNaN(nAtoms) || isNaN(nBonds)) {
+      const toks = cLine.trim().split(/\s+/);
+      nAtoms = parseInt(toks[0], 10); nBonds = parseInt(toks[1], 10);
+    }
+    if (!(nAtoms > 0)) return false;
+
+    const rawAtoms = [], idxMap = {};
+    let nextId = 1;
+    for (let i = 1; i <= nAtoms && cIdx + i < lines.length; i++) {
+      const ln = lines[cIdx + i];
+      let x, y, elem, chgCode = 0;
+      if (ln.length >= 34) {
+        x = parseFloat(ln.slice(0, 10)); y = parseFloat(ln.slice(10, 20));
+        elem = ln.slice(31, 34).trim(); chgCode = parseInt(ln.slice(36, 39).trim(), 10) || 0;
+      } else {
+        const p = ln.trim().split(/\s+/);
+        x = parseFloat(p[0]); y = parseFloat(p[1]); elem = p[3] || "C";
+      }
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !elem) continue;
+      if (elem === "H") { idxMap[i] = null; continue; }
+      const normEl = elem[0].toUpperCase() + (elem[1] ? elem[1].toLowerCase() : "");
+      const charge = (chgCode >= 1 && chgCode <= 7 && chgCode !== 4) ? (4 - chgCode) : 0;
+      const id = nextId++; idxMap[i] = id;
+      rawAtoms.push({ id: id, element: ELEMENT_BY_SYMBOL[normEl] ? normEl : "C", x: x, y: -y, charge: charge, lonePairs: 0 });
+    }
+    if (!rawAtoms.length) return false;
+
+    const rawBonds = [];
+    for (let b = 1; b <= nBonds && cIdx + nAtoms + b < lines.length; b++) {
+      const ln = lines[cIdx + nAtoms + b];
+      let a1 = parseInt(ln.slice(0, 3).trim(), 10), a2 = parseInt(ln.slice(3, 6).trim(), 10);
+      let ord = parseInt(ln.slice(6, 9).trim(), 10) || 1, stereo = parseInt(ln.slice(9, 12).trim(), 10) || 0;
+      if (isNaN(a1) || isNaN(a2)) {
+        const p = ln.trim().split(/\s+/);
+        a1 = parseInt(p[0], 10); a2 = parseInt(p[1], 10); ord = parseInt(p[2], 10) || 1; stereo = parseInt(p[3], 10) || 0;
+      }
+      if (idxMap[a1] && idxMap[a2] && idxMap[a1] !== idxMap[a2]) {
+        const finalOrd = stereo === 1 ? "wedge" : ((stereo === 6 || stereo === 4) ? "dash" : Math.max(1, Math.min(3, ord)));
+        rawBonds.push({ a: idxMap[a1], b: idxMap[a2], order: finalOrd });
+      }
+    }
+
+    lines.slice(cIdx + nAtoms + nBonds + 1).forEach(function(ln) {
+      if (ln.indexOf("M  CHG") === 0) {
+        const toks = ln.slice(6).trim().split(/\s+/).map(Number), cnt = toks[0] || 0;
+        for (let k = 0; k < cnt; k++) {
+          const idTarget = idxMap[toks[1 + k * 2]], val = toks[2 + k * 2];
+          const at = rawAtoms.find(function(a) { return a.id === idTarget; });
+          if (at && Number.isFinite(val)) at.charge = val;
+        }
+      }
+    });
+
+    let avgBond = 0, bondCnt = 0;
+    const atomLookup = {};
+    rawAtoms.forEach(function(a) { atomLookup[a.id] = a; });
+    rawBonds.forEach(function(b) {
+      const a1 = atomLookup[b.a], a2 = atomLookup[b.b];
+      if (a1 && a2) { avgBond += Math.hypot(a2.x - a1.x, a2.y - a1.y); bondCnt++; }
+    });
+    const meanLen = bondCnt ? (avgBond / bondCnt) : 1.5;
+    const scale = meanLen > 0 && meanLen < 12 ? (50 / meanLen) : 1.0;
+
+    let sx = 0, sy = 0;
+    rawAtoms.forEach(function(a) { a.x *= scale; a.y *= scale; sx += a.x; sy += a.y; });
+    const dx = MOL_STAGE_W / 2 - sx / rawAtoms.length, dy = MOL_STAGE_H / 2 - sy / rawAtoms.length;
+    rawAtoms.forEach(function(a) { a.x += dx; a.y += dy; });
+
+    pushMolHistory();
+    molState.atoms = rawAtoms; molState.bonds = rawBonds; molState.annotations = []; molState.selectedAtomIds = [];
+    centerMolViewport(); drawMolecule(); analyzeMolecule();
+    return true;
+  }
+
+  function importXyzText(xyzText) {
+    const lines = String(xyzText || "").replace(/\r\n/g, "\n").trim().split("\n");
+    const n = parseInt((lines[0] || "").trim(), 10);
+    if (!(n > 0) || lines.length < 3) return false;
+    const atoms = [];
+    let nextId = 1;
+    for (let i = 2; i < Math.min(lines.length, 2 + n); i++) {
+      const p = lines[i].trim().split(/\s+/);
+      if (p.length < 4) continue;
+      const elem = p[0][0].toUpperCase() + (p[0][1] ? p[0][1].toLowerCase() : "");
+      if (elem === "H") continue;
+      const x = parseFloat(p[1]), y = parseFloat(p[2]), z = parseFloat(p[3]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      atoms.push({ id: nextId++, element: ELEMENT_BY_SYMBOL[elem] ? elem : "C", x3: x, y3: y, z3: z || 0, x: x * 33, y: -y * 33, charge: 0, lonePairs: 0 });
+    }
+    if (!atoms.length) return false;
+    const bonds = [];
+    for (let i = 0; i < atoms.length; i++) {
+      for (let j = i + 1; j < atoms.length; j++) {
+        const d3 = Math.hypot(atoms[i].x3 - atoms[j].x3, atoms[i].y3 - atoms[j].y3, atoms[i].z3 - atoms[j].z3);
+        const maxD = 1.25 * ((COV_RADII_3D[atoms[i].element] || 0.77) + (COV_RADII_3D[atoms[j].element] || 0.77));
+        if (d3 > 0.4 && d3 <= maxD) bonds.push({ a: atoms[i].id, b: atoms[j].id, order: 1 });
+      }
+    }
+    let sx = 0, sy = 0;
+    atoms.forEach(function(a) { delete a.x3; delete a.y3; delete a.z3; sx += a.x; sy += a.y; });
+    const dx = MOL_STAGE_W / 2 - sx / atoms.length, dy = MOL_STAGE_H / 2 - sy / atoms.length;
+    atoms.forEach(function(a) { a.x += dx; a.y += dy; });
+
+    pushMolHistory();
+    molState.atoms = atoms; molState.bonds = bonds; molState.annotations = []; molState.selectedAtomIds = [];
+    centerMolViewport(); drawMolecule(); analyzeMolecule();
+    return true;
+  }
+
+  async function importStructureFileText(rawText, fileName) {
+    const text = String(rawText || "").trim();
+    if (!text) return;
+    const ext = (fileName || "").toLowerCase().split(".").pop();
+    if (ext === "json" || text.startsWith("{")) {
+      try {
+        const obj = JSON.parse(text);
+        if (Array.isArray(obj.atoms) && Array.isArray(obj.bonds)) {
+          pushMolHistory();
+          molState.atoms = obj.atoms; molState.bonds = obj.bonds;
+          molState.annotations = Array.isArray(obj.annotations) ? obj.annotations : [];
+          molState.selectedAtomIds = [];
+          centerMolViewport(); drawMolecule(); analyzeMolecule();
+          return;
+        }
+      } catch (e) {}
+    }
+    if (ext === "mol" || ext === "sdf" || /V2000/i.test(text)) { if (importMolText(text)) return; }
+    if (ext === "xyz" || (/^\d+\s*\n/.test(text) && !/V2000/i.test(text))) { if (importXyzText(text)) return; }
+    if (text.indexOf("InChI=") === 0) {
+      try {
+        const resp = await fetch("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/inchi/property/IsomericSMILES,CanonicalSMILES/JSON", {
+          method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "inchi=" + encodeURIComponent(text)
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const p = data?.PropertyTable?.Properties?.[0];
+          const smi = p && (p.IsomericSMILES || p.CanonicalSMILES || p.ConnectivitySMILES);
+          if (smi) { importSmilesOrFormula(smi); return; }
+        }
+      } catch (e) {}
+    }
+    const firstLine = text.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean)[0] || text;
+    importSmilesOrFormula(firstLine.split(/\s+/)[0]);
+  }
+  
   function importSmilesOrFormula(raw) {
     const text = raw.trim();
     if (!text) return;
+    if (text.indexOf("InChI=") === 0 || text.startsWith("{") || /V2000/i.test(text)) {
+      importStructureFileText(text, "");
+      return;
+    }
     pushMolHistory();
     molState.atoms = [];
     molState.bonds = [];
@@ -19326,6 +19920,11 @@ function runExperimentalPeakIdentifier() {
       if (!btn) return;
       molState.tool = btn.dataset.molTool;
       card.querySelectorAll("[data-mol-tool]").forEach(function(b) { b.classList.toggle("active", b === btn); });
+      const statusEl = document.getElementById("molToolStatusText");
+      if (statusEl) {
+        const toolLabel = btn.getAttribute("title") || btn.textContent.trim() || molState.tool;
+        statusEl.innerHTML = "Active: <strong>" + toolLabel + '</strong> • Keys: <code class="mono">1/2/3</code> bonds, <code class="mono">C/N/O/S/F</code>, <code class="mono">L</code> lasso, <code class="mono">E</code> erase, <code class="mono">Del</code>';
+      }
       canvas.style.cursor = molState.tool === "pan" ? "grab" : "crosshair";
       if (molState.tool !== "lasso") {
         molState.selectedAtomIds = [];
@@ -19403,6 +20002,49 @@ function runExperimentalPeakIdentifier() {
     onEl("molAlignBtn", "click", function() {
       autoAlignStructure();
     });
+    onEl("molFlipHBtn", "click", function() { transformMolAtoms("flipH"); });
+    onEl("molFlipVBtn", "click", function() { transformMolAtoms("flipV"); });
+    onEl("molRotateBtn", "click", function() { transformMolAtoms("rot30"); });
+
+    onEl("copySmilesBtn", "click", function() {
+      const txt = (document.getElementById("molSmilesOut").textContent || "").trim();
+      if (!txt || txt === "—") return;
+      const tmp = document.createElement("textarea"); tmp.value = txt; document.body.appendChild(tmp); tmp.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(tmp);
+      const btn = document.getElementById("copySmilesBtn");
+      if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy"; }, 1100); }
+    });
+
+    onEl("sendToCmpBtn", "click", function() {
+      const smi = (document.getElementById("molSmilesOut").textContent || "").trim();
+      const iupac = (document.getElementById("iupacNameOut").textContent || "").trim();
+      const query = (smi && smi !== "—") ? smi : iupac;
+      if (!query || query === "Empty Canvas") return;
+      const cmpIn = document.getElementById("cmpQueryInput");
+      if (cmpIn) cmpIn.value = query;
+      switchView("labassist");
+      activateLabSubtab("compound");
+      const searchBtn = document.getElementById("searchCompoundBtn");
+      if (searchBtn) searchBtn.click();
+    });
+
+    const molExtBtn = document.getElementById("molExtBtn");
+    const molExtMenu = document.getElementById("molExtMenu");
+    const molExtWrap = document.getElementById("molExtWrap");
+    if (molExtBtn && molExtMenu) {
+      molExtBtn.addEventListener("click", function(e) { e.stopPropagation(); molExtMenu.classList.toggle("open"); });
+      document.addEventListener("click", function(e) { if (molExtWrap && !molExtWrap.contains(e.target)) molExtMenu.classList.remove("open"); });
+    }
+    function openInExternalEditor(target) {
+      if (molExtMenu) molExtMenu.classList.remove("open");
+      const smi = buildFullCanvasSmiles();
+      let url = target === "molview" ? "https://molview.org/" : "https://www.moldraw.com/";
+      if (smi) url += "?smiles=" + encodeURIComponent(smi);
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+    onEl("molOpenMolDrawBtn", "click", function() { openInExternalEditor("moldraw"); });
+    onEl("molOpenMolViewBtn", "click", function() { openInExternalEditor("molview"); });
     onEl("molCenterBtn", "click", function() {
       molState.zoom = 1.0;
       updateZoomDisplay();
@@ -19445,14 +20087,52 @@ function runExperimentalPeakIdentifier() {
       analyzeMolecule();
     });
 
-    onEl("molExportPngBtn", "click", function() {
-      exportStructurePng();
+    onEl("molExportBtn", "click", function() {
+      const sel = document.getElementById("molExportFormatSelect");
+      const fmt = sel ? sel.value : "png-white";
+      if (fmt === "png-white") exportStructurePng(false);
+      else if (fmt === "png-transparent") exportStructurePng(true);
+      else if (fmt === "svg-white") exportStructureSvg(false);
+      else if (fmt === "svg-transparent") exportStructureSvg(true);
+      else if (fmt === "mol") exportStructureMol();
+      else if (fmt === "sdf") exportStructureSdf();
+      else if (fmt === "xyz") exportStructureXyz();
+      else if (fmt === "smi") exportStructureSmi();
+      else if (fmt === "json") exportStructureJson();
     });
 
     onEl("importSmilesBtn", "click", function() {
       importSmilesOrFormula(document.getElementById("smilesImportInput").value);
     });
+    onEl("smilesImportInput", "keydown", function(e) {
+      if (e.key === "Enter") { e.preventDefault(); importSmilesOrFormula(e.target.value); }
+    });
 
+    const molFileInput = document.getElementById("molFileInput");
+    onEl("molImportFileBtn", "click", function() { if (molFileInput) molFileInput.click(); });
+    if (molFileInput) {
+      molFileInput.addEventListener("change", function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function() { importStructureFileText(reader.result, file.name); };
+        reader.readAsText(file);
+        molFileInput.value = "";
+      });
+    }
+    if (scroller) {
+      scroller.addEventListener("dragover", function(e) { e.preventDefault(); scroller.style.borderColor = "var(--brand-maroon)"; });
+      scroller.addEventListener("dragleave", function() { scroller.style.borderColor = ""; });
+      scroller.addEventListener("drop", function(e) {
+        e.preventDefault(); scroller.style.borderColor = "";
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function() { importStructureFileText(reader.result, file.name); };
+        reader.readAsText(file);
+      });
+    }
+      
     document.querySelectorAll(".mol-preset").forEach(function(btn) {
       btn.addEventListener("click", function() { loadMolPreset(btn.dataset.preset); });
     });
@@ -19595,7 +20275,7 @@ function runExperimentalPeakIdentifier() {
 
       if (molState.tool.indexOf("ring:") === 0) {
         pushMolHistory();
-        stampRing(pt.x, pt.y, molState.tool.split(":")[1]);
+        stampRing(pt.x, pt.y, molState.tool.split(":")[1], hitAtom);
         drawMolecule();
         analyzeMolecule();
         return;
@@ -19781,6 +20461,33 @@ function runExperimentalPeakIdentifier() {
     resizeMolCanvas();
     updateCanvasLockUI();
     loadMolPreset("ethanol");
+    document.addEventListener("keydown", function(e) {
+      const orgView = document.getElementById("view-organic");
+      if (!orgView || !orgView.classList.contains("active")) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault(); const u = document.getElementById("molUndoBtn"); if (u) u.click(); return;
+      }
+      if ((mod && e.key.toLowerCase() === "y") || (mod && e.shiftKey && e.key.toLowerCase() === "z")) {
+        e.preventDefault(); const r = document.getElementById("molRedoBtn"); if (r) r.click(); return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && molState.selectedAtomIds.length > 0) {
+        e.preventDefault(); pushMolHistory();
+        const delSet = new Set(molState.selectedAtomIds);
+        molState.atoms = molState.atoms.filter(function(a) { return !delSet.has(a.id); });
+        molState.bonds = molState.bonds.filter(function(b) { return !delSet.has(b.a) && !delSet.has(b.b); });
+        molState.selectedAtomIds = []; drawMolecule(); analyzeMolecule(); return;
+      }
+      if (e.key === "Escape" && molState.selectedAtomIds.length > 0) {
+        molState.selectedAtomIds = []; drawMolecule(); return;
+      }
+      const keyToolMap = { "1": "bond:1", "2": "bond:2", "3": "bond:3", "c": "atom:C", "n": "atom:N", "o": "atom:O", "s": "atom:S", "p": "atom:P", "f": "atom:F", "e": "erase", "l": "lasso" };
+      const mapped = keyToolMap[e.key.toLowerCase()];
+      if (mapped && !mod) { const chip = card.querySelector('[data-mol-tool="' + mapped + '"]'); if (chip) chip.click(); }
+    });
     molState.undoStack = [];
     updateUndoRedoButtons();
   }
