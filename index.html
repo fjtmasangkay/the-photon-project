@@ -2105,6 +2105,16 @@
     line-height: 1.48;
     color: var(--text-secondary);
     margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .rrl-abstract.expanded {
+    display: block;
+    -webkit-line-clamp: unset;
   }
 
   .rrl-cite-box {
@@ -2850,6 +2860,10 @@
   .cal-table input {
     width: 100%;
     min-width: 0;
+    .cal-table input,
+    .cal-table select {
+    width: 100%;
+    min-width: 0;
     padding: 4px 6px;
     font-family: var(--font-mono);
     font-size: 0.76rem;
@@ -3413,12 +3427,12 @@
     <div class="container">
       <div class="subtab-bar" id="labSubtabs">
         <button type="button" class="subtab-btn active" data-subtab="compound">Compound Finder</button>
-        <button type="button" class="subtab-btn" data-subtab="converter">Unit &amp; Constants Converter</button>
+        <button type="button" class="subtab-btn" data-subtab="converter">Units &amp; Constants</button>
         <button type="button" class="subtab-btn" data-subtab="stoichiometry">Stoichiometry &amp; Yield</button>
-        <button type="button" class="subtab-btn" data-subtab="dilution">Solution Prep &amp; Dilution</button>
+        <button type="button" class="subtab-btn" data-subtab="dilution">Dilution &amp; Prep</button>
         <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Prep</button>
-        <button type="button" class="subtab-btn" data-subtab="orgchem">OrgChem Toolkit</button>
-
+        <button type="button" class="subtab-btn" data-subtab="orgchem">OrgChem</button>
+        
         <div class="subtab-dropdown-wrap" id="techSubtabWrap">
           <button type="button" class="subtab-btn" id="techSubtabBtn" aria-haspopup="true" aria-expanded="false">
             <span id="techTabLabel">Technical Analysis</span> ▾
@@ -3445,7 +3459,7 @@
           </button>
           <div class="subtab-dropdown-menu" id="otherSubtabMenu" role="menu">
             <button type="button" class="subtab-dropdown-item active" data-other-domain="ice" role="menuitem">
-              <span>Chemical Equilibrium</span>
+              <span>ICE &amp; Equilibrium</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
               <span>Green Chemistry</span>
@@ -3454,10 +3468,10 @@
               <span>Colligative Properties</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="kinetics" role="menuitem">
-              <span>Rate Law</span>
+              <span>Rate Law &amp; Arrhenius</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
-              <span>Solubility</span>
+              <span>Ksp &amp; Solubility</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="polarimetry" role="menuitem">
               <span>Polarimetry</span>
@@ -3665,6 +3679,7 @@
                     <option value="tris">Tris-HCl (TrisH⁺ / Tris, pKₐ = 8.06)</option>
                     <option value="ammonium">Ammonium (NH₄⁺ / NH₃, pKₐ = 9.25)</option>
                     <option value="carbonate">Carbonate (HCO₃⁻ / CO₃²⁻, pKₐ₂ = 10.33)</option>
+                    <option value="custom">Custom Buffer</option>
                   </select>
                 </div>
                 <div class="field-row">
@@ -3704,10 +3719,10 @@
                 <div class="field-group">
                   <label for="bufPrepMode">Preparation Route</label>
                   <select id="bufPrepMode" class="input-box">
-                    <option value="solids" selected>1. Weighable Solids (HA + A⁻ Salt)</option>
-                    <option value="stocks">2. Stock Solutions (HA Stock + A⁻ Stock)</option>
-                    <option value="solid_liquid">3. Weighable Solid + Liquid Reagent</option>
-                    <option value="neutralization">4. Partial Neutralization (In Situ Generation)</option>
+                    <option value="solids" selected>Solids (HA + A⁻ Salt)</option>
+                    <option value="stocks">Stock Solutions (HA + A⁻)</option>
+                    <option value="solid_liquid">Solid + Liquid Reagent</option>
+                    <option value="neutralization">Partial Neutralization (In Situ)</option>
                   </select>
                 </div>
 
@@ -3726,9 +3741,9 @@
                   <div class="field-group">
                     <label for="bufOutMassUnit">Output Mass Unit</label>
                     <select id="bufOutMassUnit" class="input-box">
-                      <option value="1e-3">mg (Milligrams)</option>
-                      <option value="1" selected>g (Grams)</option>
-                      <option value="1e3">kg (Kilograms)</option>
+                      <option value="1e-3">mg</option>
+                      <option value="1" selected>g</option>
+                      <option value="1e3">kg</option>
                     </select>
                   </div>
                 </div>
@@ -3760,9 +3775,9 @@
                   <div class="field-group">
                     <label for="bufOutVolUnit">Output Aliquot Volume Unit</label>
                     <select id="bufOutVolUnit" class="input-box">
-                      <option value="1e-6">µL (Microliters)</option>
-                      <option value="1e-3" selected>mL (Milliliters)</option>
-                      <option value="1">L (Liters)</option>
+                      <option value="1e-6">µL</option>
+                      <option value="1e-3" selected>mL</option>
+                      <option value="1">L</option>
                     </select>
                   </div>
                 </div>
@@ -3986,24 +4001,21 @@
               <div class="tool-grid-2">
                 <div class="form-card">
                   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                    <h4 style="margin-bottom:0;">Conditions</h4>
-                    <select id="mechFamily" class="input-box" style="width:auto;min-width:190px;padding:4px 8px;font-size:0.76rem;font-weight:700;" aria-label="Reaction Family">
+                    <h4 style="margin-bottom:0;">Reaction Conditions</h4>
+                    <select id="mechFamily" class="input-box" style="width:auto;min-width:200px;padding:4px 8px;font-size:0.76rem;font-weight:700;" aria-label="Reaction Family">
                       <option value="aliphatic" selected>Aliphatic (SN1/SN2/E1/E2/E1cb)</option>
+                      <option value="alcohol_redox">Alcohols &amp; Redox (PCC, CrO₃, SOCl₂)</option>
                       <option value="alkene">Alkenes &amp; Alkynes (Additions)</option>
-                      <option value="aromatic">Aromatic (EAS &amp; SₙAr)</option>
+                      <option value="aromatic">Aromatic (EAS, SₙAr &amp; Side-Chain)</option>
                       <option value="carbonyl">Carbonyls (NucAS, AN &amp; 1,2/1,4)</option>
                       <option value="pericyclic">Pericyclic (Woodward–Hoffmann)</option>
                     </select>
                   </div>
 
+                  <div id="mechDynamicPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+
                   <!-- Mode 1: Aliphatic -->
                   <div id="mechAliphBox">
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-                      <button type="button" class="chip-btn mech-preset" data-sub="1" data-lg="good" data-nuc="strong_weakbase" data-solv="aprotic" data-heat="0">SN2 Primary</button>
-                      <button type="button" class="chip-btn mech-preset" data-sub="2" data-lg="good" data-nuc="bulky_base" data-solv="protic" data-heat="1">E2 Hofmann</button>
-                      <button type="button" class="chip-btn mech-preset" data-sub="3" data-lg="good" data-nuc="weak" data-solv="protic" data-heat="0">SN1 / E1</button>
-                      <button type="button" class="chip-btn mech-preset" data-sub="ewg_beta" data-lg="poor" data-nuc="strong_base" data-solv="protic" data-heat="1">E1cb (Aldol)</button>
-                    </div>
                     <div class="field-row">
                       <div class="field-group">
                         <label for="mechSub">Substrate</label>
@@ -4054,7 +4066,37 @@
                     </div>
                   </div>
 
-                  <!-- Mode 2: Alkenes & Alkynes -->
+                  <!-- Mode 2: Alcohols & Redox -->
+                  <div id="mechRedoxBox" style="display:none;">
+                    <div class="field-group">
+                      <label for="redoxSub">Substrate</label>
+                      <select id="redoxSub" class="input-box">
+                        <option value="alc1" selected>1° Alcohol (R–CH₂OH)</option>
+                        <option value="alc2">2° Alcohol (R₂CH–OH)</option>
+                        <option value="alc3">3° Alcohol (R₃C–OH)</option>
+                        <option value="ald">Aldehyde (R–CHO)</option>
+                        <option value="ket">Ketone (R₂C=O)</option>
+                        <option value="acid">Carboxylic Acid (R–COOH)</option>
+                        <option value="ester">Ester (R–COOR')</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="redoxReag">Reagent</label>
+                      <select id="redoxReag" class="input-box">
+                        <option value="pcc" selected>PCC or Dess–Martin Periodinane (CH₂Cl₂)</option>
+                        <option value="jones">Jones (CrO₃, H₂SO₄, H₂O) or KMnO₄</option>
+                        <option value="nabh4">NaBH₄ (MeOH / EtOH)</option>
+                        <option value="lialh4">1) LiAlH₄ (THF)  2) H₃O⁺</option>
+                        <option value="dibal">1) DIBAL-H (−78 °C)  2) H₂O</option>
+                        <option value="socl2_py">SOCl₂ + Pyridine (or Et₃N)</option>
+                        <option value="pbr3">PBr₃ (0 °C)</option>
+                        <option value="hx">Conc. HBr or HCl (ZnCl₂)</option>
+                        <option value="h2so4_heat">H₂SO₄ or H₃PO₄, Δ (Acid Dehydration)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Mode 3: Alkenes & Alkynes -->
                   <div id="mechAlkBox" style="display:none;">
                     <div class="field-group">
                       <label for="alkSub">π-Substrate</label>
@@ -4076,16 +4118,19 @@
                         <option value="x2">Br₂ or Cl₂ (in CH₂Cl₂)</option>
                         <option value="x2_h2o">Br₂ or Cl₂ in H₂O (Halohydrin)</option>
                         <option value="mcpba">mCPBA (Peracid Epoxidation)</option>
+                        <option value="simmons">CH₂I₂, Zn(Cu) (Simmons–Smith)</option>
                         <option value="oso4">OsO₄ / NMO (or cold KMnO₄, OH⁻)</option>
-                        <option value="o3">1) O₃  2) DMS (Ozonolysis)</option>
+                        <option value="kmno4_hot">Hot KMnO₄, H⁺, Δ (Oxidative Cleavage)</option>
+                        <option value="o3">1) O₃  2) DMS (Reductive Ozonolysis)</option>
                         <option value="h2_pd">H₂ / Pd-C (Catalytic Hydrogenation)</option>
                         <option value="lindlar">H₂ / Lindlar Catalyst</option>
                         <option value="na_nh3">Na / NH₃(l) (Dissolving Metal)</option>
+                        <option value="nanh2_rx">1) NaNH₂  2) 1° R–X (Alkyne Alkylation)</option>
                       </select>
                     </div>
                   </div>
 
-                  <!-- Mode 3: Aromatic (EAS & SnAr) -->
+                  <!-- Mode 4: Aromatic (EAS, SnAr & Side-Chain) -->
                   <div id="mechAromBox" style="display:none;">
                     <div class="field-group">
                       <label for="aromSub">Existing Ring Substituent</label>
@@ -4093,7 +4138,7 @@
                         <option value="none" selected>None (Benzene)</option>
                         <option value="act_strong">Strong Activator (−OH, −O⁻, −NH₂, −NR₂)</option>
                         <option value="act_mod">Moderate Activator (−OR, −NHCOR)</option>
-                        <option value="act_weak">Weak Activator (−R, −Ph)</option>
+                        <option value="act_weak">Weak Activator (−CH₂R, −R, −Ph)</option>
                         <option value="halo">Halogen (−F, −Cl, −Br, −I)</option>
                         <option value="deact_mod">Moderate Deactivator (−CHO, −COR, −COOH, −COOR)</option>
                         <option value="deact_strong">Strong Deactivator (−NO₂, −CN, −CF₃, −SO₃H)</option>
@@ -4108,6 +4153,9 @@
                         <option value="eas_so3h">EAS: SO₃ / H₂SO₄ (Sulfonation)</option>
                         <option value="eas_fca">EAS: R–Cl / AlCl₃ (Friedel–Crafts Alkylation)</option>
                         <option value="eas_fcac">EAS: RCOCl / AlCl₃ (Friedel–Crafts Acylation)</option>
+                        <option value="side_kmno4">Side-Chain: KMnO₄, H₂O, Δ (Benzylic Oxidation)</option>
+                        <option value="side_red_no2">Group Redox: Sn or Fe / HCl (or H₂/Pd-C)</option>
+                        <option value="side_clemm">Group Redox: Zn(Hg)/HCl or NH₂NH₂/OH⁻</option>
                         <option value="snar_nuc">Nucleophile: Good Nuc (RO⁻, HO⁻, RNH₂, RS⁻)</option>
                         <option value="snar_harsh">Harsh Base: NaNH₂ / NH₃ (or NaOH, 350 °C)</option>
                       </select>
@@ -4131,7 +4179,8 @@
                       </div>
                     </div>
                   </div>
-                  <!-- Mode 4: Carbonyls (NucAS, AN, 1,2 vs 1,4) -->
+
+                  <!-- Mode 5: Carbonyls (NucAS, AN, 1,2 vs 1,4) -->
                   <div id="mechCarbBox" style="display:none;">
                     <div class="field-group">
                       <label for="carbSub">Carbonyl Substrate</label>
@@ -4155,6 +4204,8 @@
                           <option value="amine2">2° Amine (R₂NH)</option>
                           <option value="nabh4">NaBH₄ (Mild Hydride)</option>
                           <option value="lialh4">LiAlH₄ (Strong Hydride)</option>
+                          <option value="dibal">DIBAL-H (−78 °C)</option>
+                          <option value="socl2">SOCl₂ / Pyridine</option>
                           <option value="rmgbr">RMgBr / RLi (Hard Carbon Nuc)</option>
                           <option value="cuprate">R₂CuLi (Gilman Cuprate, Soft)</option>
                           <option value="wittig">Ph₃P=CHR (Wittig Ylide)</option>
@@ -4172,7 +4223,7 @@
                     </div>
                   </div>
 
-                  <!-- Mode 5: Pericyclic (Woodward-Hoffmann) -->
+                  <!-- Mode 6: Pericyclic (Woodward-Hoffmann) -->
                   <div id="mechPeriBox" style="display:none;">
                     <div class="field-group">
                       <label for="periType">Pericyclic Reaction</label>
@@ -4203,7 +4254,7 @@
                     </div>
                   </div>
 
-                  <button type="button" class="primary-btn" id="calcMechBtn">Predict</button>
+                  <button type="button" class="primary-btn" id="calcMechBtn">Predict &amp; Log</button>
                 </div>
 
                 <div class="form-card">
@@ -4417,7 +4468,7 @@
                     <button type="button" class="btn-small" id="newmStepPlusBtn">+60°</button>
                   </div>
 
-                  <div style="display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center;margin-bottom:10px;">
                     <div id="newmSvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:4px;display:flex;justify-content:center;"></div>
                     <div id="newmEnergySvgWrap" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:4px;"></div>
                   </div>
@@ -5020,20 +5071,20 @@
                       <input type="number" id="bodBottleVol" class="input-box" value="300" step="any">
                     </div>
                   </div>
-                  <div class="field-row">
-                    <div class="field-group">
-                      <label for="bodSeedVolS">Seed in Sample (mL, 0=unseeded)</label>
-                      <input type="number" id="bodSeedVolS" class="input-box" value="0" step="any">
-                    </div>
-                    <div class="field-group">
-                      <label for="bodSeedVolC">Seed in Control (mL)</label>
-                      <input type="number" id="bodSeedVolC" class="input-box" value="2.0" step="any">
-                    </div>
+                  <div class="field-group">
+                    <label for="bodSeedVolS">Seed in Sample (mL, 0 = unseeded)</label>
+                    <input type="number" id="bodSeedVolS" class="input-box" value="0" min="0" step="any">
                   </div>
-                  <div class="field-row">
-                    <div class="field-group">
-                      <label for="bodSeedB1">Seed Control B₁ (mg/L)</label>
-                      <input type="number" id="bodSeedB1" class="input-box" value="8.20" step="0.01">
+                  <div id="bodSeedExtraWrap" style="display:none;">
+                    <div class="field-row">
+                      <div class="field-group">
+                        <label for="bodSeedVolC">Seed in Control (mL)</label>
+                        <input type="number" id="bodSeedVolC" class="input-box" value="2.0" step="any">
+                      </div>
+                      <div class="field-group">
+                        <label for="bodSeedB1">Seed Control B₁ (mg/L)</label>
+                        <input type="number" id="bodSeedB1" class="input-box" value="8.20" step="0.01">
+                      </div>
                     </div>
                     <div class="field-group">
                       <label for="bodSeedB2">Seed Control B₂ (mg/L)</label>
@@ -5942,6 +5993,16 @@
                   <input type="text" id="rrlJournalFilter" class="input-box" placeholder="e.g., Environmental Science, Chemosphere">
                 </div>
 
+                <div class="field-group">
+                  <label for="rrlMinCitations">Minimum Citations</label>
+                  <select id="rrlMinCitations" class="input-box">
+                    <option value="0" selected>Any</option>
+                    <option value="10">≥ 10 citations</option>
+                    <option value="50">≥ 50 citations</option>
+                    <option value="100">≥ 100 citations</option>
+                  </select>
+                </div>
+
                 <hr style="border:none;border-top:1px dashed var(--border-color);margin:10px 0;">
 
                 <div class="field-row">
@@ -5973,9 +6034,12 @@
               <div class="rrl-source-row">
                 <label><input type="checkbox" id="rrlSrcOpenAlex" checked> OpenAlex</label>
                 <label><input type="checkbox" id="rrlSrcCrossref" checked> Crossref</label>
+                <label><input type="checkbox" id="rrlSrcEuropePmc" checked> Europe PMC</label>
+                <label><input type="checkbox" id="rrlSrcDoaj"> DOAJ</label>
                 <label><input type="checkbox" id="rrlOaOnly"> Open Access only</label>
                 <label><input type="checkbox" id="rrlHasAbstract"> Has Abstract only</label>
               </div>
+              <div id="rrlActiveFiltersBar" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
 
               <div id="rrlStatusBar" class="res-note" style="margin-top:0;padding-top:0;border-top:none;margin-bottom:10px;">
                 Ready to search OpenAlex and Crossref.
@@ -5998,6 +6062,7 @@
                 <div class="rrl-saved-actions">
                   <button type="button" class="secondary-btn" id="rrlExportBibBtn">Export .bib</button>
                   <button type="button" class="secondary-btn" id="rrlExportMdBtn">Export Matrix (.md)</button>
+                  <button type="button" class="secondary-btn" id="rrlExportRisBtn">Export .ris</button>
                   <button type="button" class="btn-small" id="rrlClearSavedBtn">Clear Saved</button>
                 </div>
               </div>
@@ -8222,6 +8287,9 @@ let autoUnlocked = false;
   const calcHistory = [];
 
   function logCalculation(toolTitle, summaryText, meta) {
+    if (calcHistory.length > 0 && calcHistory[0].tool === toolTitle && calcHistory[0].text === summaryText) {
+      return;
+    }
     const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     calcHistory.unshift({ tool: toolTitle, text: summaryText, time: timeStr, meta: meta || null });
     if (calcHistory.length > 25) calcHistory.pop();
@@ -8581,8 +8649,8 @@ let autoUnlocked = false;
         const remMol = Math.max(0, mol - minExtent * sp.coeff);
         molCell.textContent = mol.toFixed(4) + " mol";
         theoCell.innerHTML = idx === limitingIdx
-          ? '<span class="stoich-badge limit">Limiting</span> (0 g left)'
-          : '<span class="stoich-badge excess">Excess</span> (' + (remMol * sp.mw).toFixed(2) + " g left)";
+          ? (minExtent > 0 ? '<span class="stoich-badge limit">Limiting</span> (0 g left)' : "—")
+          : (minExtent > 0 ? '<span class="stoich-badge excess">Excess</span> (' + (remMol * sp.mw).toFixed(2) + " g left)" : "—");
       } else {
         const prodMol = minExtent * sp.coeff;
         const prodMass = prodMol * sp.mw;
@@ -8709,6 +8777,7 @@ let autoUnlocked = false;
     let lastCmpStructureSmiles = "";
     let lastCmpStructureTitle = "";
     let lastCmpStructureCid = null;
+    let sharedCmpData = null;
     let cmpStructureMode = "smiles";
 
     function setStructurePillVisible(visible) { 
@@ -8847,12 +8916,12 @@ let autoUnlocked = false;
       const drawerOptions = {
         width: 220,
         height: 220,
-        bondThickness: 1.4,
-        bondLength: 20,
-        shortBondLength: 0.85,
-        fontSizeLarge: 11,
-        fontSizeSmall: 4.5,
-        padding: 14,
+        bondThickness: 1.55,
+        bondLength: 22,
+        shortBondLength: 0.82,
+        fontSizeLarge: 12,
+        fontSizeSmall: 7,
+        padding: 16,
         compactDrawing: true,
         explicitHydrogens: false,
         themes: {
@@ -9696,6 +9765,21 @@ let autoUnlocked = false;
               totalCount +
               " records — open PubChem for full ecotoxicity data.</div>"
           : "";
+const isCollapsible = label === "GHS Hazards" || label === "Precautions" || label === "Ecotoxicity";
+      if (isCollapsible) {
+        const openAttr = (label === "GHS Hazards" && itemsOrText.length <= 3) ? " open" : "";
+        return (
+          '<details class="res-note" style="color:var(--text-primary);"' + openAttr + ">" +
+            '<summary style="cursor:pointer;user-select:none;font-weight:700;color:var(--cmp-heading, #8A1538);">' +
+              escapeHtml(label) + " (" + itemsOrText.length + ")" +
+            "</summary>" +
+            '<ul style="margin:6px 0 0 18px;padding:0;color:var(--text-primary);">' +
+              lis.join("") +
+            "</ul>" +
+            noteFooter +
+          "</details>"
+        );
+      }
 
       return (
         '<div class="res-note" style="color:var(--text-primary);">' +
@@ -9726,13 +9810,14 @@ let autoUnlocked = false;
       containerEl.innerHTML =
         '<div role="note" style="' +
           "margin:10px 0 12px;" +
-          "padding:10px 12px;" +
-          "border-radius:8px;" +
-          "border-left:4px solid var(--cmp-heading, #8A1538);" +
-          "background:var(--bg-secondary, rgba(138, 21, 56, 0.06));" +
-          "color:var(--text-primary);" +
-          "font-size:0.8rem;" +
-          "line-height:1.45;" +
+          "margin:4px 0 10px;" +
+          "padding:7px 10px;" +
+          "border-radius:6px;" +
+          "border-left:3px solid var(--cmp-heading, #8A1538);" +
+          "background:var(--bg-secondary, rgba(138, 21, 56, 0.05));" +
+          "color:var(--text-secondary);" +
+          "font-size:0.74rem;" +
+          "line-height:1.4;" +
         '">' +
           '<strong style="color:var(--cmp-heading, #8A1538);">Disclaimer:</strong> ' +
           safeText(msg) +
@@ -9755,9 +9840,11 @@ let autoUnlocked = false;
       out.classList.remove("error");
       out.innerHTML = '<div style="font-size:0.82rem;color:var(--text-primary);">Searching for <strong>' + escapeHtml(rawQ) + "</strong>…</div>";
       if (expBtn) expBtn.disabled = true;
+      const searchBtn = document.getElementById("searchCompoundBtn");
+      if (searchBtn) { searchBtn.disabled = true; searchBtn.textContent = "Searching…"; }
 
       try {
-        const propFields = "Title,IUPACName,MolecularFormula,MolecularWeight,IsomericSMILES,CanonicalSMILES,ConnectivitySMILES";
+        const propFields = "Title,IUPACName,MolecularFormula,MolecularWeight,InChIKey,ExactMass,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,RotatableBondCount,IsomericSMILES,CanonicalSMILES,ConnectivitySMILES";
         const propUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(rawQ) + "/property/" + propFields + "/JSON";
         let propResp = await fetch(propUrl);
         if (!propResp.ok) {
@@ -9780,6 +9867,11 @@ let autoUnlocked = false;
         const rawFormula = props.MolecularFormula || "—";
         const formula = formatChemFormula(rawFormula);
         const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
+        const inchiKey = props.InChIKey || "";
+        const xlogp = props.XLogP !== undefined ? Number(props.XLogP).toFixed(2) : "—";
+        const tpsa = props.TPSA !== undefined ? Number(props.TPSA).toFixed(1) + " Å²" : "—";
+        const exactMass = props.ExactMass ? Number(props.ExactMass).toFixed(4) + " Da" : "—";
+        let casNum = "", pkaHtml = "", flashPtHtml = "", solubText = "";
 
         let appearance = "Not reported";
         let odor = "Not reported";
@@ -9835,6 +9927,18 @@ let autoUnlocked = false;
               "Specific Gravity",
               "Relative Density"
             ]);
+            const casSec = findPugSectionFlexible(rootSections, ["CAS"]);
+            const casArr = extractPugStrings(casSec, 1);
+            if (casArr.length) {
+              const cm = casArr[0].match(/\b\d{2,7}-\d{2}-\d\b/);
+              if (cm) casNum = cm[0];
+            }
+            const pkaArr = extractPugStrings(findPugSectionFlexible(physPool, ["Dissociation Constants", "pKa"]), 2);
+            const fpArr = extractPugStrings(findPugSectionFlexible(physPool, ["Flash Point"]), 2);
+            const solArr = extractPugStrings(findPugSectionFlexible(physPool, ["Solubility"]), 2);
+            if (pkaArr.length) pkaHtml = '<div class="res-metric"><div class="res-metric-label">pKₐ</div>' + formatPrimaryAndSecondary(pkaArr, /pKa/i, 1, false) + "</div>";
+            if (fpArr.length) flashPtHtml = '<div class="res-metric"><div class="res-metric-label">Flash Point</div>' + formatPrimaryAndSecondary(fpArr, /°C/i, 1, false) + "</div>";
+            if (solArr.length) solubText = splitAndCleanValues(solArr, false).slice(0, 2).join(" • ");
 
             const descArr = extractPugStrings(descSec, 2);
             const odorArr = extractPugStrings(odorSec, 1);
@@ -9892,6 +9996,7 @@ let autoUnlocked = false;
           ghsPrecautions: ghsPrecautions,
           ecotox: ecotoxAll
         };
+        sharedCmpData = lastCompoundRecord;
         if (expBtn) expBtn.disabled = false;
 
         const hazardsSplit = dedupeHazardList(ghsHazards, 6);
@@ -9919,7 +10024,7 @@ let autoUnlocked = false;
               "</div>" +
             "</div>" +
             '<div style="flex:1;min-width:210px;">' +
-              '<div class="res-metric-label">CID ' + cid + "</div>" +
+              '<div class="res-metric-label">CID ' + cid + (casNum ? " • CAS " + escapeHtml(casNum) : "") + (inchiKey ? " • " + escapeHtml(inchiKey) : "") + "</div>" +
               '<div style="font-size:1.12rem;font-weight:800;margin:2px 0;color:var(--text-primary);">' + escapeHtml(title) + " (" + formula + ")</div>" +
               '<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-primary);">IUPAC:</strong> ' + escapeHtml(iupac) + "</div>" +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.74rem;">' +
@@ -9931,11 +10036,14 @@ let autoUnlocked = false;
             "</div>" +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Molecular Weight</div><div class="res-metric-val">' + escapeHtml(mw) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">MW / Exact Mass</div><div class="res-metric-val">' + escapeHtml(mw) + '</div><div class="res-metric-sub">' + escapeHtml(exactMass) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">XLogP / TPSA</div><div class="res-metric-val">' + escapeHtml(xlogp) + '</div><div class="res-metric-sub">TPSA: ' + escapeHtml(tpsa) + "</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Melting Point</div>' + mpHtml + "</div>" +
             '<div class="res-metric"><div class="res-metric-label">Boiling Point</div>' + bpHtml + "</div>" +
             '<div class="res-metric"><div class="res-metric-label">Density</div>' + densityHtml + "</div>" +
+            pkaHtml + flashPtHtml +
           "</div>" +
+          (solubText ? formatMagentaSection("Solubility", solubText, "Not reported", false) : "") +
           formatMagentaSection("Appearance / State", appearance, "Not reported", false) +
           formatMagentaSection("Odor", odor, "Not reported", false) +
           formatMagentaSection("GHS Hazards", hazardsSplit.slice(0, 6), "None listed in PUG View.", false) +
@@ -9950,7 +10058,8 @@ let autoUnlocked = false;
         lastCmpStructureSmiles = smiles;
         lastCmpStructureTitle = title;
         lastCmpStructureCid = cid;
-        cmpStructureMode = "smiles";
+        const isComplexSaltOrMetal = !smiles || smiles.indexOf(".") !== -1 || /\[(Cr|Fe|Cu|Pt|Pd|Zn|Mg|Na|K|Ca|Al|Hg|Pb|As)/i.test(smiles);
+        cmpStructureMode = isComplexSaltOrMetal ? "pubchem" : "smiles";        
         drawCurrentCompoundStructure();
 
         const smiBtn = document.getElementById("cmpModeSmilesBtn");
@@ -9984,6 +10093,9 @@ let autoUnlocked = false;
       } catch (err) {
         out.classList.add("error");
         out.textContent = err.message || "Unable to retrieve compound data.";
+      }
+      finally {
+        if (searchBtn) { searchBtn.disabled = false; searchBtn.textContent = "Search"; }
       }
     }
 
@@ -10184,6 +10296,7 @@ let autoUnlocked = false;
       if (logIt) logCalculation("Balancer", res.text);
     }
     onEl("balanceEqBtn", "click", function() { runBalancer(true); });
+    onEl("eqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); runBalancer(true); } });
     document.querySelectorAll(".eq-preset").forEach(function(btn) {
       btn.addEventListener("click", function() {
         document.getElementById("eqInput").value = btn.dataset.eq;
@@ -10193,7 +10306,7 @@ let autoUnlocked = false;
     runBalancer(false);
     
     // 3. Dilution & Solution Protocol
-    onEl("calcDilutionBtn", "click", function() {
+    function runDilutionCalc(logIt) {
       const c1 = parseFloat(document.getElementById("dilC1").value);
       const c2 = parseFloat(document.getElementById("dilC2").value);
       const v2 = parseFloat(document.getElementById("dilV2").value);
@@ -10216,10 +10329,13 @@ let autoUnlocked = false;
           "<li>Add ~" + (v2 * 0.6).toFixed(0) + " mL solvent and swirl gently.</li>" +
           "<li>Dilute to the <strong>" + v2.toFixed(2) + " mL</strong> mark and invert 10×.</li>" +
         "</ol>";
-      logCalculation("Dilution", "V₁ = " + v1.toFixed(2) + " mL of " + c1 + " M → " + v2 + " mL of " + c2 + " M");
-    });
+      if (logIt) logCalculation("Dilution", "V₁ = " + v1.toFixed(2) + " mL of " + c1 + " M → " + v2 + " mL of " + c2 + " M");
+    }
+    ["dilC1", "dilC2", "dilV2"].forEach(function(id) { onEl(id, "input", function() { runDilutionCalc(false); }); });
+    onEl("calcDilutionBtn", "click", function() { runDilutionCalc(true); });
+    runDilutionCalc(false);
 
-    onEl("calcSolidSolBtn", "click", function() {
+    function runSolidSolCalc(logIt) {
       const f = document.getElementById("solFormula").value;
       const dispF = formatChemFormula(f);
       const m = parseFloat(document.getElementById("solMolarity").value);
@@ -10243,9 +10359,12 @@ let autoUnlocked = false;
           "<li>Dissolve completely in ~" + (vMl * 0.6).toFixed(0) + " mL deionized water.</li>" +
           "<li>Transfer to a <strong>" + vMl + " mL</strong> volumetric flask and dilute to the mark.</li>" +
         "</ol>";
-      logCalculation("Solution Prep", grams.toFixed(3) + " g " + dispF + " in " + vMl + " mL (" + m + " M)");
-    });
-
+      if (logIt) logCalculation("Solution Prep", grams.toFixed(3) + " g " + dispF + " in " + vMl + " mL (" + m + " M)");
+    }
+    ["solFormula", "solMolarity", "solVol"].forEach(function(id) { onEl(id, "input", function() { runSolidSolCalc(false); }); });
+    onEl("calcSolidSolBtn", "click", function() { runSolidSolCalc(true); });
+    runSolidSolCalc(false);
+    
     // 4. Advanced Buffer Prep
     const bufPreset = document.getElementById("bufPreset");
     const bufPka = document.getElementById("bufPka");
@@ -10372,6 +10491,9 @@ let autoUnlocked = false;
         applyBufferPreset(bufPreset.value);
         computeBufferRecipe(false);
       });
+    }
+    if (bufPka && bufPreset) {
+      bufPka.addEventListener("input", function() { bufPreset.value = "custom"; });
     }
 
     if (bufPrepMode) {
@@ -10552,10 +10674,37 @@ let autoUnlocked = false;
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Ratio [A⁻] / [HA]</div><div class="res-metric-val">' + formatLabNumberHtml(ratio, 3) + '</div><div class="res-metric-sub">pH ' + ph.toFixed(2) + " vs pKₐ " + pka.toFixed(2) + "</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">[A⁻] / [HA] Conc.</div><div class="res-metric-val">' + formatLabNumberHtml(aConc, 4) + " / " + formatLabNumberHtml(haConc, 4) + " M</div></div>" +
-        "</div>" + recipeHtml;
+        "</div>" +
+        (Math.abs(ph - pka) > 1.0
+          ? '<div class="res-note" style="color:#d97706;"><strong>Capacity Warning:</strong> Target pH (' + ph.toFixed(2) + ") is outside optimal buffering range (pKₐ ± 1 = " + (pka - 1).toFixed(2) + "–" + (pka + 1).toFixed(2) + ").</div>"
+          : "") +
+        recipeHtml +
+        '<div style="margin-top:8px;"><button type="button" class="btn-small" id="copyBufferRecipeBtn">Copy Recipe</button></div>';
+
+      onEl("copyBufferRecipeBtn", "click", function() {
+        const steps = Array.from(out.querySelectorAll(".protocol-steps li")).map(function(li, i) { return (i + 1) + ". " + li.textContent.trim(); }).join("\n");
+        const txt = "Buffer pH " + ph.toFixed(2) + " (pKa " + pka.toFixed(2) + ", " + concRaw + " " + (concFactor === 1 ? "M" : "mM") + ", " + volRaw + " " + (unitLabelMap[document.getElementById("bufVolUnit").value] || "mL") + ")\n" + steps;
+        const tmp = document.createElement("textarea"); tmp.value = txt; document.body.appendChild(tmp); tmp.select();
+        try { document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(tmp);
+        const btn = document.getElementById("copyBufferRecipeBtn");
+        if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy Recipe"; }, 1100); }
+      });
 
       if (logIt) logCalculation("Buffer pH " + ph.toFixed(2), summaryLog);
     }
+    
+    [
+      "bufPka", "bufPh", "bufConc", "bufConcUnit", "bufVol", "bufVolUnit",
+      "bufMwHA", "bufMwA", "bufOutMassUnit", "bufStockHA", "bufStockHAUnit",
+      "bufStockA", "bufStockAUnit", "bufOutVolUnit", "bufSLRole", "bufSLSolidMW",
+      "bufSLLiqMW", "bufSLLiqDensity", "bufSLDensityUnit", "bufSLLiqPurity",
+      "bufSLMassUnit", "bufSLVolUnit", "bufNeutDirection", "bufNeutSolidMW",
+      "bufNeutTitrantConc", "bufNeutTitrantUnit", "bufNeutMassUnit", "bufNeutVolUnit"
+    ].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", function() { computeBufferRecipe(false); });
+    });
 
     onEl("calcBufferBtn", "click", function() { computeBufferRecipe(true); });
     computeBufferRecipe(false);
@@ -11055,6 +11204,7 @@ let autoUnlocked = false;
     }
 
     onEl("calcSfBtn", "click", function() { runSfCalculator(true); });
+    onEl("sfExprInput", "input", function() { runSfCalculator(false); });
     onEl("sfExprInput", "keydown", function(e) {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -11107,7 +11257,7 @@ let autoUnlocked = false;
     const techWaterSync = { tds: 340.0, cah: 103.1, alk: 146.0 };
 
     function renderInterp(text) {
-      return '<div class="res-note"><strong>Interpretation:</strong> ' + text + "</div>";
+      return '<details class="res-note" style="cursor:pointer;"><summary style="font-weight:700;color:var(--text-secondary);user-select:none;">Interpretation</summary><div style="margin-top:4px;line-height:1.45;">' + text + "</div></details>";
     }
 
     // --- 7A. Foods and Feeds ---
@@ -11772,6 +11922,11 @@ let autoUnlocked = false;
       if (logIt) logCalculation("Water: BOD₅", bod5.toFixed(2) + " mg/L (P = " + p.toFixed(3) + ")");
     }
     onEl("calcBod5Btn", "click", function() { runBod5(true); });
+    onEl("bodSeedVolS", "input", function() {
+      const wrap = document.getElementById("bodSeedExtraWrap");
+      const v = parseFloat(document.getElementById("bodSeedVolS").value) || 0;
+      if (wrap) wrap.style.display = v > 0 ? "block" : "none";
+    });
 
     function runCod(logIt) {
       const vs = parseFloat(document.getElementById("codSampleVol").value);
@@ -12061,6 +12216,28 @@ let autoUnlocked = false;
     runWaterSolids(false);
     runLsi(false);
 
+    const techLiveMap = {
+      moistureAshResult: runMoistureAsh, kjeldahlResult: runKjeldahl, fatResult: runCrudeFat,
+      crudeFiberResult: runCrudeFiber, nfeResult: runNfe, acidNumberResult: runAcidNumber,
+      peroxideResult: runPeroxide, sapNumberResult: runSapNumber, specificGravityResult: runSpecificGravity,
+      iodineValueResult: runIodineValue, soilMoistResult: runSoilMoisture, soilBdResult: runSoilBd,
+      walkleyBlackResult: runWalkleyBlack, exchAcidityResult: runExchAcidity, cecResult: runCec,
+      extNutrientResult: runExtNutrient, winklerDoResult: runWinklerDo, bod5Result: runBod5,
+      codResult: runCod, alkalinityResult: runAlkalinity, hardnessResult: runHardness,
+      waterSolidsResult: runWaterSolids, lsiResult: runLsi
+    };
+    const techPanelEl = document.getElementById("subtab-technical");
+    if (techPanelEl) {
+      const handleTechLive = function(e) {
+        const card = e.target.closest(".form-card");
+        if (!card) return;
+        const resDiv = card.querySelector(".result-banner[id]");
+        if (resDiv && techLiveMap[resDiv.id]) techLiveMap[resDiv.id](false);
+      };
+      techPanelEl.addEventListener("input", handleTechLive);
+      techPanelEl.addEventListener("change", handleTechLive);
+    }
+
     // 8. Other Calculators — Part 1: ICE Table & Green Chemistry
     let iceSpeciesList = [];
     let iceStepsOpen = false;
@@ -12272,6 +12449,7 @@ let autoUnlocked = false;
     }
 
     onEl("iceBuildBtn", "click", function() { renderIceTableInputs(); solveIceEquilibrium(false); });
+    onEl("iceEqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); renderIceTableInputs();
     onEl("iceUnit", "change", function() { renderIceTableInputs(); solveIceEquilibrium(false); });
     onEl("solveIceBtn", "click", function() { solveIceEquilibrium(true); });
     document.querySelectorAll(".ice-preset").forEach(function(btn) {
@@ -12491,6 +12669,7 @@ let autoUnlocked = false;
     }
 
     onEl("grnParseBtn", "click", function() { parseGreenEquation(); runGreenMetrics(false); });
+    onEl("grnEqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); parseGreenEquation(); runGreenMetrics(false); } });
     onEl("grnTargetProd", "change", function() { runGreenMetrics(false); });
     onEl("grnAddAuxBtn", "click", function() {
       grnAuxItems.push({ name: "Solvent / Reagent", role: "Solvent", mass: 10.0 });
@@ -13090,6 +13269,9 @@ let autoUnlocked = false;
         document.getElementById("kspY").value = s.y;
         document.getElementById("kspVal").value = s.ksp;
         document.getElementById("kspMw").value = s.mw;
+        const sPure = Math.pow(parseFloat(s.ksp) / (Math.pow(s.x, s.x) * Math.pow(s.y, s.y)), 1 / (s.x + s.y));
+        const solUnit = document.getElementById("kspSolUnit").value;
+        document.getElementById("kspSolIn").value = (solUnit === "gL" ? sPure * s.mw : sPure).toExponential(2);
         runKsp(false);
       }
     });
@@ -14100,6 +14282,9 @@ let autoUnlocked = false;
       runCipRanker(false);
     });
     onEl("calcCipBtn", "click", function() { runCipRanker(true); });
+    ["cipTop", "cipLeft", "cipWedge", "cipDash", "cipC1Top", "cipC1Bot", "cipC2Top", "cipC2Bot"].forEach(function(id) {
+      onEl(id, "input", function() { runCipRanker(false); });
+    });                                                                    
     document.querySelectorAll(".cip-preset").forEach(function(btn) {
       btn.addEventListener("click", function() {
         const m = btn.dataset.mode;
@@ -14146,11 +14331,11 @@ let autoUnlocked = false;
       }).join("");
 
       wrap.querySelectorAll(".fisch-in-l").forEach(function(inp) {
-        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].L = inp.value; });
+        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].L = inp.value; runFischerConverter(false); });
       });
       wrap.querySelectorAll(".fisch-in-r").forEach(function(inp) {
-        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].R = inp.value; });
-      });
+        inp.addEventListener("input", function() { fischRows[parseInt(inp.dataset.idx, 10)].R = inp.value; runFischerConverter(false); });
+      });      
       wrap.querySelectorAll(".fisch-swap-row").forEach(function(btn) {
         btn.addEventListener("click", function() {
           const i = parseInt(btn.dataset.idx, 10);
@@ -14398,6 +14583,8 @@ let autoUnlocked = false;
     });
     onEl("fischOutView", "change", function() { runFischerConverter(false); });
     onEl("calcFischerBtn", "click", function() { runFischerConverter(true); });
+    onEl("fischTop", "input", function() { runFischerConverter(false); });
+    onEl("fischBot", "input", function() { runFischerConverter(false); });
     document.querySelectorAll(".fisch-preset").forEach(function(btn) {
       btn.addEventListener("click", function() {
         document.getElementById("fischTop").value = btn.dataset.top;
@@ -14677,6 +14864,8 @@ let autoUnlocked = false;
     const RRL_STORAGE_KEY = "labassist_rrl_saved_v1";
     const rrlState = {
       results: [],
+      rawResults: [],
+      lastOpts: null,
       saved: [],
       style: "apa7",
       page: 1,
@@ -15095,6 +15284,81 @@ let autoUnlocked = false;
       return items.map(mapCrossrefItem);
     }
 
+    async function fetchEuropePmcWorks(opts) {
+      let q = opts.doi ? ('DOI:"' + opts.doi + '"') : compileQueryForOpenAlex(opts.rawQuery);
+      if (!q) return [];
+      if (!opts.doi && (opts.yearFrom || opts.yearTo)) {
+        const y1 = opts.yearFrom || 1800, y2 = opts.yearTo || new Date().getFullYear();
+        q = "(" + q + ") AND PUB_YEAR:[" + y1 + " TO " + y2 + "]";
+      }
+      if (!opts.doi && opts.oaOnly) q = "(" + q + ") AND OPEN_ACCESS:y";
+      let sortParam = "";
+      if (opts.sortBy === "cited") sortParam = "&sort=" + encodeURIComponent("CITED desc");
+      else if (opts.sortBy === "newest") sortParam = "&sort=" + encodeURIComponent("P_PDATE_D desc");
+
+      const url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=" + encodeURIComponent(q) + "&resultType=core&format=json&pageSize=30" + sortParam;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("Europe PMC request failed (" + resp.status + ")");
+      const data = await resp.json();
+      const list = (data.resultList && Array.isArray(data.resultList.result)) ? data.resultList.result : [];
+
+      return list.map(function(r) {
+        const doi = normalizeRrlDoi(r.doi);
+        const authors = (r.authorList && Array.isArray(r.authorList.author))
+          ? r.authorList.author.map(function(a) { return { given: a.firstName || "", family: a.lastName || a.fullName || "" }; })
+          : String(r.authorString || "").split(",").map(function(s) { return s.trim(); }).filter(Boolean);
+        const ftList = (r.fullTextUrlList && Array.isArray(r.fullTextUrlList.fullTextUrl)) ? r.fullTextUrlList.fullTextUrl : [];
+        const pdfObj = ftList.find(function(u) { return u && u.documentStyle === "pdf" && u.url; });
+        const jInfo = r.journalInfo || {};
+        return {
+          id: r.id || doi || r.title, doi: doi,
+          title: cleanCrossrefAbstract(r.title || "Untitled Work"),
+          authors: authors, year: r.pubYear ? String(r.pubYear) : "",
+          journal: (jInfo.journal && jInfo.journal.title) || r.journalTitle || "",
+          volume: jInfo.volume || "", issue: jInfo.issue || "", pages: r.pageInfo || "",
+          workType: r.pubType || "", countries: [], pubCountry: "",
+          pdfUrl: pdfObj ? pdfObj.url : "",
+          citedBy: typeof r.citedByCount === "number" ? r.citedByCount : null,
+          abstract: cleanCrossrefAbstract(r.abstractText || ""),
+          isOa: r.isOpenAccess === "Y",
+          url: doi ? "https://doi.org/" + doi : (r.pmcid ? "https://europepmc.org/article/PMC/" + r.pmcid : ""),
+          sources: ["Europe PMC"]
+        };
+      });
+    }
+
+    async function fetchDoajWorks(opts) {
+      const q = opts.doi ? ("doi:" + opts.doi) : compileQueryForCrossref(opts.rawQuery);
+      if (!q) return [];
+      const url = "https://doaj.org/api/search/articles/" + encodeURIComponent(q) + "?pageSize=25";
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("DOAJ request failed (" + resp.status + ")");
+      const data = await resp.json();
+      const list = Array.isArray(data.results) ? data.results : [];
+
+      return list.map(function(rec) {
+        const bib = rec.bibjson || {};
+        const doiObj = (bib.identifier || []).find(function(id) { return id && id.type === "doi"; });
+        const doi = normalizeRrlDoi(doiObj ? doiObj.id : "");
+        const links = Array.isArray(bib.link) ? bib.link : [];
+        const fullObj = links.find(function(l) { return l && l.type === "fulltext" && l.url; }) || links[0];
+        const j = bib.journal || {};
+        const pg = (bib.start_page && bib.end_page) ? (bib.start_page + "-" + bib.end_page) : (bib.start_page || "");
+        return {
+          id: rec.id || doi || bib.title, doi: doi,
+          title: bib.title || "Untitled Work",
+          authors: (bib.author || []).map(function(a) { return a.name || ""; }).filter(Boolean),
+          year: bib.year ? String(bib.year) : "",
+          journal: j.title || "", volume: j.volume || "", issue: j.number || "", pages: pg,
+          workType: "article", countries: j.country ? [j.country] : [], pubCountry: j.country || "",
+          pdfUrl: (fullObj && /\.pdf(?:$|\?)/i.test(fullObj.url)) ? fullObj.url : "",
+          citedBy: null, abstract: cleanCrossrefAbstract(bib.abstract || ""), isOa: true,
+          url: doi ? "https://doi.org/" + doi : (fullObj ? fullObj.url : ""),
+          sources: ["DOAJ"]
+        };
+      });
+    }
+  
     function mapCrossrefItem(it) {
       const doi = normalizeRrlDoi(it.DOI);
       const dateParts = (it.published && it.published["date-parts"] && it.published["date-parts"][0]) ||
@@ -15177,6 +15441,7 @@ let autoUnlocked = false;
         if (opts.oaOnly && !item.isOa) return false;
         if (opts.hasAbstract && !item.abstract) return false;
         if (opts.journalFilter) {
+          if (opts.minCitations && (item.citedBy === null || item.citedBy < opts.minCitations)) return false;
           if ((item.journal || "").toLowerCase().indexOf(opts.journalFilter.toLowerCase()) === -1) return false;
         }
         if (opts.country) {
@@ -15216,6 +15481,7 @@ let autoUnlocked = false;
       if ((document.getElementById("rrlJournalFilter")?.value || "").trim()) n++;
       if ((document.getElementById("rrlSortBy")?.value || "relevance") !== "relevance") n++;
       if (buildBooleanExpression()) n++;
+      if (parseInt(document.getElementById("rrlMinCitations")?.value || "0", 10) > 0) n++;
       return n;
     }
 
@@ -15313,6 +15579,7 @@ let autoUnlocked = false;
             '<div class="rrl-result-title">' + rrlEscape(item.title) + "</div>" +
             '<div class="rrl-card-actions">' +
               pdfBtnHtml +
+              '<button type="button" class="btn-small" data-rrl-copy="' + globalIdx + '">Copy Cite</button>' +
               '<button type="button" class="btn-small" data-rrl-save="' + globalIdx + '">' + (saved ? "Saved ✓" : "+ Save") + "</button>" +
             "</div>" +
           "</div>" +
@@ -15336,26 +15603,22 @@ let autoUnlocked = false;
       const statusEl = document.getElementById("rrlStatusBar");
       const useOa = document.getElementById("rrlSrcOpenAlex");
       const useCr = document.getElementById("rrlSrcCrossref");
+      const useEpmc = document.getElementById("rrlSrcEuropePmc");
+      const useDoaj = document.getElementById("rrlSrcDoaj");
       if (!qEl || !statusEl) return;
-
       const rawQuery = qEl.value.trim();
-      if (!rawQuery) {
-        statusEl.textContent = "Enter a search query, DOI, or Boolean expression first.";
-        return;
-      }
+      if (!rawQuery) { statusEl.textContent = "Enter a search query, DOI, or Boolean expression first."; return; }
 
       const fetchOa = useOa ? useOa.checked : true;
       const fetchCr = useCr ? useCr.checked : true;
-      if (!fetchOa && !fetchCr) {
-        statusEl.textContent = "Select at least one source (OpenAlex or Crossref).";
-        return;
-      }
+      const fetchEpmc = useEpmc ? useEpmc.checked : false;
+      const fetchDoaj = useDoaj ? useDoaj.checked : false;
+      if (!fetchOa && !fetchCr && !fetchEpmc && !fetchDoaj) { statusEl.textContent = "Select at least one literature source."; return; }
 
       const yearFromRaw = document.getElementById("rrlYearFrom")?.value;
       const yearToRaw = document.getElementById("rrlYearTo")?.value;
       const opts = {
-        rawQuery: rawQuery,
-        doi: detectDoiQuery(rawQuery),
+        rawQuery: rawQuery, doi: detectDoiQuery(rawQuery),
         yearFrom: yearFromRaw ? parseInt(yearFromRaw, 10) : null,
         yearTo: yearToRaw ? parseInt(yearToRaw, 10) : null,
         oaOnly: Boolean(document.getElementById("rrlOaOnly")?.checked),
@@ -15364,53 +15627,51 @@ let autoUnlocked = false;
         countryScope: document.getElementById("rrlCountryScope")?.value || "institution",
         workType: document.getElementById("rrlWorkType")?.value || "",
         journalFilter: (document.getElementById("rrlJournalFilter")?.value || "").trim(),
-        sortBy: document.getElementById("rrlSortBy")?.value || "relevance"
+        sortBy: document.getElementById("rrlSortBy")?.value || "relevance",
+        minCitations: parseInt(document.getElementById("rrlMinCitations")?.value || "0", 10)
       };
 
-      // Crossref cannot filter by OA or country; skip Crossref when those filters are active
-      const skipCrossrefReason = !opts.doi && (opts.country || opts.oaOnly)
-        ? (opts.country ? "Country" : "Open Access")
-        : "";
-
+      const skipCrossrefReason = !opts.doi && (opts.country || opts.oaOnly) ? (opts.country ? "Country" : "Open Access") : "";
+      const rrlBtn = document.getElementById("rrlSearchBtn");
+      if (rrlBtn) rrlBtn.disabled = true;
       statusEl.textContent = "Searching literature…";
-      const tasks = [];
-      if (fetchOa) tasks.push(fetchOpenAlexWorks(opts));
-      if (fetchCr && !skipCrossrefReason) tasks.push(fetchCrossrefWorks(opts));
 
-      if (!tasks.length) {
-        rrlState.results = [];
+      try {
+        const tasks = [];
+        if (fetchOa) tasks.push(fetchOpenAlexWorks(opts));
+        if (fetchCr && !skipCrossrefReason) tasks.push(fetchCrossrefWorks(opts));
+        if (fetchEpmc && !opts.country) tasks.push(fetchEuropePmcWorks(opts));
+        if (fetchDoaj && !opts.country) tasks.push(fetchDoajWorks(opts));
+
+        if (!tasks.length) {
+          rrlState.results = [];
+          renderRrlResults();
+          statusEl.textContent = skipCrossrefReason + " filtering requires OpenAlex. Enable OpenAlex to run this filter.";
+          return;
+        }
+
+        const settled = await Promise.allSettled(tasks);
+        const combined = [], errors = [];
+        settled.forEach(function(res) {
+          if (res.status === "fulfilled") combined.push.apply(combined, res.value);
+          else errors.push(res.reason && res.reason.message ? res.reason.message : "Source error");
+        });
+
+        rrlState.rawResults = mergeDeduplicateRrl(combined);
+        rrlState.lastOpts = opts;
+        rrlState.results = applyPostFiltersAndSort(rrlState.rawResults, opts);
+        rrlState.page = 1;
+        renderActiveRrlFilterChips();
         renderRrlResults();
-        statusEl.textContent = skipCrossrefReason + " filtering requires OpenAlex. Enable OpenAlex to run this filter.";
-        return;
-      }
 
-      const settled = await Promise.allSettled(tasks);
-      const combined = [];
-      const errors = [];
+        const yrSpan = (opts.yearFrom || opts.yearTo) ? (" [" + (opts.yearFrom || "any") + "–" + (opts.yearTo || "now") + "]") : "";
+        const notes = [];
+        if (skipCrossrefReason) notes.push("OpenAlex only for " + skipCrossrefReason + " filter");
+        if (errors.length) notes.push(errors.join("; "));
+        statusEl.textContent = "Found " + rrlState.results.length + ' unique record(s) for "' + rawQuery + '"' + (notes.length ? " (" + notes.join("; ") + ")." : ".");
 
-      settled.forEach(function(res) {
-        if (res.status === "fulfilled") combined.push.apply(combined, res.value);
-        else errors.push(res.reason && res.reason.message ? res.reason.message : "Source error");
-      });
-
-      const deduped = mergeDeduplicateRrl(combined);
-      rrlState.results = applyPostFiltersAndSort(deduped, opts);
-      rrlState.page = 1;
-      renderRrlResults();
-
-      const yrSpan = (opts.yearFrom || opts.yearTo) ? (" [" + (opts.yearFrom || "any") + "–" + (opts.yearTo || "now") + "]") : "";
-      const notes = [];
-      if (skipCrossrefReason) notes.push("OpenAlex only for " + skipCrossrefReason + " filter");
-      if (errors.length) notes.push(errors.join("; "));
-      statusEl.textContent =
-        "Found " + rrlState.results.length + " unique record(s) for \"" + rawQuery + "\"" +
-        (notes.length ? " (" + notes.join("; ") + ")." : ".");
-
-      const snapshotOpts = Object.assign({}, opts, { fetchOa: fetchOa, fetchCr: fetchCr });
-      logCalculation(
-        "RRL Finder",
-        '"' + rawQuery + '"' + yrSpan + " → " + rrlState.results.length + " result(s)",
-        {
+        const snapshotOpts = Object.assign({}, opts, { fetchOa: fetchOa, fetchCr: fetchCr, fetchEpmc: fetchEpmc, fetchDoaj: fetchDoaj });
+        logCalculation("RRL Finder", '"' + rawQuery + '"' + yrSpan + " → " + rrlState.results.length + " result(s)", {
           type: "rrl",
           restore: function() {
             document.getElementById("rrlQueryInput").value = snapshotOpts.rawQuery;
@@ -15423,13 +15684,18 @@ let autoUnlocked = false;
             document.getElementById("rrlWorkType").value = snapshotOpts.workType;
             document.getElementById("rrlJournalFilter").value = snapshotOpts.journalFilter;
             document.getElementById("rrlSortBy").value = snapshotOpts.sortBy;
+            document.getElementById("rrlMinCitations").value = String(snapshotOpts.minCitations || 0);
             document.getElementById("rrlSrcOpenAlex").checked = snapshotOpts.fetchOa;
             document.getElementById("rrlSrcCrossref").checked = snapshotOpts.fetchCr;
+            if (useEpmc) useEpmc.checked = snapshotOpts.fetchEpmc;
+            if (useDoaj) useDoaj.checked = snapshotOpts.fetchDoaj;
             updateAdvFilterBtnLabel();
             runRrlSearch();
           }
-        }
-      );
+        });
+      } finally {
+        if (rrlBtn) rrlBtn.disabled = false;
+      }
     }
 
     function exportRrlBibtex() {
@@ -15492,6 +15758,69 @@ let autoUnlocked = false;
       URL.revokeObjectURL(url);
     }
 
+    function exportRrlRis() {
+      if (!rrlState.saved.length) return;
+      const ris = rrlState.saved.map(function(item) {
+        const lines = ["TY  - JOUR", "TI  - " + (item.title || "Untitled")];
+        (item.authors || []).forEach(function(a) {
+          const p = parseAuthorName(a);
+          lines.push("AU  - " + (p.family && p.given ? (p.family + ", " + p.given) : (p.family || String(a))));
+        });
+        if (item.journal) lines.push("JO  - " + item.journal);
+        if (item.year) lines.push("PY  - " + item.year);
+        if (item.volume) lines.push("VL  - " + item.volume);
+        if (item.issue) lines.push("IS  - " + item.issue);
+        if (item.pages) lines.push("SP  - " + item.pages);
+        if (item.doi) lines.push("DO  - " + normalizeRrlDoi(item.doi));
+        if (item.url) lines.push("UR  - " + item.url);
+        lines.push("ER  - ");
+        return lines.join("\n");
+      }).join("\n\n");
+      const blob = new Blob([ris], { type: "application/x-research-info-systems;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "labassist-rrl.ris"; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderActiveRrlFilterChips() {
+      const bar = document.getElementById("rrlActiveFiltersBar");
+      if (!bar) return;
+      const chips = [];
+      const add = function(id, lbl, clearFn) { chips.push({ id: id, lbl: lbl, clear: clearFn }); };
+      if (document.getElementById("rrlOaOnly")?.checked) add("oa", "OA Only", function() { document.getElementById("rrlOaOnly").checked = false; });
+      if (document.getElementById("rrlHasAbstract")?.checked) add("abs", "Has Abstract", function() { document.getElementById("rrlHasAbstract").checked = false; });
+      const mc = parseInt(document.getElementById("rrlMinCitations")?.value || "0", 10);
+      if (mc > 0) add("mc", "Cited ≥ " + mc, function() { document.getElementById("rrlMinCitations").value = "0"; });
+      const ctry = document.getElementById("rrlCountry")?.value;
+      if (ctry) add("ctry", "Country: " + ctry, function() { document.getElementById("rrlCountry").value = ""; });
+      const j = (document.getElementById("rrlJournalFilter")?.value || "").trim();
+      if (j) add("j", "Journal: " + j, function() { document.getElementById("rrlJournalFilter").value = ""; });
+      bar.style.display = chips.length ? "flex" : "none";
+      bar.innerHTML = chips.map(function(c, i) { return '<button type="button" class="chip-btn" data-clear-chip="' + i + '">' + rrlEscape(c.lbl) + " ✕</button>"; }).join("");
+      bar.querySelectorAll("[data-clear-chip]").forEach(function(b) {
+        b.addEventListener("click", function() {
+          chips[parseInt(b.dataset.clearChip, 10)].clear();
+          updateAdvFilterBtnLabel();
+          refilterRrlLocally();
+        });
+      });
+    }
+
+    function refilterRrlLocally() {
+      renderActiveRrlFilterChips();
+      if (!rrlState.rawResults.length) return;
+      const opts = Object.assign({}, rrlState.lastOpts || {}, {
+        oaOnly: Boolean(document.getElementById("rrlOaOnly")?.checked),
+        hasAbstract: Boolean(document.getElementById("rrlHasAbstract")?.checked),
+        journalFilter: (document.getElementById("rrlJournalFilter")?.value || "").trim(),
+        sortBy: document.getElementById("rrlSortBy")?.value || "relevance",
+        minCitations: parseInt(document.getElementById("rrlMinCitations")?.value || "0", 10)
+      });
+      rrlState.results = applyPostFiltersAndSort(rrlState.rawResults, opts);
+      rrlState.page = 1;
+      renderRrlResults();
+    }
+  
     function setupRrlFinder() {
       const styleSel = document.getElementById("rrlCiteStyle");
       if (styleSel) {
@@ -15589,6 +15918,20 @@ let autoUnlocked = false;
       }
 
       onEl("rrlResultsList", "click", function(e) {
+        const absEl = e.target.closest(".rrl-abstract");
+        if (absEl) { absEl.classList.toggle("expanded"); return; }
+        const copyBtn = e.target.closest("[data-rrl-copy]");
+        if (copyBtn) {
+          const item = rrlState.results[parseInt(copyBtn.dataset.rrlCopy, 10)];
+          if (!item) return;
+          const plain = formatRrlCitation(item, rrlState.style).replace(/<[^>]+>/g, "");
+          const tmp = document.createElement("textarea"); tmp.value = plain; document.body.appendChild(tmp); tmp.select();
+          try { document.execCommand("copy"); } catch (err) {}
+          document.body.removeChild(tmp);
+          copyBtn.textContent = "Copied";
+          setTimeout(function() { copyBtn.textContent = "Copy Cite"; }, 1100);
+          return;
+        }
         const btn = e.target.closest("[data-rrl-save]");
         if (!btn) return;
         const item = rrlState.results[parseInt(btn.dataset.rrlSave, 10)];
@@ -15613,6 +15956,11 @@ let autoUnlocked = false;
 
       onEl("rrlExportBibBtn", "click", exportRrlBibtex);
       onEl("rrlExportMdBtn", "click", exportRrlMarkdownMatrix);
+      onEl("rrlExportRisBtn", "click", exportRrlRis);
+      ["rrlOaOnly", "rrlHasAbstract", "rrlSortBy", "rrlMinCitations"].forEach(function(id) {
+        onEl(id, "change", refilterRrlLocally);
+      });
+      onEl("rrlJournalFilter", "input", refilterRrlLocally);
       onEl("rrlClearSavedBtn", "click", function() {
         rrlState.saved = [];
         saveRrlSavedList();
