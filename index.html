@@ -10061,7 +10061,6 @@ let autoUnlocked = false;
   let activeOtherDomain = "ice";
   const OTHER_DOMAIN_META = {
     ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
-    ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
     ksp: { short: "Solubility", full: "Ksp & Solubility" },
     kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
     colligative: { short: "Colligative", full: "Colligative Properties" },
@@ -18767,6 +18766,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       } else if (b.order === 3) {
         const o = 4.5;
         parts.push('<line x1="' + a1.x.toFixed(1) + '" y1="' + a1.y.toFixed(1) + '" x2="' + a2.x.toFixed(1) + '" y2="' + a2.y.toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
+        parts.push('<line x1="' + (a1.x + nx * o).toFixed(1) + '" y1="' + (a1.y + ny * o).toFixed(1) + '" x2="' + (a2.x + nx * o).toFixed(1) + '" y2="' + (a2.y + ny * o).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
         parts.push('<line x1="' + (a1.x - nx * o).toFixed(1) + '" y1="' + (a1.y - ny * o).toFixed(1) + '" x2="' + (a2.x - nx * o).toFixed(1) + '" y2="' + (a2.y - ny * o).toFixed(1) + '" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>');
       } else if (b.order === "wedge") {
         parts.push('<polygon points="' + a1.x.toFixed(1) + "," + a1.y.toFixed(1) + " " + (a2.x + nx * 5.5).toFixed(1) + "," + (a2.y + ny * 5.5).toFixed(1) + " " + (a2.x - nx * 5.5).toFixed(1) + "," + (a2.y - ny * 5.5).toFixed(1) + '" fill="#0f172a"/>');
@@ -20052,6 +20052,35 @@ function exportStructurePng() {
     return serializeAtom(atoms[0].id, null, 1);
   }
 
+  function buildFullCanvasSmiles() {
+    if (!molState.atoms.length) return "";
+    const adj = {}, atomMap = {};
+    molState.atoms.forEach(function(a) { atomMap[a.id] = a; adj[a.id] = []; });
+    molState.bonds.forEach(function(b) {
+      if (adj[b.a] && adj[b.b]) {
+        const ord = typeof b.order === "number" ? b.order : 1;
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+      }
+    });
+    const seen = new Set(), parts = [];
+    molState.atoms.forEach(function(root) {
+      if (seen.has(root.id)) return;
+      const compAtoms = [], queue = [root.id];
+      seen.add(root.id);
+      while (queue.length) {
+        const cid = queue.shift();
+        compAtoms.push(atomMap[cid]);
+        adj[cid].forEach(function(e) { if (!seen.has(e.to)) { seen.add(e.to); queue.push(e.to); } });
+      }
+      const compIds = new Set(compAtoms.map(function(a) { return a.id; }));
+      const compBonds = molState.bonds.filter(function(b) { return compIds.has(b.a) && compIds.has(b.b); });
+      const smi = buildCanonicalSmiles(compAtoms, compBonds, adj);
+      if (smi) parts.push(smi);
+    });
+    return parts.join(".");
+  }
+
   async function resolveAuthoritativeIupacName(smiles, localFallbackName, seqId) {
     const iupacOut = document.getElementById("iupacNameOut");
     const badgeOut = document.getElementById("iupacSourceBadge");
@@ -20945,6 +20974,9 @@ function runExperimentalPeakIdentifier() {
   const mol3dState = {
     viewer: null,
     style: "ballstick", // "ballstick" | "stick" | "vdw"
+    spinning: false,
+    showLabels: false,
+    lastSdfText: "",
     selectedAtoms: [],
     sdfCache: {},
     seqId: 0,
@@ -21207,6 +21239,25 @@ function runExperimentalPeakIdentifier() {
     v.removeAllShapes();
     v.removeAllLabels();
 
+    const selKeys = new Set(mol3dState.selectedAtoms.map(get3dAtomKey));
+    if (mol3dState.showLabels) {
+      const m = v.getModel();
+      if (m) {
+        m.selectedAtoms({}).forEach(function(at) {
+          if (at.elem !== "H" && !selKeys.has(get3dAtomKey(at))) {
+            v.addLabel(at.elem + get3dAtomDisplayNum(at, 1), {
+              position: { x: at.x, y: at.y, z: at.z },
+              backgroundColor: "rgba(15, 23, 42, 0.72)",
+              fontColor: "#f8fafc",
+              fontSize: 10,
+              backgroundOpacity: 0.75,
+              inFront: false
+            });
+          }
+        });
+      }
+    }
+
     const sel = mol3dState.selectedAtoms;
     const haloScale = mol3dState.style === "vdw" ? 1.15 : 0.48;
 
@@ -21340,6 +21391,7 @@ function runExperimentalPeakIdentifier() {
     const v = initOrResize3dViewer();
     const badge = document.getElementById("mol3dSourceBadge");
     if (!v) return;
+    mol3dState.lastSdfText = sdfText || "";
 
     v.clear();
     mol3dState.selectedAtoms = [];
@@ -21357,6 +21409,7 @@ function runExperimentalPeakIdentifier() {
       if (atom) handle3dAtomClick(atom);
     });
     v.zoomTo();
+    if (mol3dState.spinning) v.spin("y", 0.6);
     v.render();
     if (badge) badge.textContent = sourceLabel;
   }
@@ -21442,6 +21495,7 @@ function runExperimentalPeakIdentifier() {
     const fgList = document.getElementById("fgDetectedList");
     const iupacOut = document.getElementById("iupacNameOut");
     const badgeOut = document.getElementById("iupacSourceBadge");
+    const smiOut = document.getElementById("molSmilesOut");
 
     if (molState.atoms.length === 0) {
       formulaOut.textContent = "—";
@@ -21454,6 +21508,7 @@ function runExperimentalPeakIdentifier() {
       iupacOut.classList.remove("unidentified");
       iupacOut.textContent = "Empty Canvas";
       if (badgeOut) badgeOut.textContent = "Ready";
+      if (smiOut) smiOut.textContent = "—";
       renderSpectroscopyPanel();
       if (molState.sideTab === "3d") refresh3dFromCanvas();
       return;
@@ -21570,6 +21625,7 @@ function runExperimentalPeakIdentifier() {
     const localName = generateIupacName(molState.atoms, molState.bonds, adj);
     const smiles = buildCanonicalSmiles(molState.atoms, molState.bonds, adj);
     const seqId = ++iupacLookupSeq;
+    if (smiOut) smiOut.textContent = buildFullCanvasSmiles() || "—";
     if (iupacLookupDebounce) clearTimeout(iupacLookupDebounce);
     iupacLookupDebounce = setTimeout(function() {
       resolveAuthoritativeIupacName(smiles, localName, seqId);
@@ -21763,6 +21819,28 @@ function runExperimentalPeakIdentifier() {
       }
     });
 
+    onEl("mol3dSpinBtn", "click", function() {
+      mol3dState.spinning = !mol3dState.spinning;
+      const btn = document.getElementById("mol3dSpinBtn");
+      if (btn) btn.classList.toggle("active", mol3dState.spinning);
+      if (mol3dState.viewer) {
+        mol3dState.viewer.spin(mol3dState.spinning ? "y" : false);
+      }
+    });
+
+    onEl("mol3dLabelsBtn", "click", function() {
+      mol3dState.showLabels = !mol3dState.showLabels;
+      const btn = document.getElementById("mol3dLabelsBtn");
+      if (btn) btn.classList.toggle("active", mol3dState.showLabels);
+      draw3dMeasurements();
+      if (mol3dState.viewer) mol3dState.viewer.render();
+    });
+
+    onEl("mol3dExportSdfBtn", "click", function() {
+      if (!mol3dState.lastSdfText) return;
+      downloadTextBlob(mol3dState.lastSdfText, "photon-3d-" + getMolExportSlug() + ".sdf", "chemical/x-mdl-sdfile;charset=utf-8");
+    });
+  
     onEl("mol3dClearSelBtn", "click", function() {
       mol3dState.selectedAtoms = [];
       draw3dMeasurements();
@@ -21849,6 +21927,40 @@ function runExperimentalPeakIdentifier() {
     if (specIdVal) specIdVal.addEventListener("input", runExperimentalPeakIdentifier);
     if (specIdTrait) specIdTrait.addEventListener("change", runExperimentalPeakIdentifier);
     runExperimentalPeakIdentifier();
+
+    const specCanvasEl = document.getElementById("specCanvas");
+    const specCursorBadge = document.getElementById("specCursorBadge");
+    if (specCanvasEl && specCursorBadge) {
+      specCanvasEl.addEventListener("mousemove", function(e) {
+        const rect = specCanvasEl.getBoundingClientRect();
+        const plotW = Math.max(1, rect.width - 40);
+        const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - 28) / plotW));
+        let txt = "";
+        if (molState.specType === "ir") txt = Math.round(4000 - rel * 3600) + " cm⁻¹";
+        else if (molState.specType === "hnmr") txt = (13 - rel * 13).toFixed(2) + " ppm";
+        else if (molState.specType === "cnmr") txt = (220 - rel * 220).toFixed(1) + " ppm";
+        else {
+          const maxMz = Math.max(120, ((predictMsPeaksFromGraph().nominalM) || 100) + 15);
+          txt = "m/z " + Math.round(rel * maxMz);
+        }
+        specCursorBadge.textContent = txt;
+        specCursorBadge.style.opacity = "1";
+      });
+      specCanvasEl.addEventListener("mouseleave", function() {
+        specCursorBadge.style.opacity = "0";
+      });
+    }
+
+    document.querySelectorAll(".spec-id-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        if (!specIdType) return;
+        specIdType.value = btn.dataset.method;
+        specIdType.dispatchEvent(new Event("change"));
+        if (specIdVal) specIdVal.value = btn.dataset.val;
+        if (specIdTrait && !specIdTrait.disabled) specIdTrait.value = btn.dataset.trait;
+        runExperimentalPeakIdentifier();
+      });
+    });
 
     card.querySelectorAll("[data-drawer-target]").forEach(function(btn) {
       btn.addEventListener("click", function() {
@@ -22654,6 +22766,10 @@ function runExperimentalPeakIdentifier() {
 
     const vEq = (ca * va) / cb;
     const maxV = Math.max(50, Math.min(150, Math.ceil((vEq * 1.35) / 10) * 10));
+    const titVolEl = document.getElementById("titVol");
+    const titVolNumEl = document.getElementById("titVolNum");
+    if (titVolEl) titVolEl.max = String(maxV);
+    if (titVolNumEl) titVolNumEl.max = String(maxV);
     const curPH = computeTitrationPH(acidType, ca, va, cb, vb);
     const eqPH = computeTitrationPH(acidType, ca, va, cb, vEq);
 
@@ -22789,8 +22905,7 @@ function runExperimentalPeakIdentifier() {
 
     out.classList.remove("error");
     const signStr = intercept >= 0 ? "+ " + intercept.toFixed(4) : "− " + Math.abs(intercept).toFixed(4);
-    out.innerHTML =
-      const maxStdC = Math.max.apply(null, points.map(function(p) { return p.c; }));
+    const maxStdC = Math.max.apply(null, points.map(function(p) { return p.c; }));
     const maxStdA = Math.max.apply(null, points.map(function(p) { return p.a; }));
     const outOfRange = hasUnk && (unkAbs > maxStdA * 1.02 || unkConcRaw < 0);
     out.innerHTML =
@@ -23637,19 +23752,19 @@ function runExperimentalPeakIdentifier() {
       }
       const volSlider = document.getElementById("titVol");
       const volNum = document.getElementById("titVolNum");
-      if (parseFloat(volNum.value) >= 50) {
+      if (parseFloat(volNum.value) >= maxTit) {
         volSlider.value = 0;
         volNum.value = "0.0";
       }
       document.getElementById("realTitrationBtn").textContent = "⏸ Pause Drip";
       vlabState.titTimer = setInterval(function() {
         const cur = parseFloat(volNum.value) || 0;
-        if (cur >= 50) {
+        if (cur >= maxTit) {
           stopAllVLabAnimations();
           renderActiveVLab();
           return;
         }
-        const next = Math.min(50, +(cur + 0.25).toFixed(2));
+        const next = Math.min(maxTit, +(cur + 0.25).toFixed(2));
         volSlider.value = next;
         volNum.value = next.toFixed(1);
         renderActiveVLab();
@@ -23659,7 +23774,7 @@ function runExperimentalPeakIdentifier() {
     onEl("dripTitrationBtn", "click", function() {
       const volSlider = document.getElementById("titVol");
       const volNum = document.getElementById("titVolNum");
-      const next = Math.min(50, +((parseFloat(volNum.value) || 0) + 0.5).toFixed(1));
+      const next = Math.min(parseFloat(volSlider.max) || 50, +((parseFloat(volNum.value) || 0) + 0.5).toFixed(1));
       volSlider.value = next;
       volNum.value = next.toFixed(1);
       renderActiveVLab();
