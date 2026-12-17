@@ -1522,6 +1522,301 @@
     cursor: pointer;
   }
 
+  .pt-grid-wrapper {
+    min-width: 0;
+  }
+
+  .pt-print-header {
+    display: none;
+    margin-bottom: 10px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .periodic-grid {
+    width: calc(100% * var(--pt-zoom, 1));
+    min-width: calc(880px * var(--pt-zoom, 1));
+  }
+
+  .periodic-grid.pt-view-wide32 {
+    grid-template-columns: repeat(32, minmax(calc(34px * var(--pt-zoom, 1)), 1fr));
+    min-width: calc(1180px * var(--pt-zoom, 1));
+    gap: 3px;
+  }
+
+  .periodic-grid.pt-view-compact {
+    min-width: calc(700px * var(--pt-zoom, 1));
+    gap: 2px;
+  }
+
+  .periodic-grid.pt-view-compact .el-tile,
+  .periodic-grid.pt-view-compact .series-placeholder {
+    aspect-ratio: 1 / 0.94;
+    padding: 3px 2px;
+    border-radius: 4px;
+  }
+
+  .periodic-grid.sorted-grid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fill, minmax(calc(104px * var(--pt-zoom, 1)), 1fr));
+  }
+
+  .periodic-grid.pt-hide-z .el-top-z { display: none; }
+  .periodic-grid.pt-hide-name .el-name { display: none; }
+  .periodic-grid.pt-hide-mass .el-mass { display: none; }
+  .periodic-grid.pt-paint-active .el-tile { cursor: crosshair; }
+
+  .pt-customize-fab {
+    position: fixed;
+    right: 22px;
+    bottom: 74px;
+    z-index: 45;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--brand-green);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .pt-customize-fab:hover {
+    background: var(--brand-green-hover);
+    transform: translateY(-2px);
+  }
+
+  .pt-customize-fab svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  body.locked .pt-customize-fab {
+    display: none;
+  }
+
+  .pt-customize-drawer {
+    position: fixed;
+    right: 22px;
+    bottom: 126px;
+    z-index: 48;
+    width: 356px;
+    max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    flex-direction: column;
+  }
+
+  .pt-customize-drawer.open {
+    display: flex;
+  }
+
+  .pt-cust-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    background: var(--bg-secondary);
+    z-index: 2;
+  }
+
+  .pt-cust-head h3 {
+    font-size: 0.92rem;
+    font-weight: 800;
+  }
+
+  .pt-cust-body {
+    padding: 13px 15px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pt-cust-sec-title {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .pt-cust-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .pt-cust-pills .chip-btn.active {
+    background: var(--brand-maroon);
+    border-color: var(--brand-maroon);
+    color: #ffffff;
+  }
+
+  .pt-cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .pt-cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 0.71rem;
+    font-weight: 600;
+  }
+
+  .pt-color-picker {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .pt-paint-pill {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 49;
+    background: var(--bg-secondary);
+    border: 1.5px solid var(--brand-green);
+    border-radius: 999px;
+    padding: 7px 14px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .pt-paint-pill.open {
+    display: inline-flex;
+  }
+
+  .pt-preview-card {
+    width: 100%;
+    max-width: 980px;
+    max-height: 92vh;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pt-preview-canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 14px;
+    background: var(--bg-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #ptExportPreviewCanvas {
+    max-width: 100%;
+    max-height: 62vh;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+  }
+
+  @media (max-width: 640px) {
+    .pt-customize-fab {
+      right: 14px;
+      bottom: 64px;
+    }
+    .pt-customize-drawer {
+      right: 10px;
+      left: 10px;
+      bottom: 116px;
+      width: auto;
+      max-width: none;
+    }
+  }
+
+  @media print {
+    @page {
+      size: landscape;
+      margin: 8mm;
+    }
+    body.pt-printing {
+      background: var(--bg-primary) !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body.pt-printing .photon-nav,
+    body.pt-printing .pt-toolbar,
+    body.pt-printing .photon-footer,
+    body.pt-printing .feedback-fab,
+    body.pt-printing .pt-customize-fab,
+    body.pt-printing .pt-customize-drawer,
+    body.pt-printing .pt-paint-pill,
+    body.pt-printing #ptExportPreviewOverlay,
+    body.pt-printing #inspectorPanel,
+    body.pt-printing .pt-mobile-hint,
+    body.pt-printing .view-section:not(#view-periodic) {
+      display: none !important;
+    }
+    body.pt-printing .pt-workspace {
+      padding: 0 !important;
+      display: block !important;
+    }
+    body.pt-printing .pt-grid-wrapper {
+      overflow: visible !important;
+    }
+    body.pt-printing .pt-print-header {
+      display: block !important;
+    }
+    body.pt-printing .pt-print-hide-legend .pt-print-header,
+    body.pt-printing .pt-print-hide-legend .pt-legend {
+      display: none !important;
+    }
+    body.pt-printing .periodic-grid {
+      width: 100% !important;
+      min-width: 0 !important;
+      gap: 2.5px !important;
+    }
+    body.pt-printing .el-tile {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+  
   /* ================= LABASSIST TOOLKIT ================= */
   .subtab-bar {
     display: flex;
@@ -3377,6 +3672,7 @@
 
     <main class="pt-workspace">
       <div class="pt-grid-wrapper">
+      <div id="ptPrintHeader" class="pt-print-header">Periodic Table of the Elements</div>
         <div class="pt-legend" id="legendContainer"></div>
         <div class="pt-mobile-hint">Swipe horizontally to view all 18 groups ↔</div>
         <div class="periodic-grid" id="periodicGrid" role="grid" aria-label="Periodic Table of Elements"></div>
@@ -3458,6 +3754,156 @@
         </div>
       </aside>
     </main>
+    <button type="button" id="ptCustomizeFab" class="pt-customize-fab" title="Customize &amp; Export Periodic Table" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+        <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+        <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+      </svg>
+    </button>
+
+    <div id="ptPaintPill" class="pt-paint-pill">
+      <span>🎨 Paint Mode: Click tiles</span>
+      <button type="button" class="btn-small" id="ptPaintDoneBtn">Done</button>
+    </div>
+
+    <div id="ptCustomizeDrawer" class="pt-customize-drawer" role="dialog" aria-label="Customize Periodic Table">
+      <div class="pt-cust-head">
+        <h3>Customize Periodic Table</h3>
+        <button type="button" class="btn-small" id="ptCustomizeCloseBtn">✕</button>
+      </div>
+      <div class="pt-cust-body">
+        <!-- 1. Layout Views -->
+        <div>
+          <div class="pt-cust-sec-title">Layout View</div>
+          <div class="pt-cust-pills" id="ptViewPills">
+            <button type="button" class="chip-btn active" data-pt-view="standard">18-Col</button>
+            <button type="button" class="chip-btn" data-pt-view="wide32">32-Col Wide</button>
+            <button type="button" class="chip-btn" data-pt-view="compact">Compact</button>
+            <button type="button" class="chip-btn" data-pt-view="cards">Cards</button>
+          </div>
+        </div>
+
+        <!-- 2. Zoom -->
+        <div>
+          <div class="slider-header" style="margin-bottom:4px;">
+            <span class="pt-cust-sec-title" style="margin-bottom:0;">Zoom Scale</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" class="btn-small" id="ptZoomOutBtn">−</button>
+              <span class="mono" id="ptZoomValLabel" style="font-size:0.74rem;font-weight:700;min-width:40px;text-align:center;">100%</span>
+              <button type="button" class="btn-small" id="ptZoomInBtn">+</button>
+              <button type="button" class="btn-small" id="ptZoomResetBtn">Reset</button>
+            </div>
+          </div>
+          <input type="range" id="ptZoomSlider" min="70" max="150" step="5" value="100">
+        </div>
+
+        <!-- 3. Tile Information -->
+        <div>
+          <div class="pt-cust-sec-title">Tile Information</div>
+          <div class="pt-cust-pills" style="margin-bottom:8px;">
+            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleZ" checked> Z</label>
+            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleName" checked> Name</label>
+            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleMass" checked> Bottom Metric</label>
+            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleBlock"> s/p/d/f</label>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label for="ptBottomFieldSelect">Bottom Metric Field</label>
+            <select id="ptBottomFieldSelect" class="input-box">
+              <option value="auto" selected>Auto (Follow Color Mode)</option>
+              <option value="mass">Atomic Weight (u)</option>
+              <option value="en">Electronegativity</option>
+              <option value="radius">Atomic Radius (pm)</option>
+              <option value="ionization">Ionization Energy (eV)</option>
+              <option value="state">State at 25°C</option>
+              <option value="ox">Oxidation States</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. Palette & Category Colors -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="pt-cust-sec-title" style="margin-bottom:0;">Palette &amp; Category Colors</span>
+            <button type="button" class="btn-small" id="ptResetCatColorsBtn">Reset</button>
+          </div>
+          <div class="pt-cust-pills" id="ptPalettePills" style="margin-bottom:8px;">
+            <button type="button" class="chip-btn active" data-pt-palette="default">Default</button>
+            <button type="button" class="chip-btn" data-pt-palette="vibrant">Vibrant</button>
+            <button type="button" class="chip-btn" data-pt-palette="highcontrast">Print-Safe</button>
+            <button type="button" class="chip-btn" data-pt-palette="monochrome">Mono</button>
+          </div>
+          <div class="pt-cat-grid" id="ptCatColorGrid"></div>
+        </div>
+
+        <!-- 5. Individual Element Coloring -->
+        <div>
+          <div class="pt-cust-sec-title">Individual Element Coloring</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <button type="button" class="secondary-btn" id="ptPaintModeBtn" style="flex:1;padding:6px 10px;font-size:0.75rem;">🎨 Paint Mode: OFF</button>
+            <input type="color" id="ptPaintColorInput" class="pt-color-picker" value="#fde047" title="Pick element paint color">
+            <button type="button" class="btn-small" id="ptPaintEraserBtn" title="Click tiles to reset individual color">Eraser</button>
+            <button type="button" class="btn-small" id="ptClearPaintedBtn" title="Clear all individually painted elements">Clear</button>
+          </div>
+        </div>
+
+        <!-- 6. Export & Print -->
+        <div>
+          <div class="pt-cust-sec-title">Export / Print</div>
+          <div class="field-row" style="margin-bottom:8px;">
+            <div class="field-group" style="margin-bottom:0;">
+              <label for="ptExportThemeSelect">Export Theme</label>
+              <select id="ptExportThemeSelect" class="input-box">
+                <option value="light" selected>Light Mode</option>
+                <option value="dark">Dark Mode</option>
+                <option value="match">Match Current</option>
+              </select>
+            </div>
+            <div class="field-group" style="margin-bottom:0;justify-content:flex-end;">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 0;">
+                <input type="checkbox" id="ptExportLegendCheck" checked> Title &amp; Legend
+              </label>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" class="primary-btn" id="ptPreviewPngBtn">Preview PNG</button>
+            <button type="button" class="secondary-btn" id="ptPreviewPdfBtn">Preview PDF</button>
+          </div>
+          <button type="button" class="btn-small" id="ptResetAllBtn" style="width:100%;">Reset All Customizations</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Preview & Confirm Modal -->
+    <div id="ptExportPreviewOverlay" class="feedback-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ptPreviewTitle">
+      <div class="pt-preview-card">
+        <div class="feedback-modal-head">
+          <h3 id="ptPreviewTitle">Export Preview</h3>
+          <button type="button" id="ptPreviewCloseBtn" class="feedback-close-btn">✕</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border-color);background:var(--bg-secondary);">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span style="font-size:0.75rem;font-weight:700;color:var(--text-secondary);">Theme:</span>
+            <select id="ptPreviewThemeSel" class="input-box" style="width:auto;padding:4px 8px;font-size:0.76rem;">
+              <option value="light">Light Mode</option>
+              <option value="dark">Dark Mode</option>
+            </select>
+            <label style="font-size:0.75rem;font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="ptPreviewLegendChk" checked> Header &amp; Legend
+            </label>
+          </div>
+          <span class="mono" id="ptPreviewInfo" style="font-size:0.72rem;color:var(--text-muted);"></span>
+        </div>
+        <div class="pt-preview-canvas-wrap">
+          <canvas id="ptExportPreviewCanvas"></canvas>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border-color);background:var(--bg-secondary);">
+          <button type="button" class="secondary-btn" id="ptPreviewCancelBtn">Cancel</button>
+          <button type="button" class="primary-btn" id="ptPreviewConfirmBtn">Confirm &amp; Export</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ==================== 3. LABASSIST TOOLKIT ==================== -->
@@ -8161,6 +8607,135 @@ let autoUnlocked = false;
     "actinide": { label: "Actinide", cls: "cat-actinide" }
   };
 
+  const PT_PREFS_KEY = "photon_pt_prefs_v1";
+  const DEFAULT_PT_PREFS = {
+    zoom: 1.0,
+    viewMode: "standard",
+    showZ: true,
+    showName: true,
+    showMass: true,
+    showBlock: false,
+    bottomField: "auto",
+    palette: "default",
+    customCatColors: {},
+    customElementColors: {},
+    paintMode: false,
+    paintColor: "#fde047",
+    paintEraser: false,
+    exportTheme: "light",
+    exportIncludeLegend: true
+  };
+  let ptPrefs = JSON.parse(JSON.stringify(DEFAULT_PT_PREFS));
+
+  const PT_DEFAULT_CAT_COLORS = {
+    light: {
+      "alkali": ["#fee2e2", "#fca5a5"], "alkaline": ["#ffedd5", "#fdba74"],
+      "transition": ["#fef9c3", "#fde047"], "post-transition": ["#e0f2fe", "#7dd3fc"],
+      "metalloid": ["#ccfbf1", "#5eead4"], "nonmetal": ["#dcfce7", "#86efac"],
+      "halogen": ["#e0e7ff", "#a5b4fc"], "noble": ["#f3e8ff", "#d8b4fe"],
+      "lanthanide": ["#fce7f3", "#f9a8d4"], "actinide": ["#fae8ff", "#f0abfc"]
+    },
+    dark: {
+      "alkali": ["#7f1d1d", "#b91c1c"], "alkaline": ["#7c2d12", "#c2410c"],
+      "transition": ["#713f12", "#a16207"], "post-transition": ["#0c4a6e", "#0369a1"],
+      "metalloid": ["#134e4a", "#0f766e"], "nonmetal": ["#14532d", "#15803d"],
+      "halogen": ["#312e81", "#4338ca"], "noble": ["#4c1d95", "#6d28d9"],
+      "lanthanide": ["#831843", "#be185d"], "actinide": ["#701a75", "#a21caf"]
+    }
+  };
+
+  const PT_COLOR_PALETTES = {
+    vibrant: {
+      "alkali": "#f87171", "alkaline": "#fb923c", "transition": "#facc15",
+      "post-transition": "#38bdf8", "metalloid": "#2dd4bf", "nonmetal": "#4ade80",
+      "halogen": "#818cf8", "noble": "#c084fc", "lanthanide": "#f472b6", "actinide": "#e879f9"
+    },
+    highcontrast: {
+      "alkali": "#fca5a5", "alkaline": "#fdba74", "transition": "#fde047",
+      "post-transition": "#93c5fd", "metalloid": "#5eead4", "nonmetal": "#86efac",
+      "halogen": "#a5b4fc", "noble": "#d8b4fe", "lanthanide": "#f9a8d4", "actinide": "#f0abfc"
+    },
+    monochrome: {
+      "alkali": "#e2e8f0", "alkaline": "#cbd5e1", "transition": "#f1f5f9",
+      "post-transition": "#cbd5e1", "metalloid": "#94a3b8", "nonmetal": "#e2e8f0",
+      "halogen": "#cbd5e1", "noble": "#f8fafc", "lanthanide": "#e2e8f0", "actinide": "#cbd5e1"
+    }
+  };
+
+  function loadPtPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PT_PREFS_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        ptPrefs = Object.assign(JSON.parse(JSON.stringify(DEFAULT_PT_PREFS)), saved);
+        ptPrefs.paintMode = false;
+      }
+    } catch (e) {}
+  }
+
+  function savePtPrefs() {
+    try {
+      const copy = Object.assign({}, ptPrefs, { paintMode: false });
+      localStorage.setItem(PT_PREFS_KEY, JSON.stringify(copy));
+    } catch (e) {}
+  }
+
+  function adjustHexColor(hex, factor) {
+    const clean = String(hex || "#cbd5e1").replace("#", "");
+    if (clean.length !== 6) return "#94a3b8";
+    const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+    const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+    return "#" + [r, g, b].map(function(v) { return v.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function contrastTextForHex(hex) {
+    const clean = String(hex || "#ffffff").replace("#", "");
+    if (clean.length !== 6) return "#0f172a";
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.56 ? "#0f172a" : "#f8fafc";
+  }
+
+  function getCategoryColorPair(catKey, isDark) {
+    const customHex = ptPrefs.customCatColors && ptPrefs.customCatColors[catKey];
+    const palHex = ptPrefs.palette !== "default" && PT_COLOR_PALETTES[ptPrefs.palette]
+      ? PT_COLOR_PALETTES[ptPrefs.palette][catKey]
+      : null;
+    const chosen = customHex || palHex;
+    if (chosen) {
+      return {
+        bg: chosen,
+        border: adjustHexColor(chosen, isDark ? 1.25 : 0.78),
+        text: contrastTextForHex(chosen),
+        isCustom: true
+      };
+    }
+    const def = PT_DEFAULT_CAT_COLORS[isDark ? "dark" : "light"][catKey] || ["#e2e8f0", "#cbd5e1"];
+    return {
+      bg: def[0],
+      border: def[1],
+      text: isDark ? "#f8fafc" : "#0f172a",
+      isCustom: false
+    };
+  }
+
+  function applyPtPrefsToDom() {
+    const grid = document.getElementById("periodicGrid");
+    if (!grid) return;
+    grid.style.setProperty("--pt-zoom", String(ptPrefs.zoom || 1));
+    grid.classList.toggle("pt-view-wide32", ptPrefs.viewMode === "wide32");
+    grid.classList.toggle("pt-view-compact", ptPrefs.viewMode === "compact");
+    grid.classList.toggle("pt-hide-z", !ptPrefs.showZ);
+    grid.classList.toggle("pt-hide-name", !ptPrefs.showName);
+    grid.classList.toggle("pt-hide-mass", !ptPrefs.showMass);
+    grid.classList.toggle("pt-paint-active", Boolean(ptPrefs.paintMode));
+
+    const pill = document.getElementById("ptPaintPill");
+    if (pill) pill.classList.toggle("open", Boolean(ptPrefs.paintMode));
+  }
+
   const RAW_ELEMENTS = [
     [1,"H","Hydrogen",1.008,"nonmetal",1,1,"s","1s¹",2.20,"Gas","-259.16","-252.87","-1, +1",["macro"],"Primary constituent of water and organic biomolecules; pH (activity of H⁺) governs soil nutrient availability.",0.00008988,31,13.598,null,"¹H (99.985%), ²H (0.015%), ³H (12.32 y)"],
     [2,"He","Helium",4.0026,"noble",18,1,"s","1s²",null,"Gas","-272.20","-268.93","0",[],"Inert carrier gas in Gas Chromatography (GC-FID, GC-MS) and coolant for superconducting NMR magnets.",0.0001785,28,24.587,null,"⁴He (99.99986%), ³He (0.00014%)"],
@@ -8356,7 +8931,14 @@ let autoUnlocked = false;
     return "Z=" + el.z;
   }
 
-  function getGridCoords(el) {
+  unction getGridCoords(el) {
+    if (ptPrefs.viewMode === "wide32") {
+      if (el.z >= 57 && el.z <= 71) return { row: 6, col: 3 + (el.z - 57) };
+      if (el.z >= 89 && el.z <= 103) return { row: 7, col: 3 + (el.z - 89) };
+      if (el.group === 3 && el.period <= 5) return { row: el.period, col: 17 };
+      if (el.group >= 4) return { row: el.period, col: el.group + 14 };
+      return { row: el.period, col: el.group };
+    }
     if (el.z >= 57 && el.z <= 71) return { row: 9, col: (el.z - 57) + 4 };
     if (el.z >= 89 && el.z <= 103) return { row: 10, col: (el.z - 89) + 4 };
     return { row: el.period, col: el.group };
@@ -8371,57 +8953,71 @@ let autoUnlocked = false;
     return {
       cls: "",
       inlineBg: "hsl(" + hue + "," + sat + "," + light + ")",
-      inlineBorder: "hsl(" + hue + "," + sat + "," + bdLight + ")"
+      inlineBorder: "hsl(" + hue + "," + sat + "," + bdLight + ")",
+      inlineText: ""
     };
   }
 
   function getTileStyle(el) {
+    if (ptPrefs.customElementColors && ptPrefs.customElementColors[el.z]) {
+      const hex = ptPrefs.customElementColors[el.z];
+      return {
+        cls: "",
+        inlineBg: hex,
+        inlineBorder: adjustHexColor(hex, ptState.darkMode ? 1.25 : 0.78),
+        inlineText: contrastTextForHex(hex)
+      };
+    }
     if (ptState.colorMode === "category") {
-      return { cls: CATEGORIES[el.category].cls, inlineBg: "", inlineBorder: "" };
+      const pair = getCategoryColorPair(el.category, ptState.darkMode);
+      if (pair.isCustom) {
+        return { cls: "", inlineBg: pair.bg, inlineBorder: pair.border, inlineText: pair.text };
+      }
+      return { cls: CATEGORIES[el.category].cls, inlineBg: "", inlineBorder: "", inlineText: "" };
     }
     if (ptState.colorMode === "block") {
       const blockColors = ptState.darkMode
         ? { s: ["#7f1d1d", "#b91c1c"], p: ["#1e3a8a", "#2563eb"], d: ["#713f12", "#ca8a04"], f: ["#14532d", "#16a34a"] }
         : { s: ["#fee2e2", "#fca5a5"], p: ["#dbeafe", "#93c5fd"], d: ["#fef9c3", "#fde047"], f: ["#dcfce7", "#86efac"] };
       const c = blockColors[el.block];
-      return { cls: "", inlineBg: c[0], inlineBorder: c[1] };
+      return { cls: "", inlineBg: c[0], inlineBorder: c[1], inlineText: "" };
     }
     if (ptState.colorMode === "state") {
       const stColors = ptState.darkMode
         ? { Solid: ["#1e293b", "#475569"], Liquid: ["#0c4a6e", "#0284c7"], Gas: ["#4c1d95", "#7c3aed"] }
         : { Solid: ["#e2e8f0", "#94a3b8"], Liquid: ["#bae6fd", "#38bdf8"], Gas: ["#ede9fe", "#a78bfa"] };
       const c = stColors[el.state] || stColors.Solid;
-      return { cls: "", inlineBg: c[0], inlineBorder: c[1] };
+      return { cls: "", inlineBg: c[0], inlineBorder: c[1], inlineText: "" };
     }
     if (ptState.colorMode === "mass") {
       return heatmapStyle((el.mass - 1) / 293);
     }
     if (ptState.colorMode === "electronegativity") {
       if (el.en === null) {
-        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1" };
+        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1", inlineText: "" };
       }
       return heatmapStyle((el.en - 0.7) / (3.98 - 0.7));
     }
     if (ptState.colorMode === "radius") {
       if (el.radius === null) {
-        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1" };
+        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1", inlineText: "" };
       }
       return heatmapStyle((el.radius - 28) / (260 - 28));
     }
     if (ptState.colorMode === "ionization") {
       if (el.ionization === null) {
-        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1" };
+        return { cls: "", inlineBg: ptState.darkMode ? "#1e293b" : "#e2e8f0", inlineBorder: ptState.darkMode ? "#334155" : "#cbd5e1", inlineText: "" };
       }
       return heatmapStyle((el.ionization - 3.89) / (24.59 - 3.89));
     }
     if (ptState.colorMode === "halflife") {
       if (el.halfLife === null) {
-        return { cls: "", inlineBg: ptState.darkMode ? "#14532d" : "#dcfce7", inlineBorder: ptState.darkMode ? "#16a34a" : "#86efac" };
+        return { cls: "", inlineBg: ptState.darkMode ? "#14532d" : "#dcfce7", inlineBorder: ptState.darkMode ? "#16a34a" : "#86efac", inlineText: "" };
       }
       const logNorm = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-4, el.halfLife)) + 4) / 22));
       return heatmapStyle(1 - logNorm);
     }
-    return { cls: CATEGORIES[el.category].cls, inlineBg: "", inlineBorder: "" };
+    return { cls: CATEGORIES[el.category].cls, inlineBg: "", inlineBorder: "", inlineText: "" };
   }
 
   function renderLegend() {
@@ -8430,8 +9026,11 @@ let autoUnlocked = false;
     if (ptState.colorMode === "category") {
       legendEl.innerHTML = Object.keys(CATEGORIES).map(function(key) {
         const info = CATEGORIES[key];
+        const pair = getCategoryColorPair(key, ptState.darkMode);
         const isAct = ptState.activeFilter === "cat:" + key ? " active" : "";
-        return '<div class="legend-item' + isAct + '" data-legend-cat="' + key + '"><span class="legend-swatch ' + info.cls + '"></span><span>' + info.label + "</span></div>";
+        const swStyle = pair.isCustom ? ' style="background:' + pair.bg + ";border-color:" + pair.border + ';"' : "";
+        const swCls = pair.isCustom ? "legend-swatch" : ("legend-swatch " + info.cls);
+        return '<div class="legend-item' + isAct + '" data-legend-cat="' + key + '"><span class="' + swCls + '"' + swStyle + "></span><span>" + info.label + "</span></div>";
       }).join("");
       legendEl.querySelectorAll("[data-legend-cat]").forEach(function(item) {
         item.addEventListener("click", function() {
@@ -8504,14 +9103,28 @@ let autoUnlocked = false;
     return list;
   }
 
+  function getTileBottomMetric(el) {
+    const mode = ptPrefs.bottomField === "auto" ? ptState.colorMode : ptPrefs.bottomField;
+    if (mode === "electronegativity" || mode === "en") return el.en !== null ? el.en.toFixed(2) : "—";
+    if (mode === "radius") return el.radius !== null ? el.radius + " pm" : "—";
+    if (mode === "ionization") return el.ionization !== null ? el.ionization.toFixed(1) + " eV" : "—";
+    if (mode === "halflife") return formatHalfLife(el.halfLife);
+    if (mode === "state") return el.state;
+    if (mode === "block") return el.block + "-block";
+    if (mode === "ox") return el.ox ? el.ox.split(",")[0].trim() : "—";
+    return typeof el.mass === "number" ? el.mass : "(" + el.mass + ")";
+  }
+
   function renderGrid() {
     const gridEl = document.getElementById("periodicGrid");
     if (!gridEl) return;
-    const isStandard = ptState.sortBy === "z" && ptState.sortAsc;
+    const isCardView = ptPrefs.viewMode === "cards";
+    const isStandard = ptState.sortBy === "z" && ptState.sortAsc && !isCardView;
+    const isWide32 = ptPrefs.viewMode === "wide32" && isStandard;
     gridEl.classList.toggle("sorted-grid", !isStandard);
 
     const htmlParts = [];
-    if (isStandard) {
+    if (isStandard && !isWide32) {
       htmlParts.push('<div class="series-placeholder" style="grid-row:6;grid-column:3;"><span>57–71</span><span>La–Lu</span></div>');
       htmlParts.push('<div class="series-placeholder" style="grid-row:7;grid-column:3;"><span>89–103</span><span>Ac–Lr</span></div>');
       htmlParts.push('<div class="f-block-spacer" style="grid-row:8;"></div>');
@@ -8533,23 +9146,15 @@ let autoUnlocked = false;
       if (styleInfo.inlineBg) {
         posStyle += "background-color:" + styleInfo.inlineBg + ";border-color:" + styleInfo.inlineBorder + ";";
       }
+      if (styleInfo.inlineText) {
+        posStyle += "color:" + styleInfo.inlineText + ";";
+      }
 
-      const subMetricMap = {
-        electronegativity: el.en !== null ? el.en.toFixed(2) : "—",
-        radius: el.radius !== null ? el.radius + " pm" : "—",
-        ionization: el.ionization !== null ? el.ionization.toFixed(1) + " eV" : "—",
-        halflife: formatHalfLife(el.halfLife),
-        state: el.state,
-        block: el.block + "-block"
-      };
-      
-      const subMetric = subMetricMap[ptState.colorMode] !== undefined
-        ? subMetricMap[ptState.colorMode]
-        : (typeof el.mass === "number" ? el.mass : "(" + el.mass + ")");
-      
-      const sortedBadgeHtml = !isStandard
+      const subMetric = getTileBottomMetric(el);
+      const sortedBadgeHtml = !isStandard && (ptState.sortBy !== "z" || !ptState.sortAsc)
         ? '<div class="el-metric-badge">' + formatSortMetric(el, ptState.sortBy) + "</div>"
         : "";
+      const blockHtml = ptPrefs.showBlock ? "<span>" + el.block + "</span>" : "";
 
       const clsList = ["el-tile"];
       if (styleInfo.cls) clsList.push(styleInfo.cls);
@@ -8558,7 +9163,7 @@ let autoUnlocked = false;
 
       htmlParts.push(
         '<div class="' + clsList.join(" ") + '" data-z="' + el.z + '" style="' + posStyle + '" role="gridcell" tabindex="0">' +
-          '<div class="el-top"><span>' + el.z + "</span></div>" +
+          '<div class="el-top"><span class="el-top-z">' + el.z + "</span>" + blockHtml + "</div>" +
           '<div class="el-symbol">' + el.symbol + "</div>" +
           '<div class="el-name">' + el.name + "</div>" +
           '<div class="el-mass">' + subMetric + "</div>" +
@@ -8727,6 +9332,16 @@ let autoUnlocked = false;
       if (!tile) return;
       const el = ELEMENT_BY_Z[parseInt(tile.dataset.z, 10)];
       if (!el) return;
+      if (ptPrefs.paintMode) {
+        if (ptPrefs.paintEraser) {
+          delete ptPrefs.customElementColors[el.z];
+        } else {
+          ptPrefs.customElementColors[el.z] = ptPrefs.paintColor || "#fde047";
+        }
+        savePtPrefs();
+        renderGrid();
+        return;
+      }
       ptState.selectedZ = el.z;
       updateInspector(el);
       renderGrid();
@@ -8856,6 +9471,483 @@ let autoUnlocked = false;
     }
   }
 
+  function setupPtCustomizer() {
+    const fab = document.getElementById("ptCustomizeFab");
+    const drawer = document.getElementById("ptCustomizeDrawer");
+    const closeBtn = document.getElementById("ptCustomizeCloseBtn");
+    const zoomSlider = document.getElementById("ptZoomSlider");
+    const zoomValLbl = document.getElementById("ptZoomValLabel");
+    const catGrid = document.getElementById("ptCatColorGrid");
+    const paintModeBtn = document.getElementById("ptPaintModeBtn");
+    const paintColorIn = document.getElementById("ptPaintColorInput");
+    const paintEraserBtn = document.getElementById("ptPaintEraserBtn");
+
+    function syncCustomizerUi() {
+      document.querySelectorAll("#ptViewPills [data-pt-view]").forEach(function(b) {
+        b.classList.toggle("active", b.dataset.ptView === ptPrefs.viewMode);
+      });
+      document.querySelectorAll("#ptPalettePills [data-pt-palette]").forEach(function(b) {
+        b.classList.toggle("active", b.dataset.ptPalette === ptPrefs.palette);
+      });
+      if (zoomSlider) zoomSlider.value = String(Math.round((ptPrefs.zoom || 1) * 100));
+      if (zoomValLbl) zoomValLbl.textContent = Math.round((ptPrefs.zoom || 1) * 100) + "%";
+      const tz = document.getElementById("ptToggleZ"); if (tz) tz.checked = ptPrefs.showZ;
+      const tn = document.getElementById("ptToggleName"); if (tn) tn.checked = ptPrefs.showName;
+      const tm = document.getElementById("ptToggleMass"); if (tm) tm.checked = ptPrefs.showMass;
+      const tb = document.getElementById("ptToggleBlock"); if (tb) tb.checked = ptPrefs.showBlock;
+      const bf = document.getElementById("ptBottomFieldSelect"); if (bf) bf.value = ptPrefs.bottomField || "auto";
+      const et = document.getElementById("ptExportThemeSelect"); if (et) et.value = ptPrefs.exportTheme || "light";
+      const elg = document.getElementById("ptExportLegendCheck"); if (elg) elg.checked = ptPrefs.exportIncludeLegend;
+      if (paintColorIn) paintColorIn.value = ptPrefs.paintColor || "#fde047";
+      if (paintModeBtn) {
+        paintModeBtn.textContent = ptPrefs.paintMode ? "🎨 Paint Mode: ON" : "🎨 Paint Mode: OFF";
+        paintModeBtn.style.background = ptPrefs.paintMode ? "var(--brand-green)" : "";
+        paintModeBtn.style.color = ptPrefs.paintMode ? "#ffffff" : "";
+      }
+      if (paintEraserBtn) {
+        paintEraserBtn.style.background = ptPrefs.paintEraser ? "var(--brand-maroon)" : "";
+        paintEraserBtn.style.color = ptPrefs.paintEraser ? "#ffffff" : "";
+      }
+    }
+
+    function renderCategoryPickers() {
+      if (!catGrid) return;
+      catGrid.innerHTML = Object.keys(CATEGORIES).map(function(key) {
+        const pair = getCategoryColorPair(key, ptState.darkMode);
+        return '<div class="pt-cat-item">' +
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + CATEGORIES[key].label.replace(" Metal", "") + "</span>" +
+          '<input type="color" class="pt-color-picker" data-cat-pick="' + key + '" value="' + pair.bg + '">' +
+        "</div>";
+      }).join("");
+      catGrid.querySelectorAll("[data-cat-pick]").forEach(function(inp) {
+        inp.addEventListener("input", function() {
+          ptPrefs.customCatColors[inp.dataset.catPick] = inp.value;
+          savePtPrefs();
+          renderLegend();
+          renderGrid();
+        });
+      });
+    }
+
+    if (fab && drawer) {
+      fab.addEventListener("click", function() {
+        const isOpen = drawer.classList.toggle("open");
+        fab.setAttribute("aria-expanded", String(isOpen));
+        if (isOpen) {
+          syncCustomizerUi();
+          renderCategoryPickers();
+        }
+      });
+    }
+    if (closeBtn && drawer && fab) {
+      closeBtn.addEventListener("click", function() {
+        drawer.classList.remove("open");
+        fab.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    onEl("ptViewPills", "click", function(e) {
+      const btn = e.target.closest("[data-pt-view]");
+      if (!btn) return;
+      ptPrefs.viewMode = btn.dataset.ptView;
+      if (ptPrefs.viewMode !== "cards" && (ptState.sortBy !== "z" || !ptState.sortAsc)) {
+        ptState.sortBy = "z";
+        ptState.sortAsc = true;
+        const sSel = document.getElementById("sortBySelect");
+        const sDir = document.getElementById("sortDirBtn");
+        if (sSel) sSel.value = "z";
+        if (sDir) sDir.textContent = "↑";
+      }
+      savePtPrefs();
+      applyPtPrefsToDom();
+      syncCustomizerUi();
+      renderGrid();
+    });
+
+    function setPtZoom(pct) {
+      const clamped = Math.max(70, Math.min(150, pct));
+      ptPrefs.zoom = +(clamped / 100).toFixed(2);
+      savePtPrefs();
+      applyPtPrefsToDom();
+      syncCustomizerUi();
+    }
+    if (zoomSlider) zoomSlider.addEventListener("input", function() { setPtZoom(parseInt(zoomSlider.value, 10)); });
+    onEl("ptZoomOutBtn", "click", function() { setPtZoom(Math.round((ptPrefs.zoom || 1) * 100) - 10); });
+    onEl("ptZoomInBtn", "click", function() { setPtZoom(Math.round((ptPrefs.zoom || 1) * 100) + 10); });
+    onEl("ptZoomResetBtn", "click", function() { setPtZoom(100); });
+
+    [
+      ["ptToggleZ", "showZ"],
+      ["ptToggleName", "showName"],
+      ["ptToggleMass", "showMass"],
+      ["ptToggleBlock", "showBlock"]
+    ].forEach(function(pair) {
+      onEl(pair[0], "change", function(e) {
+        ptPrefs[pair[1]] = Boolean(e.target.checked);
+        savePtPrefs();
+        applyPtPrefsToDom();
+        if (pair[1] === "showBlock") renderGrid();
+      });
+    });
+
+    onEl("ptBottomFieldSelect", "change", function(e) {
+      ptPrefs.bottomField = e.target.value;
+      savePtPrefs();
+      renderGrid();
+    });
+
+    onEl("ptPalettePills", "click", function(e) {
+      const btn = e.target.closest("[data-pt-palette]");
+      if (!btn) return;
+      ptPrefs.palette = btn.dataset.ptPalette;
+      ptPrefs.customCatColors = {};
+      savePtPrefs();
+      syncCustomizerUi();
+      renderCategoryPickers();
+      renderLegend();
+      renderGrid();
+    });
+
+    onEl("ptResetCatColorsBtn", "click", function() {
+      ptPrefs.palette = "default";
+      ptPrefs.customCatColors = {};
+      savePtPrefs();
+      syncCustomizerUi();
+      renderCategoryPickers();
+      renderLegend();
+      renderGrid();
+    });
+
+    if (paintModeBtn) {
+      paintModeBtn.addEventListener("click", function() {
+        ptPrefs.paintMode = !ptPrefs.paintMode;
+        if (ptPrefs.paintMode) ptPrefs.paintEraser = false;
+        applyPtPrefsToDom();
+        syncCustomizerUi();
+      });
+    }
+    onEl("ptPaintDoneBtn", "click", function() {
+      ptPrefs.paintMode = false;
+      ptPrefs.paintEraser = false;
+      applyPtPrefsToDom();
+      syncCustomizerUi();
+    });
+    if (paintColorIn) {
+      paintColorIn.addEventListener("input", function() {
+        ptPrefs.paintColor = paintColorIn.value;
+        ptPrefs.paintEraser = false;
+        if (!ptPrefs.paintMode) { ptPrefs.paintMode = true; applyPtPrefsToDom(); }
+        syncCustomizerUi();
+      });
+    }
+    if (paintEraserBtn) {
+      paintEraserBtn.addEventListener("click", function() {
+        ptPrefs.paintEraser = !ptPrefs.paintEraser;
+        if (ptPrefs.paintEraser && !ptPrefs.paintMode) ptPrefs.paintMode = true;
+        applyPtPrefsToDom();
+        syncCustomizerUi();
+      });
+    }
+    onEl("ptClearPaintedBtn", "click", function() {
+      ptPrefs.customElementColors = {};
+      savePtPrefs();
+      renderGrid();
+    });
+
+    onEl("ptExportThemeSelect", "change", function(e) {
+      ptPrefs.exportTheme = e.target.value;
+      savePtPrefs();
+    });
+    onEl("ptExportLegendCheck", "change", function(e) {
+      ptPrefs.exportIncludeLegend = Boolean(e.target.checked);
+      savePtPrefs();
+    });
+
+    onEl("ptResetAllBtn", "click", function() {
+      ptPrefs = JSON.parse(JSON.stringify(DEFAULT_PT_PREFS));
+      savePtPrefs();
+      applyPtPrefsToDom();
+      syncCustomizerUi();
+      renderCategoryPickers();
+      renderLegend();
+      renderGrid();
+    });
+
+    // --- High-DPI Canvas Renderer & Export Preview Modal ---
+    let activeExportMode = "png";
+    const previewOverlay = document.getElementById("ptExportPreviewOverlay");
+    const previewCanvas = document.getElementById("ptExportPreviewCanvas");
+    const previewThemeSel = document.getElementById("ptPreviewThemeSel");
+    const previewLegendChk = document.getElementById("ptPreviewLegendChk");
+    const previewInfo = document.getElementById("ptPreviewInfo");
+    const previewTitle = document.getElementById("ptPreviewTitle");
+    const previewConfirmBtn = document.getElementById("ptPreviewConfirmBtn");
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderPeriodicTableCanvas(targetCanvas, themeMode, includeLegend) {
+      const prevDark = ptState.darkMode;
+      const isDark = themeMode === "dark";
+      ptState.darkMode = isDark;
+      try {
+        const bgMain = isDark ? "#0b1120" : "#f8fafc";
+        const textMain = isDark ? "#f8fafc" : "#0f172a";
+        const textMuted = isDark ? "#94a3b8" : "#64748b";
+        const borderSubtle = isDark ? "#334155" : "#cbd5e1";
+
+        const isCardView = ptPrefs.viewMode === "cards";
+        const isStandard = ptState.sortBy === "z" && ptState.sortAsc && !isCardView;
+        const isWide32 = ptPrefs.viewMode === "wide32" && isStandard;
+        const ordered = getSortedElements();
+
+        const cols = isWide32 ? 32 : (isStandard ? 18 : 12);
+        const rows = isWide32 ? 7 : (isStandard ? 10 : Math.ceil(ordered.length / cols));
+        const tileW = isWide32 ? 52 : (isStandard ? 76 : 96);
+        const tileH = ptPrefs.viewMode === "compact" ? Math.round(tileW * 0.94) : Math.round(tileW * 1.12);
+        const gap = isWide32 ? 4 : 6;
+        const pad = 34;
+        const headerH = includeLegend ? 88 : 0;
+
+        const W = pad * 2 + cols * tileW + (cols - 1) * gap;
+        const fSpacerReduce = (isStandard && !isWide32) ? (tileH * 0.65) : 0;
+        const H = pad * 2 + headerH + rows * tileH + (rows - 1) * gap - fSpacerReduce;
+        const scale = 2;
+
+        targetCanvas.width = Math.round(W * scale);
+        targetCanvas.height = Math.round(H * scale);
+        const ctx = targetCanvas.getContext("2d");
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+        ctx.fillStyle = bgMain;
+        ctx.fillRect(0, 0, W, H);
+
+        if (includeLegend) {
+          ctx.fillStyle = textMain;
+          ctx.font = "800 22px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText("Periodic Table of the Elements", pad, pad);
+
+          if (ptState.colorMode === "category") {
+            let lx = pad;
+            const ly = pad + 38;
+            ctx.font = "600 11px Inter, sans-serif";
+            Object.keys(CATEGORIES).forEach(function(key) {
+              const pair = getCategoryColorPair(key, isDark);
+              ctx.fillStyle = pair.bg;
+              ctx.strokeStyle = pair.border;
+              ctx.lineWidth = 1.2;
+              drawRoundRect(ctx, lx, ly, 12, 12, 3);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = textMuted;
+              const lbl = CATEGORIES[key].label;
+              ctx.fillText(lbl, lx + 17, ly + 1);
+              lx += 28 + ctx.measureText(lbl).width;
+            });
+          }
+        }
+
+        const originY = pad + headerH;
+        function cellXY(r1, c1) {
+          let y = originY + (r1 - 1) * (tileH + gap);
+          if (isStandard && !isWide32 && r1 >= 9) y -= fSpacerReduce;
+          const x = pad + (c1 - 1) * (tileW + gap);
+          return { x: x, y: y };
+        }
+
+        if (isStandard && !isWide32) {
+          [
+            [6, 3, "57–71", "La–Lu"],
+            [7, 3, "89–103", "Ac–Lr"]
+          ].forEach(function(ph) {
+            const p = cellXY(ph[0], ph[1]);
+            ctx.fillStyle = isDark ? "#1e293b" : "#ffffff";
+            ctx.strokeStyle = borderSubtle;
+            ctx.setLineDash([4, 3]);
+            drawRoundRect(ctx, p.x, p.y, tileW, tileH, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = textMuted;
+            ctx.font = "700 11px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(ph[2], p.x + tileW / 2, p.y + tileH / 2 - 8);
+            ctx.fillText(ph[3], p.x + tileW / 2, p.y + tileH / 2 + 8);
+          });
+        }
+
+        ordered.forEach(function(el, idx) {
+          const pos = isStandard ? getGridCoords(el) : { row: Math.floor(idx / cols) + 1, col: (idx % cols) + 1 };
+          const xy = cellXY(pos.row, pos.col);
+          const styleInfo = getTileStyle(el);
+          const pair = getCategoryColorPair(el.category, isDark);
+          const bg = styleInfo.inlineBg || pair.bg;
+          const bd = styleInfo.inlineBorder || pair.border;
+          const fg = styleInfo.inlineText || textMain;
+          const active = matchesFilter(el);
+
+          ctx.save();
+          if (!active) ctx.globalAlpha = 0.22;
+
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = bd;
+          ctx.lineWidth = 1.4;
+          drawRoundRect(ctx, xy.x, xy.y, tileW, tileH, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = fg;
+          if (ptPrefs.showZ) {
+            ctx.font = "700 " + (isWide32 ? 9 : 11) + "px Inter, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillText(String(el.z), xy.x + 5, xy.y + 4);
+          }
+          if (ptPrefs.showBlock) {
+            ctx.font = "700 " + (isWide32 ? 8 : 10) + "px Inter, sans-serif";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "top";
+            ctx.fillText(el.block, xy.x + tileW - 5, xy.y + 4);
+          }
+
+          ctx.font = "800 " + (isWide32 ? 15 : 21) + "px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(el.symbol, xy.x + tileW / 2, xy.y + tileH * 0.44);
+
+          if (ptPrefs.showName) {
+            ctx.font = "600 " + (isWide32 ? 8 : 10) + "px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "alphabetic";
+            let nm = el.name;
+            while (nm.length > 3 && ctx.measureText(nm).width > tileW - 8) nm = nm.slice(0, -1);
+            if (nm !== el.name) nm += "…";
+            ctx.fillText(nm, xy.x + tileW / 2, xy.y + tileH * 0.74);
+          }
+
+          if (ptPrefs.showMass) {
+            ctx.font = "600 " + (isWide32 ? 7.5 : 9.5) + "px JetBrains Mono, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillText(String(getTileBottomMetric(el)), xy.x + tileW / 2, xy.y + tileH - 5);
+          }
+
+          ctx.restore();
+        });
+
+        return { width: targetCanvas.width, height: targetCanvas.height };
+      } finally {
+        ptState.darkMode = prevDark;
+      }
+    }
+
+    function refreshExportPreview() {
+      if (!previewCanvas || !previewThemeSel || !previewLegendChk) return;
+      const dims = renderPeriodicTableCanvas(previewCanvas, previewThemeSel.value, previewLegendChk.checked);
+      if (previewInfo) {
+        previewInfo.textContent = activeExportMode === "png"
+          ? (dims.width + " × " + dims.height + " px PNG (2× HiDPI)")
+          : ("Landscape PDF (" + previewThemeSel.value + " theme)");
+      }
+    }
+
+    function openExportPreview(mode) {
+      if (!previewOverlay) return;
+      activeExportMode = mode;
+      const resolvedTheme = ptPrefs.exportTheme === "match"
+        ? (ptState.darkMode ? "dark" : "light")
+        : (ptPrefs.exportTheme || "light");
+      if (previewThemeSel) previewThemeSel.value = resolvedTheme;
+      if (previewLegendChk) previewLegendChk.checked = Boolean(ptPrefs.exportIncludeLegend);
+      if (previewTitle) previewTitle.textContent = mode === "png" ? "Preview & Export PNG" : "Preview & Print / Save as PDF";
+      if (previewConfirmBtn) previewConfirmBtn.textContent = mode === "png" ? "Confirm & Download PNG" : "Confirm & Print / PDF";
+      refreshExportPreview();
+      previewOverlay.classList.add("open");
+    }
+
+    onEl("ptPreviewPngBtn", "click", function() { openExportPreview("png"); });
+    onEl("ptPreviewPdfBtn", "click", function() { openExportPreview("pdf"); });
+    if (previewThemeSel) previewThemeSel.addEventListener("change", refreshExportPreview);
+    if (previewLegendChk) previewLegendChk.addEventListener("change", refreshExportPreview);
+
+    function closeExportPreview() {
+      if (previewOverlay) previewOverlay.classList.remove("open");
+    }
+    onEl("ptPreviewCloseBtn", "click", closeExportPreview);
+    onEl("ptPreviewCancelBtn", "click", closeExportPreview);
+    if (previewOverlay) {
+      previewOverlay.addEventListener("click", function(e) {
+        if (e.target === previewOverlay) closeExportPreview();
+      });
+    }
+
+    if (previewConfirmBtn) {
+      previewConfirmBtn.addEventListener("click", function() {
+        const chosenTheme = previewThemeSel ? previewThemeSel.value : "light";
+        const incLegend = previewLegendChk ? previewLegendChk.checked : true;
+
+        if (activeExportMode === "png") {
+          const outCanvas = document.createElement("canvas");
+          renderPeriodicTableCanvas(outCanvas, chosenTheme, incLegend);
+          const link = document.createElement("a");
+          link.download = "photon-periodic-table-" + chosenTheme + ".png";
+          link.href = outCanvas.toDataURL("image/png");
+          link.click();
+          closeExportPreview();
+          return;
+        }
+
+        // Native Print-to-PDF with temporary Light/Dark theme override
+        closeExportPreview();
+        if (drawer) drawer.classList.remove("open");
+        const prevDark = ptState.darkMode;
+        const prevAttr = document.documentElement.getAttribute("data-theme");
+        const viewPeriodic = document.getElementById("view-periodic");
+
+        ptState.darkMode = chosenTheme === "dark";
+        document.documentElement.setAttribute("data-theme", chosenTheme);
+        if (viewPeriodic) viewPeriodic.classList.toggle("pt-print-hide-legend", !incLegend);
+        renderLegend();
+        renderGrid();
+        document.body.classList.add("pt-printing");
+
+        let restored = false;
+        function restoreAfterPrint() {
+          if (restored) return;
+          restored = true;
+          document.body.classList.remove("pt-printing");
+          if (viewPeriodic) viewPeriodic.classList.remove("pt-print-hide-legend");
+          ptState.darkMode = prevDark;
+          if (prevAttr) document.documentElement.setAttribute("data-theme", prevAttr);
+          else document.documentElement.removeAttribute("data-theme");
+          renderLegend();
+          renderGrid();
+          window.removeEventListener("afterprint", restoreAfterPrint);
+        }
+
+        window.addEventListener("afterprint", restoreAfterPrint);
+        setTimeout(function() {
+          window.print();
+          setTimeout(restoreAfterPrint, 1200);
+        }, 60);
+      });
+    }
+  }
+  
 /* =====================================================================
      4. LABASSIST TOOLKIT (HISTORY, STOICHIOMETRY, BUFFER, UNITS & CONSTANTS)
   ===================================================================== */
@@ -22545,6 +23637,9 @@ function runExperimentalPeakIdentifier() {
     renderMonthlyNews();
     setupHomeSearch();
     setupPeriodicTableEvents();
+    loadPtPrefs();
+    applyPtPrefsToDom();
+    setupPtCustomizer();
     renderLegend();
     renderGrid();
     updateMolarCalculator();
