@@ -1353,6 +1353,7 @@
   .cat-actinide { background-color: var(--cat-actinide); border-color: var(--cat-actinide-border); }
 
   .inspector-panel {
+    display: none;
     width: 340px;
     flex-shrink: 0;
     background-color: var(--bg-secondary);
@@ -1362,6 +1363,10 @@
     box-shadow: var(--shadow-md);
     position: sticky;
     top: 72px;
+  }
+
+  .inspector-panel.open {
+    display: block;
   }
 
   .inspector-header {
