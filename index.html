@@ -8931,7 +8931,7 @@ let autoUnlocked = false;
     return "Z=" + el.z;
   }
 
-  unction getGridCoords(el) {
+  function getGridCoords(el) {
     if (ptPrefs.viewMode === "wide32") {
       if (el.z >= 57 && el.z <= 71) return { row: 6, col: 3 + (el.z - 57) };
       if (el.z >= 89 && el.z <= 103) return { row: 7, col: 3 + (el.z - 89) };
