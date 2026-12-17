@@ -23553,6 +23553,8 @@ function runExperimentalPeakIdentifier() {
       }
     }
 
+    const lowerSlots = geom === "tet" ? 2 : (geom === "sqp" ? 4 : 3);
+    const upperSlots = 5 - lowerSlots;
     const slotW = Math.min(68, (W - 110) / Math.max(3, lowerSlots));
 
     if (geom === "sqp") {
