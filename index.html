@@ -1244,7 +1244,7 @@
   .el-tile {
     aspect-ratio: 1 / 1.12;
     border-radius: 6px;
-    padding: 3px 4px;
+    padding: 5px 4px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1254,6 +1254,7 @@
     transition: transform 0.12s ease, opacity 0.18s ease;
     user-select: none;
     color: var(--tile-text);
+    container-type: inline-size;
   }
 
   .el-tile:hover {
@@ -1280,13 +1281,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.62rem;
-    font-weight: 600;
-    opacity: 0.85;
+    font-size: clamp(0.64rem, 17cqi, 0.82rem);
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.92;
   }
 
   .el-symbol {
-    font-size: 0.98rem;
+    font-size: clamp(1.02rem, 32cqi, 1.45rem);
     font-weight: 800;
     text-align: center;
     letter-spacing: -0.02em;
@@ -1294,19 +1296,21 @@
   }
 
   .el-name {
-    font-size: 0.54rem;
+    font-size: clamp(0.58rem, 14.5cqi, 0.74rem);
+    font-weight: 600;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    opacity: 0.9;
+    opacity: 0.96;
   }
 
   .el-mass {
     font-family: var(--font-mono);
-    font-size: 0.5rem;
+    font-size: clamp(0.56rem, 13.5cqi, 0.7rem);
+    font-weight: 600;
     text-align: center;
-    opacity: 0.78;
+    opacity: 0.9;
   }
 
   .series-placeholder {
@@ -1317,14 +1321,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 0.64rem;
+    font-size: clamp(0.64rem, 16cqi, 0.8rem);
     font-weight: 700;
     color: var(--text-muted);
     background-color: var(--bg-secondary);
     text-align: center;
     padding: 2px;
+    container-type: inline-size;
   }
-
+  
   .f-block-spacer {
     grid-column: 1 / -1;
     height: 10px;
