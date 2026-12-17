@@ -3458,20 +3458,20 @@
             <button type="button" class="subtab-dropdown-item active" data-other-domain="ice" role="menuitem">
               <span>ICE &amp; Equilibrium</span>
             </button>
-            <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
-              <span>Green Chemistry</span>
-            </button>
-            <button type="button" class="subtab-dropdown-item" data-other-domain="colligative" role="menuitem">
-              <span>Colligative Properties</span>
+            <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
+              <span>Ksp &amp; Solubility</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="kinetics" role="menuitem">
               <span>Rate Law &amp; Arrhenius</span>
             </button>
-            <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
-              <span>Ksp &amp; Solubility</span>
+            <button type="button" class="subtab-dropdown-item" data-other-domain="colligative" role="menuitem">
+              <span>Colligative Properties</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="polarimetry" role="menuitem">
               <span>Polarimetry</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
+              <span>Green Chemistry</span>
             </button>
           </div>
         </div>
@@ -5276,11 +5276,11 @@
               </div>
               <div class="tech-domain-pills" id="otherDomainPills">
                 <button type="button" class="chip-btn active" data-other-domain="ice">ICE &amp; Equilibrium</button>
-                <button type="button" class="chip-btn" data-other-domain="green">Green Chemistry</button>
-                <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
-                <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
                 <button type="button" class="chip-btn" data-other-domain="ksp">Ksp &amp; Solubility</button>
+                <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
+                <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
                 <button type="button" class="chip-btn" data-other-domain="polarimetry">Polarimetry</button>
+                <button type="button" class="chip-btn" data-other-domain="green">Green Chemistry</button>
               </div>
             </div>
 
@@ -8342,11 +8342,11 @@ let autoUnlocked = false;
   let activeOtherDomain = "ice";
   const OTHER_DOMAIN_META = {
     ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
-    green: { short: "Green Chem", full: "Green Chemistry Metrics" },
-    colligative: { short: "Colligative", full: "Colligative Properties" },
-    kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
     ksp: { short: "Solubility", full: "Ksp & Solubility" },
-    polarimetry: { short: "Polarimetry", full: "Polarimetry" }
+    kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
+    colligative: { short: "Colligative", full: "Colligative Properties" },
+    polarimetry: { short: "Polarimetry", full: "Polarimetry" },
+    green: { short: "Green Chem", full: "Green Chemistry Metrics" }
   };
 
   function activateOtherDomain(domain) {
@@ -9863,10 +9863,6 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const rawFormula = props.MolecularFormula || "—";
         const formula = formatChemFormula(rawFormula);
         const mw = props.MolecularWeight ? Number(props.MolecularWeight).toFixed(3) + " g/mol" : "—";
-        const inchiKey = props.InChIKey || "";
-        const xlogp = props.XLogP !== undefined ? Number(props.XLogP).toFixed(2) : "—";
-        const tpsa = props.TPSA !== undefined ? Number(props.TPSA).toFixed(1) + " Å²" : "—";
-        const exactMass = props.ExactMass ? Number(props.ExactMass).toFixed(4) + " Da" : "—";
         let casNum = "", pkaHtml = "", flashPtHtml = "", solubText = "";
 
         let appearance = "Not reported";
@@ -9930,12 +9926,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
               if (cm) casNum = cm[0];
             }
             const pkaArr = extractPugStrings(findPugSectionFlexible(physPool, ["Dissociation Constants", "pKa"]), 2);
-            const fpArr = extractPugStrings(findPugSectionFlexible(physPool, ["Flash Point"]), 2);
             const solArr = extractPugStrings(findPugSectionFlexible(physPool, ["Solubility"]), 2);
             if (pkaArr.length) pkaHtml = '<div class="res-metric"><div class="res-metric-label">pKₐ</div>' + formatPrimaryAndSecondary(pkaArr, /pKa/i, 1, false) + "</div>";
-            if (fpArr.length) flashPtHtml = '<div class="res-metric"><div class="res-metric-label">Flash Point</div>' + formatPrimaryAndSecondary(fpArr, /°C/i, 1, false) + "</div>";
             if (solArr.length) solubText = splitAndCleanValues(solArr, false).slice(0, 2).join(" • ");
-
+  
             const descArr = extractPugStrings(descSec, 2);
             const odorArr = extractPugStrings(odorSec, 1);
             const mpArr = extractPugStrings(mpSec, 5);
@@ -10020,7 +10014,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
               "</div>" +
             "</div>" +
             '<div style="flex:1;min-width:210px;">' +
-              '<div class="res-metric-label">CID ' + cid + (casNum ? " • CAS " + escapeHtml(casNum) : "") + (inchiKey ? " • " + escapeHtml(inchiKey) : "") + "</div>" +
+              '<div class="res-metric-label">CID ' + cid + (casNum ? " • CAS " + escapeHtml(casNum) : "") + "</div>" +
               '<div style="font-size:1.12rem;font-weight:800;margin:2px 0;color:var(--text-primary);">' + escapeHtml(title) + " (" + formula + ")</div>" +
               '<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-primary);">IUPAC:</strong> ' + escapeHtml(iupac) + "</div>" +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.74rem;">' +
@@ -10032,12 +10026,11 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
             "</div>" +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">MW / Exact Mass</div><div class="res-metric-val">' + escapeHtml(mw) + '</div><div class="res-metric-sub">' + escapeHtml(exactMass) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">XLogP / TPSA</div><div class="res-metric-val">' + escapeHtml(xlogp) + '</div><div class="res-metric-sub">TPSA: ' + escapeHtml(tpsa) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Molecular Weight</div><div class="res-metric-val">' + escapeHtml(mw) + "</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Melting Point</div>' + mpHtml + "</div>" +
             '<div class="res-metric"><div class="res-metric-label">Boiling Point</div>' + bpHtml + "</div>" +
             '<div class="res-metric"><div class="res-metric-label">Density</div>' + densityHtml + "</div>" +
-            pkaHtml + flashPtHtml +
+            pkaHtml +
           "</div>" +
           (solubText ? formatMagentaSection("Solubility", solubText, "Not reported", false) : "") +
           formatMagentaSection("Appearance / State", appearance, "Not reported", false) +
