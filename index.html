@@ -2893,13 +2893,51 @@
     font-size: 0.74rem;
     font-weight: 700;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     text-align: center;
+  }
+
+  .mol3d-pop-btn svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
   }
 
   .mol3d-pop-btn.active {
     background: var(--brand-green);
     border-color: var(--brand-green);
     color: #ffffff;
+  }
+
+  .mol3d-elem-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .mol3d-elem-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 2px 5px;
+    font-size: 0.71rem;
+    font-weight: 700;
+  }
+
+  .mol3d-elem-chip .pt-color-picker {
+    width: 18px;
+    height: 18px;
   }
   
   .mol3d-badge {
@@ -7776,8 +7814,11 @@
                 <div>
                   <div class="pt-cust-sec-title" style="margin-bottom:5px;">Display &amp; Bonding</div>
                   <div class="mol3d-pop-row">
-                    <button type="button" class="mol3d-pop-btn" id="mol3dSpinBtn">↻ Spin</button>
-                    <button type="button" class="mol3d-pop-btn" id="mol3dLabelsBtn">Labels</button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dSpinBtn">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                      <span>Spin</span>
+                    </button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dLabelsBtn">Label: OFF</button>
                     <button type="button" class="mol3d-pop-btn" id="mol3dHBondsBtn" style="grid-column:1 / -1;">H-Bonds: OFF</button>
                   </div>
                 </div>
@@ -7787,7 +7828,10 @@
                   <div class="mol3d-pop-row">
                     <input type="file" id="mol3dFileInput" accept=".sdf,.mol,.xyz,.pdb" style="display:none;">
                     <button type="button" class="mol3d-pop-btn" id="mol3dImportBtn">📂 Import 3D</button>
-                    <button type="button" class="mol3d-pop-btn" id="mol3dExportSdfBtn">⬇ Export .sdf</button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dExportSdfBtn">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span>Export .sdf</span>
+                    </button>
                   </div>
                 </div>
 
@@ -7796,7 +7840,7 @@
                     <span class="pt-cust-sec-title" style="margin-bottom:0;">Element Colors</span>
                     <button type="button" class="btn-small" id="mol3dResetColorsBtn" style="padding:1px 6px;font-size:0.66rem;">Reset</button>
                   </div>
-                  <div id="mol3dElemColorGrid" class="pt-cat-grid"></div>
+                  <div id="mol3dElemColorGrid" class="mol3d-elem-grid"></div>
                 </div>
               </div>
             </div>
@@ -8895,7 +8939,7 @@ let autoUnlocked = false;
     const shuffled = QUICK_SUGGESTIONS_POOL.slice().sort(function() { return Math.random() - 0.5; }).slice(0, 5);
     row.innerHTML = '<span>Try:</span>' + shuffled.map(function(s, i) {
       return '<button type="button" class="chip-btn" data-qs-idx="' + i + '">' + s.label + "</button>";
-    }).join("") + '<button type="button" class="chip-btn" id="refreshQuickBtn" title="Shuffle suggestions">↻</button>';
+    }).join("") + '<button type="button" class="chip-btn" id="refreshQuickBtn" title="Shuffle suggestions" aria-label="Shuffle suggestions" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>';
     onEl("refreshQuickBtn", "click", renderQuickSuggestions);
 
     row.querySelectorAll("[data-qs-idx]").forEach(function(btn) {
@@ -22045,10 +22089,10 @@ function exportStructurePng(transparentArg) {
     }
     grid.innerHTML = list.map(function(el) {
       const hex = (mol3dState.elementColors && mol3dState.elementColors[el]) || JMOL_DEFAULT_HEX[el] || "#64748b";
-      return '<div class="pt-cat-item" style="padding:3px 6px;">' +
+      return '<label class="mol3d-elem-chip">' +
         '<span class="mono">' + el + "</span>" +
         '<input type="color" class="pt-color-picker mol3d-el-color" data-3d-elem="' + el + '" value="' + hex + '">' +
-      "</div>";
+      "</label>";
     }).join("");
     grid.querySelectorAll(".mol3d-el-color").forEach(function(inp) {
       inp.addEventListener("input", function() {
@@ -22158,11 +22202,14 @@ function exportStructurePng(transparentArg) {
           if (at.elem !== "H" && !selKeys.has(get3dAtomKey(at))) {
             v.addLabel(at.elem + get3dAtomDisplayNum(at, 1), {
               position: { x: at.x, y: at.y, z: at.z },
-              backgroundColor: "rgba(15, 23, 42, 0.72)",
+              screenOffset: { x: 10, y: -12 },
+              backgroundColor: "#0f172a",
+              backgroundOpacity: 0.85,
               fontColor: "#f8fafc",
               fontSize: 10,
-              backgroundOpacity: 0.75,
-              inFront: false
+              bold: true,
+              padding: 2,
+              inFront: true
             });
           }
         });
@@ -22771,7 +22818,10 @@ function exportStructurePng(transparentArg) {
     onEl("mol3dLabelsBtn", "click", function() {
       mol3dState.showLabels = !mol3dState.showLabels;
       const btn = document.getElementById("mol3dLabelsBtn");
-      if (btn) btn.classList.toggle("active", mol3dState.showLabels);
+      if (btn) {
+        btn.classList.toggle("active", mol3dState.showLabels);
+        btn.textContent = mol3dState.showLabels ? "Label: ON" : "Label: OFF";
+      }
       draw3dMeasurements();
       if (mol3dState.viewer) mol3dState.viewer.render();
     });
