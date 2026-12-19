@@ -7067,10 +7067,23 @@
               <div class="rrl-saved-header">
                 <h4 style="margin-bottom:0;">Saved RRL Reading List (<span id="rrlSavedCount">0</span>)</h4>
                 <div class="rrl-saved-actions">
-                  <button type="button" class="secondary-btn" id="rrlExportBibBtn">Export .bib</button>
-                  <button type="button" class="secondary-btn" id="rrlExportMdBtn">Export Matrix (.md)</button>
-                  <button type="button" class="secondary-btn" id="rrlExportRisBtn">Export .ris</button>
-                  <button type="button" class="btn-small" id="rrlClearSavedBtn">Clear Saved</button>
+                  <div class="mol-export-group" title="Export Saved Papers">
+                    <select id="rrlExportFormatSelect" class="mol-export-select" aria-label="RRL Export Format">
+                      <option value="bib" selected>BibTeX (.bib)</option>
+                      <option value="md">Matrix (.md)</option>
+                      <option value="ris">RIS (.ris)</option>
+                    </select>
+                    <button type="button" class="tool-chip" id="rrlExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
+                      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                  </div>
+
+                  <div class="org-tool-group" title="Clear Saved Reading List">
+                    <button type="button" class="tool-chip" id="rrlClearSavedBtn" title="Clear Saved Papers">
+                      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                      <span>Clear</span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div id="rrlSavedList" class="rrl-saved-list">
@@ -7619,12 +7632,28 @@
           <div class="lab-graph-toolbar">
             <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">Pinch, scroll, or drag plot to inspect</span>
             <div class="lab-zoom-controls">
-              <button type="button" class="btn-small" id="vlabZoomOutBtn" title="Zoom Out Graph">− Zoom</button>
-              <span class="mono" id="vlabZoomReadout" style="font-size:0.74rem;font-weight:700;min-width:44px;text-align:center;">100%</span>
-              <button type="button" class="btn-small" id="vlabZoomInBtn" title="Zoom In Graph">+ Zoom</button>
-              <button type="button" class="btn-small" id="vlabZoomResetBtn" title="Reset View">Reset</button>
-              <button type="button" class="btn-small" id="vlabExportPngBtn" title="Download Plot as PNG">PNG</button>
-              <button type="button" class="btn-small" id="vlabExportCsvBtn" title="Export Lab Data as CSV">CSV</button>
+              <div class="org-tool-group" title="Viewport">
+                <button type="button" class="tool-chip" id="vlabZoomResetBtn" title="Reset View">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                </button>
+                <button type="button" class="tool-chip" id="vlabZoomOutBtn" title="Zoom Out Graph">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+                <span class="mono" id="vlabZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 3px;">100%</span>
+                <button type="button" class="tool-chip" id="vlabZoomInBtn" title="Zoom In Graph">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                </button>
+              </div>
+
+              <div class="mol-export-group" title="Export Plot or Data">
+                <select id="vlabExportFormatSelect" class="mol-export-select" aria-label="Virtual Lab Export Format">
+                  <option value="png" selected>PNG (Plot)</option>
+                  <option value="csv">CSV (Data)</option>
+                </select>
+                <button type="button" class="tool-chip" id="vlabExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
+                  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+              </div>
             </div>
           </div>
           <div class="lab-visual-row">
@@ -18470,9 +18499,12 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         }
       });
 
-      onEl("rrlExportBibBtn", "click", exportRrlBibtex);
-      onEl("rrlExportMdBtn", "click", exportRrlMarkdownMatrix);
-      onEl("rrlExportRisBtn", "click", exportRrlRis);
+      onEl("rrlExportBtn", "click", function() {
+        const fmt = document.getElementById("rrlExportFormatSelect")?.value || "bib";
+        if (fmt === "bib") exportRrlBibtex();
+        else if (fmt === "md") exportRrlMarkdownMatrix();
+        else if (fmt === "ris") exportRrlRis();
+      });
       ["rrlOaOnly", "rrlHasAbstract", "rrlSortBy", "rrlMinCitations"].forEach(function(id) {
         onEl(id, "change", refilterRrlLocally);
       });
@@ -23828,23 +23860,25 @@ function runExperimentalPeakIdentifier() {
     onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.25); });
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.25); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
-    onEl("vlabExportPngBtn", "click", function() {
-      const c = document.getElementById("labCanvas");
-      if (!c) return;
-      const out = document.createElement("canvas");
-      out.width = c.width;
-      out.height = c.height;
-      const octx = out.getContext("2d");
-      octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
-      octx.fillRect(0, 0, out.width, out.height);
-      octx.drawImage(c, 0, 0);
-      const a = document.createElement("a");
-      a.download = "photon-vlab-" + vlabState.active + ".png";
-      a.href = out.toDataURL("image/png");
-      a.click();
-    });
+    onEl("vlabExportBtn", "click", function() {
+      const fmt = document.getElementById("vlabExportFormatSelect")?.value || "png";
+      if (fmt === "png") {
+        const c = document.getElementById("labCanvas");
+        if (!c) return;
+        const out = document.createElement("canvas");
+        out.width = c.width;
+        out.height = c.height;
+        const octx = out.getContext("2d");
+        octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        octx.fillRect(0, 0, out.width, out.height);
+        octx.drawImage(c, 0, 0);
+        const a = document.createElement("a");
+        a.download = "photon-vlab-" + vlabState.active + ".png";
+        a.href = out.toDataURL("image/png");
+        a.click();
+        return;
+      }
 
-    onEl("vlabExportCsvBtn", "click", function() {
       let rows = [];
       if (vlabState.active === "titration") {
         const acidType = document.getElementById("titAcidType").value;
