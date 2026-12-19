@@ -4029,8 +4029,24 @@
   }
 
   #orgToolbar .ui-icon {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
+  }
+
+  @media (min-width: 641px) {
+    #orgToolbar .org-toolbar-row {
+      gap: 5px;
+    }
+
+    #orgToolbar .drawer-btn,
+    #molExtBtn {
+      gap: 2px;
+    }
+
+    #orgToolbar .mol-export-select {
+      max-width: 108px;
+      padding: 3px 4px;
+    }
   }
 
   body.pt-paint-open #ptCustomizeFab,
