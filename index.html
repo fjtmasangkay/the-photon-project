@@ -154,11 +154,13 @@
     font-size: 0.72rem;
     color: var(--text-muted);
     margin-bottom: 6px;
+    align-items: center;
+    gap: 5px;
   }
 
   @media (max-width: 920px) {
     .pt-mobile-hint {
-      display: block;
+      display: flex;
     }
   }
 
@@ -1620,8 +1622,8 @@
     right: 22px;
     bottom: 126px;
     z-index: 48;
-    width: 356px;
-    max-width: calc(100vw - 28px);
+    width: 344px;
+    max-width: calc(100vw - 24px);
     max-height: calc(100vh - 150px);
     overflow-y: auto;
     background: var(--bg-secondary);
@@ -1640,28 +1642,65 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 15px;
+    gap: 8px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--border-color);
-    position: sticky;
-    top: 0;
     background: var(--bg-secondary);
-    z-index: 2;
   }
 
   .pt-cust-head h3 {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 800;
   }
 
+  .pt-cust-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    margin: 10px 14px 0;
+    padding: 3px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+  }
+
+  .pt-cust-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pt-cust-tab-btn.active {
+    background: var(--bg-secondary);
+    color: var(--brand-maroon);
+    box-shadow: var(--shadow-sm);
+  }
+
+  [data-theme="dark"] .pt-cust-tab-btn.active {
+    color: #fca5a5;
+  }
+
   .pt-cust-body {
-    padding: 13px 15px 15px;
-    display: flex;
+    padding: 12px 14px 14px;
+  }
+
+  .pt-cust-panel {
+    display: none;
     flex-direction: column;
-    gap: 14px;
+    gap: 13px;
+  }
+
+  .pt-cust-panel.active {
+    display: flex;
   }
 
   .pt-cust-sec-title {
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -1681,10 +1720,68 @@
     color: #ffffff;
   }
 
+  .pt-tile-toggles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .pt-tile-toggles .chip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 4px;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .pt-color-hint {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(217, 119, 6, 0.1);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 0.72rem;
+    color: var(--text-primary);
+  }
+
+  .pt-color-hint.visible {
+    display: flex;
+  }
+
+  .pt-cat-toggle-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pt-cat-collapse {
+    display: none;
+    margin-top: 8px;
+  }
+
+  .pt-cat-collapse.open {
+    display: block;
+  }
+
   .pt-cat-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 5px;
   }
 
   .pt-cat-item {
@@ -1695,43 +1792,99 @@
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
     border-radius: 7px;
-    padding: 4px 7px;
+    padding: 3px 7px;
     font-size: 0.71rem;
     font-weight: 600;
+    cursor: pointer;
   }
 
   .pt-color-picker {
-    width: 24px;
-    height: 22px;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
     padding: 0;
     border: none;
+    border-radius: 5px;
     background: transparent;
     cursor: pointer;
     flex-shrink: 0;
   }
 
+  .pt-color-picker::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .pt-color-picker::-webkit-color-swatch {
+    border: 1px solid rgba(15, 23, 42, 0.22);
+    border-radius: 4px;
+  }
+
+  .pt-export-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .pt-export-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 11px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .pt-export-card:hover {
+    border-color: var(--brand-maroon);
+  }
+
+  .pt-export-card.primary {
+    background: var(--brand-maroon);
+    border-color: var(--brand-maroon);
+    color: #ffffff;
+  }
+
+  .pt-export-card strong {
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+
+  .pt-export-card span {
+    font-size: 0.69rem;
+    opacity: 0.82;
+  }
+
   .pt-paint-pill {
     position: fixed;
     left: 50%;
-    bottom: 22px;
+    bottom: 20px;
     transform: translateX(-50%);
     z-index: 49;
+    max-width: calc(100vw - 20px);
     background: var(--bg-secondary);
     border: 1.5px solid var(--brand-green);
     border-radius: 999px;
-    padding: 7px 14px;
+    padding: 6px 12px;
     box-shadow: var(--shadow-lg);
     display: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    font-size: 0.78rem;
+    justify-content: center;
+    gap: 7px;
+    font-size: 0.76rem;
     font-weight: 700;
   }
 
   .pt-paint-pill.open {
     display: inline-flex;
   }
-
+  
   .pt-preview-card {
     width: 100%;
     max-width: 980px;
@@ -2337,6 +2490,32 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
+  }
+
+  .ui-icon {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: -0.18em;
+  }
+
+  .primary-btn,
+  .secondary-btn,
+  .btn-small,
+  .subtab-btn,
+  .chip-btn,
+  .dir-toggle-btn,
+  .swap-units-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
   }
 
   .rrl-card-actions {
@@ -4044,113 +4223,128 @@
     </button>
 
     <div id="ptPaintPill" class="pt-paint-pill">
-      <span>🎨 Paint Mode: Click tiles</span>
-      <button type="button" class="btn-small" id="ptPaintDoneBtn">Done</button>
+      <span>🎨 Brush:</span>
+      <input type="color" id="ptPaintColorInput" class="pt-color-picker" value="#fde047" title="Pick element paint color">
+      <button type="button" class="btn-small" id="ptPaintEraserBtn" title="Click tiles to reset color">Eraser</button>
+      <button type="button" class="btn-small" id="ptClearPaintedBtn" title="Clear all painted tiles">Clear</button>
+      <button type="button" class="btn-small" id="ptPaintDoneBtn" style="background:var(--brand-green);border-color:var(--brand-green);color:#fff;">Done</button>
     </div>
 
     <div id="ptCustomizeDrawer" class="pt-customize-drawer" role="dialog" aria-label="Customize Periodic Table">
       <div class="pt-cust-head">
-        <h3>Customize Periodic Table</h3>
-        <button type="button" class="btn-small" id="ptCustomizeCloseBtn">✕</button>
-      </div>
-      <div class="pt-cust-body">
-        <!-- 1. Layout Views -->
-        <div>
-          <div class="pt-cust-sec-title">Layout View</div>
-          <div class="pt-cust-pills" id="ptViewPills">
-            <button type="button" class="chip-btn active" data-pt-view="standard">18-Col</button>
-            <button type="button" class="chip-btn" data-pt-view="wide32">32-Col Wide</button>
-            <button type="button" class="chip-btn" data-pt-view="compact">Compact</button>
-            <button type="button" class="chip-btn" data-pt-view="cards">Cards</button>
-          </div>
+        <h3>Customize Table</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn-small" id="ptResetAllBtn" title="Restore all default settings">Reset All</button>
+          <button type="button" class="btn-small" id="ptCustomizeCloseBtn">✕</button>
         </div>
+      </div>
 
-        <!-- 2. Zoom -->
-        <div>
-          <div class="slider-header" style="margin-bottom:4px;">
-            <span class="pt-cust-sec-title" style="margin-bottom:0;">Zoom Scale</span>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <button type="button" class="btn-small" id="ptZoomOutBtn">−</button>
-              <span class="mono" id="ptZoomValLabel" style="font-size:0.74rem;font-weight:700;min-width:40px;text-align:center;">100%</span>
-              <button type="button" class="btn-small" id="ptZoomInBtn">+</button>
-              <button type="button" class="btn-small" id="ptZoomResetBtn">Reset</button>
+      <div class="pt-cust-tabs" id="ptCustTabs" role="tablist">
+        <button type="button" class="pt-cust-tab-btn active" data-cust-tab="layout" role="tab" aria-selected="true">Layout</button>
+        <button type="button" class="pt-cust-tab-btn" data-cust-tab="colors" role="tab" aria-selected="false">Colors</button>
+        <button type="button" class="pt-cust-tab-btn" data-cust-tab="export" role="tab" aria-selected="false">Export</button>
+      </div>
+
+      <div class="pt-cust-body">
+        <!-- Tab 1: Layout, Zoom & Tile Contents -->
+        <div id="ptCustPanel-layout" class="pt-cust-panel active">
+          <div>
+            <div class="pt-cust-sec-title">Table View</div>
+            <div class="pt-cust-pills" id="ptViewPills">
+              <button type="button" class="chip-btn active" data-pt-view="standard">18-Col</button>
+              <button type="button" class="chip-btn" data-pt-view="wide32">32-Col Wide</button>
+              <button type="button" class="chip-btn" data-pt-view="compact">Compact</button>
+              <button type="button" class="chip-btn" data-pt-view="cards">Cards</button>
             </div>
           </div>
-          <input type="range" id="ptZoomSlider" min="70" max="150" step="5" value="100">
-        </div>
 
-        <!-- 3. Tile Information -->
-        <div>
-          <div class="pt-cust-sec-title">Tile Information</div>
-          <div class="pt-cust-pills" style="margin-bottom:8px;">
-            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleZ" checked> Z</label>
-            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleName" checked> Name</label>
-            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleMass" checked> Bottom Metric</label>
-            <label class="chip-btn" style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="ptToggleBlock"> s/p/d/f</label>
+          <div>
+            <div class="slider-header" style="margin-bottom:4px;">
+              <span class="pt-cust-sec-title" style="margin-bottom:0;">Zoom Scale</span>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" class="btn-small" id="ptZoomOutBtn">−</button>
+                <span class="mono" id="ptZoomValLabel" style="font-size:0.74rem;font-weight:700;min-width:38px;text-align:center;">100%</span>
+                <button type="button" class="btn-small" id="ptZoomInBtn">+</button>
+                <button type="button" class="btn-small" id="ptZoomResetBtn">Reset</button>
+              </div>
+            </div>
+            <input type="range" id="ptZoomSlider" min="70" max="150" step="5" value="100">
           </div>
-          <div class="field-group" style="margin-bottom:0;">
-            <label for="ptBottomFieldSelect">Bottom Metric Field</label>
-            <select id="ptBottomFieldSelect" class="input-box">
-              <option value="auto" selected>Auto (Follow Color Mode)</option>
-              <option value="mass">Atomic Weight (u)</option>
-              <option value="en">Electronegativity</option>
-              <option value="radius">Atomic Radius (pm)</option>
-              <option value="ionization">Ionization Energy (eV)</option>
-              <option value="state">State at 25°C</option>
-              <option value="ox">Oxidation States</option>
-            </select>
-          </div>
-        </div>
 
-        <!-- 4. Palette & Category Colors -->
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span class="pt-cust-sec-title" style="margin-bottom:0;">Palette &amp; Category Colors</span>
-            <button type="button" class="btn-small" id="ptResetCatColorsBtn">Reset</button>
-          </div>
-          <div class="pt-cust-pills" id="ptPalettePills" style="margin-bottom:8px;">
-            <button type="button" class="chip-btn active" data-pt-palette="default">Default</button>
-            <button type="button" class="chip-btn" data-pt-palette="vibrant">Vibrant</button>
-            <button type="button" class="chip-btn" data-pt-palette="highcontrast">Print-Safe</button>
-            <button type="button" class="chip-btn" data-pt-palette="monochrome">Mono</button>
-          </div>
-          <div class="pt-cat-grid" id="ptCatColorGrid"></div>
-        </div>
-
-        <!-- 5. Individual Element Coloring -->
-        <div>
-          <div class="pt-cust-sec-title">Individual Element Coloring</div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            <button type="button" class="secondary-btn" id="ptPaintModeBtn" style="flex:1;padding:6px 10px;font-size:0.75rem;">🎨 Paint Mode: OFF</button>
-            <input type="color" id="ptPaintColorInput" class="pt-color-picker" value="#fde047" title="Pick element paint color">
-            <button type="button" class="btn-small" id="ptPaintEraserBtn" title="Click tiles to reset individual color">Eraser</button>
-            <button type="button" class="btn-small" id="ptClearPaintedBtn" title="Clear all individually painted elements">Clear</button>
-          </div>
-        </div>
-
-        <!-- 6. Export & Print -->
-        <div>
-          <div class="pt-cust-sec-title">Export / Print</div>
-          <div class="field-row" style="margin-bottom:8px;">
+          <div>
+            <div class="pt-cust-sec-title">Tile Labels</div>
+            <div class="pt-tile-toggles">
+              <label class="chip-btn"><input type="checkbox" id="ptToggleZ" checked> Z</label>
+              <label class="chip-btn"><input type="checkbox" id="ptToggleName" checked> Name</label>
+              <label class="chip-btn"><input type="checkbox" id="ptToggleMass" checked> Value</label>
+              <label class="chip-btn"><input type="checkbox" id="ptToggleBlock"> Block</label>
+            </div>
             <div class="field-group" style="margin-bottom:0;">
-              <label for="ptExportThemeSelect">Export Theme</label>
-              <select id="ptExportThemeSelect" class="input-box">
-                <option value="light" selected>Light Mode</option>
-                <option value="dark">Dark Mode</option>
-                <option value="match">Match Current</option>
+              <label for="ptBottomFieldSelect">Displayed Value</label>
+              <select id="ptBottomFieldSelect" class="input-box">
+                <option value="auto" selected>Auto (Follow Color Mode)</option>
+                <option value="mass">Atomic Weight (u)</option>
+                <option value="en">Electronegativity</option>
+                <option value="radius">Atomic Radius (pm)</option>
+                <option value="ionization">Ionization Energy (eV)</option>
+                <option value="state">State at 25°C</option>
+                <option value="ox">Oxidation States</option>
               </select>
             </div>
-            <div class="field-group" style="margin-bottom:0;justify-content:flex-end;">
-              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 0;">
-                <input type="checkbox" id="ptExportLegendCheck" checked> Title &amp; Legend
-              </label>
+          </div>
+        </div>
+
+        <!-- Tab 2: Palettes, Category Colors & Element Brush -->
+        <div id="ptCustPanel-colors" class="pt-cust-panel">
+          <div id="ptColorModeHint" class="pt-color-hint">
+            <span>Palette applies to <strong>Category</strong> view.</span>
+            <button type="button" class="btn-small" id="ptSwitchToCatBtn">Switch</button>
+          </div>
+
+          <div>
+            <div class="pt-cust-sec-title">Color Palette</div>
+            <div class="pt-cust-pills" id="ptPalettePills">
+              <button type="button" class="chip-btn active" data-pt-palette="default">Default</button>
+              <button type="button" class="chip-btn" data-pt-palette="vibrant">Vibrant</button>
+              <button type="button" class="chip-btn" data-pt-palette="highcontrast">Print-Safe</button>
+              <button type="button" class="chip-btn" data-pt-palette="monochrome">Mono</button>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <button type="button" class="primary-btn" id="ptPreviewPngBtn">Preview PNG</button>
-            <button type="button" class="secondary-btn" id="ptPreviewPdfBtn">Preview PDF</button>
+
+          <div>
+            <button type="button" id="ptCatToggleBtn" class="pt-cat-toggle-btn" aria-expanded="false">
+              <span>Fine-Tune Category Colors</span>
+              <span id="ptCatToggleArrow">▸</span>
+            </button>
+            <div id="ptCatCollapse" class="pt-cat-collapse">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                <button type="button" class="btn-small" id="ptResetCatColorsBtn">Reset Categories</button>
+              </div>
+              <div class="pt-cat-grid" id="ptCatColorGrid"></div>
+            </div>
           </div>
-          <button type="button" class="btn-small" id="ptResetAllBtn" style="width:100%;">Reset All Customizations</button>
+
+          <div>
+            <div class="pt-cust-sec-title">Element Brush</div>
+            <button type="button" class="secondary-btn" id="ptPaintModeBtn" style="width:100%;padding:8px 12px;font-size:0.78rem;font-weight:700;">🎨 Paint Individual Tiles</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Export & Print -->
+        <div id="ptCustPanel-export" class="pt-cust-panel">
+          <div style="font-size:0.75rem;color:var(--text-secondary);line-height:1.45;">
+            Preview your layout, switch between Light/Dark export themes, and toggle the title &amp; legend before saving.
+          </div>
+          <div class="pt-export-cards">
+            <button type="button" class="pt-export-card primary" id="ptPreviewPngBtn">
+              <strong>Export PNG</strong>
+              <span>High-DPI image (2×)</span>
+            </button>
+            <button type="button" class="pt-export-card" id="ptPreviewPdfBtn">
+              <strong>Print / PDF</strong>
+              <span>Landscape sheet</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -8435,6 +8629,103 @@
     });
   }
 
+  function makeUiSvg(paths, cls) {
+    return '<svg class="' + (cls || "ui-icon") + '" viewBox="0 0 24 24" aria-hidden="true">' + paths + "</svg>";
+  }
+
+  const UI_ICONS = {
+    search: makeUiSvg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'),
+    arrowUp: makeUiSvg('<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>'),
+    arrowDown: makeUiSvg('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>'),
+    arrowLeft: makeUiSvg('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>'),
+    arrowRight: makeUiSvg('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>'),
+    arrowBoth: makeUiSvg('<line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/>'),
+    swap: makeUiSvg('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
+    chevronDown: makeUiSvg('<polyline points="6 9 12 15 18 9"/>'),
+    rotate: makeUiSvg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>'),
+    upload: makeUiSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'),
+    sun: makeUiSvg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'),
+    moon: makeUiSvg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+    message: makeUiSvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+    scale: makeUiSvg('<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 6h4l-2-6z"/><path d="M19 7l-2 6h4l-2-6z"/><path d="M8 21h8"/>'),
+    table: makeUiSvg('<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/>'),
+    cards: makeUiSvg('<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>'),
+    brush: makeUiSvg('<path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>'),
+    play: makeUiSvg('<polygon points="6 4 20 12 6 20 6 4"/>'),
+    pause: makeUiSvg('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
+    plus: makeUiSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
+    minus: makeUiSvg('<line x1="5" y1="12" x2="19" y2="12"/>')
+  };
+
+  function upgradeStaticUiIcons() {
+    const homeSearchIcon = document.querySelector(".home-search-input-wrap > span:first-child");
+    if (homeSearchIcon) homeSearchIcon.innerHTML = UI_ICONS.search;
+    const ptSearchIcon = document.querySelector("#view-periodic .search-icon");
+    if (ptSearchIcon) ptSearchIcon.innerHTML = UI_ICONS.search;
+
+    const molarIcon = document.querySelector("#toggleCalcDrawerBtn > span:first-child");
+    if (molarIcon) molarIcon.innerHTML = UI_ICONS.scale;
+    const layoutIcon = document.querySelector("#ptLayoutToggleBtn > span:first-child");
+    if (layoutIcon) layoutIcon.innerHTML = ptPrefs.viewMode === "cards" ? UI_ICONS.cards : UI_ICONS.table;
+
+    const ptHint = document.querySelector(".pt-mobile-hint");
+    if (ptHint) ptHint.innerHTML = "Swipe horizontally to view all 18 groups " + UI_ICONS.arrowBoth;
+
+    const sortDir = document.getElementById("sortDirBtn");
+    if (sortDir) sortDir.innerHTML = ptState.sortAsc ? UI_ICONS.arrowUp : UI_ICONS.arrowDown;
+
+    const themeIcon = document.getElementById("themeIcon");
+    if (themeIcon) themeIcon.innerHTML = ptState.darkMode ? UI_ICONS.sun : UI_ICONS.moon;
+
+    const fbIcon = document.querySelector("#feedbackFabBtn > span:first-child");
+    if (fbIcon) fbIcon.innerHTML = UI_ICONS.message;
+
+    const paintPillLabel = document.querySelector("#ptPaintPill > span:first-child");
+    if (paintPillLabel) paintPillLabel.innerHTML = UI_ICONS.brush + " Brush:";
+
+    const zOut = document.getElementById("ptZoomOutBtn");
+    if (zOut) zOut.innerHTML = UI_ICONS.minus;
+    const zIn = document.getElementById("ptZoomInBtn");
+    if (zIn) zIn.innerHTML = UI_ICONS.plus;
+
+    const swapBtn = document.getElementById("swapUnitsBtn");
+    if (swapBtn) swapBtn.innerHTML = UI_ICONS.swap;
+
+    ["#techSubtabBtn", "#otherSubtabBtn", "[data-drawer-target]", "#molExtBtn"].forEach(function(sel) {
+      document.querySelectorAll(sel).forEach(function(el) {
+        if (el.innerHTML.indexOf("▾") !== -1) {
+          el.innerHTML = el.innerHTML.replace(/\s*▾/g, " " + UI_ICONS.chevronDown);
+        }
+      });
+    });
+
+    const molFileBtn = document.getElementById("molImportFileBtn");
+    if (molFileBtn) molFileBtn.innerHTML = UI_ICONS.upload + " File";
+    const mol3dImport = document.getElementById("mol3dImportBtn");
+    if (mol3dImport) mol3dImport.innerHTML = UI_ICONS.upload + " Import 3D";
+
+    const fRot = document.getElementById("fischRot180Btn");
+    if (fRot) fRot.innerHTML = UI_ICONS.rotate + " Rotate 180°";
+    const fMir = document.getElementById("fischMirrorBtn");
+    if (fMir) fMir.innerHTML = UI_ICONS.swap + " Mirror Image";
+
+    ["#rrlPrevPageBtn", "#inorgPgFlowBackBtn"].forEach(function(sel) {
+      const el = document.querySelector(sel);
+      if (el) el.innerHTML = UI_ICONS.arrowLeft + " " + el.textContent.replace("←", "").trim();
+    });
+    ["#rrlNextPageBtn", "#fischToChairBtn", "#ecToPtAnBtn", "#ecToPtCatBtn", "#phToColligBtn"].forEach(function(sel) {
+      const el = document.querySelector(sel);
+      if (el) el.innerHTML = el.textContent.replace("→", "").trim() + " " + UI_ICONS.arrowRight;
+    });
+
+    const rTit = document.getElementById("realTitrationBtn");
+    if (rTit) rTit.innerHTML = UI_ICONS.play + " Real Titration";
+    const rChr = document.getElementById("runChromAnimBtn");
+    if (rChr) rChr.innerHTML = UI_ICONS.play + " Run Elution";
+    const rKin = document.getElementById("runKinAnimBtn");
+    if (rKin) rKin.innerHTML = UI_ICONS.play + " Animate Decay";
+  }
+  
   /* =====================================================================
      0. BETA TESTING ACCESS GATE, 3-MIN IDLE LOGOUT & FEEDBACK MODAL
   ===================================================================== */
@@ -9722,6 +10013,9 @@ let autoUnlocked = false;
     const isStandard = !isCardView && ptState.sortBy === "z" && ptState.sortAsc;
     const isWide32 = ptPrefs.viewMode === "wide32" && isStandard;
     gridEl.classList.toggle("sorted-grid", !isStandard);
+
+    const hintEl = document.querySelector(".pt-mobile-hint");
+    if (hintEl) hintEl.style.display = isStandard ? "" : "none";
   
     const htmlParts = [];
     if (isStandard && !isWide32) {
@@ -10006,7 +10300,7 @@ let autoUnlocked = false;
     const sortDirBtn = document.getElementById("sortDirBtn");
     sortDirBtn.addEventListener("click", function() {
       ptState.sortAsc = !ptState.sortAsc;
-      sortDirBtn.textContent = ptState.sortAsc ? "↑" : "↓";
+      sortDirBtn.innerHTML = ptState.sortAsc ? UI_ICONS.arrowUp : UI_ICONS.arrowDown;
       renderGrid();
     });
 
@@ -10074,7 +10368,11 @@ let autoUnlocked = false;
       ptPrefs.viewMode = toCards ? "cards" : "standard";
       const btn = document.getElementById("ptLayoutToggleBtn");
       const lbl = document.getElementById("ptLayoutLabel");
-      if (btn) btn.classList.toggle("open", toCards);
+      if (btn) {
+        btn.classList.toggle("open", toCards);
+        const ic = btn.querySelector("span:first-child");
+        if (ic) ic.innerHTML = toCards ? UI_ICONS.cards : UI_ICONS.table;
+      }
       if (lbl) lbl.textContent = toCards ? "Cards" : "Table";
       document.querySelectorAll("#ptViewPills [data-pt-view]").forEach(function(b) {
         b.classList.toggle("active", b.dataset.ptView === ptPrefs.viewMode);
@@ -10091,6 +10389,7 @@ let autoUnlocked = false;
     const closeBtn = document.getElementById("ptCustomizeCloseBtn");
     const zoomSlider = document.getElementById("ptZoomSlider");
     const zoomValLbl = document.getElementById("ptZoomValLabel");
+    const zoomResetBtn = document.getElementById("ptZoomResetBtn");
     const catGrid = document.getElementById("ptCatColorGrid");
     const paintModeBtn = document.getElementById("ptPaintModeBtn");
     const paintColorIn = document.getElementById("ptPaintColorInput");
@@ -10103,27 +10402,34 @@ let autoUnlocked = false;
       document.querySelectorAll("#ptPalettePills [data-pt-palette]").forEach(function(b) {
         b.classList.toggle("active", b.dataset.ptPalette === ptPrefs.palette);
       });
-      if (zoomSlider) zoomSlider.value = String(Math.round((ptPrefs.zoom || 1) * 100));
-      if (zoomValLbl) zoomValLbl.textContent = Math.round((ptPrefs.zoom || 1) * 100) + "%";
+      const zoomPct = Math.round((ptPrefs.zoom || 1) * 100);
+      if (zoomSlider) zoomSlider.value = String(zoomPct);
+      if (zoomValLbl) zoomValLbl.textContent = zoomPct + "%";
+      if (zoomResetBtn) zoomResetBtn.disabled = zoomPct === 100;
+
       const tz = document.getElementById("ptToggleZ"); if (tz) tz.checked = ptPrefs.showZ;
       const tn = document.getElementById("ptToggleName"); if (tn) tn.checked = ptPrefs.showName;
       const tm = document.getElementById("ptToggleMass"); if (tm) tm.checked = ptPrefs.showMass;
       const tb = document.getElementById("ptToggleBlock"); if (tb) tb.checked = ptPrefs.showBlock;
       const bf = document.getElementById("ptBottomFieldSelect"); if (bf) bf.value = ptPrefs.bottomField || "auto";
-      const et = document.getElementById("ptExportThemeSelect"); if (et) et.value = ptPrefs.exportTheme || "light";
-      const elg = document.getElementById("ptExportLegendCheck"); if (elg) elg.checked = ptPrefs.exportIncludeLegend;
       if (paintColorIn) paintColorIn.value = ptPrefs.paintColor || "#fde047";
+
+      const colorHint = document.getElementById("ptColorModeHint");
+      if (colorHint) colorHint.classList.toggle("visible", ptState.colorMode !== "category");
+
       const layBtn = document.getElementById("ptLayoutToggleBtn");
       const layLbl = document.getElementById("ptLayoutLabel");
       if (layBtn) layBtn.classList.toggle("open", ptPrefs.viewMode === "cards");
       if (layLbl) layLbl.textContent = ptPrefs.viewMode === "cards" ? "Cards" : "Table";
       if (paintModeBtn) {
-        paintModeBtn.textContent = ptPrefs.paintMode ? "🎨 Paint Mode: ON" : "🎨 Paint Mode: OFF";
+        paintModeBtn.innerHTML = UI_ICONS.brush + " " + (ptPrefs.paintMode ? "Painting Active (Click to Stop)" : "Paint Individual Tiles");
         paintModeBtn.style.background = ptPrefs.paintMode ? "var(--brand-green)" : "";
+        paintModeBtn.style.borderColor = ptPrefs.paintMode ? "var(--brand-green)" : "";
         paintModeBtn.style.color = ptPrefs.paintMode ? "#ffffff" : "";
       }
       if (paintEraserBtn) {
         paintEraserBtn.style.background = ptPrefs.paintEraser ? "var(--brand-maroon)" : "";
+        paintEraserBtn.style.borderColor = ptPrefs.paintEraser ? "var(--brand-maroon)" : "";
         paintEraserBtn.style.color = ptPrefs.paintEraser ? "#ffffff" : "";
       }
     }
@@ -10132,10 +10438,10 @@ let autoUnlocked = false;
       if (!catGrid) return;
       catGrid.innerHTML = Object.keys(CATEGORIES).map(function(key) {
         const pair = getCategoryColorPair(key, ptState.darkMode);
-        return '<div class="pt-cat-item">' +
+        return '<label class="pt-cat-item">' +
           '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + CATEGORIES[key].label.replace(" Metal", "") + "</span>" +
           '<input type="color" class="pt-color-picker" data-cat-pick="' + key + '" value="' + pair.bg + '">' +
-        "</div>";
+        "</label>";
       }).join("");
       catGrid.querySelectorAll("[data-cat-pick]").forEach(function(inp) {
         inp.addEventListener("input", function() {
@@ -10146,6 +10452,40 @@ let autoUnlocked = false;
         });
       });
     }
+
+    onEl("ptCustTabs", "click", function(e) {
+      const btn = e.target.closest("[data-cust-tab]");
+      if (!btn) return;
+      const tab = btn.dataset.custTab;
+      document.querySelectorAll("#ptCustTabs .pt-cust-tab-btn").forEach(function(b) {
+        const act = b.dataset.custTab === tab;
+        b.classList.toggle("active", act);
+        b.setAttribute("aria-selected", String(act));
+      });
+      document.querySelectorAll("#ptCustomizeDrawer .pt-cust-panel").forEach(function(p) {
+        p.classList.toggle("active", p.id === "ptCustPanel-" + tab);
+      });
+    });
+
+    onEl("ptCatToggleBtn", "click", function() {
+      const box = document.getElementById("ptCatCollapse");
+      const btn = document.getElementById("ptCatToggleBtn");
+      const arr = document.getElementById("ptCatToggleArrow");
+      if (!box) return;
+      const isOpen = box.classList.toggle("open");
+      if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+      if (arr) arr.textContent = isOpen ? "▾" : "▸";
+    });
+
+    onEl("ptSwitchToCatBtn", "click", function() {
+      const sel = document.getElementById("colorModeSelect");
+      if (sel) sel.value = "category";
+      ptState.colorMode = "category";
+      renderLegend();
+      renderGrid();
+      syncCustomizerUi();
+    });
+    onEl("colorModeSelect", "change", syncCustomizerUi);
 
     if (fab && drawer) {
       fab.addEventListener("click", function() {
@@ -10174,7 +10514,7 @@ let autoUnlocked = false;
         const sSel = document.getElementById("sortBySelect");
         const sDir = document.getElementById("sortDirBtn");
         if (sSel) sSel.value = "z";
-        if (sDir) sDir.textContent = "↑";
+        if (sDir) sDir.innerHTML = UI_ICONS.arrowUp;
       }
       savePtPrefs();
       applyPtPrefsToDom();
@@ -10239,7 +10579,11 @@ let autoUnlocked = false;
     if (paintModeBtn) {
       paintModeBtn.addEventListener("click", function() {
         ptPrefs.paintMode = !ptPrefs.paintMode;
-        if (ptPrefs.paintMode) ptPrefs.paintEraser = false;
+        if (ptPrefs.paintMode) {
+          ptPrefs.paintEraser = false;
+          if (drawer) drawer.classList.remove("open");
+          if (fab) fab.setAttribute("aria-expanded", "false");
+        }
         applyPtPrefsToDom();
         syncCustomizerUi();
       });
@@ -10272,15 +10616,6 @@ let autoUnlocked = false;
       renderGrid();
     });
 
-    onEl("ptExportThemeSelect", "change", function(e) {
-      ptPrefs.exportTheme = e.target.value;
-      savePtPrefs();
-    });
-    onEl("ptExportLegendCheck", "change", function(e) {
-      ptPrefs.exportIncludeLegend = Boolean(e.target.checked);
-      savePtPrefs();
-    });
-
     onEl("ptResetAllBtn", "click", function() {
       ptPrefs = JSON.parse(JSON.stringify(DEFAULT_PT_PREFS));
       savePtPrefs();
@@ -10290,7 +10625,7 @@ let autoUnlocked = false;
       renderLegend();
       renderGrid();
     });
-
+    
     // --- High-DPI Canvas Renderer & Export Preview Modal ---
     let activeExportMode = "png";
     const previewOverlay = document.getElementById("ptExportPreviewOverlay");
@@ -10499,9 +10834,17 @@ let autoUnlocked = false;
 
     onEl("ptPreviewPngBtn", "click", function() { openExportPreview("png"); });
     onEl("ptPreviewPdfBtn", "click", function() { openExportPreview("pdf"); });
-    if (previewThemeSel) previewThemeSel.addEventListener("change", refreshExportPreview);
-    if (previewLegendChk) previewLegendChk.addEventListener("change", refreshExportPreview);
-
+    if (previewThemeSel) previewThemeSel.addEventListener("change", function() {
+      ptPrefs.exportTheme = previewThemeSel.value;
+      savePtPrefs();
+      refreshExportPreview();
+    });
+    if (previewLegendChk) previewLegendChk.addEventListener("change", function() {
+      ptPrefs.exportIncludeLegend = Boolean(previewLegendChk.checked);
+      savePtPrefs();
+      refreshExportPreview();
+    });
+    
     function closeExportPreview() {
       if (previewOverlay) previewOverlay.classList.remove("open");
     }
@@ -17561,7 +17904,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         return '<div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;">' +
           '<span class="mono" style="font-size:0.74rem;font-weight:700;color:var(--text-muted);">C' + (idx + 2) + "</span>" +
           '<input type="text" class="input-box mono fisch-in-l" data-idx="' + idx + '" value="' + escapeHtml(row.L) + '" placeholder="Left">' +
-          '<button type="button" class="btn-small fisch-swap-row" data-idx="' + idx + '" title="Swap Left/Right">⇄</button>' +
+          '<button type="button" class="btn-small fisch-swap-row" data-idx="' + idx + '" title="Swap Left/Right">' + UI_ICONS.swap + "</button>" +
           '<input type="text" class="input-box mono fisch-in-r" data-idx="' + idx + '" value="' + escapeHtml(row.R) + '" placeholder="Right">' +
         "</div>";
       }).join("");
@@ -23657,11 +24000,11 @@ function exportStructurePng(transparentArg) {
     if (vlabState.chromTimer) { clearInterval(vlabState.chromTimer); vlabState.chromTimer = null; }
     if (vlabState.kinTimer) { clearInterval(vlabState.kinTimer); vlabState.kinTimer = null; }
     const titBtn = document.getElementById("realTitrationBtn");
-    if (titBtn) titBtn.textContent = "▶ Real Titration";
+    if (titBtn) titBtn.innerHTML = UI_ICONS.play + " Real Titration";
     const chromBtn = document.getElementById("runChromAnimBtn");
-    if (chromBtn) chromBtn.textContent = "▶ Run Elution";
+    if (chromBtn) chromBtn.innerHTML = UI_ICONS.play + " Run Elution";
     const kinBtn = document.getElementById("runKinAnimBtn");
-    if (kinBtn) kinBtn.textContent = "▶ Animate Decay";
+    if (kinBtn) kinBtn.innerHTML = UI_ICONS.play + " Animate Decay";
   }
 
   function bindRangeAndNumber(rangeId, numId, onChangeFn) {
@@ -25222,7 +25565,7 @@ function exportStructurePng(transparentArg) {
         volSlider.value = 0;
         volNum.value = "0.0";
       }
-      document.getElementById("realTitrationBtn").textContent = "⏸ Pause Drip";
+      document.getElementById("realTitrationBtn").innerHTML = UI_ICONS.pause + " Pause Drip";
       vlabState.titTimer = setInterval(function() {
         const maxTit = getMaxTit();
         const cur = parseFloat(volNum.value) || 0;
@@ -25343,7 +25686,7 @@ function exportStructurePng(transparentArg) {
     onEl("runChromAnimBtn", "click", function() {
       if (vlabState.chromTimer) { stopAllVLabAnimations(); return; }
       vlabState.chromProgress = 0.05;
-      document.getElementById("runChromAnimBtn").textContent = "⏸ Running...";
+      document.getElementById("runChromAnimBtn").innerHTML = UI_ICONS.pause + " Running...";
       vlabState.chromTimer = setInterval(function() {
         vlabState.chromProgress += 0.03;
         if (vlabState.chromProgress >= 1.0) {
@@ -25369,7 +25712,7 @@ function exportStructurePng(transparentArg) {
     onEl("runKinAnimBtn", "click", function() {
       if (vlabState.kinTimer) { stopAllVLabAnimations(); return; }
       vlabState.kinTime = 0;
-      document.getElementById("runKinAnimBtn").textContent = "⏸ Animating...";
+      document.getElementById("runKinAnimBtn").innerHTML = UI_ICONS.pause + " Animating...";
       vlabState.kinTimer = setInterval(function() {
         const maxT = getKineticsParams().maxT;
         vlabState.kinTime += maxT / 60;
@@ -25611,7 +25954,7 @@ function exportStructurePng(transparentArg) {
         ptState.darkMode = true;
         document.documentElement.setAttribute("data-theme", "dark");
         const ti = document.getElementById("themeIcon"), tl = document.getElementById("themeLabel");
-        if (ti) ti.textContent = "☀️";
+        if (ti) ti.innerHTML = UI_ICONS.sun;
         if (tl) tl.textContent = "Light";
       }
     } catch (e) {}
@@ -25640,7 +25983,7 @@ function exportStructurePng(transparentArg) {
       ptState.darkMode = !ptState.darkMode;
       document.documentElement.setAttribute("data-theme", ptState.darkMode ? "dark" : "light");
       try { localStorage.setItem("photon_theme_v1", ptState.darkMode ? "dark" : "light"); } catch (e) {}
-      document.getElementById("themeIcon").textContent = ptState.darkMode ? "☀️" : "🌙";
+      document.getElementById("themeIcon").innerHTML = ptState.darkMode ? UI_ICONS.sun : UI_ICONS.moon;
       document.getElementById("themeLabel").textContent = ptState.darkMode ? "Light" : "Dark";
       renderLegend();
       renderGrid();
@@ -25682,6 +26025,7 @@ function exportStructurePng(transparentArg) {
     setupLabAssist();
     setupOrganicBuilder();
     setupVirtualLabs();
+    upgradeStaticUiIcons();
   }
 
   if (document.readyState === "loading") {
