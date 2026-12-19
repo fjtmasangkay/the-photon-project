@@ -3884,6 +3884,158 @@
       grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
       gap: 6px;
     }
+
+    .container {
+      padding: 12px 12px 48px;
+    }
+
+    .workspace-top {
+      padding: 16px 14px;
+    }
+
+    .tool-panel,
+    .form-card,
+    .org-sidebar {
+      padding: 14px 12px;
+    }
+
+    .canvas-card {
+      padding: 12px;
+    }
+
+    .photon-footer {
+      padding: 16px 14px 86px;
+    }
+
+    .input-box,
+    .beta-input,
+    .formula-input,
+    .num-inline,
+    .feedback-textarea,
+    .cal-table input,
+    .cal-table select,
+    #homeSearchInput {
+      font-size: 16px;
+    }
+
+    .btn-small,
+    .chip-btn {
+      min-height: 34px;
+    }
+
+    #labSubtabs {
+      gap: 5px;
+    }
+
+    #labSubtabs .subtab-btn {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+    }
+
+    #vlabTabs,
+    .tech-domain-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    #vlabTabs::-webkit-scrollbar,
+    .tech-domain-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    #vlabTabs .subtab-btn,
+    .tech-domain-pills .chip-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .org-toolbar {
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+    }
+
+    .org-toolbar-row {
+      display: none;
+    }
+
+    .org-mobile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .org-mobile-rail {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .org-mobile-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .org-mobile-rail .org-tool-group {
+      flex-shrink: 0;
+    }
+
+    .org-mobile-more-btn {
+      display: inline-flex !important;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      min-height: 32px;
+      padding: 4px 9px;
+      flex-shrink: 0;
+    }
+
+    .org-mobile-more-btn.open {
+      background: var(--brand-maroon);
+      border-color: var(--brand-maroon);
+      color: #ffffff;
+    }
+
+    .org-mobile-more {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    .org-mobile-more.open {
+      display: flex;
+    }
+
+    .org-mobile-top,
+    .org-mobile-rail,
+    .org-mobile-more,
+    .org-mobile-more-btn {
+      display: none;
+    }
+
+    body.pt-paint-open #ptCustomizeFab,
+    body.pt-paint-open #feedbackFabBtn {
+      display: none !important;
+    }
+
+    @media (max-width: 1080px) {
+      body.pt-inspector-open #ptCustomizeFab,
+      body.pt-inspector-open #feedbackFabBtn {
+        display: none !important;
+      }
+    }
   }
   
 </style>
@@ -7512,7 +7664,16 @@
         <div class="canvas-card">
           <!-- Primary Two-Row Capsule Toolbar -->
           <div class="org-toolbar" id="orgToolbar">
-            <!-- Row 1: History, Atoms, Bonds, Rings & Edit -->
+            <div class="org-mobile-top" id="orgMobileTopBar">
+                    <div class="org-tool-group" id="orgMobileQuickCap"></div>
+                  </div>
+                  <div class="org-mobile-rail" id="orgMobileChemRail"></div>
+                  <div class="org-mobile-more" id="orgMobileMoreTray">
+                    <div class="org-tool-group" id="orgMobileSecCap"></div>
+                  </div>
+                  <button type="button" class="tool-chip org-mobile-more-btn" id="orgMobileMoreBtn" aria-expanded="false" title="More Tools &amp; Export">
+                    <span>⋯</span> <span>More</span>
+                  </button>
             <!-- Row 1: History, Core Atoms, Bonds + Stereo, Primary Rings & Edit -->
             <div class="org-toolbar-row">
               <div class="org-tool-group" title="History">
@@ -9625,6 +9786,7 @@ let autoUnlocked = false;
 
     const pill = document.getElementById("ptPaintPill");
     if (pill) pill.classList.toggle("open", Boolean(ptPrefs.paintMode));
+    document.body.classList.toggle("pt-paint-open", Boolean(ptPrefs.paintMode));
   }
 
   const RAW_ELEMENTS = [
@@ -10220,6 +10382,11 @@ let autoUnlocked = false;
     const gridEl = document.getElementById("periodicGrid");
     const inspectorPanel = document.getElementById("inspectorPanel");
     const formulaInput = document.getElementById("formulaInput");
+    if (inspectorPanel && typeof MutationObserver !== "undefined") {
+      new MutationObserver(function() {
+        document.body.classList.toggle("pt-inspector-open", inspectorPanel.classList.contains("open"));
+      }).observe(inspectorPanel, { attributes: true, attributeFilter: ["class"] });
+    }
 
     gridEl.addEventListener("click", function(e) {
       const tile = e.target.closest(".el-tile");
@@ -23403,11 +23570,8 @@ function exportStructurePng(transparentArg) {
       if (!btn) return;
       molState.tool = btn.dataset.molTool;
       card.querySelectorAll("[data-mol-tool]").forEach(function(b) { b.classList.toggle("active", b === btn); });
-      const statusEl = document.getElementById("molToolStatusText");
-      if (statusEl) {
-        const toolLabel = btn.getAttribute("title") || btn.textContent.trim() || molState.tool;
-        statusEl.innerHTML = "Active: <strong>" + toolLabel + '</strong> • Keys: <code class="mono">1/2/3</code> bonds, <code class="mono">C/N/O/S/F</code>, <code class="mono">L</code> lasso, <code class="mono">E</code> erase, <code class="mono">Del</code>';
-      }
+      molState.activeToolLabel = btn.getAttribute("title") || btn.textContent.trim() || molState.tool;
+      refreshMolStatusText();
       canvas.style.cursor = molState.tool === "pan" ? "grab" : "crosshair";
       if (molState.tool !== "lasso") {
         molState.selectedAtomIds = [];
@@ -23622,17 +23786,32 @@ function exportStructurePng(transparentArg) {
       btn.addEventListener("click", function() { loadMolPreset(btn.dataset.preset); });
     });
 
+    function refreshMolStatusText() {
+      const statusEl = document.getElementById("molToolStatusText");
+      if (!statusEl) return;
+      const label = molState.activeToolLabel || "Carbon (C)";
+      if (molState.canvasLocked) {
+        statusEl.innerHTML = "Active: <strong>" + label + "</strong> • Canvas scroll-locked (tap <strong>🔒 Locked</strong> to draw)";
+        return;
+      }
+      const isNarrow = window.matchMedia("(max-width: 640px)").matches;
+      statusEl.innerHTML = isNarrow
+        ? "Active: <strong>" + label + "</strong> • Drag on canvas to bond or tap to place"
+        : "Active: <strong>" + label + '</strong> • Keys: <code class="mono">1/2/3</code> bonds, <code class="mono">C/N/O/S/F</code>, <code class="mono">L</code> lasso, <code class="mono">E</code> erase, <code class="mono">Del</code>';
+    }
+
     function updateCanvasLockUI() {
       const lockBtn = document.getElementById("molLockBtn");
       const locked = Boolean(molState.canvasLocked);
       if (lockBtn) {
         lockBtn.setAttribute("aria-pressed", String(locked));
-        lockBtn.textContent = locked ? "🔒 Locked" : "🔓 Lock";
+        lockBtn.textContent = locked ? "🔒 Locked" : "🔓 Unlock";
         lockBtn.classList.toggle("active", locked);
       }
       if (canvas) {
         canvas.style.cursor = (locked || molState.tool === "pan") ? "grab" : "crosshair";
       }
+      refreshMolStatusText();
     }
 
     onEl("molLockBtn", "click", function() {
@@ -23942,6 +24121,86 @@ function exportStructurePng(transparentArg) {
     canvas.addEventListener("touchend", onPointerUp);
     const isMobileViewport = window.matchMedia("(max-width: 768px)").matches || ("ontouchstart" in window && window.innerWidth <= 900);
     molState.canvasLocked = isMobileViewport;
+    const orgToolbar = document.getElementById("orgToolbar");
+    const mTop = document.getElementById("orgMobileTopBar");
+    const mRail = document.getElementById("orgMobileChemRail");
+    const mMore = document.getElementById("orgMobileMoreTray");
+    const mMoreBtn = document.getElementById("orgMobileMoreBtn");
+    const mQuickCap = document.getElementById("orgMobileQuickCap");
+    const mSecCap = document.getElementById("orgMobileSecCap");
+
+    const desktopRows = orgToolbar ? Array.from(orgToolbar.querySelectorAll(".org-toolbar-row")) : [];
+    const histGroup = orgToolbar ? orgToolbar.querySelector('[title="History"]') : null;
+    const atomsGroup = orgToolbar ? orgToolbar.querySelector('[title="Common Atoms"]') : null;
+    const bondsGroup = orgToolbar ? orgToolbar.querySelector('[title="Bonds & Stereochemistry"]') : null;
+    const ringsGroup = orgToolbar ? orgToolbar.querySelector('[title="Primary Rings"]') : null;
+    const eraseGroup = orgToolbar ? orgToolbar.querySelector('[title="Erase & Clear"]') : null;
+    const eraseBtn = orgToolbar ? orgToolbar.querySelector('[data-mol-tool="erase"]') : null;
+    const clearBtn = document.getElementById("clearMolBtn");
+    const selGroup = orgToolbar ? orgToolbar.querySelector('[title="Selection & Pan"]') : null;
+    const lassoBtn = orgToolbar ? orgToolbar.querySelector('[data-mol-tool="lasso"]') : null;
+    const panBtn = orgToolbar ? orgToolbar.querySelector('[data-mol-tool="pan"]') : null;
+    const alignGroup = orgToolbar ? orgToolbar.querySelector('[title="Align & Transform"]') : null;
+    const viewGroup = orgToolbar ? orgToolbar.querySelector('[title="Viewport"]') : null;
+    const palettesGroup = orgToolbar ? orgToolbar.querySelector('[title="Palettes & Annotations"]') : null;
+    const lockGroup = orgToolbar ? orgToolbar.querySelector(".mol-lock-group") : null;
+    const exportWrap = desktopRows[1] ? desktopRows[1].querySelector(".org-tool-group--right") : null;
+
+    const desktopSnapshots = [
+      { parent: eraseGroup, children: eraseGroup ? Array.from(eraseGroup.children) : [] },
+      { parent: selGroup, children: selGroup ? Array.from(selGroup.children) : [] },
+      { parent: desktopRows[0], children: desktopRows[0] ? Array.from(desktopRows[0].children) : [] },
+      { parent: desktopRows[1], children: desktopRows[1] ? Array.from(desktopRows[1].children) : [] }
+    ];
+
+    let orgMobileModeActive = null;
+    function syncOrgMobileToolbar() {
+      if (!orgToolbar || !mTop || !mRail || !mMore || !mMoreBtn || !mQuickCap || !mSecCap) return;
+      const isPhone = window.matchMedia("(max-width: 640px)").matches;
+      if (isPhone === orgMobileModeActive) return;
+      orgMobileModeActive = isPhone;
+
+      if (isPhone) {
+        if (lockGroup) mTop.appendChild(lockGroup);
+        if (histGroup) mTop.appendChild(histGroup);
+        if (eraseBtn) mQuickCap.appendChild(eraseBtn);
+        if (lassoBtn) mQuickCap.appendChild(lassoBtn);
+        mTop.appendChild(mQuickCap);
+        mTop.appendChild(mMoreBtn);
+
+        if (atomsGroup) mRail.appendChild(atomsGroup);
+        if (bondsGroup) mRail.appendChild(bondsGroup);
+        if (ringsGroup) mRail.appendChild(ringsGroup);
+        if (palettesGroup) mRail.appendChild(palettesGroup);
+
+        if (alignGroup) mMore.appendChild(alignGroup);
+        if (viewGroup) mMore.appendChild(viewGroup);
+        if (panBtn) mSecCap.appendChild(panBtn);
+        if (clearBtn) mSecCap.appendChild(clearBtn);
+        mMore.appendChild(mSecCap);
+        if (exportWrap) mMore.appendChild(exportWrap);
+      } else {
+        mMore.classList.remove("open");
+        mMoreBtn.classList.remove("open");
+        mMoreBtn.setAttribute("aria-expanded", "false");
+        desktopSnapshots.forEach(function(snap) {
+          if (!snap.parent) return;
+          snap.children.forEach(function(ch) { snap.parent.appendChild(ch); });
+        });
+        orgToolbar.appendChild(mMoreBtn);
+      }
+      refreshMolStatusText();
+    }
+
+    if (mMoreBtn && mMore) {
+      mMoreBtn.addEventListener("click", function() {
+        const isOpen = mMore.classList.toggle("open");
+        mMoreBtn.classList.toggle("open", isOpen);
+        mMoreBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+    syncOrgMobileToolbar();
+    window.addEventListener("resize", syncOrgMobileToolbar);
 
     resizeMolCanvas();
     updateCanvasLockUI();
