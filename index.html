@@ -8179,7 +8179,6 @@
             <div class="result-banner" id="spReadout"></div>
             <button type="button" class="btn-small" id="spToBufferBtn" style="margin-top:8px;width:100%;">Buffer at this pH</button>
           </div>
-          </div>
         </aside>
       </div>
     </div>
@@ -23380,22 +23379,25 @@ function exportStructurePng(transparentArg) {
   }
 
   function activateVLab(labId) {
-    stopAllVLabAnimations();
-    resetVLabViewport();
-    vlabState.active = labId;
-    ["titration", "beer", "soil", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
-      b.classList.toggle("active", b.dataset.vlab === labId);
-    });
-    ["titration", "beer", "soil", "chrom", "kinetics", "cft"].forEach(function(id) {
-      const ctrl = document.getElementById("vlabControls-" + id);
-      if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
-    });
-    const burBox = document.getElementById("buretteVisualBox");
-    if (burBox) burBox.style.display = labId === "titration" ? "flex" : "none";
-    resizeLabCanvas();
-    renderActiveVLab();
-  }
+  stopAllVLabAnimations();
+  resetVLabViewport();
+  vlabState.active = labId;
 
+  document.querySelectorAll("#vlabTabs .subtab-btn").forEach(function(b) {
+    b.classList.toggle("active", b.dataset.vlab === labId);
+  });
+
+  ["titration", "beer", "soil", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
+    const ctrl = document.getElementById("vlabControls-" + id);
+    if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
+  });
+
+  const burBox = document.getElementById("buretteVisualBox");
+  if (burBox) burBox.style.display = labId === "titration" ? "flex" : "none";
+  resizeLabCanvas();
+  renderActiveVLab();
+}
+  
   function computeTitrationPH(acidType, ca, va, cb, vb) {
     const kw = 1e-14;
     const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
