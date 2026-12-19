@@ -3957,11 +3957,11 @@
       padding-bottom: 8px;
     }
 
-    .org-toolbar-row {
+    #orgToolbar .org-toolbar-row {
       display: none;
     }
 
-    .org-mobile-top {
+    #orgToolbar .org-mobile-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3969,7 +3969,7 @@
       width: 100%;
     }
 
-    .org-mobile-rail {
+    #orgToolbar .org-mobile-rail {
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
@@ -3981,16 +3981,16 @@
       padding-bottom: 2px;
     }
 
-    .org-mobile-rail::-webkit-scrollbar {
+    #orgToolbar .org-mobile-rail::-webkit-scrollbar {
       display: none;
     }
 
-    .org-mobile-rail .org-tool-group {
+    #orgToolbar .org-mobile-rail .org-tool-group {
       flex-shrink: 0;
     }
 
-    .org-mobile-more-btn {
-      display: inline-flex !important;
+    #orgToolbar .org-mobile-more-btn {
+      display: inline-flex;
       background: var(--bg-primary);
       border: 1px solid var(--border-color);
       min-height: 32px;
@@ -3998,13 +3998,13 @@
       flex-shrink: 0;
     }
 
-    .org-mobile-more-btn.open {
+    #orgToolbar .org-mobile-more-btn.open {
       background: var(--brand-maroon);
       border-color: var(--brand-maroon);
       color: #ffffff;
     }
 
-    .org-mobile-more {
+    #orgToolbar .org-mobile-more {
       display: none;
       flex-wrap: wrap;
       align-items: center;
@@ -4014,27 +4014,34 @@
       border-top: 1px dashed var(--border-color);
     }
 
-    .org-mobile-more.open {
+    #orgToolbar .org-mobile-more.open {
       display: flex;
     }
+  }
 
-    .org-mobile-top,
-    .org-mobile-rail,
-    .org-mobile-more,
-    .org-mobile-more-btn {
-      display: none;
-    }
-
-    body.pt-paint-open #ptCustomizeFab,
-    body.pt-paint-open #feedbackFabBtn {
+  @media (min-width: 641px) {
+    #orgToolbar .org-mobile-top,
+    #orgToolbar .org-mobile-rail,
+    #orgToolbar .org-mobile-more,
+    #orgToolbar .org-mobile-more-btn {
       display: none !important;
     }
+  }
 
-    @media (max-width: 1080px) {
-      body.pt-inspector-open #ptCustomizeFab,
-      body.pt-inspector-open #feedbackFabBtn {
-        display: none !important;
-      }
+  #orgToolbar .ui-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  body.pt-paint-open #ptCustomizeFab,
+  body.pt-paint-open #feedbackFabBtn {
+    display: none !important;
+  }
+
+  @media (max-width: 1080px) {
+    body.pt-inspector-open #ptCustomizeFab,
+    body.pt-inspector-open #feedbackFabBtn {
+      display: none !important;
     }
   }
   
