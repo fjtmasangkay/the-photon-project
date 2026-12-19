@@ -2270,6 +2270,11 @@
     display: block;
   }
 
+  .hm-bar {
+    text-decoration: overline;
+    text-decoration-thickness: 1.5px;
+  }
+
   .history-sidebar {
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
@@ -6509,28 +6514,28 @@
                 </div>
               </div>
             </div>
-            
+
             <!-- Domain 7: Inorganic Chemistry -->
             <div id="other-domain-inorganic" class="tech-domain-section">
               <div class="tool-grid-2">
                 <!-- Card 1: Solid State & Crystallography -->
                 <div class="form-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h4 style="margin-bottom:0;">1. Solid State &amp; Crystallography</h4>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <h4 style="margin-bottom:0;">1. Solid State &amp; XRD</h4>
                     <select id="inorgSsMode" class="input-box" style="width:auto;padding:3px 7px;font-size:0.75rem;font-weight:700;">
                       <option value="density" selected>Unit Cell &amp; Density</option>
-                      <option value="bragg">Bragg's Law &amp; XRD</option>
-                      <option value="coord">Coordinate Counter</option>
-                      <option value="defect">Defects (Schottky/Frenkel)</option>
+                      <option value="bragg">Bragg's Law (XRD)</option>
+                      <option value="coord">Cell Atom Counter</option>
+                      <option value="defect">Schottky / Frenkel</option>
                     </select>
                   </div>
 
-                  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
-                    <button type="button" class="chip-btn inorg-ss-preset" data-m="58.44" data-z="4" data-a="564.0" data-hkl="2,0,0">NaCl (fcc)</button>
-                    <button type="button" class="chip-btn inorg-ss-preset" data-m="168.36" data-z="1" data-a="412.3" data-hkl="1,1,0">CsCl (bcc-like)</button>
-                    <button type="button" class="chip-btn inorg-ss-preset" data-m="63.55" data-z="4" data-a="361.5" data-hkl="1,1,1">Cu Metal</button>
-                    <button type="button" class="chip-btn inorg-ss-preset" data-m="55.85" data-z="2" data-a="286.6" data-hkl="1,1,0">α-Fe (bcc)</button>
-                    <button type="button" class="chip-btn inorg-ss-preset" data-m="135.96" data-z="1" data-a="380.0" data-hkl="1,0,0">Perovskite</button>
+                  <div id="inorgSsPresetsWrap" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                    <button type="button" class="chip-btn inorg-ss-preset" data-m="58.44" data-z="4" data-a="564.0" data-rho="2.165" data-hkl="2,0,0">NaCl</button>
+                    <button type="button" class="chip-btn inorg-ss-preset" data-m="168.36" data-z="1" data-a="412.3" data-rho="3.988" data-hkl="1,1,0">CsCl</button>
+                    <button type="button" class="chip-btn inorg-ss-preset" data-m="63.55" data-z="4" data-a="361.5" data-rho="8.96" data-hkl="1,1,1">Cu (fcc)</button>
+                    <button type="button" class="chip-btn inorg-ss-preset" data-m="55.85" data-z="2" data-a="286.6" data-rho="7.874" data-hkl="1,1,0">α-Fe (bcc)</button>
+                    <button type="button" class="chip-btn inorg-ss-preset" data-m="135.96" data-z="1" data-a="380.0" data-rho="4.11" data-hkl="1,0,0">CaTiO₃</button>
                   </div>
 
                   <!-- Mode A: Density & Cell Parameter -->
@@ -6541,12 +6546,12 @@
                         <input type="number" id="inorgSsM" class="input-box mono" value="58.44" step="any">
                       </div>
                       <div class="field-group">
-                        <label for="inorgSsZ">Formula Units / Cell (Z)</label>
+                        <label for="inorgSsZ">Formula Units (Z)</label>
                         <input type="number" id="inorgSsZ" class="input-box mono" value="4" min="1" step="1">
                       </div>
                     </div>
                     <div class="field-row">
-                      <div class="field-group">
+                      <div class="field-group" id="inorgSsAGroup">
                         <label for="inorgSsA">Edge Length a</label>
                         <div class="input-with-unit">
                           <input type="number" id="inorgSsA" class="input-box mono" value="564.0" step="any">
@@ -6556,10 +6561,15 @@
                           </select>
                         </div>
                       </div>
+                      <div class="field-group" id="inorgSsRhoGroup" style="display:none;">
+                        <label for="inorgSsRho">Density ρ (g/cm³)</label>
+                        <input type="number" id="inorgSsRho" class="input-box mono" value="2.165" step="any">
+                      </div>
                       <div class="field-group">
                         <label for="inorgSsSolve">Solve For</label>
                         <select id="inorgSsSolve" class="input-box">
-                          <option value="rho" selected>Density ρ (g/cm³)</option>
+                          <option value="rho" selected>Density ρ</option>
+                          <option value="a">Edge Length a</option>
                         </select>
                       </div>
                     </div>
@@ -6567,10 +6577,14 @@
 
                   <!-- Mode B: Bragg's Law & Miller Indices -->
                   <div id="inorgSsBraggBox" style="display:none;">
+                    <div style="display:flex;gap:5px;margin-bottom:8px;">
+                      <button type="button" class="chip-btn inorg-xray-chip" data-wave="1.5406">Cu Kα (1.5406 Å)</button>
+                      <button type="button" class="chip-btn inorg-xray-chip" data-wave="0.7107">Mo Kα (0.7107 Å)</button>
+                    </div>
                     <div class="field-row">
                       <div class="field-group">
-                        <label for="inorgBraggWave">X-ray λ (Å)</label>
-                        <input type="number" id="inorgBraggWave" class="input-box mono" value="1.5406" step="any" title="Cu Kα = 1.5406 Å">
+                        <label for="inorgBraggWave">Wavelength λ (Å)</label>
+                        <input type="number" id="inorgBraggWave" class="input-box mono" value="1.5406" step="any">
                       </div>
                       <div class="field-group">
                         <label for="inorgBraggOrder">Order (n)</label>
@@ -6579,7 +6593,7 @@
                     </div>
                     <div class="field-row">
                       <div class="field-group">
-                        <label for="inorgBraggTheta">Diffraction Angle θ (°)</label>
+                        <label for="inorgBraggTheta">Bragg Angle θ (°)</label>
                         <input type="number" id="inorgBraggTheta" class="input-box mono" value="15.87" step="any">
                       </div>
                       <div class="field-group">
@@ -6591,8 +6605,7 @@
 
                   <!-- Mode C: Fractional Coordinate Multiplicity Counter -->
                   <div id="inorgSsCoordBox" style="display:none;">
-                    <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:6px;">Input atom counts by unit-cell position to calculate Z:</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
                       <div class="field-group" style="margin-bottom:0;">
                         <label for="inorgSiteCorner">Corner (×⅛)</label>
                         <input type="number" id="inorgSiteCorner" class="input-box mono" value="8" min="0" step="1">
@@ -6618,39 +6631,43 @@
                       <div class="field-group">
                         <label for="inorgDefType">Defect Type</label>
                         <select id="inorgDefType" class="input-box">
-                          <option value="schottky" selected>Schottky (Pair vacancy, n = N·e⁻ᵟᴴ/²ᵏᵀ)</option>
-                          <option value="frenkel">Frenkel (Vacancy-interstitial, n = √(NN')·e⁻ᵟᴴ/²ᵏᵀ)</option>
+                          <option value="schottky" selected>Schottky (Pair Vacancy)</option>
+                          <option value="frenkel">Frenkel (Interstitial)</option>
                         </select>
                       </div>
                       <div class="field-group">
-                        <label for="inorgDefTemp">Temperature (K)</label>
+                        <label for="inorgDefTemp">Temp. T (K)</label>
                         <input type="number" id="inorgDefTemp" class="input-box mono" value="1000" min="100" step="10">
                       </div>
                     </div>
                     <div class="field-row">
                       <div class="field-group">
-                        <label for="inorgDefH">Formation Energy ΔH (eV)</label>
+                        <label for="inorgDefH">ΔH<sub>f</sub> (eV)</label>
                         <input type="number" id="inorgDefH" class="input-box mono" value="2.10" step="0.05">
                       </div>
                       <div class="field-group">
-                        <label for="inorgDefSites">Total Lattice Sites (N/cm³)</label>
+                        <label for="inorgDefSites">Lattice Sites N (cm⁻³)</label>
                         <input type="text" id="inorgDefSites" class="input-box mono" value="2.2e22">
                       </div>
                     </div>
+                    <div class="field-group" id="inorgDefInterGroup" style="display:none;">
+                      <label for="inorgDefInterSites">Interstitial Sites N<sub>i</sub> (cm⁻³)</label>
+                      <input type="text" id="inorgDefInterSites" class="input-box mono" value="4.4e22">
+                    </div>
                   </div>
 
-                  <button type="button" class="primary-btn" id="calcInorgSsBtn" style="margin-top:4px;">Calculate Solid State</button>
+                  <button type="button" class="primary-btn" id="calcInorgSsBtn" style="margin-top:4px;">Log</button>
                   <div id="inorgSsResult" class="result-banner"></div>
                 </div>
 
                 <!-- Card 2: Coordination Chemistry & CFSE -->
                 <div class="form-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h4 style="margin-bottom:0;">2. CFSE &amp; Magnetic Moment (μₛₒ)</h4>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <h4 style="margin-bottom:0;">2. CFSE &amp; Magnetism</h4>
                     <select id="inorgCoordMode" class="input-box" style="width:auto;padding:3px 7px;font-size:0.75rem;font-weight:700;">
-                      <option value="cfse" selected>CFSE &amp; Spin State</option>
-                      <option value="delta_units">Δ Units Converter</option>
-                      <option value="mag_mom">μₑff ↔ Unpaired e⁻</option>
+                      <option value="cfse" selected>CFSE &amp; Spin</option>
+                      <option value="delta_units">Δ Units</option>
+                      <option value="mag_mom">μeff ↔ Unpaired e⁻</option>
                     </select>
                   </div>
 
@@ -6672,15 +6689,15 @@
                         </select>
                       </div>
                       <div class="field-group">
-                        <label for="inorgCoordLigand">Ligand (Spectrochemical)</label>
+                        <label for="inorgCoordLigand">Ligand</label>
                         <select id="inorgCoordLigand" class="input-box">
-                          <option value="I">I⁻ (Weak, Δ ≈ 7,500 cm⁻¹)</option>
-                          <option value="Cl">Cl⁻ (Weak, Δ ≈ 9,200 cm⁻¹)</option>
-                          <option value="F">F⁻ (Weak, Δ ≈ 11,500 cm⁻¹)</option>
-                          <option value="H2O" selected>H₂O (Intermediate, Δ ≈ 13,800 cm⁻¹)</option>
-                          <option value="NH3">NH₃ (Strong, Δ ≈ 21,500 cm⁻¹)</option>
-                          <option value="en">en (Strong chelate, Δ ≈ 23,500 cm⁻¹)</option>
-                          <option value="CN">CN⁻ (Very strong, Δ ≈ 32,000 cm⁻¹)</option>
+                          <option value="I">I⁻ (7,500 cm⁻¹)</option>
+                          <option value="Cl">Cl⁻ (9,200 cm⁻¹)</option>
+                          <option value="F">F⁻ (11,500 cm⁻¹)</option>
+                          <option value="H2O" selected>H₂O (13,800 cm⁻¹)</option>
+                          <option value="NH3">NH₃ (21,500 cm⁻¹)</option>
+                          <option value="en">en (23,500 cm⁻¹)</option>
+                          <option value="CN">CN⁻ (32,000 cm⁻¹)</option>
                         </select>
                       </div>
                     </div>
@@ -6688,13 +6705,13 @@
                       <div class="field-group">
                         <label for="inorgCoordGeom">Geometry</label>
                         <select id="inorgCoordGeom" class="input-box">
-                          <option value="oct" selected>Octahedral (Oₕ)</option>
-                          <option value="tet">Tetrahedral (T_d, Δₜ = ⁴/₉Δₒ)</option>
-                          <option value="sqp">Square Planar (D₄ₕ)</option>
+                          <option value="oct" selected>Octahedral (Oh)</option>
+                          <option value="tet">Tetrahedral (Td)</option>
+                          <option value="sqp">Square Planar (D4h)</option>
                         </select>
                       </div>
                       <div class="field-group">
-                        <label for="inorgCoordPairing">Pairing Energy P (cm⁻¹)</label>
+                        <label for="inorgCoordPairing">Pairing P (cm⁻¹)</label>
                         <input type="number" id="inorgCoordPairing" class="input-box mono" value="17500" step="100">
                       </div>
                     </div>
@@ -6704,16 +6721,16 @@
                   <div id="inorgCoordUnitsBox" style="display:none;">
                     <div class="field-row">
                       <div class="field-group">
-                        <label for="inorgUnitInVal">Input Value</label>
+                        <label for="inorgUnitInVal">Value</label>
                         <input type="number" id="inorgUnitInVal" class="input-box mono" value="500" step="any">
                       </div>
                       <div class="field-group">
-                        <label for="inorgUnitInType">Input Unit</label>
+                        <label for="inorgUnitInType">Unit</label>
                         <select id="inorgUnitInType" class="input-box">
-                          <option value="nm" selected>Absorption λ (nm)</option>
-                          <option value="cm-1">Wavenumber (cm⁻¹)</option>
-                          <option value="eV">Energy (eV)</option>
-                          <option value="kJ">Molar Energy (kJ/mol)</option>
+                          <option value="nm" selected>λ (nm)</option>
+                          <option value="cm-1">cm⁻¹</option>
+                          <option value="eV">eV</option>
+                          <option value="kJ">kJ/mol</option>
                         </select>
                       </div>
                     </div>
@@ -6725,37 +6742,37 @@
                       <div class="field-group">
                         <label for="inorgMagMode">Solve For</label>
                         <select id="inorgMagMode" class="input-box">
-                          <option value="n_to_mu" selected>Unpaired e⁻ (n) → μₛₒ</option>
-                          <option value="mu_to_n">Observed μ_eff → Unpaired e⁻ (n)</option>
+                          <option value="n_to_mu" selected>Unpaired e⁻ → μso</option>
+                          <option value="mu_to_n">Observed μeff → n</option>
                         </select>
                       </div>
                       <div class="field-group" id="inorgMagNGroup">
-                        <label for="inorgMagN">Unpaired Electrons (n)</label>
+                        <label for="inorgMagN">Unpaired e⁻ (n)</label>
                         <input type="number" id="inorgMagN" class="input-box mono" value="4" min="0" max="7" step="1">
                       </div>
                       <div class="field-group" id="inorgMagMuGroup" style="display:none;">
-                        <label for="inorgMagMu">Measured μ_eff (μ_B)</label>
+                        <label for="inorgMagMu">Measured μ<sub>eff</sub> (μ<sub>B</sub>)</label>
                         <input type="number" id="inorgMagMu" class="input-box mono" value="4.90" step="0.01">
                       </div>
                     </div>
                   </div>
 
-                  <button type="button" class="primary-btn" id="calcInorgCoordBtn" style="margin-top:4px;">Calculate CFSE &amp; Magnetism</button>
+                  <button type="button" class="primary-btn" id="calcInorgCoordBtn" style="margin-top:4px;">Log</button>
                   <div id="inorgCoordResult" class="result-banner"></div>
                 </div>
 
-                <!-- Card 3: Ionic Bonding, Radius Ratio & Kapustinskii -->
+                <!-- Card 3: Radius Ratio & Kapustinskii Energy -->
                 <div class="form-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h4 style="margin-bottom:0;">3. Radius Ratio &amp; Kapustinskii Energy</h4>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <h4 style="margin-bottom:0;">3. Radius Ratio &amp; Kapustinskii</h4>
                     <select id="inorgIonicPreset" class="input-box" style="width:auto;padding:3px 7px;font-size:0.75rem;font-weight:700;">
                       <option value="NaCl" selected>NaCl</option>
                       <option value="CsCl">CsCl</option>
-                      <option value="ZnS">ZnS (Sphalerite)</option>
-                      <option value="CaF2">CaF₂ (Fluorite)</option>
-                      <option value="TiO2">TiO₂ (Rutile)</option>
+                      <option value="ZnS">ZnS</option>
+                      <option value="CaF2">CaF₂</option>
+                      <option value="TiO2">TiO₂</option>
                       <option value="MgO">MgO</option>
-                      <option value="custom">Custom Ions</option>
+                      <option value="custom">Custom</option>
                     </select>
                   </div>
 
@@ -6789,37 +6806,38 @@
                     </div>
                   </div>
 
-                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
-                    <div class="field-group" style="margin-bottom:0;">
+                  <div class="field-row">
+                    <div class="field-group">
                       <label for="inorgRadC">r⁺ (pm)</label>
                       <input type="number" id="inorgRadC" class="input-box mono" value="102" step="any">
                     </div>
-                    <div class="field-group" style="margin-bottom:0;">
+                    <div class="field-group">
                       <label for="inorgRadA">r⁻ (pm)</label>
                       <input type="number" id="inorgRadA" class="input-box mono" value="181" step="any">
                     </div>
-                    <div class="field-group" style="margin-bottom:0;">
-                      <label for="inorgZplus">z⁺</label>
-                      <input type="number" id="inorgZplus" class="input-box mono" value="1" min="1" max="4" step="1">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="inorgZplus">Charge z⁺ / z⁻</label>
+                      <div style="display:flex;gap:6px;">
+                        <input type="number" id="inorgZplus" class="input-box mono" value="1" min="1" max="4" step="1" aria-label="Cation charge">
+                        <input type="number" id="inorgZminus" class="input-box mono" value="1" min="1" max="4" step="1" aria-label="Anion charge">
+                      </div>
                     </div>
-                    <div class="field-group" style="margin-bottom:0;">
-                      <label for="inorgZminus">z⁻</label>
-                      <input type="number" id="inorgZminus" class="input-box mono" value="1" min="1" max="4" step="1">
+                    <div class="field-group">
+                      <label for="inorgNu">Ions / Unit (ν)</label>
+                      <input type="number" id="inorgNu" class="input-box mono" value="2" min="2" max="6" step="1">
                     </div>
                   </div>
 
-                  <div class="field-group">
-                    <label for="inorgNu">Ions per Formula Unit (ν = ν⁺ + ν⁻)</label>
-                    <input type="number" id="inorgNu" class="input-box mono" value="2" min="2" max="6" step="1">
-                  </div>
-
-                  <button type="button" class="primary-btn" id="calcInorgIonicBtn">Calculate Radius Ratio &amp; Energy</button>
+                  <button type="button" class="primary-btn" id="calcInorgIonicBtn">Log</button>
                   <div id="inorgIonicResult" class="result-banner"></div>
                 </div>
 
-                <!-- Card 4: Born-Haber Cycle & Drago-Wayland Parameters -->
+                <!-- Card 4: Born-Haber Cycle & Drago-Wayland -->
                 <div class="form-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
                     <h4 style="margin-bottom:0;">4. Energetics</h4>
                     <select id="inorgEnMode" class="input-box" style="width:auto;padding:3px 7px;font-size:0.75rem;font-weight:700;">
                       <option value="born_haber" selected>Born–Haber Cycle</option>
@@ -6838,24 +6856,24 @@
 
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
                       <div class="field-group" style="margin-bottom:0;">
-                        <label for="inorgBhSub">ΔH_sub (kJ/mol)</label>
+                        <label for="inorgBhSub">ΔH<sub>sub</sub> (kJ/mol)</label>
                         <input type="number" id="inorgBhSub" class="input-box mono" value="107" step="any">
                       </div>
                       <div class="field-group" style="margin-bottom:0;">
-                        <label for="inorgBhIe">Ionization Energy (kJ/mol)</label>
+                        <label for="inorgBhIe">IE (kJ/mol)</label>
                         <input type="number" id="inorgBhIe" class="input-box mono" value="496" step="any">
                       </div>
                       <div class="field-group" style="margin-bottom:0;">
-                        <label for="inorgBhBde">½ BDE Halogen (kJ/mol)</label>
+                        <label for="inorgBhBde">½ BDE (kJ/mol)</label>
                         <input type="number" id="inorgBhBde" class="input-box mono" value="122" step="any">
                       </div>
                       <div class="field-group" style="margin-bottom:0;">
-                        <label for="inorgBhEa">Electron Affinity (kJ/mol)</label>
+                        <label for="inorgBhEa">EA (kJ/mol)</label>
                         <input type="number" id="inorgBhEa" class="input-box mono" value="-349" step="any">
                       </div>
                     </div>
                     <div class="field-group">
-                      <label for="inorgBhHf">Standard Formation Enthalpy ΔH_f° (kJ/mol)</label>
+                      <label for="inorgBhHf">ΔH<sub>f</sub>° (kJ/mol)</label>
                       <input type="number" id="inorgBhHf" class="input-box mono" value="-411" step="any">
                     </div>
                   </div>
@@ -6863,34 +6881,79 @@
                   <!-- Mode B: Drago-Wayland Lewis Acid-Base Parameters -->
                   <div id="inorgDragoBox" style="display:none;">
                     <div class="field-group">
-                      <label for="inorgDragoAcid">Lewis Acid (E_A, C_A)</label>
+                      <label for="inorgDragoAcid">Lewis Acid (E<sub>A</sub>, C<sub>A</sub>)</label>
                       <select id="inorgDragoAcid" class="input-box">
-                        <option value="I2" selected>I₂ (E_A = 1.00, C_A = 1.00)</option>
-                        <option value="Phenol">Phenol (E_A = 4.33, C_A = 0.44)</option>
-                        <option value="BMe3">BMe₃ (E_A = 6.14, C_A = 1.70)</option>
-                        <option value="SbCl5">SbCl₅ (E_A = 7.38, C_A = 5.15)</option>
-                        <option value="SO2">SO₂ (E_A = 0.92, C_A = 0.81)</option>
-                        <option value="BF3">BF₃ (E_A = 9.88, C_A = 1.62)</option>
+                        <option value="I2" selected>I₂ (EA 1.00, CA 1.00)</option>
+                        <option value="Phenol">Phenol (EA 4.33, CA 0.44)</option>
+                        <option value="BMe3">BMe₃ (EA 6.14, CA 1.70)</option>
+                        <option value="SbCl5">SbCl₅ (EA 7.38, CA 5.15)</option>
+                        <option value="SO2">SO₂ (EA 0.92, CA 0.81)</option>
+                        <option value="BF3">BF₃ (EA 9.88, CA 1.62)</option>
                       </select>
                     </div>
                     <div class="field-group">
-                      <label for="inorgDragoBase">Lewis Base (E_B, C_B)</label>
+                      <label for="inorgDragoBase">Lewis Base (E<sub>B</sub>, C<sub>B</sub>)</label>
                       <select id="inorgDragoBase" class="input-box">
-                        <option value="Pyridine" selected>Pyridine (E_B = 1.17, C_B = 6.40)</option>
-                        <option value="Et3N">Triethylamine (E_B = 0.99, C_B = 11.09)</option>
-                        <option value="Et2O">Diethyl ether (E_B = 0.96, C_B = 3.25)</option>
-                        <option value="THF">THF (E_B = 0.98, C_B = 4.29)</option>
-                        <option value="Me2S">Dimethyl sulfide (E_B = 0.34, C_B = 7.41)</option>
-                        <option value="EtOAc">Ethyl acetate (E_B = 0.97, C_B = 1.74)</option>
+                        <option value="Pyridine" selected>Pyridine (EB 1.17, CB 6.40)</option>
+                        <option value="Et3N">Et₃N (EB 0.99, CB 11.09)</option>
+                        <option value="Et2O">Et₂O (EB 0.96, CB 3.25)</option>
+                        <option value="THF">THF (EB 0.98, CB 4.29)</option>
+                        <option value="Me2S">Me₂S (EB 0.34, CB 7.41)</option>
+                        <option value="EtOAc">EtOAc (EB 0.97, CB 1.74)</option>
                       </select>
                     </div>
                   </div>
 
-                  <button type="button" class="primary-btn" id="calcInorgEnBtn">Calculate Energetics</button>
+                  <button type="button" class="primary-btn" id="calcInorgEnBtn">Log</button>
                   <div id="inorgEnResult" class="result-banner"></div>
                 </div>
+
+                <!-- Card 5: Point Group Identifier (Schoenflies & Hermann-Mauguin) -->
+                <div class="form-card" style="grid-column:1 / -1;">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">5. Point Group Identifier (Schoenflies &amp; Hermann–Mauguin)</h4>
+                    <div class="spec-mode-pills" style="width:auto;min-width:210px;">
+                      <button type="button" class="spec-pill-btn active" id="inorgPgTabFlow">Guided Tree</button>
+                      <button type="button" class="spec-pill-btn" id="inorgPgTabLookup">Lookup &amp; Presets</button>
+                    </div>
+                  </div>
+
+                  <div class="tool-grid-2" style="margin-top:0;">
+                    <div>
+                      <!-- Mode A: Step-by-Step Guided Flowchart -->
+                      <div id="inorgPgFlowView">
+                        <div id="inorgPgFlowPath" class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:8px;">Step 1</div>
+                        <div id="inorgPgFlowQuestion" style="font-size:0.88rem;font-weight:700;margin-bottom:10px;">Is the molecule linear?</div>
+                        <div id="inorgPgFlowOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="btn-small" id="inorgPgFlowBackBtn">← Back</button>
+                          <button type="button" class="btn-small" id="inorgPgFlowResetBtn">Restart</button>
+                        </div>
+                      </div>
+
+                      <!-- Mode B: Direct Notation Lookup & Molecule Presets -->
+                      <div id="inorgPgLookupView" style="display:none;">
+                        <div class="field-row">
+                          <div class="field-group">
+                            <label for="inorgPgSearchInput">Search Schoenflies / HM / Molecule</label>
+                            <input type="text" id="inorgPgSearchInput" class="input-box mono" placeholder="e.g., D4h, 4/mmm, SF6, XeF4">
+                          </div>
+                          <div class="field-group">
+                            <label for="inorgPgSelect">Point Group</label>
+                            <select id="inorgPgSelect" class="input-box mono"></select>
+                          </div>
+                        </div>
+                        <div id="inorgPgPresetChips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div id="inorgPgResultBox" class="result-banner" style="margin-top:0;"></div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
+            </div>          
           </div>
           
           <!-- 3I. RRL Browser (OpenAlex & Crossref) -->
@@ -15419,33 +15482,53 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (mode === "density") {
         const M = parseFloat(document.getElementById("inorgSsM").value);
         const Z = parseFloat(document.getElementById("inorgSsZ").value);
-        const aVal = parseFloat(document.getElementById("inorgSsA").value);
-        const aUnit = document.getElementById("inorgSsAUnit").value;
-        if (!(M > 0 && Z > 0 && aVal > 0)) { out.classList.add("error"); out.textContent = "Ensure M > 0, Z > 0, and a > 0."; return; }
-        const aCm = aUnit === "pm" ? aVal * 1e-10 : aVal * 1e-8;
+        const solve = document.getElementById("inorgSsSolve").value;
         const NA = 6.02214076e23;
-        const vCell = Math.pow(aCm, 3);
-        const rho = (Z * M) / (NA * vCell);
-        out.innerHTML =
-          '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Calculated Density (ρ)</div><div class="res-metric-val">' + formatLabNumberHtml(rho, 3) + ' g/cm³</div><div class="res-metric-sub">V_cell = ' + (vCell * 1e24).toFixed(1) + " Å³</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Lattice Edge (a)</div><div class="res-metric-val">' + aVal.toFixed(1) + ' ' + aUnit + '</div><div class="res-metric-sub">Z = ' + Z + " formula units</div></div>" +
-          "</div>";
-        if (logIt) logCalculation("Solid State Density", "ρ = " + rho.toFixed(3) + " g/cm³ (a = " + aVal + " " + aUnit + ", Z = " + Z + ")");
+        if (!(M > 0 && Z > 0)) { out.classList.add("error"); out.textContent = "Ensure M > 0 and Z > 0."; return; }
+
+        if (solve === "rho") {
+          const aVal = parseFloat(document.getElementById("inorgSsA").value);
+          const aUnit = document.getElementById("inorgSsAUnit").value;
+          if (!(aVal > 0)) { out.classList.add("error"); out.textContent = "Ensure edge length a > 0."; return; }
+          const aCm = aUnit === "pm" ? aVal * 1e-10 : aVal * 1e-8;
+          const vCell = Math.pow(aCm, 3);
+          const rho = (Z * M) / (NA * vCell);
+          document.getElementById("inorgSsRho").value = rho.toFixed(3);
+          out.innerHTML =
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">Density (ρ)</div><div class="res-metric-val">' + formatLabNumberHtml(rho, 3) + ' g/cm³</div><div class="res-metric-sub">V<sub>cell</sub> = ' + (vCell * 1e24).toFixed(1) + " Å³</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Edge (a)</div><div class="res-metric-val">' + aVal.toFixed(1) + " " + aUnit + '</div><div class="res-metric-sub">Z = ' + Z + "</div></div>" +
+            "</div>";
+          if (logIt) logCalculation("Solid State", "ρ = " + rho.toFixed(3) + " g/cm³ (a = " + aVal + " " + aUnit + ", Z = " + Z + ")");
+        } else {
+          const rho = parseFloat(document.getElementById("inorgSsRho").value);
+          if (!(rho > 0)) { out.classList.add("error"); out.textContent = "Ensure density ρ > 0."; return; }
+          const vCell = (Z * M) / (NA * rho);
+          const aCm = Math.cbrt(vCell);
+          const aPm = aCm * 1e10;
+          const aAng = aCm * 1e8;
+          document.getElementById("inorgSsA").value = aPm.toFixed(1);
+          document.getElementById("inorgSsAUnit").value = "pm";
+          out.innerHTML =
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">Edge Length (a)</div><div class="res-metric-val">' + aPm.toFixed(1) + ' pm</div><div class="res-metric-sub">' + aAng.toFixed(3) + " Å</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Cell Volume (V<sub>cell</sub>)</div><div class="res-metric-val">' + (vCell * 1e24).toFixed(1) + " Å³</div></div>" +
+            "</div>";
+          if (logIt) logCalculation("Solid State", "a = " + aPm.toFixed(1) + " pm (" + aAng.toFixed(3) + " Å)");
+        }
       } else if (mode === "bragg") {
         const lambda = parseFloat(document.getElementById("inorgBraggWave").value);
         const n = parseFloat(document.getElementById("inorgBraggOrder").value);
         const thetaDeg = parseFloat(document.getElementById("inorgBraggTheta").value);
         const hklTokens = (document.getElementById("inorgBraggHkl").value || "1,0,0").split(/[\s,]+/).map(Number);
         if (!(lambda > 0 && n > 0 && thetaDeg > 0 && thetaDeg < 90)) { out.classList.add("error"); out.textContent = "Ensure λ > 0, n > 0, and 0 < θ < 90°."; return; }
-        const thetaRad = (thetaDeg * Math.PI) / 180;
-        const dSpacing = (n * lambda) / (2 * Math.sin(thetaRad));
+        const dSpacing = (n * lambda) / (2 * Math.sin((thetaDeg * Math.PI) / 180));
         const h = hklTokens[0] || 1, k = hklTokens[1] || 0, l = hklTokens[2] || 0;
         const aCubic = dSpacing * Math.sqrt(h * h + k * k + l * l);
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Interplanar d (' + h + k + l + ')</div><div class="res-metric-val">' + dSpacing.toFixed(4) + ' Å</div><div class="res-metric-sub">2θ = ' + (thetaDeg * 2).toFixed(2) + "°</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Cubic Parameter (a)</div><div class="res-metric-val">' + aCubic.toFixed(4) + ' Å</div><div class="res-metric-sub">' + (aCubic * 100).toFixed(1) + " pm</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">d<sub>' + h + k + l + '</sub></div><div class="res-metric-val">' + dSpacing.toFixed(4) + ' Å</div><div class="res-metric-sub">2θ = ' + (thetaDeg * 2).toFixed(2) + "°</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Cubic a</div><div class="res-metric-val">' + aCubic.toFixed(4) + ' Å</div><div class="res-metric-sub">' + (aCubic * 100).toFixed(1) + " pm</div></div>" +
           "</div>";
         if (logIt) logCalculation("Bragg's Law", "d(" + h + k + l + ") = " + dSpacing.toFixed(4) + " Å | a = " + aCubic.toFixed(4) + " Å");
       } else if (mode === "coord") {
@@ -15453,27 +15536,33 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const e = Math.max(0, parseFloat(document.getElementById("inorgSiteEdge").value) || 0);
         const f = Math.max(0, parseFloat(document.getElementById("inorgSiteFace").value) || 0);
         const b = Math.max(0, parseFloat(document.getElementById("inorgSiteBody").value) || 0);
-        const netZ = c * (1 / 8) + e * (1 / 4) + f * (1 / 2) + b * 1;
+        const netZ = c / 8 + e / 4 + f / 2 + b;
+        const hint = netZ === 1 ? "Primitive (SC / CsCl)" : (netZ === 2 ? "BCC" : (netZ === 4 ? "FCC / NaCl" : (netZ === 8 ? "Diamond / Spinel" : "Custom")));
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Net Atoms per Cell (Z)</div><div class="res-metric-val">' + formatLabNumberHtml(netZ, 3) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Contributions</div><div class="res-metric-val" style="font-size:0.78rem;">' + (c / 8).toFixed(2) + " (C) + " + (e / 4).toFixed(2) + " (E) + " + (f / 2).toFixed(2) + " (F) + " + b.toFixed(1) + " (B)</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Atoms / Cell (Z)</div><div class="res-metric-val">' + formatLabNumberHtml(netZ, 3) + '</div><div class="res-metric-sub">' + hint + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Breakdown</div><div class="res-metric-val" style="font-size:0.78rem;">' + (c / 8).toFixed(2) + " + " + (e / 4).toFixed(2) + " + " + (f / 2).toFixed(2) + " + " + b.toFixed(1) + "</div></div>" +
           "</div>";
-        if (logIt) logCalculation("Unit Cell Counter", "Net Z = " + netZ.toFixed(3));
+        if (logIt) logCalculation("Cell Counter", "Z = " + netZ.toFixed(3));
       } else {
+        const defType = document.getElementById("inorgDefType").value;
         const H_eV = parseFloat(document.getElementById("inorgDefH").value);
         const T = parseFloat(document.getElementById("inorgDefTemp").value);
         const N_sites = parseFloat(document.getElementById("inorgDefSites").value);
-        if (!(H_eV > 0 && T > 0 && N_sites > 0)) { out.classList.add("error"); out.textContent = "Ensure ΔH > 0, T > 0, and Sites N > 0."; return; }
+        const Ni_sites = parseFloat(document.getElementById("inorgDefInterSites").value);
+        if (!(H_eV > 0 && T > 0 && N_sites > 0) || (defType === "frenkel" && !(Ni_sites > 0))) {
+          out.classList.add("error"); out.textContent = "Ensure ΔH > 0, T > 0, and site counts > 0."; return;
+        }
         const kB_eV = 8.617333262e-5;
-        const frac = Math.exp(-H_eV / (2 * kB_eV * T));
-        const defectConc = N_sites * frac;
+        const boltz = Math.exp(-H_eV / (2 * kB_eV * T));
+        const defectConc = defType === "frenkel" ? (Math.sqrt(N_sites * Ni_sites) * boltz) : (N_sites * boltz);
+        const frac = defectConc / N_sites;
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Defect Fraction (n/N)</div><div class="res-metric-val">' + frac.toExponential(3) + '</div><div class="res-metric-sub">T = ' + T + " K</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Defect Concentration</div><div class="res-metric-val">' + defectConc.toExponential(3) + ' cm⁻³</div><div class="res-metric-sub">ΔH = ' + H_eV + " eV</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + (defType === "frenkel" ? "Frenkel" : "Schottky") + ' Ratio (n/N)</div><div class="res-metric-val">' + frac.toExponential(3) + '</div><div class="res-metric-sub">T = ' + T + " K</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Defect Conc. (n)</div><div class="res-metric-val">' + defectConc.toExponential(3) + " cm⁻³</div></div>" +
           "</div>";
-        if (logIt) logCalculation("Defect Concentration", "n/N = " + frac.toExponential(3) + " at " + T + " K");
+        if (logIt) logCalculation(defType === "frenkel" ? "Frenkel Defects" : "Schottky Defects", "n = " + defectConc.toExponential(3) + " cm⁻³ at " + T + " K");
       }
     }
 
@@ -15496,69 +15585,64 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         if (geom === "sqp") delta *= 1.30;
 
         const isLowSpin = geom === "sqp" || (geom === "oct" && delta > P && dCount >= 4 && dCount <= 7);
-        let t2g = 0, eg = 0, unpaired = 0, cfseDq = 0;
+        let low = 0, high = 0, unpaired = 0, cfseDq = 0, configHtml = "", jtNote = "None";
+
         if (geom === "oct") {
-          if (isLowSpin) { t2g = Math.min(6, dCount); eg = Math.max(0, dCount - 6); }
-          else { t2g = Math.min(3, dCount) + Math.max(0, Math.min(3, dCount - 5)); eg = dCount - t2g; }
-          unpaired = (t2g <= 3 ? t2g : 6 - t2g) + (eg <= 2 ? eg : 4 - eg);
-          cfseDq = -0.4 * t2g + 0.6 * eg;
+          if (isLowSpin) { low = Math.min(6, dCount); high = Math.max(0, dCount - 6); }
+          else { low = Math.min(3, dCount) + Math.max(0, Math.min(3, dCount - 5)); high = dCount - low; }
+          unpaired = (low <= 3 ? low : 6 - low) + (high <= 2 ? high : 4 - high);
+          cfseDq = -0.4 * low + 0.6 * high;
+          configHtml = "t<sub>2g</sub><sup>" + low + "</sup> e<sub>g</sub><sup>" + high + "</sup>";
+          if (high === 1 || high === 3) jtNote = "Strong (e<sub>g</sub>)";
+          else if (low !== 0 && low !== 3 && low !== 6) jtNote = "Weak (t<sub>2g</sub>)";
         } else if (geom === "tet") {
-          t2g = Math.min(2, dCount) + Math.max(0, Math.min(2, dCount - 5)); eg = dCount - t2g;
-          unpaired = (t2g <= 2 ? t2g : 4 - t2g) + (eg <= 3 ? eg : 6 - eg);
-          cfseDq = -0.6 * t2g + 0.4 * eg;
+          low = Math.min(2, dCount) + Math.max(0, Math.min(2, dCount - 5)); high = dCount - low;
+          unpaired = (low <= 2 ? low : 4 - low) + (high <= 3 ? high : 6 - high);
+          cfseDq = -0.6 * low + 0.4 * high;
+          configHtml = "e<sup>" + low + "</sup> t<sub>2</sub><sup>" + high + "</sup>";
+          if (high === 1 || high === 2 || high === 4 || high === 5) jtNote = "Weak–Mod.";
         } else {
-          t2g = Math.min(8, dCount); eg = Math.max(0, dCount - 8);
-          unpaired = (t2g <= 4 ? t2g : 8 - t2g) + eg;
-          cfseDq = -0.85 * t2g + 1.23 * eg;
+          low = Math.min(8, dCount); high = Math.max(0, dCount - 8);
+          unpaired = (low <= 4 ? low : 8 - low) + high;
+          cfseDq = -0.85 * low + 1.23 * high;
+          configHtml = "d<sub>xz,yz,z²,xy</sub><sup>" + low + "</sup> d<sub>x²−y²</sub><sup>" + high + "</sup>";
         }
         const muSo = Math.sqrt(unpaired * (unpaired + 2));
-        const cfseKj = (cfseDq * delta * 0.0119626);
+        const cfseKj = cfseDq * delta * 0.0119626;
+        const deltaSub = geom === "oct" ? "Δ<sub>o</sub>" : (geom === "tet" ? "Δ<sub>t</sub>" : "Δ<sub>sp</sub>");
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Spin State &amp; CFSE</div><div class="res-metric-val">' + (isLowSpin ? "Low-Spin" : "High-Spin") + '</div><div class="res-metric-sub">' + cfseDq.toFixed(2) + ' Δₒ (' + cfseKj.toFixed(1) + " kJ/mol)</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Spin-Only μₛₒ</div><div class="res-metric-val">' + muSo.toFixed(2) + ' μ_B</div><div class="res-metric-sub">' + unpaired + " unpaired e⁻ • Δ = " + Math.round(delta).toLocaleString() + " cm⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + (isLowSpin ? "Low-Spin" : "High-Spin") + " (d<sup>" + dCount + '</sup>)</div><div class="res-metric-val">' + configHtml + '</div><div class="res-metric-sub">CFSE = ' + cfseDq.toFixed(2) + " " + deltaSub + " (" + cfseKj.toFixed(1) + " kJ/mol)</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">μ<sub>so</sub> &amp; Jahn–Teller</div><div class="res-metric-val">' + muSo.toFixed(2) + ' μ<sub>B</sub></div><div class="res-metric-sub">' + unpaired + " e⁻ • JT: " + jtNote + "</div></div>" +
           "</div>";
-        if (logIt) logCalculation("CFSE", (isLowSpin ? "Low-Spin" : "High-Spin") + " d" + dCount + " | CFSE = " + cfseDq.toFixed(2) + " Δₒ | μ_so = " + muSo.toFixed(2) + " μ_B");
+        if (logIt) logCalculation("CFSE", (isLowSpin ? "Low-Spin" : "High-Spin") + " d" + dCount + " | CFSE = " + cfseDq.toFixed(2) + " | μ_so = " + muSo.toFixed(2) + " μ_B");
       } else if (mode === "delta_units") {
         const v = parseFloat(document.getElementById("inorgUnitInVal").value);
         const t = document.getElementById("inorgUnitInType").value;
-        if (!(v > 0)) { out.classList.add("error"); out.textContent = "Enter an input value > 0."; return; }
-        let lambdaNm = 500;
-        if (t === "nm") lambdaNm = v;
-        else if (t === "cm-1") lambdaNm = 1e7 / v;
-        else if (t === "eV") lambdaNm = 1239.84 / v;
-        else if (t === "kJ") lambdaNm = 119626.6 / v;
-        const wn = 1e7 / lambdaNm;
-        const eV = 1239.84 / lambdaNm;
-        const kJ = 119626.6 / lambdaNm;
+        if (!(v > 0)) { out.classList.add("error"); out.textContent = "Enter value > 0."; return; }
+        let lambdaNm = t === "nm" ? v : (t === "cm-1" ? 1e7 / v : (t === "eV" ? 1239.84 / v : 119626.6 / v));
+        const wn = 1e7 / lambdaNm, eV = 1239.84 / lambdaNm, kJ = 119626.6 / lambdaNm;
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Wavelength (λ)</div><div class="res-metric-val">' + lambdaNm.toFixed(1) + " nm</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Wavenumber (Δ)</div><div class="res-metric-val">' + Math.round(wn).toLocaleString() + " cm⁻¹</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Energy (eV)</div><div class="res-metric-val">' + eV.toFixed(3) + " eV</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Molar Energy</div><div class="res-metric-val">' + kJ.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">λ</div><div class="res-metric-val">' + lambdaNm.toFixed(1) + " nm</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Δ</div><div class="res-metric-val">' + Math.round(wn).toLocaleString() + " cm⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Energy</div><div class="res-metric-val">' + eV.toFixed(3) + ' eV</div><div class="res-metric-sub">' + kJ.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
-        if (logIt) logCalculation("Δ Unit Conversion", lambdaNm.toFixed(1) + " nm = " + Math.round(wn) + " cm⁻¹ = " + eV.toFixed(3) + " eV = " + kJ.toFixed(1) + " kJ/mol");
+        if (logIt) logCalculation("Δ Conversion", lambdaNm.toFixed(1) + " nm = " + Math.round(wn) + " cm⁻¹ = " + kJ.toFixed(1) + " kJ/mol");
       } else {
         const magMode = document.getElementById("inorgMagMode").value;
         if (magMode === "n_to_mu") {
           const n = parseInt(document.getElementById("inorgMagN").value, 10);
           const mu = Math.sqrt(n * (n + 2));
-          out.innerHTML =
-            '<div class="res-grid">' +
-              '<div class="res-metric"><div class="res-metric-label">Spin-Only Moment (μₛₒ)</div><div class="res-metric-val">' + mu.toFixed(3) + ' μ_B</div><div class="res-metric-sub">For n = ' + n + " unpaired e⁻</div></div>" +
-            "</div>";
+          out.innerHTML = '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Spin-Only μ<sub>so</sub></div><div class="res-metric-val">' + mu.toFixed(3) + ' μ<sub>B</sub></div><div class="res-metric-sub">n = ' + n + " unpaired e⁻</div></div></div>";
           if (logIt) logCalculation("Magnetic Moment", "n = " + n + " → μ_so = " + mu.toFixed(3) + " μ_B");
         } else {
           const muExp = parseFloat(document.getElementById("inorgMagMu").value);
-          if (!(muExp > 0)) { out.classList.add("error"); out.textContent = "Enter observed μ_eff > 0."; return; }
+          if (!(muExp > 0)) { out.classList.add("error"); out.textContent = "Enter μ_eff > 0."; return; }
           const nSolved = -1 + Math.sqrt(1 + muExp * muExp);
           const nRound = Math.round(nSolved);
-          out.innerHTML =
-            '<div class="res-grid">' +
-              '<div class="res-metric"><div class="res-metric-label">Unpaired Electrons (n)</div><div class="res-metric-val">~' + nRound + '</div><div class="res-metric-sub">Exact: ' + nSolved.toFixed(2) + " e⁻</div></div>" +
-            "</div>";
-          if (logIt) logCalculation("Magnetic Moment Reverse", "μ_eff = " + muExp + " μ_B → n ≈ " + nRound);
+          out.innerHTML = '<div class="res-grid"><div class="res-metric"><div class="res-metric-label">Unpaired e⁻ (n)</div><div class="res-metric-val">~' + nRound + '</div><div class="res-metric-sub">Exact: ' + nSolved.toFixed(2) + "</div></div></div>";
+          if (logIt) logCalculation("Magnetic Moment", "μ_eff = " + muExp + " μ_B → n ≈ " + nRound);
         }
       }
     }
@@ -15572,29 +15656,29 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("inorgIonicResult");
       if (!out) return;
       if (!(rc > 0 && ra > 0 && zP > 0 && zM > 0 && nu >= 2)) {
-        out.classList.add("error"); out.textContent = "Ensure positive ionic radii, charges, and ν ≥ 2."; return;
+        out.classList.add("error"); out.textContent = "Ensure positive radii, charges, and ν ≥ 2."; return;
       }
       out.classList.remove("error");
 
       const ratio = rc / ra;
       let geom = "Octahedral", cn = "6", proto = "NaCl (Rock Salt)";
-      if (ratio < 0.155) { geom = "Linear"; cn = "2"; proto = "Unusual coordination"; }
+      if (ratio < 0.155) { geom = "Linear"; cn = "2"; proto = "Linear / Chain"; }
       else if (ratio < 0.225) { geom = "Trigonal Planar"; cn = "3"; proto = "B₂O₃ type"; }
-      else if (ratio < 0.414) { geom = "Tetrahedral"; cn = "4"; proto = "ZnS (Sphalerite/Wurtzite)"; }
+      else if (ratio < 0.414) { geom = "Tetrahedral"; cn = "4"; proto = "ZnS (Sphalerite)"; }
       else if (ratio < 0.732) { geom = "Octahedral"; cn = "6"; proto = "NaCl (Rock Salt)"; }
       else if (ratio <= 1.000) { geom = "Cubic"; cn = "8"; proto = "CsCl"; }
-      else { geom = "Cuboctahedral / Close-packed"; cn = "12"; proto = "Alloy / Interstitial"; }
+      else { geom = "Close-Packed"; cn = "12"; proto = "Interstitial / Alloy"; }
 
       const d_pm = rc + ra;
       const uKap = (120200.0 * nu * Math.abs(zP * zM) / d_pm) * (1 - 34.5 / d_pm);
 
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Radius Ratio (r⁺/r⁻)</div><div class="res-metric-val">' + ratio.toFixed(3) + '</div><div class="res-metric-sub">CN = ' + cn + " (" + geom + ")</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Predicted Structure</div><div class="res-metric-val" style="font-size:0.86rem;">' + proto + '</div><div class="res-metric-sub">d = ' + d_pm.toFixed(0) + " pm</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Kapustinskii Energy (U_L)</div><div class="res-metric-val">' + formatLabNumberHtml(uKap, 1) + " kJ/mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">r⁺ / r⁻ Ratio</div><div class="res-metric-val">' + ratio.toFixed(3) + '</div><div class="res-metric-sub">CN = ' + cn + " (" + geom + ")</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Structure</div><div class="res-metric-val" style="font-size:0.86rem;">' + proto + '</div><div class="res-metric-sub">d = ' + d_pm.toFixed(0) + " pm</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Lattice Energy (U<sub>L</sub>)</div><div class="res-metric-val">' + formatLabNumberHtml(uKap, 1) + " kJ/mol</div></div>" +
         "</div>";
-      if (logIt) logCalculation("Kapustinskii & Radius Ratio", "r+/r- = " + ratio.toFixed(3) + " (" + proto + ") | U_L = " + uKap.toFixed(1) + " kJ/mol");
+      if (logIt) logCalculation("Radius Ratio & Kapustinskii", "r+/r- = " + ratio.toFixed(3) + " (" + proto + ") | U_L = " + uKap.toFixed(1) + " kJ/mol");
     }
 
     function runInorgEnergetics(logIt) {
@@ -15609,41 +15693,278 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const bde = parseFloat(document.getElementById("inorgBhBde").value);
         const ea = parseFloat(document.getElementById("inorgBhEa").value);
         const hf = parseFloat(document.getElementById("inorgBhHf").value);
-        if ([sub, ie, bde, ea, hf].some(isNaN)) { out.classList.add("error"); out.textContent = "Enter valid numeric cycle enthalpy values."; return; }
+        if ([sub, ie, bde, ea, hf].some(isNaN)) { out.classList.add("error"); out.textContent = "Enter valid enthalpy values."; return; }
         const uL = sub + ie + bde + ea - hf;
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Lattice Energy (U_L)</div><div class="res-metric-val">' + formatLabNumberHtml(uL, 1) + ' kJ/mol</div><div class="res-metric-sub">Via Hess\'s Law</div></div>' +
-            '<div class="res-metric"><div class="res-metric-label">Formation Enthalpy (ΔH_f°)</div><div class="res-metric-val">' + hf.toFixed(1) + " kJ/mol</div></div>" +
-          "</div>";
-        if (logIt) logCalculation("Born-Haber Cycle", "U_L = " + uL.toFixed(1) + " kJ/mol (ΔH_f° = " + hf.toFixed(1) + " kJ/mol)");
+            '<div class="res-metric"><div class="res-metric-label">Lattice Energy (U<sub>L</sub>)</div><div class="res-metric-val">' + formatLabNumberHtml(uL, 1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">ΔH<sub>f</sub>°</div><div class="res-metric-val">' + hf.toFixed(1) + " kJ/mol</div></div>" +
+          "</div>" +
+          '<details class="res-note" style="cursor:pointer;"><summary style="font-weight:700;color:var(--text-secondary);">Hess\'s Law Breakdown</summary>' +
+          '<div class="mono" style="margin-top:4px;font-size:0.73rem;">U<sub>L</sub> = ' + sub + " + " + ie + " + " + bde + " + (" + ea + ") − (" + hf + ") = " + uL.toFixed(1) + " kJ/mol</div></details>";
+        if (logIt) logCalculation("Born–Haber", "U_L = " + uL.toFixed(1) + " kJ/mol");
       } else {
         const aKey = document.getElementById("inorgDragoAcid").value;
         const bKey = document.getElementById("inorgDragoBase").value;
         const A = INORG_DRAGO_ACIDS[aKey], B = INORG_DRAGO_BASES[bKey];
         if (!A || !B) return;
-        const dH_kcal = -(A.e * B.e + A.c * B.c);
-        const dH_kJ = dH_kcal * 4.184;
+        const eTerm = A.e * B.e, cTerm = A.c * B.c;
+        const dH_kcal = -(eTerm + cTerm), dH_kJ = dH_kcal * 4.184;
+        const covPct = (cTerm / (eTerm + cTerm)) * 100;
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Adduct ΔH (kcal/mol)</div><div class="res-metric-val">' + dH_kcal.toFixed(2) + " kcal/mol</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Adduct ΔH (kJ/mol)</div><div class="res-metric-val">' + dH_kJ.toFixed(2) + ' kJ/mol</div><div class="res-metric-sub">−ΔH = E_A·E_B + C_A·C_B</div></div>' +
+            '<div class="res-metric"><div class="res-metric-label">Adduct ΔH</div><div class="res-metric-val">' + dH_kJ.toFixed(2) + ' kJ/mol</div><div class="res-metric-sub">' + dH_kcal.toFixed(2) + " kcal/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">HSAB Character</div><div class="res-metric-val">' + covPct.toFixed(0) + '% Cov.</div><div class="res-metric-sub">' + (100 - covPct).toFixed(0) + "% Electrostatic</div></div>" +
           "</div>";
-        if (logIt) logCalculation("Drago-Wayland", aKey + " + " + bKey + " → ΔH = " + dH_kJ.toFixed(2) + " kJ/mol");
+        if (logIt) logCalculation("Drago–Wayland", aKey + " + " + bKey + " → ΔH = " + dH_kJ.toFixed(2) + " kJ/mol");
       }
     }
 
-    // --- Inorganic Chemistry listeners ---
+    // --- Card 5: Point Group Database (Schoenflies + Hermann-Mauguin) & Guided Classifier ---
+    const POINT_GROUP_DB = [
+      { id: "C1", sf: "C<sub>1</sub>", hm: "1", order: 1, elems: "E", chiral: true, polar: true, inv: false, ex: "CHBrClF, CHFClBr", geom: "asym" },
+      { id: "Cs", sf: "C<sub>s</sub>", hm: "m", order: 2, elems: "E, σ", chiral: false, polar: true, inv: false, ex: "H₂C=CHCl, SOCl₂", geom: "bent" },
+      { id: "Ci", sf: "C<sub>i</sub>", hm: '<span class="hm-bar">1</span>', order: 2, elems: "E, i", chiral: false, polar: false, inv: true, ex: "meso-Tartaric (stagg.), [Fe(ox)₂]²⁻ trans", geom: "inv" },
+      { id: "C2", sf: "C<sub>2</sub>", hm: "2", order: 2, elems: "E, C₂", chiral: true, polar: true, inv: false, ex: "H₂O₂ (skew), gauche-C₂H₄Cl₂", geom: "c2" },
+      { id: "C3", sf: "C<sub>3</sub>", hm: "3", order: 3, elems: "E, 2 C₃", chiral: true, polar: true, inv: false, ex: "P(CH₃)₃ (twisted), [Fe(bpy)₃]²⁺-type", geom: "pyr" },
+      { id: "C2v", sf: "C<sub>2v</sub>", hm: "mm2", order: 4, elems: "E, C₂, 2 σᵥ", chiral: false, polar: true, inv: false, ex: "H₂O, SO₂, CH₂Cl₂, cis-[ML₄X₂]", geom: "bent" },
+      { id: "C3v", sf: "C<sub>3v</sub>", hm: "3m", order: 6, elems: "E, 2 C₃, 3 σᵥ", chiral: false, polar: true, inv: false, ex: "NH₃, PCl₃, CHCl₃, fac-[ML₃X₃]", geom: "pyr" },
+      { id: "C4v", sf: "C<sub>4v</sub>", hm: "4mm", order: 8, elems: "E, 2 C₄, C₂, 2 σᵥ, 2 σd", chiral: false, polar: true, inv: false, ex: "BrF₅, [Mn(CO)₅Cl], [VO(acac)₂]", geom: "sqpyr" },
+      { id: "C5v", sf: "C<sub>5v</sub>", hm: "5m", order: 10, elems: "E, 2 C₅, 2 C₅², 5 σᵥ", chiral: false, polar: true, inv: false, ex: "[Mn(CO)₃(Cp)], C₅H₅⁻ cap", geom: "pyr" },
+      { id: "C6v", sf: "C<sub>6v</sub>", hm: "6mm", order: 12, elems: "E, 2 C₆, 2 C₃, C₂, 3 σᵥ, 3 σd", chiral: false, polar: true, inv: false, ex: "[Cr(CO)₃(C₆H₆)] (stagg.)", geom: "pyr" },
+      { id: "C2h", sf: "C<sub>2h</sub>", hm: "2/m", order: 4, elems: "E, C₂, i, σₕ", chiral: false, polar: false, inv: true, ex: "trans-C₂H₂Cl₂, trans-N₂F₂", geom: "planar" },
+      { id: "C3h", sf: "C<sub>3h</sub>", hm: '<span class="hm-bar">6</span>', order: 6, elems: "E, 2 C₃, σₕ, 2 S₃", chiral: false, polar: false, inv: false, ex: "B(OH)₃ (planar propeller)", geom: "tri" },
+      { id: "C4h", sf: "C<sub>4h</sub>", hm: "4/m", order: 8, elems: "E, 2 C₄, C₂, i, 2 S₄, σₕ", chiral: false, polar: false, inv: true, ex: "Substituted porphyrins (pinwheel)", geom: "sqp" },
+      { id: "D2", sf: "D<sub>2</sub>", hm: "222", order: 4, elems: "E, 3 C₂", chiral: true, polar: false, inv: false, ex: "Twisted biphenyl (θ ≠ 0°, 90°)", geom: "c2" },
+      { id: "D3", sf: "D<sub>3</sub>", hm: "32", order: 6, elems: "E, 2 C₃, 3 C₂", chiral: true, polar: false, inv: false, ex: "[Co(en)₃]³⁺, [Fe(ox)₃]³⁻", geom: "oct" },
+      { id: "D4", sf: "D<sub>4</sub>", hm: "422", order: 8, elems: "E, 2 C₄, C₂, 4 C₂'", chiral: true, polar: false, inv: false, ex: "Twisted square-antiprism", geom: "sqp" },
+      { id: "D2h", sf: "D<sub>2h</sub>", hm: "mmm", order: 8, elems: "E, 3 C₂, i, 3 σ", chiral: false, polar: false, inv: true, ex: "C₂H₄, B₂H₆, N₂O₄, Naphthalene", geom: "planar" },
+      { id: "D3h", sf: "D<sub>3h</sub>", hm: '<span class="hm-bar">6</span>m2', order: 12, elems: "E, 2 C₃, 3 C₂, σₕ, 2 S₃, 3 σᵥ", chiral: false, polar: false, inv: false, ex: "BF₃, PF₅, PCl₅, [Fe(Cp)₂] (eclipsed-type)", geom: "tbp" },
+      { id: "D4h", sf: "D<sub>4h</sub>", hm: "4/mmm", order: 16, elems: "E, 2 C₄, C₂, 4 C₂', i, 2 S₄, σₕ, 4 σᵥ", chiral: false, polar: false, inv: true, ex: "XeF₄, [PtCl₄]²⁻, trans-[ML₄X₂]", geom: "sqp" },
+      { id: "D5h", sf: "D<sub>5h</sub>", hm: '<span class="hm-bar">10</span>m2', order: 20, elems: "E, 2 C₅, 2 C₅², 5 C₂, σₕ, 2 S₅, 2 S₅³, 5 σᵥ", chiral: false, polar: false, inv: false, ex: "Ferrocene (eclipsed), IF₇", geom: "sand" },
+      { id: "D6h", sf: "D<sub>6h</sub>", hm: "6/mmm", order: 24, elems: "E, 2 C₆, 2 C₃, C₂, 6 C₂', i, 2 S₃, 2 S₆, σₕ, 6 σ", chiral: false, polar: false, inv: true, ex: "Benzene, [Cr(C₆H₆)₂] (eclipsed)", geom: "hex" },
+      { id: "D2d", sf: "D<sub>2d</sub>", hm: '<span class="hm-bar">4</span>2m', order: 8, elems: "E, 2 S₄, C₂, 2 C₂', 2 σd", chiral: false, polar: false, inv: false, ex: "Allene (H₂C=C=CH₂), B₂Cl₄ (perp.)", geom: "tet" },
+      { id: "D3d", sf: "D<sub>3d</sub>", hm: '<span class="hm-bar">3</span>m', order: 12, elems: "E, 2 C₃, 3 C₂, i, 2 S₆, 3 σd", chiral: false, polar: false, inv: true, ex: "Ethane (stagg.), Cyclohexane (chair)", geom: "inv" },
+      { id: "D4d", sf: "D<sub>4d</sub>", hm: '<span class="hm-bar">8</span>2m', order: 16, elems: "E, 2 S₈, 2 C₄, 2 S₈³, C₂, 4 C₂', 4 σd", chiral: false, polar: false, inv: false, ex: "S₈ (crown), [Mn₂(CO)₁₀] (stagg.)", geom: "sand" },
+      { id: "D5d", sf: "D<sub>5d</sub>", hm: '<span class="hm-bar">5</span>m', order: 20, elems: "E, 2 C₅, 2 C₅², 5 C₂, i, 2 S₁₀, 2 S₁₀³, 5 σd", chiral: false, polar: false, inv: true, ex: "Ferrocene (staggered)", geom: "sand" },
+      { id: "S4", sf: "S<sub>4</sub>", hm: '<span class="hm-bar">4</span>', order: 4, elems: "E, S₄, C₂, S₄³", chiral: false, polar: false, inv: false, ex: "C(CH₂Cl)₄ (S₄ conformer)", geom: "tet" },
+      { id: "S6", sf: "S<sub>6</sub>", hm: '<span class="hm-bar">3</span>', order: 6, elems: "E, 2 C₃, i, 2 S₆", chiral: false, polar: false, inv: true, ex: "Hexamethylbenzene (geared)", geom: "inv" },
+      { id: "Cinfv", sf: "C<sub>∞v</sub>", hm: "∞m", order: "∞", elems: "E, 2 C_∞^φ, ∞ σᵥ", chiral: false, polar: true, inv: false, ex: "CO, HCl, HCN, N₂O, OCS", geom: "lin" },
+      { id: "Dinfh", sf: "D<sub>∞h</sub>", hm: "∞/mm", order: "∞", elems: "E, 2 C_∞^φ, ∞ σᵥ, i, 2 S_∞^φ, ∞ C₂", chiral: false, polar: false, inv: true, ex: "CO₂, N₂, O₂, C₂H₂, [ICl₂]⁻, XeF₂", geom: "lin" },
+      { id: "T", sf: "T", hm: "23", order: 12, elems: "E, 4 C₃, 4 C₃², 3 C₂", chiral: true, polar: false, inv: false, ex: "C(t-Bu)₄ (geared)", geom: "tet" },
+      { id: "Td", sf: "T<sub>d</sub>", hm: '<span class="hm-bar">4</span>3m', order: 24, elems: "E, 8 C₃, 3 C₂, 6 S₄, 6 σd", chiral: false, polar: false, inv: false, ex: "CH₄, [MnO₄]⁻, [Ni(CO)₄], P₄", geom: "tet" },
+      { id: "Th", sf: "T<sub>h</sub>", hm: 'm<span class="hm-bar">3</span>', order: 24, elems: "E, 4 C₃, 4 C₃², 3 C₂, i, 4 S₆, 4 S₆⁵, 3 σ", chiral: false, polar: false, inv: true, ex: "[Fe(H₂O)₆]²⁺ (idealized)", geom: "oct" },
+      { id: "O", sf: "O", hm: "432", order: 24, elems: "E, 8 C₃, 6 C₂, 6 C₄, 3 C₂'", chiral: true, polar: false, inv: false, ex: "Chiral octahedral cages", geom: "oct" },
+      { id: "Oh", sf: "O<sub>h</sub>", hm: 'm<span class="hm-bar">3</span>m', order: 48, elems: "E, 8 C₃, 6 C₂, 6 C₄, 3 C₂', i, 6 S₄, 8 S₆, 3 σₕ, 6 σd", chiral: false, polar: false, inv: true, ex: "SF₆, [Cr(NH₃)₆]³⁺, [Fe(CN)₆]⁴⁻", geom: "oct" },
+      { id: "I", sf: "I", hm: "532", order: 60, elems: "E, 24 C₅, 20 C₃, 15 C₂", chiral: true, polar: false, inv: false, ex: "Chiral icosahedral capsids", geom: "ico" },
+      { id: "Ih", sf: "I<sub>h</sub>", hm: 'm<span class="hm-bar">3</span><span class="hm-bar">5</span>', order: 120, elems: "E, 24 C₅, 20 C₃, 15 C₂, i, 24 S₁₀, 20 S₆, 15 σ", chiral: false, polar: false, inv: true, ex: "C₆₀, [B₁₂H₁₂]²⁻", geom: "ico" }
+    ];
+
+    const PG_BY_ID = {};
+    POINT_GROUP_DB.forEach(function(g) { PG_BY_ID[g.id] = g; });
+
+    function getPgSvg(geom) {
+      const fg = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const acc = "#dc2626";
+      let body = "";
+      if (geom === "lin") body = '<line x1="12" y1="32" x2="68" y2="32" stroke="' + fg + '" stroke-width="2.2"/><circle cx="20" cy="32" r="4" fill="' + acc + '"/><circle cx="40" cy="32" r="5" fill="' + fg + '"/><circle cx="60" cy="32" r="4" fill="' + acc + '"/>';
+      else if (geom === "bent") body = '<line x1="40" y1="22" x2="18" y2="46" stroke="' + fg + '" stroke-width="2.2"/><line x1="40" y1="22" x2="62" y2="46" stroke="' + fg + '" stroke-width="2.2"/><circle cx="40" cy="22" r="5" fill="' + fg + '"/><circle cx="18" cy="46" r="4" fill="' + acc + '"/><circle cx="62" cy="46" r="4" fill="' + acc + '"/>';
+      else if (geom === "tri") body = '<line x1="40" y1="32" x2="40" y2="10" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="21" y2="45" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="59" y2="45" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + fg + '"/>';
+      else if (geom === "pyr") body = '<line x1="40" y1="18" x2="18" y2="46" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="18" x2="40" y2="50" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="18" x2="62" y2="46" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="18" r="5" fill="' + acc + '"/>';
+      else if (geom === "tet") body = '<line x1="40" y1="32" x2="40" y2="10" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="18" y2="46" stroke="' + fg + '" stroke-width="2"/><polygon points="40,32 62,48 56,52" fill="' + fg + '"/><line x1="40" y1="32" x2="56" y2="24" stroke="' + fg + '" stroke-width="1.8" stroke-dasharray="3,2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
+      else if (geom === "sqp" || geom === "planar") body = '<polygon points="18,32 40,18 62,32 40,46" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
+      else if (geom === "tbp") body = '<line x1="40" y1="8" x2="40" y2="56" stroke="' + fg + '" stroke-width="2"/><polygon points="18,32 40,24 62,32 40,40" fill="none" stroke="' + fg + '" stroke-width="1.8"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
+      else if (geom === "oct" || geom === "sqpyr") body = '<line x1="40" y1="8" x2="40" y2="56" stroke="' + fg + '" stroke-width="1.8"/><polygon points="16,32 40,22 64,32 40,42" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
+      else if (geom === "hex" || geom === "sand") body = '<polygon points="40,10 60,21 60,43 40,54 20,43 20,21" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="9" fill="none" stroke="' + acc + '" stroke-width="1.5"/>';
+      else body = '<polygon points="40,8 62,22 54,50 26,50 18,22" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4" fill="' + acc + '"/>';
+      return '<svg width="80" height="64" viewBox="0 0 80 64" style="flex-shrink:0;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:8px;">' + body + "</svg>";
+    }
+
+    function renderPointGroupCard(pgId) {
+      const g = PG_BY_ID[pgId];
+      const out = document.getElementById("inorgPgResultBox");
+      if (!g || !out) return;
+      out.innerHTML =
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">' +
+          getPgSvg(g.geom) +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;">' +
+              '<div><div class="res-metric-label">Schoenflies</div><div class="mono" style="font-size:1.25rem;font-weight:800;color:var(--brand-maroon);">' + g.sf + "</div></div>" +
+              '<div><div class="res-metric-label">Hermann–Mauguin</div><div class="mono" style="font-size:1.2rem;font-weight:800;color:var(--brand-green);">' + g.hm + "</div></div>" +
+              '<div><div class="res-metric-label">Order (h)</div><div class="mono" style="font-size:1rem;font-weight:700;">' + g.order + "</div></div>" +
+            "</div>" +
+            '<div class="mono" style="font-size:0.72rem;color:var(--text-secondary);margin-top:3px;">Elements: ' + g.elems + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Chiral / Polar</div><div class="res-metric-val" style="font-size:0.82rem;">' + (g.chiral ? "Chiral" : "Achiral") + " • " + (g.polar ? "Polar" : "Nonpolar") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">IR / Raman</div><div class="res-metric-val" style="font-size:0.8rem;">' + (g.inv ? "Mutual Exclusion (i)" : "Coincident Modes") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Examples</div><div class="res-metric-val" style="font-size:0.76rem;color:var(--text-primary);">' + g.ex + "</div></div>" +
+        "</div>";
+    }
+
+    // Guided Flowchart State Machine
+    let pgFlowState = { step: "linear", n: 2, history: [] };
+    const PG_FLOW_NODES = {
+      linear: { q: "Is the molecule linear?", opts: [["Yes", "lin_inv"], ["No", "high_sym"]] },
+      lin_inv: { q: "Does it have an inversion center (i)?", opts: [["Yes (e.g., CO₂)", "res:Dinfh"], ["No (e.g., CO, HCN)", "res:Cinfv"]] },
+      high_sym: { q: "Two or more Cₙ axes with n ≥ 3 (cubic / icosahedral)?", opts: [["Yes", "high_which"], ["No", "has_cn"]] },
+      high_which: { q: "Which high-symmetry polyhedron?", opts: [["Tetrahedron (T)", "high_t"], ["Octahedron (O)", "high_o"], ["Icosahedron (I)", "high_i"]] },
+      high_t: { q: "Mirror planes present?", opts: [["σd planes (Td)", "res:Td"], ["i + σh (Th)", "res:Th"], ["None (T)", "res:T"]] },
+      high_o: { q: "Inversion center / σ planes present?", opts: [["Yes (Oh)", "res:Oh"], ["No (O)", "res:O"]] },
+      high_i: { q: "Inversion center / σ planes present?", opts: [["Yes (Ih)", "res:Ih"], ["No (I)", "res:I"]] },
+      has_cn: { q: "Highest proper rotation axis Cₙ?", opts: [["None (n = 1)", "low_sym"], ["C₂", "pick:2"], ["C₃", "pick:3"], ["C₄", "pick:4"], ["C₅", "pick:5"], ["C₆", "pick:6"]] },
+      low_sym: { q: "Any mirror plane (σ) or inversion center (i)?", opts: [["Mirror σ (Cs)", "res:Cs"], ["Inversion i (Ci)", "res:Ci"], ["Neither (C1)", "res:C1"]] },
+      perp_c2: { q: "Are there n perpendicular C₂ axes (⊥ Cₙ)?", opts: [["Yes (D group)", "d_sigma_h"], ["No (C / S group)", "c_sigma_h"]] },
+      d_sigma_h: { q: "Horizontal mirror plane σₕ (⊥ Cₙ)?", opts: [["Yes (Dnh)", "res_dyn:Dnh"], ["No → Dihedral σd", "d_sigma_d"]] },
+      d_sigma_d: { q: "Are there n dihedral mirror planes (σd)?", opts: [["Yes (Dnd)", "res_dyn:Dnd"], ["No (Dn)", "res_dyn:Dn"]] },
+      c_sigma_h: { q: "Horizontal mirror plane σₕ (⊥ Cₙ)?", opts: [["Yes (Cnh)", "res_dyn:Cnh"], ["No", "c_sigma_v"]] },
+      c_sigma_v: { q: "Are there n vertical mirror planes (σᵥ)?", opts: [["Yes (Cnv)", "res_dyn:Cnv"], ["No", "c_s2n"]] },
+      c_s2n: { q: "Coaxial improper axis S₂ₙ present?", opts: [["Yes (S2n)", "res_dyn:S2n"], ["No (Cn)", "res_dyn:Cn"]] }
+    };
+
+    function resolveDynPointGroup(tmpl, n) {
+      if (tmpl === "Dnh") return PG_BY_ID["D" + n + "h"] ? "D" + n + "h" : "D4h";
+      if (tmpl === "Dnd") return PG_BY_ID["D" + n + "d"] ? "D" + n + "d" : "D3d";
+      if (tmpl === "Dn") return PG_BY_ID["D" + n] ? "D" + n : "D3";
+      if (tmpl === "Cnh") return PG_BY_ID["C" + n + "h"] ? "C" + n + "h" : "C2h";
+      if (tmpl === "Cnv") return PG_BY_ID["C" + n + "v"] ? "C" + n + "v" : "C2v";
+      if (tmpl === "S2n") return PG_BY_ID["S" + (2 * n)] ? "S" + (2 * n) : "S4";
+      return PG_BY_ID["C" + n] ? "C" + n : "C2";
+    }
+
+    function renderPgFlowStep() {
+      const qEl = document.getElementById("inorgPgFlowQuestion");
+      const optEl = document.getElementById("inorgPgFlowOptions");
+      const pathEl = document.getElementById("inorgPgFlowPath");
+      const backBtn = document.getElementById("inorgPgFlowBackBtn");
+      if (!qEl || !optEl) return;
+
+      if (backBtn) backBtn.disabled = pgFlowState.history.length === 0;
+      if (pathEl) pathEl.textContent = "Step " + (pgFlowState.history.length + 1) + (pgFlowState.n > 1 && pgFlowState.history.some(function(h) { return h.step === "perp_c2"; }) ? " • Principal C" + pgFlowState.n : "");
+
+      const node = PG_FLOW_NODES[pgFlowState.step];
+      if (!node) return;
+      qEl.textContent = node.q;
+      optEl.innerHTML = node.opts.map(function(o, idx) {
+        return '<button type="button" class="chip-btn inorg-pg-opt" data-idx="' + idx + '">' + o[0] + "</button>";
+      }).join("");
+
+      optEl.querySelectorAll(".inorg-pg-opt").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          const target = node.opts[parseInt(btn.dataset.idx, 10)][1];
+          if (target.indexOf("res:") === 0) {
+            renderPointGroupCard(target.split(":")[1]);
+          } else if (target.indexOf("res_dyn:") === 0) {
+            renderPointGroupCard(resolveDynPointGroup(target.split(":")[1], pgFlowState.n));
+          } else if (target.indexOf("pick:") === 0) {
+            pgFlowState.history.push({ step: pgFlowState.step, n: pgFlowState.n });
+            pgFlowState.n = parseInt(target.split(":")[1], 10);
+            pgFlowState.step = "perp_c2";
+            renderPgFlowStep();
+          } else {
+            pgFlowState.history.push({ step: pgFlowState.step, n: pgFlowState.n });
+            pgFlowState.step = target;
+            renderPgFlowStep();
+          }
+        });
+      });
+    }
+
+    function setupPointGroupHelper() {
+      const sel = document.getElementById("inorgPgSelect");
+      const chips = document.getElementById("inorgPgPresetChips");
+      const searchIn = document.getElementById("inorgPgSearchInput");
+      if (sel) {
+        sel.innerHTML = POINT_GROUP_DB.map(function(g) {
+          return '<option value="' + g.id + '"' + (g.id === "C2v" ? " selected" : "") + ">" + g.id.replace("inf", "∞") + " (" + g.hm.replace(/<[^>]+>/g, "") + ")</option>";
+        }).join("");
+        sel.addEventListener("change", function() { renderPointGroupCard(sel.value); });
+      }
+      if (chips) {
+        const quick = [
+          ["H₂O (C₂ᵥ)", "C2v"], ["NH₃ (C₃ᵥ)", "C3v"], ["BF₃ (D₃ₕ)", "D3h"], ["CH₄ (Td)", "Td"],
+          ["SF₆ (Oₕ)", "Oh"], ["PF₅ (D₃ₕ)", "D3h"], ["XeF₄ (D₄ₕ)", "D4h"], ["[Co(en)₃]³⁺ (D₃)", "D3"],
+          ["Fe(Cp)₂ (D₅d)", "D5d"], ["CO₂ (D∞ₕ)", "Dinfh"], ["Allene (D₂d)", "D2d"], ["C₆₀ (Iₕ)", "Ih"]
+        ];
+        chips.innerHTML = quick.map(function(q) {
+          return '<button type="button" class="chip-btn inorg-pg-chip" data-pg="' + q[1] + '">' + q[0] + "</button>";
+        }).join("");
+        chips.querySelectorAll(".inorg-pg-chip").forEach(function(b) {
+          b.addEventListener("click", function() {
+            if (sel) sel.value = b.dataset.pg;
+            renderPointGroupCard(b.dataset.pg);
+          });
+        });
+      }
+      if (searchIn) {
+        searchIn.addEventListener("input", function() {
+          const q = searchIn.value.trim().toLowerCase().replace(/[\s_-]/g, "");
+          if (!q) return;
+          const hit = POINT_GROUP_DB.find(function(g) {
+            const hmClean = g.hm.replace(/<[^>]+>/g, "").toLowerCase();
+            return g.id.toLowerCase() === q || hmClean === q || g.ex.toLowerCase().replace(/[\s_-]/g, "").indexOf(q) !== -1;
+          });
+          if (hit) {
+            if (sel) sel.value = hit.id;
+            renderPointGroupCard(hit.id);
+          }
+        });
+      }
+
+      onEl("inorgPgTabFlow", "click", function() {
+        document.getElementById("inorgPgTabFlow").classList.add("active");
+        document.getElementById("inorgPgTabLookup").classList.remove("active");
+        document.getElementById("inorgPgFlowView").style.display = "block";
+        document.getElementById("inorgPgLookupView").style.display = "none";
+      });
+      onEl("inorgPgTabLookup", "click", function() {
+        document.getElementById("inorgPgTabLookup").classList.add("active");
+        document.getElementById("inorgPgTabFlow").classList.remove("active");
+        document.getElementById("inorgPgLookupView").style.display = "block";
+        document.getElementById("inorgPgFlowView").style.display = "none";
+      });
+      onEl("inorgPgFlowBackBtn", "click", function() {
+        const prev = pgFlowState.history.pop();
+        if (prev) { pgFlowState.step = prev.step; pgFlowState.n = prev.n; renderPgFlowStep(); }
+      });
+      onEl("inorgPgFlowResetBtn", "click", function() {
+        pgFlowState = { step: "linear", n: 2, history: [] };
+        renderPgFlowStep();
+      });
+
+      renderPgFlowStep();
+      renderPointGroupCard("C2v");
+    }
+
+    // --- Inorganic Chemistry Listeners ---
     onEl("inorgSsMode", "change", function() {
       const m = document.getElementById("inorgSsMode").value;
       document.getElementById("inorgSsDensityBox").style.display = m === "density" ? "block" : "none";
       document.getElementById("inorgSsBraggBox").style.display = m === "bragg" ? "block" : "none";
       document.getElementById("inorgSsCoordBox").style.display = m === "coord" ? "block" : "none";
       document.getElementById("inorgSsDefectBox").style.display = m === "defect" ? "block" : "none";
+      document.getElementById("inorgSsPresetsWrap").style.display = (m === "density" || m === "bragg") ? "flex" : "none";
       runInorgSolidState(false);
     });
+    onEl("inorgSsSolve", "change", function() {
+      const isRho = document.getElementById("inorgSsSolve").value === "rho";
+      document.getElementById("inorgSsAGroup").style.display = isRho ? "flex" : "none";
+      document.getElementById("inorgSsRhoGroup").style.display = isRho ? "none" : "flex";
+      runInorgSolidState(false);
+    });
+    onEl("inorgDefType", "change", function() {
+      document.getElementById("inorgDefInterGroup").style.display = document.getElementById("inorgDefType").value === "frenkel" ? "flex" : "none";
+      runInorgSolidState(false);
+    });
+    document.querySelectorAll(".inorg-xray-chip").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("inorgBraggWave").value = btn.dataset.wave;
+        runInorgSolidState(false);
+      });
+    });
     onEl("calcInorgSsBtn", "click", function() { runInorgSolidState(true); });
-    ["inorgSsM", "inorgSsZ", "inorgSsA", "inorgSsAUnit", "inorgSsSolve", "inorgBraggWave", "inorgBraggOrder", "inorgBraggTheta", "inorgBraggHkl", "inorgSiteCorner", "inorgSiteEdge", "inorgSiteFace", "inorgSiteBody", "inorgDefType", "inorgDefTemp", "inorgDefH", "inorgDefSites"].forEach(function(id) {
+    ["inorgSsM", "inorgSsZ", "inorgSsA", "inorgSsAUnit", "inorgSsRho", "inorgBraggWave", "inorgBraggOrder", "inorgBraggTheta", "inorgBraggHkl", "inorgSiteCorner", "inorgSiteEdge", "inorgSiteFace", "inorgSiteBody", "inorgDefTemp", "inorgDefH", "inorgDefSites", "inorgDefInterSites"].forEach(function(id) {
       onEl(id, "input", function() { runInorgSolidState(false); });
       onEl(id, "change", function() { runInorgSolidState(false); });
     });
@@ -15652,6 +15973,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         document.getElementById("inorgSsM").value = btn.dataset.m;
         document.getElementById("inorgSsZ").value = btn.dataset.z;
         document.getElementById("inorgSsA").value = btn.dataset.a;
+        document.getElementById("inorgSsRho").value = btn.dataset.rho;
         document.getElementById("inorgSsAUnit").value = "pm";
         document.getElementById("inorgBraggHkl").value = btn.dataset.hkl;
         runInorgSolidState(false);
@@ -15680,12 +16002,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     onEl("inorgIonicPreset", "change", function() {
       const p = document.getElementById("inorgIonicPreset").value;
       const presets = {
-        NaCl: { c: "Na", a: "Cl", zp: 1, zm: 1, nu: 2 },
-        CsCl: { c: "Cs", a: "Cl", zp: 1, zm: 1, nu: 2 },
-        ZnS:  { c: "Zn", a: "S",  zp: 2, zm: 2, nu: 2 },
-        CaF2: { c: "Ca", a: "F",  zp: 2, zm: 1, nu: 3 },
-        TiO2: { c: "Ti", a: "O",  zp: 4, zm: 2, nu: 3 },
-        MgO:  { c: "Mg", a: "O",  zp: 2, zm: 2, nu: 2 }
+        NaCl: { c: "Na", a: "Cl", zp: 1, zm: 1, nu: 2 }, CsCl: { c: "Cs", a: "Cl", zp: 1, zm: 1, nu: 2 },
+        ZnS: { c: "Zn", a: "S", zp: 2, zm: 2, nu: 2 }, CaF2: { c: "Ca", a: "F", zp: 2, zm: 1, nu: 3 },
+        TiO2: { c: "Ti", a: "O", zp: 4, zm: 2, nu: 3 }, MgO: { c: "Mg", a: "O", zp: 2, zm: 2, nu: 2 }
       };
       if (presets[p]) {
         const item = presets[p];
@@ -15705,6 +16024,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         document.getElementById("inorgRadC").value = INORG_SHANNON_RADII[c].r;
         document.getElementById("inorgZplus").value = INORG_SHANNON_RADII[c].z;
       }
+      document.getElementById("inorgIonicPreset").value = "custom";
       runInorgIonic(false);
     });
     onEl("inorgAnion", "change", function() {
@@ -15713,11 +16033,15 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         document.getElementById("inorgRadA").value = INORG_SHANNON_RADII[a].r;
         document.getElementById("inorgZminus").value = INORG_SHANNON_RADII[a].z;
       }
+      document.getElementById("inorgIonicPreset").value = "custom";
       runInorgIonic(false);
     });
     onEl("calcInorgIonicBtn", "click", function() { runInorgIonic(true); });
     ["inorgRadC", "inorgRadA", "inorgZplus", "inorgZminus", "inorgNu"].forEach(function(id) {
-      onEl(id, "input", function() { runInorgIonic(false); });
+      onEl(id, "input", function() {
+        document.getElementById("inorgIonicPreset").value = "custom";
+        runInorgIonic(false);
+      });
     });
 
     onEl("inorgEnMode", "change", function() {
@@ -15746,6 +16070,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     runInorgCoord(false);
     runInorgIonic(false);
     runInorgEnergetics(false);
+    setupPointGroupHelper();
   
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
     const MECH_PRESETS = {
