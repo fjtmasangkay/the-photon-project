@@ -3558,7 +3558,7 @@
       gap: 3px;
     }
 
-    .sorted-grid {
+    .periodic-grid.sorted-grid {
       grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
       gap: 6px;
     }
@@ -6560,7 +6560,6 @@
                         <label for="inorgSsSolve">Solve For</label>
                         <select id="inorgSsSolve" class="input-box">
                           <option value="rho" selected>Density ρ (g/cm³)</option>
-                          <option value="a">Edge Length a</option>
                         </select>
                       </div>
                     </div>
@@ -9627,15 +9626,21 @@ let autoUnlocked = false;
       });
     }
     onEl("ptLayoutToggleBtn", "click", function() {
-      ptState.compactCards = !ptState.compactCards;
+      const toCards = ptPrefs.viewMode !== "cards";
+      ptPrefs.viewMode = toCards ? "cards" : "standard";
       const btn = document.getElementById("ptLayoutToggleBtn");
       const lbl = document.getElementById("ptLayoutLabel");
-      if (btn) btn.classList.toggle("open", ptState.compactCards);
-      if (lbl) lbl.textContent = ptState.compactCards ? "Cards" : "Table";
+      if (btn) btn.classList.toggle("open", toCards);
+      if (lbl) lbl.textContent = toCards ? "Cards" : "Table";
+      document.querySelectorAll("#ptViewPills [data-pt-view]").forEach(function(b) {
+        b.classList.toggle("active", b.dataset.ptView === ptPrefs.viewMode);
+      });
+      savePtPrefs();
+      applyPtPrefsToDom();
       renderGrid();
     });
   }
-
+  
   function setupPtCustomizer() {
     const fab = document.getElementById("ptCustomizeFab");
     const drawer = document.getElementById("ptCustomizeDrawer");
@@ -9664,6 +9669,10 @@ let autoUnlocked = false;
       const et = document.getElementById("ptExportThemeSelect"); if (et) et.value = ptPrefs.exportTheme || "light";
       const elg = document.getElementById("ptExportLegendCheck"); if (elg) elg.checked = ptPrefs.exportIncludeLegend;
       if (paintColorIn) paintColorIn.value = ptPrefs.paintColor || "#fde047";
+      const layBtn = document.getElementById("ptLayoutToggleBtn");
+      const layLbl = document.getElementById("ptLayoutLabel");
+      if (layBtn) layBtn.classList.toggle("open", ptPrefs.viewMode === "cards");
+      if (layLbl) layLbl.textContent = ptPrefs.viewMode === "cards" ? "Cards" : "Table";
       if (paintModeBtn) {
         paintModeBtn.textContent = ptPrefs.paintMode ? "🎨 Paint Mode: ON" : "🎨 Paint Mode: OFF";
         paintModeBtn.style.background = ptPrefs.paintMode ? "var(--brand-green)" : "";
@@ -15548,7 +15557,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       else { geom = "Cuboctahedral / Close-packed"; cn = "12"; proto = "Alloy / Interstitial"; }
 
       const d_pm = rc + ra;
-      const uKap = (1202.0 * nu * Math.abs(zP * zM) / d_pm) * (1 - 34.5 / d_pm);
+      const uKap = (120200.0 * nu * Math.abs(zP * zM) / d_pm) * (1 - 34.5 / d_pm);
 
       out.innerHTML =
         '<div class="res-grid">' +
@@ -19775,6 +19784,18 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           ctx.lineTo(an.x2, an.y2);
           ctx.lineTo(an.x2 - ux * 11 - nx * 8, an.y2 - uy * 11 - ny * 8);
           ctx.stroke();
+        } else if (an.style === "curved") {
+          const cx = (an.x1 + an.x2) / 2 + nx * (len * 0.36);
+          const cy = (an.y1 + an.y2) / 2 + ny * (len * 0.36);
+          const tLen = Math.hypot(an.x2 - cx, an.y2 - cy) || 1;
+          const tux = (an.x2 - cx) / tLen, tuy = (an.y2 - cy) / tLen, tnx = -tuy, tny = tux;
+          ctx.beginPath();
+          ctx.moveTo(an.x1, an.y1);
+          ctx.quadraticCurveTo(cx, cy, an.x2, an.y2);
+          ctx.moveTo(an.x2 - tux * 10 + tnx * 6, an.y2 - tuy * 10 + tny * 6);
+          ctx.lineTo(an.x2, an.y2);
+          ctx.lineTo(an.x2 - tux * 10 - tnx * 6, an.y2 - tuy * 10 - tny * 6);
+          ctx.stroke();
         } else {
           ctx.beginPath();
           ctx.moveTo(an.x1, an.y1); ctx.lineTo(an.x2, an.y2);
@@ -19896,14 +19917,19 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     });
 
     ctx.restore();
+    const selEl = document.getElementById("molSelCount");
+    if (selEl) selEl.textContent = molState.selectedAtomIds.length ? (molState.selectedAtomIds.length + " selected") : "";
   }
 
-function exportStructurePng() {
+function exportStructurePng(transparentArg) {
     if (!molState.atoms.length && !molState.annotations.length) return;
 
+    const fmtSel = document.getElementById("molExportFormatSelect");
     const bgSelect = document.getElementById("molExportBgSelect");
-    const isTransparent = bgSelect && bgSelect.value === "transparent";
-
+    const isTransparent = typeof transparentArg === "boolean"
+      ? transparentArg
+      : ((fmtSel && fmtSel.value === "png-transparent") || (bgSelect && bgSelect.value === "transparent"));
+  
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     molState.atoms.forEach(function(a) {
       if (a.x < minX) minX = a.x;
@@ -20040,6 +20066,18 @@ function exportStructurePng() {
           ctx.moveTo(an.x2 - ux * 11 + nx * 8, an.y2 - uy * 11 + ny * 8);
           ctx.lineTo(an.x2, an.y2);
           ctx.lineTo(an.x2 - ux * 11 - nx * 8, an.y2 - uy * 11 - ny * 8);
+          ctx.stroke();
+        } else if (an.style === "curved") {
+          const cx = (an.x1 + an.x2) / 2 + nx * (len * 0.36);
+          const cy = (an.y1 + an.y2) / 2 + ny * (len * 0.36);
+          const tLen = Math.hypot(an.x2 - cx, an.y2 - cy) || 1;
+          const tux = (an.x2 - cx) / tLen, tuy = (an.y2 - cy) / tLen, tnx = -tuy, tny = tux;
+          ctx.beginPath();
+          ctx.moveTo(an.x1, an.y1);
+          ctx.quadraticCurveTo(cx, cy, an.x2, an.y2);
+          ctx.moveTo(an.x2 - tux * 10 + tnx * 6, an.y2 - tuy * 10 + tny * 6);
+          ctx.lineTo(an.x2, an.y2);
+          ctx.lineTo(an.x2 - tux * 10 - tnx * 6, an.y2 - tuy * 10 - tny * 6);
           ctx.stroke();
         } else {
           ctx.beginPath();
@@ -20794,15 +20832,27 @@ function exportStructurePng() {
     const padL = 28, padR = 12, padT = 14, padB = 24;
     const plotW = W - padL - padR, plotH = H - padT - padB;
 
+    function drawHighlightMarker(xPx, labelText) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xPx, padT); ctx.lineTo(xPx, padT + plotH); ctx.stroke();
+      ctx.fillStyle = "#f59e0b";
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText(labelText, Math.min(padL + plotW - 42, Math.max(padL + 2, xPx + 4)), padT + 10);
+      ctx.restore();
+    }
+
     if (molState.specType === "ir") {
-      // IR Transmittance (%T): 4000 cm^-1 (left) -> 400 cm^-1 (right)
       thead.innerHTML = "<tr><th>cm⁻¹</th><th>Band</th><th>Assignment</th></tr>";
       if (spec.ir.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Draw a molecule to simulate IR bands.</td></tr>';
       } else {
         tbody.innerHTML = spec.ir.map(function(p) {
           const intLabel = p.intensity >= 0.8 ? "Strong" : (p.intensity >= 0.55 ? "Medium" : "Weak");
-          return "<tr><td class='mono'><strong>" + p.wn + "</strong></td><td>" + intLabel + "</td><td>" + p.label + "</td></tr>";
+          const actStyle = molState.specHighlightVal === p.wn ? ' style="background:rgba(245,158,11,0.16);"' : "";
+          return '<tr data-spec-val="' + p.wn + '" style="cursor:pointer;"' + actStyle + "><td class='mono'><strong>" + p.wn + "</strong></td><td>" + intLabel + "</td><td>" + p.label + "</td></tr>";
         }).join("");
       }
 
@@ -20831,14 +20881,17 @@ function exportStructurePng() {
         if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
       }
       ctx.stroke();
+      if (molState.specHighlightVal !== null && spec.ir.some(function(p) { return p.wn === molState.specHighlightVal; })) {
+        drawHighlightMarker(padL + ((4000 - molState.specHighlightVal) / 3600) * plotW, molState.specHighlightVal + " cm⁻¹");
+      }
     } else if (molState.specType === "hnmr") {
-      // 1H NMR: 13 ppm (left) -> 0 ppm (right) with Pascal multiplet splitting
       thead.innerHTML = "<tr><th>δ (ppm)</th><th>Int. / Mult.</th><th>Environment</th></tr>";
       if (spec.hnmr.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No protons detected on current structure.</td></tr>';
       } else {
         tbody.innerHTML = spec.hnmr.map(function(p) {
-          return "<tr><td class='mono'><strong>" + p.shift.toFixed(2) + "</strong></td><td class='mono'>" + p.integration + "H (" + p.mult + ")</td><td>" + p.assign + "</td></tr>";
+          const actStyle = molState.specHighlightVal === p.shift ? ' style="background:rgba(245,158,11,0.16);"' : "";
+          return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + actStyle + "><td class='mono'><strong>" + p.shift.toFixed(2) + "</strong></td><td class='mono'>" + p.integration + "H (" + p.mult + ")</td><td>" + p.assign + "</td></tr>";
         }).join("");
       }
 
@@ -20852,7 +20905,6 @@ function exportStructurePng() {
       }
       ctx.fillText("¹H", 8, padT + 8);
 
-      // Synthesize Pascal multiplet sub-lines
       const subLines = [];
       function pascalRow(n) {
         const row = [1];
@@ -20891,16 +20943,19 @@ function exportStructurePng() {
         if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
       });
       ctx.stroke();
+      if (molState.specHighlightVal !== null && spec.hnmr.some(function(p) { return p.shift === molState.specHighlightVal; })) {
+        drawHighlightMarker(padL + ((13 - molState.specHighlightVal) / 13) * plotW, molState.specHighlightVal.toFixed(2) + " ppm");
+      }
     } else if (molState.specType === "cnmr") {
-      // 13C NMR: 220 ppm (left) -> 0 ppm (right)
       thead.innerHTML = "<tr><th>δ (ppm)</th><th>Carbons</th><th>Assignment</th></tr>";
       if (spec.cnmr.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No carbons detected on current structure.</td></tr>';
       } else {
         tbody.innerHTML = spec.cnmr.map(function(p) {
-          return "<tr><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + p.count + "C</td><td>" + p.assign + "</td></tr>";
-   }).join("");
-    }
+          const actStyle = molState.specHighlightVal === p.shift ? ' style="background:rgba(245,158,11,0.16);"' : "";
+          return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + actStyle + "><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + p.count + "C</td><td>" + p.assign + "</td></tr>";
+        }).join("");
+      }
       ctx.strokeStyle = gridColor;
       ctx.fillStyle = textColor;
       ctx.font = "600 10px Inter, sans-serif";
@@ -20927,15 +20982,20 @@ function exportStructurePng() {
         ctx.lineTo(x, padT + plotH - barH);
         ctx.stroke();
       });
-    }
-    else if (molState.specType === "ms") {
-    const ms = predictMsPeaksFromGraph();
-      thead.innerHTML = "<tr><th>m/z</th><th>Rel. %</th><th>Ion &amp; Assignment</th></tr>";
+      if (molState.specHighlightVal !== null && spec.cnmr.some(function(p) { return p.shift === molState.specHighlightVal; })) {
+        drawHighlightMarker(padL + ((220 - molState.specHighlightVal) / 220) * plotW, molState.specHighlightVal.toFixed(1) + " ppm");
+      }
+    } else if (molState.specType === "ms") {
+      const ms = predictMsPeaksFromGraph();
+      thead.innerHTML =
+        (ms.nominalM > 0 ? '<tr><th colspan="3" style="font-size:0.68rem;color:var(--text-secondary);">Nominal M = ' + ms.nominalM + " Da &nbsp;•&nbsp; Exact M = " + ms.exactM.toFixed(4) + " Da</th></tr>" : "") +
+        "<tr><th>m/z</th><th>Rel. %</th><th>Ion &amp; Assignment</th></tr>";
       if (!ms.peaks.length) {
         tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Draw a molecule to simulate EI-MS fragments.</td></tr>';
       } else {
         tbody.innerHTML = ms.peaks.map(function(p) {
-          return "<tr><td class='mono'><strong>" + p.mz + "</strong></td><td class='mono'>" + p.intensity + "%</td><td><span class='mono'>" + p.ion + "</span> — " + p.assignment + "</td></tr>";
+          const actStyle = molState.specHighlightVal === p.mz ? ' style="background:rgba(245,158,11,0.16);"' : "";
+          return '<tr data-spec-val="' + p.mz + '" style="cursor:pointer;"' + actStyle + "><td class='mono'><strong>" + p.mz + "</strong></td><td class='mono'>" + p.intensity + "%</td><td><span class='mono'>" + p.ion + "</span> — " + p.assignment + "</td></tr>";
         }).join("");
       }
 
@@ -20966,9 +21026,12 @@ function exportStructurePng() {
         ctx.lineTo(x, padT + plotH - barH);
         ctx.stroke();
       });
+      if (molState.specHighlightVal !== null && ms.peaks.some(function(p) { return p.mz === molState.specHighlightVal; })) {
+        drawHighlightMarker(padL + (molState.specHighlightVal / maxMz) * plotW, "m/z " + molState.specHighlightVal);
+      }
     }
   }
-
+  
 function runExperimentalPeakIdentifier() {
     const typeEl = document.getElementById("specIdType");
     const valEl = document.getElementById("specIdVal");
@@ -22014,6 +22077,7 @@ function runExperimentalPeakIdentifier() {
     document.querySelectorAll("[data-spec-type]").forEach(function(btn) {
       btn.addEventListener("click", function() {
         molState.specType = btn.dataset.specType;
+        molState.specHighlightVal = null;
         document.querySelectorAll("[data-spec-type]").forEach(function(b) {
           b.classList.toggle("active", b === btn);
         });
@@ -22074,6 +22138,14 @@ function runExperimentalPeakIdentifier() {
     if (specIdTrait) specIdTrait.addEventListener("change", runExperimentalPeakIdentifier);
     runExperimentalPeakIdentifier();
 
+    onEl("specTableBody", "click", function(e) {
+      const tr = e.target.closest("tr[data-spec-val]");
+      if (!tr) return;
+      const v = parseFloat(tr.dataset.specVal);
+      molState.specHighlightVal = molState.specHighlightVal === v ? null : v;
+      renderSpectroscopyPanel();
+    });
+  
     const specCanvasEl = document.getElementById("specCanvas");
     const specCursorBadge = document.getElementById("specCursorBadge");
     if (specCanvasEl && specCursorBadge) {
@@ -23900,12 +23972,14 @@ function runExperimentalPeakIdentifier() {
       }
       const volSlider = document.getElementById("titVol");
       const volNum = document.getElementById("titVolNum");
-      if (parseFloat(volNum.value) >= maxTit) {
+      const getMaxTit = function() { return parseFloat(volSlider.max) || 50; };
+      if (parseFloat(volNum.value) >= getMaxTit()) {
         volSlider.value = 0;
         volNum.value = "0.0";
       }
       document.getElementById("realTitrationBtn").textContent = "⏸ Pause Drip";
       vlabState.titTimer = setInterval(function() {
+        const maxTit = getMaxTit();
         const cur = parseFloat(volNum.value) || 0;
         if (cur >= maxTit) {
           stopAllVLabAnimations();
