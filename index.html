@@ -4088,7 +4088,7 @@
               <span>ICE &amp; Equilibrium</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="ksp" role="menuitem">
-              <span>Ksp &amp; Solubility</span>
+              <span>K<sub>sp</sub> &amp; Solubility</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="kinetics" role="menuitem">
               <span>Rate Law &amp; Arrhenius</span>
@@ -4099,11 +4099,11 @@
             <button type="button" class="subtab-dropdown-item" data-other-domain="polarimetry" role="menuitem">
               <span>Polarimetry</span>
             </button>
-            <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
-              <span>Green Chemistry</span>
-            </button>
             <button type="button" class="subtab-dropdown-item" data-other-domain="inorganic" role="menuitem">
               <span>Inorganic Chemistry</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-other-domain="green" role="menuitem">
+              <span>Green Chemistry</span>
             </button>
           </div>
         </div>
@@ -5908,12 +5908,12 @@
               </div>
               <div class="tech-domain-pills" id="otherDomainPills">
                 <button type="button" class="chip-btn active" data-other-domain="ice">ICE &amp; Equilibrium</button>
-                <button type="button" class="chip-btn" data-other-domain="ksp">Ksp &amp; Solubility</button>
+                <button type="button" class="chip-btn" data-other-domain="ksp">K<sub>sp</sub> &amp; Solubility</button>
                 <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
                 <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
                 <button type="button" class="chip-btn" data-other-domain="polarimetry">Polarimetry</button>
-                <button type="button" class="chip-btn" data-other-domain="green">Green Chemistry</button>
                 <button type="button" class="chip-btn" data-other-domain="inorganic">Inorganic Chemistry</button>
+                <button type="button" class="chip-btn" data-other-domain="green">Green Chemistry</button>
               </div>
             </div>
 
@@ -6334,14 +6334,14 @@
                     <div class="field-group">
                       <label for="kspPreset">Salt Preset (MₓAᵧ)</label>
                       <select id="kspPreset" class="input-box">
-                        <option value="agcl" selected>AgCl (1:1, Ksp 1.77e-10)</option>
-                        <option value="caf2">CaF₂ (1:2, Ksp 3.45e-11)</option>
-                        <option value="pbi2">PbI₂ (1:2, Ksp 9.8e-9)</option>
-                        <option value="ag2cro4">Ag₂CrO₄ (2:1, Ksp 1.12e-12)</option>
-                        <option value="feoh3">Fe(OH)₃ (1:3, Ksp 2.79e-39)</option>
-                        <option value="baso4">BaSO₄ (1:1, Ksp 1.08e-10)</option>
-                        <option value="caco3">CaCO₃ (1:1, Ksp 3.36e-9)</option>
-                        <option value="ca3po4">Ca₃(PO₄)₂ (3:2, Ksp 2.07e-33)</option>
+                        <option value="agcl" selected>AgCl (1:1, Kₛₚ 1.77×10⁻¹⁰)</option>
+                        <option value="caf2">CaF₂ (1:2, Kₛₚ 3.45×10⁻¹¹)</option>
+                        <option value="pbi2">PbI₂ (1:2, Kₛₚ 9.8×10⁻⁹)</option>
+                        <option value="ag2cro4">Ag₂CrO₄ (2:1, Kₛₚ 1.12×10⁻¹²)</option>
+                        <option value="feoh3">Fe(OH)₃ (1:3, Kₛₚ 2.79×10⁻³⁹)</option>
+                        <option value="baso4">BaSO₄ (1:1, Kₛₚ 1.08×10⁻¹⁰)</option>
+                        <option value="caco3">CaCO₃ (1:1, Kₛₚ 3.36×10⁻⁹)</option>
+                        <option value="ca3po4">Ca₃(PO₄)₂ (3:2, Kₛₚ 2.07×10⁻³³)</option>
                         <option value="custom">Custom MₓAᵧ</option>
                       </select>
                     </div>
@@ -6456,11 +6456,11 @@
                   </div>
                   <div class="field-row">
                     <div class="field-group">
-                      <label for="polAlphaObs">Observed α (°)</label>
+                      <label for="polAlphaObs">Observed α<sub>obs</sub> (°)</label>
                       <input type="number" id="polAlphaObs" class="input-box mono" value="1.38" step="any">
                     </div>
                     <div class="field-group">
-                      <label for="polAlphaMax">Pure [α]max (° , optional)</label>
+                      <label for="polAlphaMax">Pure [α]<sub>max</sub> (° , optional)</label>
                       <input type="number" id="polAlphaMax" class="input-box mono" value="59.0" step="any">
                     </div>
                   </div>
@@ -7688,15 +7688,15 @@
       <div class="subtab-bar" id="vlabTabs">
         <button type="button" class="subtab-btn active" data-vlab="titration">Titration Lab</button>
         <button type="button" class="subtab-btn" data-vlab="beer">UV-Vis Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="soil">Soil Chemistry Lab</button>
         <button type="button" class="subtab-btn" data-vlab="chrom">Chromatography Lab</button>
         <button type="button" class="subtab-btn" data-vlab="kinetics">Chemical Kinetics Lab</button>
         <button type="button" class="subtab-btn" data-vlab="cft">Crystal Field &amp; Coordination</button>
         <button type="button" class="subtab-btn" data-vlab="electrochem">Electrochemistry</button>
         <button type="button" class="subtab-btn" data-vlab="phase">Phase Diagram</button>
         <button type="button" class="subtab-btn" data-vlab="speciation">Speciation &amp; Extraction</button>
+        <button type="button" class="subtab-btn" data-vlab="soil">Soil Chemistry Lab</button>
       </div>
-
+      
       <div class="lab-grid">
         <div class="canvas-card">
           <div class="lab-graph-toolbar">
@@ -10481,15 +10481,15 @@ let autoUnlocked = false;
 
   let activeOtherDomain = "ice";
   const OTHER_DOMAIN_META = {
-    ice: { short: "ICE & Equilibrium", full: "ICE Table & Equilibrium" },
-    ksp: { short: "Solubility", full: "Ksp & Solubility" },
-    kinetics: { short: "Rate Law", full: "Rate Law & Arrhenius" },
-    colligative: { short: "Colligative", full: "Colligative Properties" },
-    polarimetry: { short: "Polarimetry", full: "Polarimetry" },
-    green: { short: "Green Chem", full: "Green Chemistry Metrics" },
-    inorganic: { short: "Inorganic", full: "Inorganic Chemistry & Solid State" }
-  };
-
+  ice: { short: "ICE & Equilibrium", full: "ICE Table &amp; Equilibrium" },
+  ksp: { short: "Solubility", full: "K<sub>sp</sub> &amp; Solubility" },
+  kinetics: { short: "Rate Law", full: "Rate Law &amp; Arrhenius" },
+  colligative: { short: "Colligative", full: "Colligative Properties" },
+  polarimetry: { short: "Polarimetry", full: "Polarimetry" },
+  inorganic: { short: "Inorganic", full: "Inorganic Chemistry &amp; Solid State" },
+  green: { short: "Green Chem", full: "Green Chemistry Metrics" }
+};
+  
   function activateOtherDomain(domain) {
     if (!OTHER_DOMAIN_META[domain]) domain = "ice";
     activeOtherDomain = domain;
@@ -10498,7 +10498,7 @@ let autoUnlocked = false;
     const lbl = document.getElementById("otherTabLabel");
     if (lbl) lbl.textContent = "Other Calculators: " + meta.short;
     const heading = document.getElementById("otherDomainHeading");
-    if (heading) heading.textContent = meta.full;
+    if (heading) heading.innerHTML = meta.full;
 
     document.querySelectorAll("#otherSubtabMenu [data-other-domain]").forEach(function(b) {
       b.classList.toggle("active", b.dataset.otherDomain === domain);
@@ -13103,7 +13103,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       return {
         display: displayStr,
         sci: sciStr,
-        sfLabel: sf + " SF (" + (dp >= 0 ? dp + " dp" : "10^" + (-dp)) + ")"
+        sfLabel: sf + " SF (" + (dp >= 0 ? dp + " dp" : "10<sup>" + (-dp) + "</sup>")"
       };
     }
 
@@ -13448,7 +13448,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("kjeldahlResult");
       if (!(w > 0 && n > 0 && vs >= vb)) {
         out.classList.add("error");
-        out.textContent = "Ensure sample mass > 0 and V_sample ≥ V_blank.";
+        out.textContent = "Ensure sample mass > 0 and V<sub>sample</sub> ≥ V<sub>blank</sub>.";
         return;
       }
       out.classList.remove("error");
@@ -13585,7 +13585,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("acidNumberResult");
       if (!(w > 0 && n > 0 && vs >= vb)) {
         out.classList.add("error");
-        out.textContent = "Ensure oil mass > 0, KOH normality > 0, and V_sample ≥ V_blank.";
+        out.textContent = "Ensure oil mass > 0, KOH normality > 0, and V<sub>sample</sub> ≥ V<sub>blank</sub>.";
         return;
       }
       out.classList.remove("error");
@@ -13615,7 +13615,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("peroxideResult");
       if (!(w > 0 && n > 0 && vs >= vb)) {
         out.classList.add("error");
-        out.textContent = "Ensure oil mass > 0, titrant normality > 0, and V_sample ≥ V_blank.";
+        out.textContent = "Ensure oil mass > 0, titrant normality > 0, and V<sub>sample</sub> ≥ V<sub>blank</sub>.";
         return;
       }
       out.classList.remove("error");
@@ -13644,7 +13644,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("sapNumberResult");
       if (!(w > 0 && n > 0 && vb > vs)) {
         out.classList.add("error");
-        out.textContent = "Ensure oil mass > 0, HCl normality > 0, and V_blank > V_sample.";
+        out.textContent = "Ensure oil mass > 0, HCl normality > 0, and V<sub>blank</sub> > V<sub>sample</sub>.";
         return;
       }
       out.classList.remove("error");
@@ -13703,7 +13703,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("iodineValueResult");
       if (!(w > 0 && n > 0 && vb >= vs)) {
         out.classList.add("error");
-        out.textContent = "Ensure oil mass > 0, titrant normality > 0, and V_blank ≥ V_sample.";
+        out.textContent = "Ensure oil mass > 0, titrant normality > 0, and V<sub>blank</sub> ≥ V<sub>sample</sub>.";
         return;
       }
       out.classList.remove("error");
@@ -13824,7 +13824,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           ? "Moderate SOM (1.7–3.4%), typical of cultivated tropical upland soils; benefits from compost or residue incorporation."
           : "High SOM (≥3.4%), supporting strong CEC, water retention, and microbial nutrient cycling.");
       if (vs < 0.2 * vb) {
-        wbNote += " Warning: >80% of dichromate was consumed (V_sample < 20% V_blank)—repeat with a smaller soil mass.";
+        wbNote += " Warning: >80% of dichromate was consumed (V<sub>sample</sub> < 20% V<sub>blank</sub>)—repeat with a smaller soil mass.";
       }
 
       out.innerHTML =
@@ -13888,7 +13888,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const out = document.getElementById("cecResult");
       if (!(w > 0 && vExt > 0 && vAliq > 0 && vAliq <= vExt && nAcid > 0 && vs >= vb)) {
         out.classList.add("error");
-        out.textContent = "Ensure Aliquot ≤ Extract Vol., positive acid normality, and V_sample ≥ V_blank.";
+        out.textContent = "Ensure Aliquot ≤ Extract Vol., positive acid normality, and V<sub>sample</sub> ≥ V<sub>blank</sub>.";
         return;
       }
       out.classList.remove("error");
