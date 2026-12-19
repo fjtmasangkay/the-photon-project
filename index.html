@@ -13067,31 +13067,12 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         }
         const molar = concToMolar(val, fromKey, mw);
         const converted = molarToConc(molar, toKey, mw);
-        const ppmVal = molar * mw * 1e3;
-        const pctVal = (molar * mw) / 10;
         const formatted = Math.abs(converted) < 1e-3 || Math.abs(converted) >= 1e6
           ? converted.toExponential(6)
           : converted.toFixed(6);
 
         out.classList.remove("error");
         out.innerHTML =
-          '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
-          "</div>";
-        
-        if (logIt) logCalculation("Conc. Converter", val + " " + fromKey + " = " + formatted + " " + toKey + " (MW " + mw + ")");
-        return;
-      }
-
-      const table = UNIT_TABLES[unitCat.value].units;
-      const baseVal = val * table[fromKey];
-      const converted = baseVal / table[toKey];
-      const formatted = Math.abs(converted) < 1e-3 || Math.abs(converted) >= 1e6
-        ? converted.toExponential(6)
-        : converted.toFixed(6);
-
-      out.classList.remove("error");
-      out.innerHTML =
           '<div class="res-metric-label">Result (' + toKey + ')</div>' +
           '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 6) + "</div>";
 
@@ -13112,7 +13093,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 6) + "</div>";
       if (logIt) logCalculation("Unit Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
     }
-
+    
     if (unitCat) {
       unitCat.addEventListener("change", function() {
         populateUnitDropdowns();
