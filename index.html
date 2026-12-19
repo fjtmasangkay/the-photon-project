@@ -123,6 +123,8 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -2538,7 +2540,7 @@
   }
 
   .tool-chip {
-    background: transparent;
+    background-color: transparent;
     color: var(--text-primary);
     border: 1px solid transparent;
     padding: 3px 6px;
@@ -2552,9 +2554,10 @@
     gap: 4px;
     min-height: 28px;
     white-space: nowrap;
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: none;
   }
-
+  
   .tool-chip svg {
     width: 14px;
     height: 14px;
@@ -2807,6 +2810,98 @@
     touch-action: none;
   }
 
+  .mol3d-stage-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .mol3d-gear-fab {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 15;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mol3d-gear-fab:hover,
+  .mol3d-gear-fab.open {
+    border-color: var(--brand-maroon);
+    color: var(--brand-maroon);
+  }
+
+  [data-theme="dark"] .mol3d-gear-fab.open {
+    border-color: #fca5a5;
+    color: #fca5a5;
+  }
+
+  .mol3d-gear-fab svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mol3d-gear-popover {
+    position: absolute;
+    right: 10px;
+    bottom: 52px;
+    z-index: 18;
+    width: 256px;
+    max-width: calc(100% - 20px);
+    max-height: 255px;
+    overflow-y: auto;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mol3d-gear-popover.open {
+    display: flex;
+  }
+
+  .mol3d-pop-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .mol3d-pop-btn {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .mol3d-pop-btn.active {
+    background: var(--brand-green);
+    border-color: var(--brand-green);
+    color: #ffffff;
+  }
+  
   .mol3d-badge {
     position: absolute;
     top: 8px;
@@ -3511,21 +3606,26 @@
 
     .toolbar-right-group {
       width: 100%;
+      min-width: 0;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 6px;
     }
 
     .control-cluster {
       width: 100%;
+      min-width: 0;
+      overflow: hidden;
       justify-content: space-between;
     }
 
     .cluster-select {
       min-width: 0;
+      width: 100%;
       flex: 1;
+      text-overflow: ellipsis;
     }
-
+    
     .calc-drawer-toggle {
       width: 100%;
       justify-content: center;
@@ -7657,16 +7757,50 @@
                 <button type="button" class="spec-pill-btn" data-3d-style="stick">Stick</button>
                 <button type="button" class="spec-pill-btn" data-3d-style="vdw">Spacefill</button>
               </div>
-              <button type="button" class="btn-small" id="mol3dSpinBtn" title="Toggle 3D Auto-Spin">↻ Spin</button>
-              <button type="button" class="btn-small" id="mol3dLabelsBtn" title="Toggle Heavy Atom Labels">Labels</button>
-              <button type="button" class="btn-small" id="mol3dExportSdfBtn" title="Download 3D Conformer (.sdf)">.sdf</button>
               <button type="button" class="btn-small" id="mol3dResetViewBtn" title="Reset 3D Orientation">Reset</button>
             </div>
 
-            <div id="mol3dViewport" class="mol3d-viewport">
-              <span id="mol3dSourceBadge" class="mol3d-badge">Ready</span>
-            </div>
+            <div class="mol3d-stage-wrap">
+              <div id="mol3dViewport" class="mol3d-viewport">
+                <span id="mol3dSourceBadge" class="mol3d-badge">Ready</span>
+              </div>
 
+              <button type="button" id="mol3dGearBtn" class="mol3d-gear-fab" title="3D Display Options" aria-expanded="false" aria-label="3D Display Options">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+              </button>
+
+              <div id="mol3dGearMenu" class="mol3d-gear-popover" role="dialog" aria-label="3D Options">
+                <div>
+                  <div class="pt-cust-sec-title" style="margin-bottom:5px;">Display &amp; Bonding</div>
+                  <div class="mol3d-pop-row">
+                    <button type="button" class="mol3d-pop-btn" id="mol3dSpinBtn">↻ Spin</button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dLabelsBtn">Labels</button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dHBondsBtn" style="grid-column:1 / -1;">H-Bonds: OFF</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="pt-cust-sec-title" style="margin-bottom:5px;">Import / Export</div>
+                  <div class="mol3d-pop-row">
+                    <input type="file" id="mol3dFileInput" accept=".sdf,.mol,.xyz,.pdb" style="display:none;">
+                    <button type="button" class="mol3d-pop-btn" id="mol3dImportBtn">📂 Import 3D</button>
+                    <button type="button" class="mol3d-pop-btn" id="mol3dExportSdfBtn">⬇ Export .sdf</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                    <span class="pt-cust-sec-title" style="margin-bottom:0;">Element Colors</span>
+                    <button type="button" class="btn-small" id="mol3dResetColorsBtn" style="padding:1px 6px;font-size:0.66rem;">Reset</button>
+                  </div>
+                  <div id="mol3dElemColorGrid" class="pt-cat-grid"></div>
+                </div>
+              </div>
+            </div>
+            
             <div id="mol3dMeasureBox" class="mol3d-measure-box">
               <div class="mol3d-measure-head">
                 <span class="prop-label" style="margin:0;">Geometry &amp; Measurements</span>
@@ -12958,9 +13092,24 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 
       out.classList.remove("error");
       out.innerHTML =
-        '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Result (' + toKey + ')</div><div class="res-metric-val">' + formatLabNumberHtml(converted, 6) + "</div></div>" +
-        "</div>";
+          '<div class="res-metric-label">Result (' + toKey + ')</div>' +
+          '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 6) + "</div>";
+
+        if (logIt) logCalculation("Conc. Converter", val + " " + fromKey + " = " + formatted + " " + toKey + " (MW " + mw + ")");
+        return;
+      }
+
+      const table = UNIT_TABLES[unitCat.value].units;
+      const baseVal = val * table[fromKey];
+      const converted = baseVal / table[toKey];
+      const formatted = Math.abs(converted) < 1e-3 || Math.abs(converted) >= 1e6
+        ? converted.toExponential(6)
+        : converted.toFixed(6);
+
+      out.classList.remove("error");
+      out.innerHTML =
+        '<div class="res-metric-label">Result (' + toKey + ')</div>' +
+        '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 6) + "</div>";
       if (logIt) logCalculation("Unit Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
     }
 
@@ -21651,11 +21800,19 @@ function exportStructurePng(transparentArg) {
   }
 
   /* ---- 3D Molecular Viewer (PubChem 3D SDF + VSEPR Force-Field Fallback) ---- */
+  const JMOL_DEFAULT_HEX = {
+    H: "#ffffff", C: "#909090", N: "#3050f8", O: "#ff0d0d", F: "#90e050",
+    Cl: "#1ff01f", Br: "#a62929", I: "#940094", S: "#ffff30", P: "#ff8000",
+    B: "#ffb5b5", Si: "#f0c8a0", Fe: "#e06633", Cu: "#c88033", Zn: "#7d80b0"
+  };
+
   const mol3dState = {
     viewer: null,
     style: "ballstick", // "ballstick" | "stick" | "vdw"
     spinning: false,
     showLabels: false,
+    showHBonds: false,
+    elementColors: {},
     lastSdfText: "",
     selectedAtoms: [],
     sdfCache: {},
@@ -21889,20 +22046,62 @@ function exportStructurePng(transparentArg) {
     return mol3dState.viewer;
   }
 
+  function render3dElementColorPickers() {
+    const grid = document.getElementById("mol3dElemColorGrid");
+    const v = mol3dState.viewer;
+    if (!grid) return;
+    const elems = new Set();
+    const m = v ? v.getModel() : null;
+    if (m) {
+      m.selectedAtoms({}).forEach(function(at) { if (at.elem) elems.add(at.elem); });
+    } else {
+      molState.atoms.forEach(function(a) { elems.add(a.element); });
+    }
+    const list = Array.from(elems);
+    if (!list.length) {
+      grid.innerHTML = '<span style="font-size:0.7rem;color:var(--text-muted);">No atoms</span>';
+      return;
+    }
+    grid.innerHTML = list.map(function(el) {
+      const hex = (mol3dState.elementColors && mol3dState.elementColors[el]) || JMOL_DEFAULT_HEX[el] || "#64748b";
+      return '<div class="pt-cat-item" style="padding:3px 6px;">' +
+        '<span class="mono">' + el + "</span>" +
+        '<input type="color" class="pt-color-picker mol3d-el-color" data-3d-elem="' + el + '" value="' + hex + '">' +
+      "</div>";
+    }).join("");
+    grid.querySelectorAll(".mol3d-el-color").forEach(function(inp) {
+      inp.addEventListener("input", function() {
+        mol3dState.elementColors[inp.dataset["3dElem"]] = inp.value;
+        apply3dStyle();
+      });
+    });
+  }
+
   function apply3dStyle() {
     const v = mol3dState.viewer;
     if (!v) return;
-    if (mol3dState.style === "stick") {
-      v.setStyle({}, { stick: { radius: 0.18, colorscheme: "Jmol" } });
-    } else if (mol3dState.style === "vdw") {
-      v.setStyle({}, { sphere: { scale: 1.0, colorscheme: "Jmol" } });
-    } else {
-      v.setStyle({}, { stick: { radius: 0.14, colorscheme: "Jmol" }, sphere: { scale: 0.28, colorscheme: "Jmol" } });
-    }
+    const baseStyle = mol3dState.style === "stick"
+      ? { stick: { radius: 0.18, colorscheme: "Jmol" } }
+      : (mol3dState.style === "vdw"
+        ? { sphere: { scale: 1.0, colorscheme: "Jmol" } }
+        : { stick: { radius: 0.14, colorscheme: "Jmol" }, sphere: { scale: 0.28, colorscheme: "Jmol" } });
+    v.setStyle({}, baseStyle);
+
+    Object.keys(mol3dState.elementColors || {}).forEach(function(el) {
+      const hex = mol3dState.elementColors[el];
+      if (!hex) return;
+      const customStyle = mol3dState.style === "stick"
+        ? { stick: { radius: 0.18, color: hex } }
+        : (mol3dState.style === "vdw"
+          ? { sphere: { scale: 1.0, color: hex } }
+          : { stick: { radius: 0.14, color: hex }, sphere: { scale: 0.28, color: hex } });
+      v.setStyle({ elem: el }, customStyle);
+    });
+
     draw3dMeasurements();
     v.render();
   }
-
+  
   function get3dAtomKey(atom) {
     return atom.index !== undefined ? atom.index : atom.serial;
   }
@@ -21919,6 +22118,57 @@ function exportStructurePng(transparentArg) {
     v.removeAllShapes();
     v.removeAllLabels();
 
+    if (mol3dState.showHBonds) {
+      const m = v.getModel();
+      if (m) {
+        const allAtoms = m.selectedAtoms({});
+        const isHBondSite = { N: true, O: true, F: true };
+        const isBonded = function(a, b) {
+          const iA = a.index !== undefined ? a.index : a.serial;
+          const iB = b.index !== undefined ? b.index : b.serial;
+          return (Array.isArray(a.bonds) && a.bonds.indexOf(iB) !== -1) ||
+                 (Array.isArray(b.bonds) && b.bonds.indexOf(iA) !== -1);
+        };
+        const tooCloseInGraph = function(a, b) {
+          if (a === b || isBonded(a, b)) return true;
+          const nbs = (a.bonds || []).map(function(idx) { return allAtoms[idx]; }).filter(Boolean);
+          return nbs.some(function(nb) { return nb === b || isBonded(nb, b); });
+        };
+
+        allAtoms.forEach(function(hAtom) {
+          if (hAtom.elem !== "H") return;
+          const hNbs = (hAtom.bonds || []).map(function(idx) { return allAtoms[idx]; }).filter(Boolean);
+          const donor = hNbs.find(function(nb) { return isHBondSite[nb.elem]; });
+          if (!donor) return;
+
+          allAtoms.forEach(function(acc) {
+            if (!isHBondSite[acc.elem] || tooCloseInGraph(donor, acc)) return;
+            const dHA = Math.hypot(acc.x - hAtom.x, acc.y - hAtom.y, acc.z - hAtom.z);
+            const dDA = Math.hypot(acc.x - donor.x, acc.y - donor.y, acc.z - donor.z);
+            if (dHA < 1.35 || dHA > 2.75 || dDA > 3.55) return;
+
+            const dx = donor.x - hAtom.x, dy = donor.y - hAtom.y, dz = donor.z - hAtom.z;
+            const mHD = Math.hypot(dx, dy, dz) || 1e-6;
+            const cosAng = (dx * (acc.x - hAtom.x) + dy * (acc.y - hAtom.y) + dz * (acc.z - hAtom.z)) / (mHD * dHA);
+            const angleDeg = (Math.acos(Math.max(-1, Math.min(1, cosAng))) * 180) / Math.PI;
+            if (angleDeg < 115) return;
+
+            v.addCylinder({
+              start: { x: hAtom.x, y: hAtom.y, z: hAtom.z },
+              end: { x: acc.x, y: acc.y, z: acc.z },
+              radius: 0.045,
+              color: "#0ea5e9",
+              dashed: true,
+              dashLength: 0.14,
+              gapLength: 0.11,
+              fromCap: 1,
+              toCap: 1
+            });
+          });
+        });
+      }
+    }
+    
     const selKeys = new Set(mol3dState.selectedAtoms.map(get3dAtomKey));
     if (mol3dState.showLabels) {
       const m = v.getModel();
@@ -22067,24 +22317,27 @@ function exportStructurePng(transparentArg) {
     if (mol3dState.viewer) mol3dState.viewer.render();
   }
 
-  function render3dSdfModel(sdfText, sourceLabel) {
+  function render3dSdfModel(modelText, sourceLabel, fileFmt) {
     const v = initOrResize3dViewer();
     const badge = document.getElementById("mol3dSourceBadge");
     if (!v) return;
-    mol3dState.lastSdfText = sdfText || "";
+    const fmt = fileFmt || "sdf";
+    mol3dState.lastSdfText = fmt === "sdf" ? (modelText || "") : "";
 
     v.clear();
     mol3dState.selectedAtoms = [];
-    if (!sdfText) {
+    if (!modelText) {
       mol3dState.lastSignature = "";
       if (badge) badge.textContent = "Empty";
+      render3dElementColorPickers();
       draw3dMeasurements();
       v.render();
       return;
     }
 
-    v.addModel(sdfText, "sdf");
+    v.addModel(modelText, fmt);
     apply3dStyle();
+    render3dElementColorPickers();
     v.setClickable({}, true, function(atom) {
       if (atom) handle3dAtomClick(atom);
     });
@@ -22093,7 +22346,7 @@ function exportStructurePng(transparentArg) {
     v.render();
     if (badge) badge.textContent = sourceLabel;
   }
-
+  
   async function refresh3dFromCanvas() {
     if (molState.sideTab !== "3d") return;
     const badge = document.getElementById("mol3dSourceBadge");
@@ -22505,6 +22758,26 @@ function exportStructurePng(transparentArg) {
       }
     });
 
+    const gearBtn = document.getElementById("mol3dGearBtn");
+    const gearMenu = document.getElementById("mol3dGearMenu");
+    if (gearBtn && gearMenu) {
+      gearBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        const isOpen = gearMenu.classList.toggle("open");
+        gearBtn.classList.toggle("open", isOpen);
+        gearBtn.setAttribute("aria-expanded", String(isOpen));
+        if (isOpen) render3dElementColorPickers();
+      });
+      gearMenu.addEventListener("click", function(e) { e.stopPropagation(); });
+      document.addEventListener("click", function(e) {
+        if (!gearMenu.contains(e.target) && e.target !== gearBtn) {
+          gearMenu.classList.remove("open");
+          gearBtn.classList.remove("open");
+          gearBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
     onEl("mol3dSpinBtn", "click", function() {
       mol3dState.spinning = !mol3dState.spinning;
       const btn = document.getElementById("mol3dSpinBtn");
@@ -22520,6 +22793,43 @@ function exportStructurePng(transparentArg) {
       if (btn) btn.classList.toggle("active", mol3dState.showLabels);
       draw3dMeasurements();
       if (mol3dState.viewer) mol3dState.viewer.render();
+    });
+
+    onEl("mol3dHBondsBtn", "click", function() {
+      mol3dState.showHBonds = !mol3dState.showHBonds;
+      const btn = document.getElementById("mol3dHBondsBtn");
+      if (btn) {
+        btn.classList.toggle("active", mol3dState.showHBonds);
+        btn.textContent = mol3dState.showHBonds ? "H-Bonds: ON" : "H-Bonds: OFF";
+      }
+      draw3dMeasurements();
+      if (mol3dState.viewer) mol3dState.viewer.render();
+    });
+
+    const mol3dFileInput = document.getElementById("mol3dFileInput");
+    onEl("mol3dImportBtn", "click", function() {
+      if (mol3dFileInput) mol3dFileInput.click();
+    });
+    if (mol3dFileInput) {
+      mol3dFileInput.addEventListener("change", function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const ext = file.name.toLowerCase().split(".").pop();
+        const fmt = ext === "xyz" ? "xyz" : (ext === "pdb" ? "pdb" : "sdf");
+        const reader = new FileReader();
+        reader.onload = function() {
+          mol3dState.lastSignature = "imported:" + file.name;
+          render3dSdfModel(String(reader.result || ""), "Imported ." + ext, fmt);
+        };
+        reader.readAsText(file);
+        mol3dFileInput.value = "";
+      });
+    }
+
+    onEl("mol3dResetColorsBtn", "click", function() {
+      mol3dState.elementColors = {};
+      render3dElementColorPickers();
+      apply3dStyle();
     });
 
     onEl("mol3dExportSdfBtn", "click", function() {
@@ -24386,54 +24696,108 @@ function exportStructurePng(transparentArg) {
     const spont = d.eCell > 0.0005;
     const isConcCell = d.anKey === d.catKey;
     const cellTag = isConcCell ? "Concentration Cell" : (spont ? "Spontaneous" : "Non-spontaneous");
+    const anSym = d.anKey === "H2" ? "H₂" : d.anKey;
+    const catSym = d.catKey === "H2" ? "H₂" : d.catKey;
 
     document.getElementById("ecReadout").innerHTML =
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">E<sub>cell</sub></div><div class="res-metric-val">' + (d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(3) + ' V</div><div class="res-metric-sub">E° = ' + (d.e0Cell >= 0 ? "+" : "") + d.e0Cell.toFixed(2) + " V (n=" + d.n + ")</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">ΔG &amp; K<sub>eq</sub></div><div class="res-metric-val">' + d.dGkJ.toFixed(1) + ' kJ</div><div class="res-metric-sub">log₁₀K = ' + d.log10K.toFixed(1) + " • " + cellTag + "</div></div>" +
       "</div>" +
-      '<div class="res-note mono" style="font-size:0.72rem;">' + d.anKey + " | " + d.an.ion + "(" + d.anConc + " M) || " + d.cat.ion + "(" + d.catConc + " M) | " + d.catKey + "</div>";
+      '<div class="res-note mono" style="font-size:0.72rem;">' + anSym + " | " + d.an.ion + "(" + d.anConc + " M) || " + d.cat.ion + "(" + d.catConc + " M) | " + catSym + "</div>";
 
     document.getElementById("labConceptTitle").textContent = "Galvanic Cell Potential & Nernst Equation";
-    document.getElementById("labConceptText").textContent =
-      "Electrons flow from anode to cathode. Lowering Q ([Anode] / [Cathode]) raises E_cell = E° − (RT/nF) ln Q.";
+    document.getElementById("labConceptText").innerHTML =
+      "Electrons flow from anode to cathode. Lowering Q ([Anode] / [Cathode]) raises E<sub>cell</sub> = E° − (RT/nF) ln Q.";
 
     const isNarrow = W < 480;
     const splitX = isNarrow ? W : Math.round(W * 0.54);
-    const bW = Math.min(90, (splitX - 68) / 2), bH = isNarrow ? 78 : 108;
-    const bY = isNarrow ? 82 : 132;
-    const ax = 26, cx = splitX - 26 - bW;
+    const bW = Math.min(96, (splitX - 64) / 2);
+    const bH = isNarrow ? 76 : 108;
+    const bY = isNarrow ? 90 : 128;
+    const ax = 24;
+    const cx = splitX - 24 - bW;
 
-    [ [ax, d.an, d.anKey + "/" + d.an.ion], [cx, d.cat, d.catKey + "/" + d.cat.ion] ].forEach(function(item) {
-      const x = item[0], hc = item[1], lbl = item[2];
+    const halfCells = [
+      { x: ax, hc: d.an, lbl: anSym + "/" + d.an.ion, role: "Anode (−)", roleCol: ptState.darkMode ? "#f87171" : "#b91c1c", elecFrac: 0.28 },
+      { x: cx, hc: d.cat, lbl: catSym + "/" + d.cat.ion, role: "Cathode (+)", roleCol: ptState.darkMode ? "#4ade80" : "#15803d", elecFrac: 0.58 }
+    ];
+
+    halfCells.forEach(function(item) {
+      const x = item.x, hc = item.hc;
       ctx.fillStyle = hc.color;
       ctx.fillRect(x + 2, bY + 20, bW - 4, bH - 22);
-      ctx.strokeStyle = textColor; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, bY); ctx.lineTo(x, bY + bH); ctx.lineTo(x + bW, bY + bH); ctx.lineTo(x + bW, bY); ctx.stroke();
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, bY);
+      ctx.lineTo(x, bY + bH);
+      ctx.lineTo(x + bW, bY + bH);
+      ctx.lineTo(x + bW, bY);
+      ctx.stroke();
+
+      const ex = x + bW * item.elecFrac;
       ctx.fillStyle = hc.metalCol;
-      ctx.fillRect(x + bW * 0.35, bY - 22, 13, bH * 0.8);
-      ctx.strokeRect(x + bW * 0.35, bY - 22, 13, bH * 0.8);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText(lbl, x + 6, bY + bH + 14);
+      ctx.fillRect(ex, bY - 22, 13, bH * 0.8);
+      ctx.strokeRect(ex, bY - 22, 13, bH * 0.8);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = textColor;
+      ctx.font = "700 12.5px Inter, sans-serif";
+      ctx.fillText(item.lbl, x + bW / 2, bY + bH + 17);
+
+      ctx.fillStyle = item.roleCol;
+      ctx.font = "700 11px Inter, sans-serif";
+      ctx.fillText(item.role, x + bW / 2, bY + bH + 32);
     });
 
-    const sbL = ax + bW * 0.72, sbR = cx + bW * 0.14;
-    ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#64748b"; ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(sbL, bY + 34); ctx.lineTo(sbL, bY - 8); ctx.lineTo(sbR, bY - 8); ctx.lineTo(sbR, bY + 34); ctx.stroke();
+    const sbL = ax + bW * 0.74, sbR = cx + bW * 0.26;
+    ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(sbL, bY + 34);
+    ctx.lineTo(sbL, bY - 8);
+    ctx.lineTo(sbR, bY - 8);
+    ctx.lineTo(sbR, bY + 34);
+    ctx.stroke();
 
-    const wL = ax + bW * 0.35 + 6, wR = cx + bW * 0.35 + 6, vmX = (wL + wR) / 2, vmY = 34;
-    ctx.strokeStyle = textColor; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(wL, bY - 22); ctx.lineTo(wL, vmY); ctx.lineTo(wR, vmY); ctx.lineTo(wR, bY - 22); ctx.stroke();
+    const wL = ax + bW * 0.28 + 6.5;
+    const wR = cx + bW * 0.58 + 6.5;
+    const vmX = (wL + wR) / 2;
+    const vmY = isNarrow ? 42 : 46;
+    const vmR = isNarrow ? 25 : 27;
+
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wL, bY - 22);
+    ctx.lineTo(wL, vmY);
+    ctx.lineTo(wR, vmY);
+    ctx.lineTo(wR, bY - 22);
+    ctx.stroke();
+
     ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#ffffff";
-    ctx.beginPath(); ctx.arc(vmX, vmY, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(vmX, vmY, vmR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = spont ? "#16a34a" : "#dc2626";
     ctx.font = "800 10.5px JetBrains Mono, monospace";
-    ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + "V", vmX - 17, vmY + 3.5);
-    ctx.fillStyle = "#2563eb"; ctx.font = "700 10px Inter, sans-serif";
-    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX - 13, vmY - 23);
+    ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + " V", vmX, vmY + 0.5);
+
+    ctx.fillStyle = "#2563eb";
+    ctx.font = "700 11px Inter, sans-serif";
+    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - 9);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
 
     const pL = isNarrow ? 44 : splitX + 38, pR = 16, pW = W - pL - pR;
-    const pT = isNarrow ? (bY + bH + 38) : 26, pH = H - pT - 30;
+    const pT = isNarrow ? (bY + bH + 54) : 26, pH = H - pT - 30;
     const minE = Math.min(-0.5, d.e0Cell - 0.6), maxE = Math.max(1.2, d.e0Cell + 0.6), spanE = maxE - minE;
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
     ctx.fillText("Nernst: E vs. log₁₀(Q)", pL, pT - 8);
@@ -24458,7 +24822,6 @@ function exportStructurePng(transparentArg) {
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(pL + ((curLq + 6) / 12) * pW, pT + pH - ((d.eCell - minE) / spanE) * pH, 5.5, 0, Math.PI * 2); ctx.fill();
   }
-
   const PHASE_SUBSTANCES = {
     water:   { name: "Water", tm: 0.0, tb: 100.0, tt: 0.01, pt: 0.006, tc: 374.0, pc: 217.7, hvap: 40.66, hsub: 51.0, negSlope: true },
     co2:     { name: "CO₂", tm: -56.6, tb: -56.6, tt: -56.6, pt: 5.11, tc: 31.1, pc: 72.8, hvap: 16.5, hsub: 25.2, negSlope: false },
