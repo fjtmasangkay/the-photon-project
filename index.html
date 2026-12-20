@@ -309,11 +309,19 @@
     transition: border-color 0.15s, box-shadow 0.15s;
   }
 
-  .beta-input:focus {
+  .beta-input:focus,
+  .beta-input:focus-visible {
+    outline: none;
     border-color: var(--brand-maroon);
-    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.12);
   }
 
+  [data-theme="dark"] .beta-input:focus,
+  [data-theme="dark"] .beta-input:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+  }
+  
   .beta-input.caps-input {
     text-transform: uppercase;
   }
@@ -846,6 +854,43 @@
 
   [data-theme="dark"] .news-link {
     color: #fca5a5;
+  }
+
+  .vlab-linker-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 2px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--brand-maroon);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    text-decoration: none;
+    font-family: inherit;
+  }
+
+  .vlab-linker-btn:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  .vlab-linker-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  [data-theme="dark"] .vlab-linker-btn {
+    color: #fca5a5;
+  }
+
+  .news-link .ui-icon,
+  .vlab-linker-btn .ui-icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.3;
+    vertical-align: middle;
   }
 
   /* ================= PERIODIC TABLE VIEW ================= */
@@ -3707,11 +3752,19 @@
     line-height: 1.45;
   }
 
-  .feedback-textarea:focus {
+  .feedback-textarea:focus,
+  .feedback-textarea:focus-visible {
+    outline: none;
     border-color: var(--brand-maroon);
-    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.12);
   }
 
+  [data-theme="dark"] .feedback-textarea:focus,
+  [data-theme="dark"] .feedback-textarea:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+  }
+  
   .feedback-status {
     display: none;
     font-size: 0.78rem;
@@ -3949,14 +4002,29 @@
     }
 
     #labSubtabs {
-      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px;
     }
 
-    #labSubtabs .subtab-btn {
+    #labSubtabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    #labSubtabs .subtab-btn,
+    #labSubtabs .subtab-dropdown-wrap {
       padding: 6px 10px;
       font-size: 0.75rem;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
+    #labSubtabs .subtab-dropdown-wrap {
+      padding: 0;
+    }
+    
     #vlabTabs,
     .tech-domain-pills {
       flex-wrap: nowrap;
@@ -8474,7 +8542,7 @@
               <button type="button" class="secondary-btn" id="resetTitrationBtn">Reset</button>
             </div>
             <div class="result-banner" id="titReadout"></div>
-            <button type="button" class="btn-small" id="titToBufferBtn" style="margin-top:8px;width:100%;">Buffer at Current pH</button>
+            <button type="button" class="vlab-linker-btn" id="titToBufferBtn">Buffer at Current pH</button>
           </div>
 
           <!-- Lab 2: UV-Vis -->
@@ -8517,7 +8585,7 @@
               </div>
             </div>
             <div class="result-banner" id="beerReadout"></div>
-            <button type="button" class="btn-small" id="beerToUnitBtn" style="margin-top:8px;width:100%;">Convert / Dilute Conc.</button>
+            <button type="button" class="vlab-linker-btn" id="beerToUnitBtn">Convert / Dilute Conc.</button>
           </div>
 
           <!-- Lab 3: Soil Chemistry -->
@@ -8551,7 +8619,7 @@
             </div>
             <div class="result-banner" id="soilReadout"></div>
             <div class="nutrient-bar-list" id="soilNutrientBars"></div>
-            <button type="button" class="btn-small" id="soilToTechBtn" style="margin-top:8px;width:100%;">Soil &amp; Fertilizer Assays</button>
+            <button type="button" class="vlab-linker-btn" id="soilToTechBtn">Soil &amp; Fertilizer Assays</button>
           </div>
 
           <!-- Lab 4: Chromatography Lab -->
@@ -8631,7 +8699,7 @@
               <button type="button" class="secondary-btn" id="resetKinAnimBtn">Reset</button>
             </div>
             <div class="result-banner" id="kinReadout"></div>
-            <button type="button" class="btn-small" id="kinToRateLawBtn" style="margin-top:8px;width:100%;">Send to Rate Law Solver</button>
+            <button type="button" class="vlab-linker-btn" id="kinToRateLawBtn">Solve with Rate Law</button>
           </div>
 
           <!-- Lab 6: Crystal Field & Coordination Chemistry Lab -->
@@ -8702,7 +8770,7 @@
                 <div class="mono" id="cftColorLabel" style="font-size:0.84rem;font-weight:700;">Pale Green (λₘₐₓ ~ 960 nm)</div>
               </div>
             </div>
-            <button type="button" class="btn-small" id="cftToPtBtn" style="margin-top:8px;width:100%;">Inspect metal in Periodic Table</button>
+            <button type="button" class="vlab-linker-btn" id="cftToPtBtn">Inspect Metal in Periodic Table</button>
           </div>
 
           <!-- Lab 7: Electrochemistry & Nernst Cell -->
@@ -8753,9 +8821,9 @@
               <input type="number" id="ecTempK" class="input-box mono" value="298.15" min="250" max="373" step="1">
             </div>
             <div class="result-banner" id="ecReadout"></div>
-            <div style="display:flex;gap:6px;margin-top:8px;">
-              <button type="button" class="btn-small" id="ecToPtAnBtn" style="flex:1;">Anode in PT →</button>
-              <button type="button" class="btn-small" id="ecToPtCatBtn" style="flex:1;">Cathode in PT →</button>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
+              <button type="button" class="vlab-linker-btn" id="ecToPtAnBtn" style="margin-top:0;">Anode in PT</button>
+              <button type="button" class="vlab-linker-btn" id="ecToPtCatBtn" style="margin-top:0;">Cathode in PT</button>
             </div>
           </div>
 
@@ -8799,7 +8867,7 @@
               <input type="range" id="phPressAtm" min="0.01" max="80" step="0.1" value="1.00">
             </div>
             <div class="result-banner" id="phReadout"></div>
-            <button type="button" class="btn-small" id="phToColligBtn" style="margin-top:8px;width:100%;">Colligative ΔT<sub>b</sub> / ΔT<sub>f</sub> →</button>
+            <button type="button" class="vlab-linker-btn" id="phToColligBtn">Colligative ΔT<sub>b</sub> / ΔT<sub>f</sub></button>
           </div>
 
           <!-- Lab 9: pH Speciation & Liquid-Liquid Extraction -->
@@ -8857,7 +8925,7 @@
               </div>
             </div>
             <div class="result-banner" id="spReadout"></div>
-            <button type="button" class="btn-small" id="spToBufferBtn" style="margin-top:8px;width:100%;">Buffer at this pH</button>
+            <button type="button" class="vlab-linker-btn" id="spToBufferBtn">Buffer at this pH</button>
           </div>
         </aside>
       </div>
@@ -8962,7 +9030,11 @@
     play: makeUiSvg('<polygon points="6 4 20 12 6 20 6 4"/>'),
     pause: makeUiSvg('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
     plus: makeUiSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
-    minus: makeUiSvg('<line x1="5" y1="12" x2="19" y2="12"/>')
+    minus: makeUiSvg('<line x1="5" y1="12" x2="19" y2="12"/>'),
+    arrowUpRight: makeUiSvg('<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'),
+    lock: makeUiSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    unlock: makeUiSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>'),
+    more: makeUiSvg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>')
   };
 
   function upgradeStaticUiIcons() {
@@ -9021,11 +9093,26 @@
       const el = document.querySelector(sel);
       if (el) el.innerHTML = UI_ICONS.arrowLeft + " " + el.textContent.replace("←", "").trim();
     });
-    ["#rrlNextPageBtn", "#fischToChairBtn", "#ecToPtAnBtn", "#ecToPtCatBtn", "#phToColligBtn"].forEach(function(sel) {
+    ["#rrlNextPageBtn", "#fischToChairBtn"].forEach(function(sel) {
       const el = document.querySelector(sel);
       if (el) el.innerHTML = el.textContent.replace("→", "").trim() + " " + UI_ICONS.arrowRight;
     });
 
+    document.querySelectorAll(".vlab-linker-btn").forEach(function(el) {
+      const cleanHtml = el.innerHTML.replace(/\s*[→↗]/g, "").trim();
+      el.innerHTML = cleanHtml + " " + UI_ICONS.arrowUpRight;
+    });
+
+    ["#sendToCmpBtn", "#molOpenMolDrawBtn", "#molOpenMolViewBtn"].forEach(function(sel) {
+      const el = document.querySelector(sel);
+      if (el && el.textContent.indexOf("↗") !== -1) {
+        el.innerHTML = el.textContent.replace(/\s*↗/g, "").trim() + " " + UI_ICONS.arrowUpRight;
+      }
+    });
+
+    const moreBtn = document.getElementById("orgMobileMoreBtn");
+    if (moreBtn) moreBtn.innerHTML = UI_ICONS.more + " <span>More</span>";
+    
     const rTit = document.getElementById("realTitrationBtn");
     if (rTit) rTit.innerHTML = UI_ICONS.play + " Real Titration";
     const rChr = document.getElementById("runChromAnimBtn");
@@ -9608,7 +9695,7 @@ let autoUnlocked = false;
           "<h4>" + h.title + "</h4>" +
           "<p>" + h.summary + "</p>" +
         "</div>" +
-        '<a class="news-link" href="' + h.url + '" target="_blank" rel="noopener noreferrer">Read Full Article →</a>' +
+        '<a class="news-link" href="' + h.url + '" target="_blank" rel="noopener noreferrer">Read Full Article ' + UI_ICONS.arrowRight + "</a>" +
       "</article>";
     }).join("");
   }
@@ -11973,6 +12060,69 @@ let autoUnlocked = false;
       if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
     }
 
+    function positionSubtabMenu(btn, menu) {
+      if (!btn || !menu) return;
+      if (window.matchMedia("(max-width: 640px)").matches) {
+        const rect = btn.getBoundingClientRect();
+        const menuW = 225;
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12));
+        menu.style.position = "fixed";
+        menu.style.top = Math.round(rect.bottom + 6) + "px";
+        menu.style.left = Math.round(left) + "px";
+        menu.style.right = "auto";
+        menu.style.zIndex = "90";
+      } else {
+        menu.style.position = "";
+        menu.style.top = "";
+        menu.style.left = "";
+        menu.style.right = "";
+        menu.style.zIndex = "";
+      }
+    }
+
+    onEl("labSubtabs", "scroll", closeAllSubtabMenus);
+    window.addEventListener("resize", closeAllSubtabMenus);
+
+    onEl("labSubtabs", "click", function(e) {
+      const techItem = e.target.closest("#techSubtabMenu [data-tech-domain]");
+      if (techItem) {
+        activateLabSubtab("technical", techItem.dataset.techDomain);
+        closeAllSubtabMenus();
+        return;
+      }
+      const otherItem = e.target.closest("#otherSubtabMenu [data-other-domain]");
+      if (otherItem) {
+        activateLabSubtab("othercalc", otherItem.dataset.otherDomain);
+        closeAllSubtabMenus();
+        return;
+      }
+      if (e.target.closest("#techSubtabBtn")) {
+        const willOpen = techMenu && !techMenu.classList.contains("open");
+        closeAllSubtabMenus();
+        if (techMenu && willOpen) {
+          positionSubtabMenu(techBtn, techMenu);
+          techMenu.classList.add("open");
+        }
+        if (techBtn) techBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        return;
+      }
+      if (e.target.closest("#otherSubtabBtn")) {
+        const willOpen = otherMenu && !otherMenu.classList.contains("open");
+        closeAllSubtabMenus();
+        if (otherMenu && willOpen) {
+          positionSubtabMenu(otherBtn, otherMenu);
+          otherMenu.classList.add("open");
+        }
+        if (otherBtn) otherBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        return;
+      }
+      const btn = e.target.closest(".subtab-btn[data-subtab]");
+      if (btn) {
+        closeAllSubtabMenus();
+        activateLabSubtab(btn.dataset.subtab);
+      }
+    });
+
     onEl("labSubtabs", "click", function(e) {
       const techItem = e.target.closest("#techSubtabMenu [data-tech-domain]");
       if (techItem) {
@@ -13007,9 +13157,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
               '<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-primary);">IUPAC:</strong> ' + escapeHtml(iupac) + "</div>" +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.74rem;">' +
                 (smiles ? '<button type="button" class="btn-small" id="loadCmpToBuilderBtn">Open in Structure Builder</button>' : "") +
-                '<a href="' + pubchemPageUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">PubChem ↗</a>' +
-                '<a href="' + nistUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">NIST WebBook ↗</a>' +
-                '<a href="' + comptoxUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">CompTox ↗</a>' +
+                '<a href="' + pubchemPageUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">PubChem ' + UI_ICONS.arrowUpRight + "</a>" +
+                '<a href="' + nistUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">NIST WebBook ' + UI_ICONS.arrowUpRight + "</a>" +
+                '<a href="' + comptoxUrl + '" target="_blank" rel="noopener noreferrer" class="news-link">CompTox ' + UI_ICONS.arrowUpRight + "</a>" +
               "</div>" +
             "</div>" +
           "</div>" +
@@ -19479,7 +19629,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           '<div class="rrl-badges-row">' + badgeList.join(" ") + "</div>" +
           (item.abstract ? '<div class="rrl-abstract">' + rrlEscape(item.abstract.slice(0, 320)) + (item.abstract.length > 320 ? "…" : "") + "</div>" : "") +
           '<div class="rrl-cite-box">' + citeHtml + "</div>" +
-          (item.url ? '<div style="margin-top:6px;font-size:0.74rem;"><a href="' + rrlEscape(item.url) + '" target="_blank" rel="noopener noreferrer" class="news-link">View Source ↗</a></div>' : "") +
+          (item.url ? '<div style="margin-top:6px;font-size:0.74rem;"><a href="' + rrlEscape(item.url) + '" target="_blank" rel="noopener noreferrer" class="news-link">View Source ' + UI_ICONS.arrowUpRight + "</a></div>" : "") +
         "</div>";
       }).join("");
 
@@ -23986,7 +24136,7 @@ function exportStructurePng(transparentArg) {
       if (!statusEl) return;
       const label = molState.activeToolLabel || "Carbon (C)";
       if (molState.canvasLocked) {
-        statusEl.innerHTML = "Active: <strong>" + label + "</strong> • Canvas scroll-locked (tap <strong>🔒 Locked</strong> to draw)";
+        statusEl.innerHTML = "Active: <strong>" + label + "</strong> • Canvas scroll-locked (tap <strong>" + UI_ICONS.lock + " Locked</strong> to draw)";
         return;
       }
       const isNarrow = window.matchMedia("(max-width: 640px)").matches;
@@ -24000,7 +24150,7 @@ function exportStructurePng(transparentArg) {
       const locked = Boolean(molState.canvasLocked);
       if (lockBtn) {
         lockBtn.setAttribute("aria-pressed", String(locked));
-        lockBtn.textContent = locked ? "🔒 Locked" : "🔓 Unlock";
+        lockBtn.innerHTML = (locked ? UI_ICONS.lock : UI_ICONS.unlock) + " " + (locked ? "Locked" : "Unlock");
         lockBtn.classList.toggle("active", locked);
       }
       if (canvas) {
