@@ -544,6 +544,158 @@
     background: rgba(255, 255, 255, 0.28);
   }
 
+  html[data-scale="sm"] { font-size: 14.5px; }
+  html[data-scale="lg"] { font-size: 17.5px; }
+
+  .btn-icon-sq {
+    padding: 6px 9px;
+  }
+
+  .settings-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .settings-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 80;
+    width: 300px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 82px);
+    overflow-y: auto;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    flex-direction: column;
+  }
+
+  .settings-popover.open {
+    display: flex;
+  }
+
+  .set-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.86rem;
+    font-weight: 800;
+  }
+
+  .set-sec {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .set-sec-title {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .set-row select {
+    width: auto;
+    min-width: 112px;
+    padding: 4px 7px;
+    font-size: 0.75rem;
+  }
+
+  .set-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .set-btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .set-btn-grid .btn-small {
+    padding: 5px 8px;
+    font-size: 0.73rem;
+  }
+
+  .set-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: var(--bg-primary);
+    font-size: 0.71rem;
+    color: var(--text-muted);
+  }
+
+  .set-status {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--brand-green);
+    min-height: 1em;
+  }
+
+  [data-theme="dark"] .set-status {
+    color: #4ade80;
+  }
+
+  .shortcut-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 7px 14px;
+    font-size: 0.8rem;
+    align-items: center;
+  }
+
+  .shortcut-list kbd {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    .settings-popover {
+      position: fixed;
+      top: 58px;
+      left: 10px;
+      right: 10px;
+      width: auto;
+      max-width: none;
+      max-height: calc(100vh - 74px);
+    }
+  }
+
   /* View Sections & Containers */
   .view-section {
     display: none;
@@ -4357,6 +4509,101 @@
       <button id="themeToggle" class="btn-icon" type="button" title="Toggle Light/Dark Mode">
         <span id="themeIcon">🌙</span> <span id="themeLabel">Dark</span>
       </button>
+      <div class="settings-wrap" id="settingsWrap">
+        <button id="settingsBtn" class="btn-icon btn-icon-sq" type="button" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false"></button>
+
+        <div id="settingsPopover" class="settings-popover" role="dialog" aria-label="Settings">
+          <div class="set-head">
+            <span>Settings</span>
+            <button type="button" id="settingsCloseBtn" class="btn-small" style="padding:2px 6px;" aria-label="Close Settings"></button>
+          </div>
+
+          <div class="set-sec" id="setAccountSec">
+            <div class="set-sec-title">Account</div>
+            <div id="setUserLabel" style="font-size:0.78rem;font-weight:700;word-break:break-word;">—</div>
+            <div class="set-btn-grid">
+              <button type="button" id="setLockBtn" class="btn-small"></button>
+              <button type="button" id="setForgetTabBtn" class="btn-small"></button>
+            </div>
+          </div>
+
+          <div class="set-sec">
+            <div class="set-sec-title">Preferences</div>
+            <div class="set-row">
+              <label for="setNumFormat">Numbers</label>
+              <select id="setNumFormat" class="input-box">
+                <option value="auto">Auto</option>
+                <option value="sci">Scientific</option>
+                <option value="dec">Decimal</option>
+              </select>
+            </div>
+            <div class="set-row">
+              <label for="setRrlStyle">Citations</label>
+              <select id="setRrlStyle" class="input-box">
+                <option value="apa7">APA 7th</option>
+                <option value="acs4">ACS 4th</option>
+                <option value="cse9">CSE 9th</option>
+                <option value="nature">Nature</option>
+              </select>
+            </div>
+            <div class="set-row">
+              <label for="setTouchLock">Touch lock</label>
+              <select id="setTouchLock" class="input-box">
+                <option value="auto">Auto</option>
+                <option value="locked">Locked</option>
+                <option value="unlocked">Unlocked</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="set-sec">
+            <div class="set-sec-title">Display</div>
+            <div class="set-row">
+              <label for="setTextScale">Text size</label>
+              <select id="setTextScale" class="input-box">
+                <option value="sm">Small</option>
+                <option value="md">Normal</option>
+                <option value="lg">Large</option>
+              </select>
+            </div>
+            <label class="set-toggle">
+              <span>Recent tools</span>
+              <input type="checkbox" id="setShowRecent" checked>
+            </label>
+            <label class="set-toggle">
+              <span>Highlights</span>
+              <input type="checkbox" id="setShowNews" checked>
+            </label>
+          </div>
+
+          <div class="set-sec">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <span class="set-sec-title">Data</span>
+              <span id="setDataStatus" class="set-status"></span>
+            </div>
+            <div class="set-btn-grid">
+              <button type="button" id="setExportBtn" class="btn-small"></button>
+              <button type="button" id="setImportBtn" class="btn-small"></button>
+              <input type="file" id="setImportFile" accept=".json" style="display:none;">
+            </div>
+            <div class="set-btn-grid">
+              <button type="button" id="setClearHistBtn" class="btn-small">History (0)</button>
+              <button type="button" id="setClearRrlBtn" class="btn-small">RRL (0)</button>
+              <button type="button" id="setClearRecentBtn" class="btn-small">Recent (0)</button>
+              <button type="button" id="setResetPtBtn" class="btn-small">PT Style</button>
+            </div>
+            <button type="button" id="setResetAllBtn" class="btn-small" style="width:100%;">Reset All</button>
+          </div>
+
+          <div class="set-foot">
+            <span class="mono" style="font-weight:700;">BETA V0.9</span>
+            <div style="display:flex;gap:5px;">
+              <button type="button" id="setShortcutsBtn" class="btn-small" style="padding:3px 7px;font-size:0.7rem;"></button>
+              <button type="button" id="setFeedbackBtn" class="btn-small" style="padding:3px 7px;font-size:0.7rem;"></button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </nav>
 
@@ -4377,7 +4624,7 @@
         <div class="quick-row" id="homeQuickRow"></div>
       </div>
 
-      <div class="workspace-label">Recent Tools</div>
+      <div class="workspace-label" id="recentToolsLabel">Recent Tools</div>
       <div class="recent-tools-strip" id="recentToolsStrip"></div>
 
       <div class="workspace-label">Workbench Modules</div>
@@ -9698,7 +9945,25 @@
       </div>
     </div>
   </div>
-
+          <div id="shortcutsModalOverlay" class="feedback-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="feedback-modal-card" style="max-width:360px;">
+      <div class="feedback-modal-head">
+        <h3 id="shortcutsModalTitle">Keyboard Shortcuts</h3>
+        <button type="button" id="shortcutsCloseBtn" class="feedback-close-btn" aria-label="Close">×</button>
+      </div>
+      <div class="feedback-modal-body">
+        <div class="shortcut-list">
+          <kbd>1 / 2 / 3</kbd><span>Single / Double / Triple bond</span>
+          <kbd>C N O S P F</kbd><span>Select atom tool</span>
+          <kbd>L</kbd><span>Lasso select &amp; move</span>
+          <kbd>E</kbd><span>Erase</span>
+          <kbd>Del</kbd><span>Delete selected atoms</span>
+          <kbd>Ctrl+Z / Y</kbd><span>Undo / Redo</span>
+          <kbd>Esc</kbd><span>Close dialog / clear selection</span>
+        </div>
+      </div>
+    </div>
+  </div>
 <script>
 (function() {
   "use strict";
@@ -9755,7 +10020,12 @@
     unlock: makeUiSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>'),
     more: makeUiSvg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
     eye: makeUiSvg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'),
-    eyeOff: makeUiSvg('<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>')
+    eyeOff: makeUiSvg('<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'),
+    settings: makeUiSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    download: makeUiSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+    trash: makeUiSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
+    keyboard: makeUiSvg('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="7" y1="14" x2="17" y2="14"/>'),
+    close: makeUiSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')
   };
 
   function upgradeStaticUiIcons() {
@@ -13000,7 +13270,12 @@ let autoUnlocked = false;
 
       const absNum = Math.abs(num);
       const keepDecimalBelowOne = Boolean(options && options.keepDecimalBelowOne);
-      const useSci = absNum >= 10000 || (!keepDecimalBelowOne && absNum < 1);
+      const nf = (typeof photonSettings !== "undefined" && photonSettings.numFormat) || "auto";
+      const useSci = nf === "sci"
+        ? true
+        : (nf === "dec"
+          ? (absNum >= 1e9 || absNum < 1e-6)
+          : (absNum >= 10000 || (!keepDecimalBelowOne && absNum < 1)));
 
       if (!useSci) {
         const dec = typeof maxDecimals === "number" ? maxDecimals : 4;
@@ -21583,9 +21858,18 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     function setupRrlFinder() {
       const styleSel = document.getElementById("rrlCiteStyle");
       if (styleSel) {
+        if (typeof photonSettings !== "undefined" && photonSettings.rrlStyle) {
+          styleSel.value = photonSettings.rrlStyle;
+        }
         rrlState.style = styleSel.value || "apa7";
         styleSel.addEventListener("change", function() {
           rrlState.style = styleSel.value;
+          if (typeof photonSettings !== "undefined") {
+            photonSettings.rrlStyle = styleSel.value;
+            savePhotonSettings();
+            const sSel = document.getElementById("setRrlStyle");
+            if (sSel) sSel.value = styleSel.value;
+          }
           renderRrlResults();
           renderRrlSavedList();
         });
@@ -26191,7 +26475,8 @@ function exportStructurePng(transparentArg) {
     canvas.addEventListener("touchmove", function(e) { e.preventDefault(); onPointerMove(e); }, { passive: false });
     canvas.addEventListener("touchend", onPointerUp);
     const isMobileViewport = window.matchMedia("(max-width: 768px)").matches || ("ontouchstart" in window && window.innerWidth <= 900);
-    molState.canvasLocked = isMobileViewport;
+    const tlPref = (typeof photonSettings !== "undefined" && photonSettings.touchLock) || "auto";
+    molState.canvasLocked = tlPref === "locked" ? true : (tlPref === "unlocked" ? false : isMobileViewport);
     const orgToolbar = document.getElementById("orgToolbar");
     const mTop = document.getElementById("orgMobileTopBar");
     const mRail = document.getElementById("orgMobileChemRail");
@@ -28276,6 +28561,266 @@ function exportStructurePng(transparentArg) {
   /* =====================================================================
      7. INITIALIZATION
   ===================================================================== */
+  const PHOTON_SETTINGS_KEY = "photon_settings_v1";
+  const DEFAULT_PHOTON_SETTINGS = {
+    numFormat: "auto",
+    rrlStyle: "apa7",
+    touchLock: "auto",
+    textScale: "md",
+    showRecent: true,
+    showNews: true
+  };
+  let photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS);
+
+  function loadPhotonSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PHOTON_SETTINGS_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS, saved);
+      }
+    } catch (e) {}
+  }
+
+  function savePhotonSettings() {
+    try {
+      localStorage.setItem(PHOTON_SETTINGS_KEY, JSON.stringify(photonSettings));
+    } catch (e) {}
+  }
+
+  function applyPhotonSettings() {
+    if (photonSettings.textScale === "sm" || photonSettings.textScale === "lg") {
+      document.documentElement.dataset.scale = photonSettings.textScale;
+    } else {
+      delete document.documentElement.dataset.scale;
+    }
+    const rLbl = document.getElementById("recentToolsLabel");
+    const rStrip = document.getElementById("recentToolsStrip");
+    if (rLbl) rLbl.style.display = photonSettings.showRecent ? "" : "none";
+    if (rStrip) rStrip.style.display = photonSettings.showRecent ? "" : "none";
+
+    const news = document.querySelector(".news-panel");
+    if (news) news.style.display = photonSettings.showNews ? "" : "none";
+
+    const rrlSel = document.getElementById("rrlCiteStyle");
+    if (rrlSel && photonSettings.rrlStyle && rrlSel.value !== photonSettings.rrlStyle) {
+      rrlSel.value = photonSettings.rrlStyle;
+      rrlSel.dispatchEvent(new Event("change"));
+    }
+  }
+
+  function setupSettingsMenu() {
+    const btn = document.getElementById("settingsBtn");
+    const wrap = document.getElementById("settingsWrap");
+    const pop = document.getElementById("settingsPopover");
+    const closeBtn = document.getElementById("settingsCloseBtn");
+    const statusEl = document.getElementById("setDataStatus");
+    const scOverlay = document.getElementById("shortcutsModalOverlay");
+    if (!btn || !pop) return;
+
+    btn.innerHTML = UI_ICONS.settings;
+    if (closeBtn) closeBtn.innerHTML = UI_ICONS.close;
+    const lockBtn = document.getElementById("setLockBtn");
+    const forgetBtn = document.getElementById("setForgetTabBtn");
+    const expBtn = document.getElementById("setExportBtn");
+    const impBtn = document.getElementById("setImportBtn");
+    const scBtn = document.getElementById("setShortcutsBtn");
+    const fbBtn = document.getElementById("setFeedbackBtn");
+    if (lockBtn) lockBtn.innerHTML = UI_ICONS.lock + " Lock";
+    if (forgetBtn) forgetBtn.innerHTML = UI_ICONS.trash + " Forget Tab";
+    if (expBtn) expBtn.innerHTML = UI_ICONS.download + " Backup";
+    if (impBtn) impBtn.innerHTML = UI_ICONS.upload + " Restore";
+    if (scBtn) scBtn.innerHTML = UI_ICONS.keyboard + " Keys";
+    if (fbBtn) fbBtn.innerHTML = UI_ICONS.message + " Feedback";
+
+    let statusTimer = null;
+    function flashStatus(msg) {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = setTimeout(function() { statusEl.textContent = ""; }, 1800);
+    }
+
+    function readCount(key) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(arr) ? arr.length : 0;
+      } catch (e) { return 0; }
+    }
+
+    function syncSettingsUi() {
+      const accSec = document.getElementById("setAccountSec");
+      const userLbl = document.getElementById("setUserLabel");
+      if (accSec) accSec.style.display = currentBetaSession ? "" : "none";
+      if (userLbl && currentBetaSession) {
+        userLbl.textContent = currentBetaSession.mode === "developer"
+          ? (currentBetaSession.fullName || "Developer")
+          : ("Guest: " + (currentBetaSession.fullName || "Beta Tester"));
+      }
+      document.getElementById("setNumFormat").value = photonSettings.numFormat;
+      document.getElementById("setRrlStyle").value = photonSettings.rrlStyle;
+      document.getElementById("setTouchLock").value = photonSettings.touchLock;
+      document.getElementById("setTextScale").value = photonSettings.textScale;
+      document.getElementById("setShowRecent").checked = Boolean(photonSettings.showRecent);
+      document.getElementById("setShowNews").checked = Boolean(photonSettings.showNews);
+
+      document.getElementById("setClearHistBtn").textContent = "History (" + readCount("photon_calc_history_v1") + ")";
+      document.getElementById("setClearRrlBtn").textContent = "RRL (" + readCount("labassist_rrl_saved_v1") + ")";
+      document.getElementById("setClearRecentBtn").textContent = "Recent (" + readCount("photon_recent_tools_v2") + ")";
+    }
+
+    function closePopover() {
+      pop.classList.remove("open");
+      btn.setAttribute("aria-expanded", "false");
+    }
+
+    btn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      const willOpen = !pop.classList.contains("open");
+      pop.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) syncSettingsUi();
+    });
+    if (closeBtn) closeBtn.addEventListener("click", closePopover);
+    document.addEventListener("click", function(e) {
+      if (wrap && !wrap.contains(e.target)) closePopover();
+    });
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") {
+        closePopover();
+        if (scOverlay) scOverlay.classList.remove("open");
+      }
+    });
+
+    onEl("setLockBtn", "click", function() { closePopover(); lockPlatform("Locked."); });
+    onEl("setForgetTabBtn", "click", function() {
+      try {
+        sessionStorage.removeItem("photon_beta_draft_v1");
+        sessionStorage.removeItem("photon_beta_reentry_v1");
+      } catch (e) {}
+      ["betaFullName", "betaEmail", "betaInviteCode", "devUsername", "devPassword"].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      flashStatus("Tab cleared");
+    });
+
+    onEl("setNumFormat", "change", function(e) { photonSettings.numFormat = e.target.value; savePhotonSettings(); flashStatus("Saved"); });
+    onEl("setRrlStyle", "change", function(e) { photonSettings.rrlStyle = e.target.value; savePhotonSettings(); applyPhotonSettings(); flashStatus("Saved"); });
+    onEl("setTouchLock", "change", function(e) {
+      photonSettings.touchLock = e.target.value;
+      savePhotonSettings();
+      if (e.target.value === "locked" || e.target.value === "unlocked") {
+        molState.canvasLocked = e.target.value === "locked";
+        const lBtn = document.getElementById("molLockBtn");
+        if (lBtn) {
+          lBtn.setAttribute("aria-pressed", String(molState.canvasLocked));
+          lBtn.innerHTML = (molState.canvasLocked ? UI_ICONS.lock : UI_ICONS.unlock) + " " + (molState.canvasLocked ? "Locked" : "Unlock");
+          lBtn.classList.toggle("active", molState.canvasLocked);
+        }
+      }
+      flashStatus("Saved");
+    });
+    onEl("setTextScale", "change", function(e) { photonSettings.textScale = e.target.value; savePhotonSettings(); applyPhotonSettings(); flashStatus("Saved"); });
+    onEl("setShowRecent", "change", function(e) { photonSettings.showRecent = Boolean(e.target.checked); savePhotonSettings(); applyPhotonSettings(); });
+    onEl("setShowNews", "change", function(e) { photonSettings.showNews = Boolean(e.target.checked); savePhotonSettings(); applyPhotonSettings(); });
+
+    onEl("setExportBtn", "click", function() {
+      const backup = {
+        format: "photon-backup-v1",
+        exportedAt: new Date().toISOString(),
+        settings: photonSettings,
+        theme: localStorage.getItem("photon_theme_v1") || "light",
+        ptPrefs: JSON.parse(localStorage.getItem("photon_pt_prefs_v1") || "null"),
+        calcHistory: JSON.parse(localStorage.getItem("photon_calc_history_v1") || "[]"),
+        rrlSaved: JSON.parse(localStorage.getItem("labassist_rrl_saved_v1") || "[]"),
+        recentTools: JSON.parse(localStorage.getItem("photon_recent_tools_v2") || "null")
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "photon-backup.json"; a.click();
+      URL.revokeObjectURL(url);
+      flashStatus("Exported");
+    });
+
+    const impFile = document.getElementById("setImportFile");
+    if (impBtn && impFile) {
+      impBtn.addEventListener("click", function() { impFile.click(); });
+      impFile.addEventListener("change", function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function() {
+          try {
+            const obj = JSON.parse(String(reader.result || ""));
+            if (!obj || obj.format !== "photon-backup-v1") { flashStatus("Invalid file"); return; }
+            if (obj.settings) { photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS, obj.settings); savePhotonSettings(); applyPhotonSettings(); }
+            if (obj.theme === "dark" || obj.theme === "light") localStorage.setItem("photon_theme_v1", obj.theme);
+            if (obj.ptPrefs) { localStorage.setItem("photon_pt_prefs_v1", JSON.stringify(obj.ptPrefs)); loadPtPrefs(); applyPtPrefsToDom(); renderLegend(); renderGrid(); }
+            if (Array.isArray(obj.calcHistory)) localStorage.setItem("photon_calc_history_v1", JSON.stringify(obj.calcHistory));
+            if (Array.isArray(obj.rrlSaved)) localStorage.setItem("labassist_rrl_saved_v1", JSON.stringify(obj.rrlSaved));
+            if (Array.isArray(obj.recentTools)) localStorage.setItem("photon_recent_tools_v2", JSON.stringify(obj.recentTools));
+            renderRecentTools();
+            syncSettingsUi();
+            flashStatus("Restored (reload to sync lists)");
+          } catch (err) { flashStatus("Invalid file"); }
+        };
+        reader.readAsText(file);
+        impFile.value = "";
+      });
+    }
+
+    onEl("setClearHistBtn", "click", function() {
+      const ch = document.getElementById("clearHistoryBtn");
+      if (ch) ch.click();
+      syncSettingsUi();
+      flashStatus("Cleared");
+    });
+    onEl("setClearRrlBtn", "click", function() {
+      const cr = document.getElementById("rrlClearSavedBtn");
+      if (cr) cr.click();
+      syncSettingsUi();
+      flashStatus("Cleared");
+    });
+    onEl("setClearRecentBtn", "click", function() {
+      try { localStorage.removeItem("photon_recent_tools_v2"); } catch (e) {}
+      renderRecentTools();
+      syncSettingsUi();
+      flashStatus("Cleared");
+    });
+    onEl("setResetPtBtn", "click", function() {
+      const rp = document.getElementById("ptResetAllBtn");
+      if (rp) rp.click();
+      flashStatus("PT reset");
+    });
+    onEl("setResetAllBtn", "click", function() {
+      photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS);
+      savePhotonSettings();
+      applyPhotonSettings();
+      const ch = document.getElementById("clearHistoryBtn"); if (ch) ch.click();
+      const cr = document.getElementById("rrlClearSavedBtn"); if (cr) cr.click();
+      const rp = document.getElementById("ptResetAllBtn"); if (rp) rp.click();
+      try { localStorage.removeItem("photon_recent_tools_v2"); } catch (e) {}
+      renderRecentTools();
+      syncSettingsUi();
+      flashStatus("All reset");
+    });
+
+    onEl("setShortcutsBtn", "click", function() {
+      closePopover();
+      if (scOverlay) scOverlay.classList.add("open");
+    });
+    onEl("shortcutsCloseBtn", "click", function() { if (scOverlay) scOverlay.classList.remove("open"); });
+    if (scOverlay) {
+      scOverlay.addEventListener("click", function(e) { if (e.target === scOverlay) scOverlay.classList.remove("open"); });
+    }
+    onEl("setFeedbackBtn", "click", function() {
+      closePopover();
+      const fab = document.getElementById("feedbackFabBtn");
+      if (fab) fab.click();
+    });
+  }
+  
   function initApp() {
     startInactivityWatcher();
     setupBetaGate();
@@ -28347,6 +28892,8 @@ function exportStructurePng(transparentArg) {
     setupHomeSearch();
     setupPeriodicTableEvents();
     loadPtPrefs();
+    loadPhotonSettings();
+    applyPhotonSettings();
     applyPtPrefsToDom();
     setupPtCustomizer();
     renderLegend();
@@ -28356,6 +28903,7 @@ function exportStructurePng(transparentArg) {
     setupOrganicBuilder();
     setupVirtualLabs();
     upgradeStaticUiIcons();
+    setupSettingsMenu();  
   }
 
   if (document.readyState === "loading") {
