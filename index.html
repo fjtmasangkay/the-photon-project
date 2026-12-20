@@ -9100,7 +9100,7 @@
 
     document.querySelectorAll(".vlab-linker-btn").forEach(function(el) {
       const cleanHtml = el.innerHTML.replace(/\s*[→↗]/g, "").trim();
-      el.innerHTML = cleanHtml + " " + UI_ICONS.arrowUpRight;
+      el.innerHTML = "<span>" + cleanHtml + "</span> " + UI_ICONS.arrowUpRight;
     });
 
     ["#sendToCmpBtn", "#molOpenMolDrawBtn", "#molOpenMolViewBtn"].forEach(function(sel) {
