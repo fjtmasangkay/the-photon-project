@@ -12123,41 +12123,7 @@ let autoUnlocked = false;
       }
     });
 
-    onEl("labSubtabs", "click", function(e) {
-      const techItem = e.target.closest("#techSubtabMenu [data-tech-domain]");
-      if (techItem) {
-        activateLabSubtab("technical", techItem.dataset.techDomain);
-        closeAllSubtabMenus();
-        return;
-      }
-      const otherItem = e.target.closest("#otherSubtabMenu [data-other-domain]");
-      if (otherItem) {
-        activateLabSubtab("othercalc", otherItem.dataset.otherDomain);
-        closeAllSubtabMenus();
-        return;
-      }
-      if (e.target.closest("#techSubtabBtn")) {
-        const willOpen = techMenu && !techMenu.classList.contains("open");
-        closeAllSubtabMenus();
-        if (techMenu && willOpen) techMenu.classList.add("open");
-        if (techBtn) techBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
-        return;
-      }
-      if (e.target.closest("#otherSubtabBtn")) {
-        const willOpen = otherMenu && !otherMenu.classList.contains("open");
-        closeAllSubtabMenus();
-        if (otherMenu && willOpen) otherMenu.classList.add("open");
-        if (otherBtn) otherBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
-        return;
-      }
-      const btn = e.target.closest(".subtab-btn[data-subtab]");
-      if (btn) {
-        closeAllSubtabMenus();
-        activateLabSubtab(btn.dataset.subtab);
-      }
-    });
-
-    onEl("techDomainPills", "click", function(e) {
+      onEl("techDomainPills", "click", function(e) {
       const pill = e.target.closest("[data-tech-domain]");
       if (pill) {
         closeAllSubtabMenus();
@@ -23802,14 +23768,6 @@ function exportStructurePng(transparentArg) {
         if (specIdTrait && !specIdTrait.disabled) specIdTrait.value = btn.dataset.trait;
         runExperimentalPeakIdentifier();
       });
-    });
-
-    onEl("specTableBody", "click", function(e) {
-      const tr = e.target.closest("tr[data-spec-val]");
-      if (!tr) return;
-      const v = parseFloat(tr.dataset.specVal);
-      molState.specHighlightVal = molState.specHighlightVal === v ? null : v;
-      renderSpectroscopyPanel();
     });
 
     onEl("specCopyPeaksBtn", "click", function() {
