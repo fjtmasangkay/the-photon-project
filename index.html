@@ -4054,6 +4054,9 @@
   .feedback-modal-card {
     width: 100%;
     max-width: 440px;
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: 14px;
@@ -4088,6 +4091,7 @@
 
   .feedback-modal-body {
     padding: 18px 20px 20px;
+    overflow-y: auto;
   }
 
   .feedback-textarea {
@@ -4115,6 +4119,119 @@
   [data-theme="dark"] .feedback-textarea:focus-visible {
     border-color: #f87171;
     box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+  }
+
+  .feedback-attach-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .feedback-attach-head label {
+    margin-bottom: 0;
+  }
+
+  .feedback-attach-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .feedback-dropzone {
+    border: 1.5px dashed var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-primary);
+    padding: 11px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .feedback-dropzone:hover,
+  .feedback-dropzone.dragover {
+    border-color: var(--brand-maroon);
+    background: rgba(123, 17, 19, 0.05);
+  }
+
+  [data-theme="dark"] .feedback-dropzone:hover,
+  [data-theme="dark"] .feedback-dropzone.dragover {
+    border-color: #f87171;
+    background: rgba(248, 113, 113, 0.08);
+  }
+
+  .feedback-dropzone-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .feedback-dropzone-sub {
+    font-size: 0.69rem;
+    color: var(--text-muted);
+  }
+
+  .feedback-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .feedback-file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  .feedback-file-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .feedback-file-size {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .feedback-file-remove {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    line-height: 1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .feedback-file-remove:hover {
+    color: #dc2626;
+    background: var(--bg-tertiary);
   }
   
   .feedback-status {
@@ -10020,6 +10137,24 @@
             <label for="feedbackMessage">Message *</label>
             <textarea id="feedbackMessage" class="feedback-textarea" placeholder="Describe your feedback, bug report, or suggestion..." required></textarea>
           </div>
+          <div class="beta-form-group">
+            <div class="feedback-attach-head">
+              <label for="feedbackFilesInput">Attachments (optional)</label>
+              <span id="feedbackAttachMeta" class="feedback-attach-meta">0 / 5 • 0 B / 50 MB</span>
+            </div>
+            <input
+              type="file"
+              id="feedbackFilesInput"
+              multiple
+              accept=".jpg,.jpeg,.png,.heif,.heic,.hevc,.mp4,.html,.htm,image/jpeg,image/png,image/heif,image/heic,video/mp4,video/hevc,text/html"
+              style="display:none;"
+            >
+            <div id="feedbackDropzone" class="feedback-dropzone" role="button" tabindex="0" aria-label="Attach files">
+              <span class="feedback-dropzone-title"><span id="feedbackAttachIcon"></span> Choose files or drag &amp; drop</span>
+              <span class="feedback-dropzone-sub">JPEG, PNG, HEIF, HEVC, MP4, HTML • Max 5 files, 50 MB total</span>
+            </div>
+            <div id="feedbackFileList" class="feedback-file-list"></div>
+          </div>
           <button type="submit" id="feedbackSubmitBtn" class="beta-submit-btn">Send Feedback</button>
         </form>
       </div>
@@ -10552,6 +10687,134 @@ let autoUnlocked = false;
       statusBox.textContent = text || "";
     }
 
+    const filesInput = document.getElementById("feedbackFilesInput");
+    const dropzone = document.getElementById("feedbackDropzone");
+    const fileListEl = document.getElementById("feedbackFileList");
+    const attachMetaEl = document.getElementById("feedbackAttachMeta");
+    const attachIconEl = document.getElementById("feedbackAttachIcon");
+    if (attachIconEl) attachIconEl.innerHTML = UI_ICONS.upload;
+
+    const MAX_FB_FILES = 5;
+    const MAX_FB_BYTES = 50 * 1024 * 1024;
+    const ALLOWED_FB_EXT = new Set(["jpg", "jpeg", "png", "heif", "heic", "hevc", "mp4", "html", "htm"]);
+    const ALLOWED_FB_MIME = new Set([
+      "image/jpeg", "image/png", "image/heif", "image/heic",
+      "video/mp4", "video/hevc", "video/h265", "text/html"
+    ]);
+    let selectedFiles = [];
+
+    function formatFbBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function isAllowedFeedbackFile(file) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      const mime = (file.type || "").toLowerCase();
+      if (!ALLOWED_FB_EXT.has(ext)) return false;
+      if (!mime) return true;
+      if (ALLOWED_FB_MIME.has(mime)) return true;
+      if ((ext === "heif" || ext === "heic") && mime.indexOf("image/") === 0) return true;
+      if ((ext === "hevc" || ext === "mp4") && mime.indexOf("video/") === 0) return true;
+      return false;
+    }
+
+    function renderFeedbackFiles() {
+      const totalBytes = selectedFiles.reduce(function(sum, f) { return sum + f.size; }, 0);
+      if (attachMetaEl) {
+        attachMetaEl.textContent = selectedFiles.length + " / " + MAX_FB_FILES + " • " + formatFbBytes(totalBytes) + " / 50 MB";
+      }
+      if (!fileListEl) return;
+      fileListEl.innerHTML = "";
+      selectedFiles.forEach(function(file, idx) {
+        const row = document.createElement("div");
+        row.className = "feedback-file-item";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "feedback-file-name";
+        nameSpan.textContent = file.name;
+        nameSpan.title = file.name;
+
+        const sizeSpan = document.createElement("span");
+        sizeSpan.className = "feedback-file-size";
+        sizeSpan.textContent = formatFbBytes(file.size);
+
+        const remBtn = document.createElement("button");
+        remBtn.type = "button";
+        remBtn.className = "feedback-file-remove";
+        remBtn.setAttribute("aria-label", "Remove " + file.name);
+        remBtn.textContent = "✕";
+        remBtn.addEventListener("click", function() {
+          selectedFiles.splice(idx, 1);
+          setStatus("", "");
+          renderFeedbackFiles();
+        });
+
+        row.appendChild(nameSpan);
+        row.appendChild(sizeSpan);
+        row.appendChild(remBtn);
+        fileListEl.appendChild(row);
+      });
+    }
+
+    function addFeedbackFiles(fileList) {
+      const incoming = Array.from(fileList || []);
+      if (!incoming.length) return;
+      const errors = [];
+
+      incoming.forEach(function(file) {
+        if (!isAllowedFeedbackFile(file)) {
+          errors.push('"' + file.name + '" is not a supported format (JPEG, PNG, HEIF, HEVC, MP4, HTML).');
+          return;
+        }
+        const isDup = selectedFiles.some(function(f) {
+          return f.name === file.name && f.size === file.size && f.lastModified === file.lastModified;
+        });
+        if (isDup) return;
+        if (selectedFiles.length >= MAX_FB_FILES) {
+          errors.push("Maximum of " + MAX_FB_FILES + " files allowed.");
+          return;
+        }
+        const currentBytes = selectedFiles.reduce(function(sum, f) { return sum + f.size; }, 0);
+        if (currentBytes + file.size > MAX_FB_BYTES) {
+          errors.push('Adding "' + file.name + '" exceeds the 50 MB combined limit.');
+          return;
+        }
+        selectedFiles.push(file);
+      });
+
+      renderFeedbackFiles();
+      if (errors.length) setStatus("error", errors[0]);
+      else setStatus("", "");
+    }
+
+    if (dropzone && filesInput) {
+      dropzone.addEventListener("click", function() { filesInput.click(); });
+      dropzone.addEventListener("keydown", function(e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          filesInput.click();
+        }
+      });
+      dropzone.addEventListener("dragover", function(e) {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", function() {
+        dropzone.classList.remove("dragover");
+      });
+      dropzone.addEventListener("drop", function(e) {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files) addFeedbackFiles(e.dataTransfer.files);
+      });
+      filesInput.addEventListener("change", function() {
+        addFeedbackFiles(filesInput.files);
+        filesInput.value = "";
+      });
+    }
+    
     if (fabBtn && modal) {
       fabBtn.addEventListener("click", function() {
         setStatus("", "");
@@ -10610,7 +10873,7 @@ let autoUnlocked = false;
 
         const sender = currentBetaSession || {};
         try {
-          await verifyWithServer({
+          const payload = {
             mode: "feedback",
             token: sender.token || "",
             category: category,
@@ -10619,9 +10882,27 @@ let autoUnlocked = false;
             senderName: sender.fullName || "ANONYMOUS TESTER",
             senderEmail: sender.email || "Not provided",
             senderRole: sender.role || (sender.mode === "developer" ? "Developer" : "Beta Tester")
-          });
+          };
+
+          if (selectedFiles.length > 0) {
+            const fd = new FormData();
+            Object.keys(payload).forEach(function(k) { fd.append(k, payload[k]); });
+            selectedFiles.forEach(function(file) { fd.append("attachments", file, file.name); });
+            const resp = await fetch("/api/verify", {
+              method: "POST",
+              headers: { "Accept": "application/json" },
+              body: fd
+            });
+            let data = {};
+            try { data = await resp.json(); } catch (err) { data = { ok: false, message: "Unexpected server response." }; }
+            if (!resp.ok || !data.ok) throw new Error(data.message || "Unable to send feedback.");
+          } else {
+            await verifyWithServer(payload);
+          }
 
           if (msgInput) msgInput.value = "";
+          selectedFiles = [];
+          renderFeedbackFiles();
           setStatus("success", "Thank you! Your feedback has been sent.");
           setTimeout(function() {
             if (modal) modal.classList.remove("open");
