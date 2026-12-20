@@ -652,16 +652,44 @@
     }
   }
 
-  .set-clear-ctrl {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+  .settings-popover input[type="checkbox"] {
+    accent-color: var(--brand-maroon);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
   }
 
-  .set-clear-ctrl select {
-    min-width: 108px;
+  [data-theme="dark"] .settings-popover input[type="checkbox"] {
+    accent-color: #b91c1c;
   }
 
+  .set-btn-grid select.input-box {
+    padding: 5px 8px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    border-radius: 7px;
+  }
+
+  .btn-small.set-clear-btn {
+    border: 1.5px solid var(--brand-maroon);
+    color: var(--brand-maroon);
+    background: var(--bg-secondary);
+    font-weight: 700;
+  }
+
+  .btn-small.set-clear-btn:hover {
+    background: rgba(123, 17, 19, 0.08);
+  }
+
+  [data-theme="dark"] .btn-small.set-clear-btn {
+    border-color: #f87171;
+    color: #fca5a5;
+  }
+
+  [data-theme="dark"] .btn-small.set-clear-btn:hover {
+    background: rgba(248, 113, 113, 0.12);
+  }
+  
   .btn-small.set-reset-btn {
     width: 100%;
     background: var(--brand-maroon);
@@ -4635,7 +4663,7 @@
               <button type="button" id="setImportBtn" class="btn-small"></button>
               <input type="file" id="setImportFile" accept=".json" style="display:none;">
             </div>
-            <div class="set-row">
+            <div class="set-btn-grid">
               <label for="setClearTarget">Stored</label>
               <div class="set-clear-ctrl">
                 <select id="setClearTarget" class="input-box">
@@ -4644,7 +4672,7 @@
                   <option value="recent">Recent (0)</option>
                   <option value="pt">PT style</option>
                 </select>
-                <button type="button" id="setClearTargetBtn" class="btn-small" style="padding:4px 9px;">Clear</button>
+                <button type="button" id="setClearTargetBtn" class="btn-small set-clear-btn">Clear Selected</button>
               </div>
             </div>
             <button type="button" id="setResetAllBtn" class="btn-small set-reset-btn">Reset All</button>
@@ -28690,6 +28718,8 @@ function exportStructurePng(transparentArg) {
     if (fbBtn) fbBtn.innerHTML = UI_ICONS.message + " Feedback";
     const resetAllBtn = document.getElementById("setResetAllBtn");
     if (resetAllBtn) resetAllBtn.innerHTML = UI_ICONS.alertTriangle + " Reset All";
+    const clearTargetBtn = document.getElementById("setClearTargetBtn");
+    if (clearTargetBtn) clearTargetBtn.innerHTML = UI_ICONS.trash + " Clear Selected";
 
     let statusTimer = null;
     function flashStatus(msg) {
