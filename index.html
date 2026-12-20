@@ -333,6 +333,48 @@
     text-transform: uppercase;
   }
 
+  .beta-pw-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .beta-pw-wrap .beta-input {
+    padding-right: 40px;
+  }
+
+  .beta-pw-toggle {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .beta-pw-toggle:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .beta-pw-toggle:focus-visible {
+    outline: 2px solid var(--brand-maroon);
+    outline-offset: 0;
+  }
+
+  .beta-pw-toggle .ui-icon {
+    width: 16px;
+    height: 16px;
+  }
+
   .beta-error {
     display: none;
     background: rgba(220, 38, 38, 0.1);
@@ -4265,21 +4307,6 @@
           </div>
 
           <div class="beta-form-group">
-            <label for="betaAffiliation">Institution / Affiliation *</label>
-            <input type="text" id="betaAffiliation" class="beta-input" placeholder="e.g., University / Lab" required autocomplete="organization">
-          </div>
-
-          <div class="beta-form-group">
-            <label for="betaRole">Role</label>
-            <select id="betaRole" class="beta-input">
-              <option value="Student" selected>Student</option>
-              <option value="Researcher / Chemist">Researcher / Chemist</option>
-              <option value="Educator / Faculty">Educator / Faculty</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div class="beta-form-group">
             <label for="betaInviteCode">Invitation Code *</label>
             <input type="text" id="betaInviteCode" class="beta-input code-input" placeholder="ENTER INVITATION CODE" required autocomplete="off">
           </div>
@@ -4296,7 +4323,10 @@
 
           <div class="beta-form-group">
             <label for="devPassword">Password *</label>
-            <input type="password" id="devPassword" class="beta-input" placeholder="Enter password" required autocomplete="current-password">
+            <div class="beta-pw-wrap">
+              <input type="password" id="devPassword" class="beta-input" placeholder="Enter password" required autocomplete="current-password">
+              <button type="button" id="toggleDevPwBtn" class="beta-pw-toggle" aria-label="Show password" aria-pressed="false" title="Show password"></button>
+            </div>
           </div>
 
           <button type="submit" id="betaDevSubmitBtn" class="beta-submit-btn beta-dev-btn">Verify and Enter</button>
@@ -9723,7 +9753,9 @@
     arrowUpRight: makeUiSvg('<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'),
     lock: makeUiSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
     unlock: makeUiSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>'),
-    more: makeUiSvg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>')
+    more: makeUiSvg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+    eye: makeUiSvg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeOff: makeUiSvg('<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>')
   };
 
   function upgradeStaticUiIcons() {
@@ -9818,6 +9850,8 @@
   let idleTimerId = null;
   let currentBetaSession = null;
   let lastActivitySaveMs = 0;
+  const BETA_DRAFT_KEY = "photon_beta_draft_v1";
+  const BETA_REENTRY_KEY = "photon_beta_reentry_v1";
 
   function lockPlatform(reasonMessage) {
     stopAllVLabAnimations();
@@ -9912,6 +9946,59 @@ function resetInactivityTimer() {
     const nameInput = document.getElementById("betaFullName");
     const guestSubmitBtn = document.getElementById("betaGuestSubmitBtn");
     const devSubmitBtn = document.getElementById("betaDevSubmitBtn");
+    const emailInput = document.getElementById("betaEmail");
+    const codeInput = document.getElementById("betaInviteCode");
+    const devUserInput = document.getElementById("devUsername");
+    const devPassInput = document.getElementById("devPassword");
+    const togglePwBtn = document.getElementById("toggleDevPwBtn");
+
+    function saveBetaDraft(activeTab) {
+      try {
+        const existing = JSON.parse(sessionStorage.getItem(BETA_DRAFT_KEY) || "{}");
+        sessionStorage.setItem(BETA_DRAFT_KEY, JSON.stringify({
+          fullName: nameInput ? nameInput.value : "",
+          email: emailInput ? emailInput.value : "",
+          inviteCode: codeInput ? codeInput.value : "",
+          devUsername: devUserInput ? devUserInput.value : "",
+          activeTab: activeTab || existing.activeTab || "guest"
+        }));
+      } catch (e) {}
+    }
+
+    if (togglePwBtn && devPassInput) {
+      togglePwBtn.innerHTML = UI_ICONS.eye;
+      togglePwBtn.addEventListener("click", function() {
+        const showing = devPassInput.type === "text";
+        devPassInput.type = showing ? "password" : "text";
+        togglePwBtn.innerHTML = showing ? UI_ICONS.eye : UI_ICONS.eyeOff;
+        togglePwBtn.setAttribute("aria-pressed", String(!showing));
+        togglePwBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        togglePwBtn.setAttribute("title", showing ? "Show password" : "Hide password");
+        devPassInput.focus();
+      });
+    }
+
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(BETA_DRAFT_KEY) || "null");
+      if (draft && typeof draft === "object") {
+        if (nameInput && draft.fullName) nameInput.value = draft.fullName;
+        if (emailInput && draft.email) emailInput.value = draft.email;
+        if (codeInput && draft.inviteCode) codeInput.value = draft.inviteCode;
+        if (devUserInput && draft.devUsername) devUserInput.value = draft.devUsername;
+        if (draft.activeTab === "developer" && tabDev && tabGuest && guestForm && devForm) {
+          tabDev.classList.add("active");
+          tabDev.setAttribute("aria-selected", "true");
+          tabGuest.classList.remove("active");
+          tabGuest.setAttribute("aria-selected", "false");
+          devForm.style.display = "block";
+          guestForm.style.display = "none";
+        }
+      }
+    } catch (e) {}
+
+    [nameInput, emailInput, codeInput, devUserInput].forEach(function(inp) {
+      if (inp) inp.addEventListener("input", function() { saveBetaDraft(); });
+    });
 
     function showError(msg) {
       if (!errBox) return;
@@ -9944,6 +10031,7 @@ function resetInactivityTimer() {
         guestForm.style.display = "block";
         devForm.style.display = "none";
         showError("");
+        saveBetaDraft("guest");
       });
 
       tabDev.addEventListener("click", function() {
@@ -9954,6 +10042,7 @@ function resetInactivityTimer() {
         devForm.style.display = "block";
         guestForm.style.display = "none";
         showError("");
+        saveBetaDraft("developer");
       });
     }
 
@@ -9963,9 +10052,8 @@ function resetInactivityTimer() {
         const rawName = (document.getElementById("betaFullName").value || "").trim().toUpperCase();
         document.getElementById("betaFullName").value = rawName;
         const email = (document.getElementById("betaEmail").value || "").trim();
-        const affiliation = (document.getElementById("betaAffiliation").value || "").trim();
-        const role = (document.getElementById("betaRole").value || "Student").trim();
         const code = (document.getElementById("betaInviteCode").value || "").trim().toUpperCase();
+        saveBetaDraft("guest");
 
         if (!rawName || rawName.length < 2) {
           showError("Please enter your full name.");
@@ -9973,10 +10061,6 @@ function resetInactivityTimer() {
         }
         if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
           showError("Please enter a valid email address.");
-          return;
-        }
-        if (!affiliation) {
-          showError("Please enter your institution or affiliation.");
           return;
         }
         if (!code) {
@@ -9990,15 +10074,23 @@ function resetInactivityTimer() {
           guestSubmitBtn.textContent = "Verifying...";
         }
 
+        let storedReentryToken = "";
+        try {
+          storedReentryToken = sessionStorage.getItem(BETA_REENTRY_KEY) || "";
+        } catch (err) {}
+
         try {
           const data = await verifyWithServer({
             mode: "guest",
             fullName: rawName,
             email: email,
-            affiliation: affiliation,
-            role: role,
-            inviteCode: code
+            inviteCode: code,
+            reentryToken: storedReentryToken
           });
+
+          if (data.reentryToken) {
+            try { sessionStorage.setItem(BETA_REENTRY_KEY, data.reentryToken); } catch (err) {}
+          }
 
           const sessionObj = {
             verified: true,
@@ -10006,8 +10098,7 @@ function resetInactivityTimer() {
             token: data.token || "",
             fullName: rawName,
             email: email,
-            affiliation: affiliation,
-            role: role,
+            role: "Beta Tester",
             verifiedAt: new Date().toISOString()
           };
           try {
@@ -10030,6 +10121,7 @@ function resetInactivityTimer() {
         e.preventDefault();
         const user = (document.getElementById("devUsername").value || "").trim();
         const pass = document.getElementById("devPassword").value || "";
+        saveBetaDraft("developer");
 
         if (!user || !pass) {
           showError("Please enter both username and password.");
@@ -10055,7 +10147,6 @@ function resetInactivityTimer() {
             token: data.token || "",
             fullName: "DEVELOPER (" + user + ")",
             email: "developer@photon-project",
-            affiliation: "Core Developer",
             role: "Developer",
             verifiedAt: new Date().toISOString()
           };
@@ -10073,7 +10164,7 @@ function resetInactivityTimer() {
         }
       });
     }
-
+    
 let autoUnlocked = false;
     try {
       const saved = JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) || "null");
@@ -10175,8 +10266,7 @@ let autoUnlocked = false;
             message: message,
             senderName: sender.fullName || "ANONYMOUS TESTER",
             senderEmail: sender.email || "Not provided",
-            senderAffiliation: sender.affiliation || "Not provided",
-            senderRole: sender.role || "Tester"
+            senderRole: sender.role || (sender.mode === "developer" ? "Developer" : "Beta Tester")
           });
 
           if (msgInput) msgInput.value = "";
