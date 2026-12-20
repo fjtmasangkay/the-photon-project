@@ -181,8 +181,6 @@ module.exports = async function handler(req, res) {
 
     const fullName = String(body.fullName || "").trim().toUpperCase();
     const email = String(body.email || "").trim();
-    const affiliation = String(body.affiliation || "").trim();
-    const role = String(body.role || "Student").trim();
     const inviteCode = String(body.inviteCode || "").trim().toUpperCase();
 
     if (!fullName || fullName.length < 2) {
@@ -191,9 +189,6 @@ module.exports = async function handler(req, res) {
     if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
       return res.status(400).json({ ok: false, message: "Please enter a valid email address." });
     }
-    if (!affiliation) {
-      return res.status(400).json({ ok: false, message: "Please enter your institution or affiliation." });
-    }
     if (!safeEqual(inviteCode, expectedInviteCode)) {
       return res.status(401).json({
         ok: false,
@@ -201,44 +196,54 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const verifiedAt = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " (PHT)";
-    const subject = "The Photon Project — New Beta Tester Verified: " + fullName;
-    const htmlBody =
-      '<div style="font-family:Arial,sans-serif;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
-        '<div style="background:#7b1113;color:#ffffff;padding:14px 18px;font-weight:bold;font-size:16px;">' +
-          "The Photon Project — Beta Access Alert" +
-        "</div>" +
-        '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
-          "<p>A beta tester has verified their invitation code and accessed the workbench:</p>" +
-          '<table style="width:100%;border-collapse:collapse;margin-top:10px;">' +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Full Name</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(fullName) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(email) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(affiliation) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Role</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(role) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Invite Code</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(inviteCode) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Verified At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(verifiedAt) + "</td></tr>" +
-          "</table>" +
-        "</div>" +
-      "</div>";
+    const reentryPayload = verifySessionToken(body.reentryToken);
+    const isVerifiedReentry = Boolean(
+      reentryPayload &&
+      reentryPayload.type === "reentry" &&
+      reentryPayload.email === email.toLowerCase()
+    );
 
-    await sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, {
-      "Tester Full Name": fullName,
-      "Tester Email": email,
-      "Institution / Affiliation": affiliation,
-      "Role": role,
-      "Invitation Code": inviteCode,
-      "Verified At": verifiedAt
-    });
+    if (!isVerifiedReentry) {
+      const verifiedAt = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " (PHT)";
+      const subject = "The Photon Project — New Beta Tester Verified: " + fullName;
+      const htmlBody =
+        '<div style="font-family:Arial,sans-serif;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">' +
+          '<div style="background:#7b1113;color:#ffffff;padding:14px 18px;font-weight:bold;font-size:16px;">' +
+            "The Photon Project — Beta Access Alert" +
+          "</div>" +
+          '<div style="padding:16px 18px;color:#0f172a;font-size:14px;line-height:1.6;">' +
+            "<p>A beta tester has verified their invitation code and accessed the workbench:</p>" +
+            '<table style="width:100%;border-collapse:collapse;margin-top:10px;">' +
+              '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Full Name</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(fullName) + "</td></tr>" +
+              '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(email) + "</td></tr>" +
+              '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Invite Code</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(inviteCode) + "</td></tr>" +
+              '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Verified At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(verifiedAt) + "</td></tr>" +
+            "</table>" +
+          "</div>" +
+        "</div>";
+
+      await sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, {
+        "Tester Full Name": fullName,
+        "Tester Email": email,
+        "Invitation Code": inviteCode,
+        "Verified At": verifiedAt
+      });
+    }
 
     const token = createSessionToken({
       mode: "guest",
       name: fullName,
       exp: Date.now() + 12 * 60 * 60 * 1000
     });
+    const reentryToken = createSessionToken({
+      type: "reentry",
+      email: email.toLowerCase(),
+      exp: Date.now() + 12 * 60 * 60 * 1000
+    });
 
-    return res.status(200).json({ ok: true, mode: "guest", token: token });
+    return res.status(200).json({ ok: true, mode: "guest", token: token, reentryToken: reentryToken });
   }
-
+  
   // 3. Authenticated Beta Tester Feedback Submission -> Email Alert
   if (mode === "feedback") {
     const tokenPayload = verifySessionToken(body.token);
@@ -254,8 +259,7 @@ module.exports = async function handler(req, res) {
     const message = String(body.message || "").trim();
     const senderName = String(body.senderName || tokenPayload.name || "ANONYMOUS TESTER").trim();
     const senderEmail = String(body.senderEmail || "Not provided").trim();
-    const senderAffiliation = String(body.senderAffiliation || "Not provided").trim();
-    const senderRole = String(body.senderRole || "Tester").trim();
+    const senderRole = String(body.senderRole || (tokenPayload.mode === "developer" ? "Developer" : "Beta Tester")).trim();
 
     if (!message) {
       return res.status(400).json({ ok: false, message: "Feedback message cannot be empty." });
@@ -280,7 +284,6 @@ module.exports = async function handler(req, res) {
           '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;">' +
             '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">From</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderName) + " (" + escapeHtml(senderRole) + ")</td></tr>" +
             '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Email</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderEmail) + "</td></tr>" +
-            '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Affiliation</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(senderAffiliation) + "</td></tr>" +
             '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Category</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(category) + "</td></tr>" +
             '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Module</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(moduleName) + "</td></tr>" +
             '<tr><td style="padding:6px 8px;border:1px solid #e2e8f0;font-weight:bold;">Submitted At</td><td style="padding:6px 8px;border:1px solid #e2e8f0;">' + escapeHtml(submittedAt) + "</td></tr>" +
@@ -295,13 +298,12 @@ module.exports = async function handler(req, res) {
     const emailRes = await sendEmailAlert(notifyEmail, originHeader, subject, htmlBody, {
       "From": senderName + " (" + senderRole + ")",
       "Email": senderEmail,
-      "Affiliation": senderAffiliation,
       "Category": category,
       "Module": moduleName,
       "Submitted At": submittedAt,
       "Feedback Message": message
     });
-
+    
     if (!emailRes.sent) {
       return res.status(502).json({ ok: false, message: "Failed to deliver feedback email." });
     }
