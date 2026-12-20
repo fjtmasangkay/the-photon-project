@@ -662,18 +662,31 @@
     min-width: 108px;
   }
 
-  .set-reset-btn {
+  .btn-small.set-reset-btn {
     width: 100%;
     background: var(--brand-maroon);
     border-color: var(--brand-maroon);
     color: #ffffff;
+    font-weight: 700;
   }
 
-  .set-reset-btn:hover {
+  .btn-small.set-reset-btn:hover {
     background: var(--brand-maroon-hover);
     border-color: var(--brand-maroon-hover);
   }
 
+  .set-user-greeting {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--brand-maroon);
+    word-break: break-word;
+    line-height: 1.25;
+  }
+
+  [data-theme="dark"] .set-user-greeting {
+    color: #fca5a5;
+  }
+  
   body.settings-open .photon-nav {
     z-index: 60;
   }
@@ -4556,7 +4569,7 @@
 
           <div class="set-sec" id="setAccountSec">
             <div class="set-sec-title">Account</div>
-            <div id="setUserLabel" style="font-size:0.78rem;font-weight:700;word-break:break-word;">—</div>
+            <div id="setUserLabel" class="set-user-greeting">—</div>
             <div class="set-btn-grid">
               <button type="button" id="setLockBtn" class="btn-small"></button>
               <button type="button" id="setForgetTabBtn" class="btn-small"></button>
@@ -4623,13 +4636,13 @@
               <input type="file" id="setImportFile" accept=".json" style="display:none;">
             </div>
             <div class="set-row">
-              <label for="setClearTarget">Clear</label>
+              <label for="setClearTarget">SAVED</label>
               <div class="set-clear-ctrl">
                 <select id="setClearTarget" class="input-box">
                   <option value="history">History (0)</option>
                   <option value="rrl">RRL (0)</option>
                   <option value="recent">Recent (0)</option>
-                  <option value="pt">PT Style</option>
+                  <option value="pt">PT style</option>
                 </select>
                 <button type="button" id="setClearTargetBtn" class="btn-small" style="padding:4px 9px;">Clear</button>
               </div>
@@ -10067,7 +10080,8 @@
     download: makeUiSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
     trash: makeUiSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
     keyboard: makeUiSvg('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="7" y1="14" x2="17" y2="14"/>'),
-    close: makeUiSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')
+    close: makeUiSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+    alertTriangle: makeUiSvg('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>')
   };
 
   function upgradeStaticUiIcons() {
@@ -28675,7 +28689,7 @@ function exportStructurePng(transparentArg) {
     if (scBtn) scBtn.innerHTML = UI_ICONS.keyboard + " Keys";
     if (fbBtn) fbBtn.innerHTML = UI_ICONS.message + " Feedback";
     const resetAllBtn = document.getElementById("setResetAllBtn");
-    if (resetAllBtn) resetAllBtn.innerHTML = UI_ICONS.rotate + " Reset All";
+    if (resetAllBtn) resetAllBtn.innerHTML = UI_ICONS.alertTriangle + " Reset All";
 
     let statusTimer = null;
     function flashStatus(msg) {
