@@ -4664,16 +4664,13 @@
               <input type="file" id="setImportFile" accept=".json" style="display:none;">
             </div>
             <div class="set-btn-grid">
-              <label for="setClearTarget">Stored</label>
-              <div class="set-clear-ctrl">
-                <select id="setClearTarget" class="input-box">
-                  <option value="history">History (0)</option>
-                  <option value="rrl">RRL (0)</option>
-                  <option value="recent">Recent (0)</option>
-                  <option value="pt">PT style</option>
-                </select>
-                <button type="button" id="setClearTargetBtn" class="btn-small set-clear-btn">Clear Selected</button>
-              </div>
+              <select id="setClearTarget" class="input-box" aria-label="Select stored data to clear">
+                <option value="history">History (0)</option>
+                <option value="rrl">RRL (0)</option>
+                <option value="recent">Recent (0)</option>
+                <option value="pt">PT Style</option>
+              </select>
+              <button type="button" id="setClearTargetBtn" class="btn-small set-clear-btn">Clear Selected</button>
             </div>
             <button type="button" id="setResetAllBtn" class="btn-small set-reset-btn">Reset All</button>
           </div>
