@@ -4028,24 +4028,14 @@
     }
   }
 
-  #orgToolbar .ui-icon {
-    width: 11px;
-    height: 11px;
+  #molExportWrap .mol-export-group {
+    min-height: 30px;
   }
 
-  @media (min-width: 641px) {
-    #orgToolbar .org-toolbar-row {
-      gap: 5px;
-    }
-
-    #orgToolbar .drawer-btn,
-    #molExtBtn {
-      gap: 2px;
-    }
-
-    #orgToolbar .mol-export-select {
-      max-width: 108px;
-      padding: 3px 4px;
+  @media (max-width: 640px) {
+    #molExportMenu {
+      left: 0;
+      right: auto;
     }
   }
 
@@ -7809,23 +7799,29 @@
               </div>
 
               <div class="org-tool-group--right" style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
-                <div class="mol-export-group" title="Export Structure">
-                  <select id="molExportFormatSelect" class="mol-export-select" aria-label="Export Format">
-                    <option value="png-white" selected>PNG • White</option>
-                    <option value="png-transparent">PNG • Transp.</option>
-                    <option value="svg-white">SVG • White</option>
-                    <option value="svg-transparent">SVG • Transp.</option>
-                    <option value="mol">MOL (V2000)</option>
-                    <option value="sdf">SDF (+ Props)</option>
-                    <option value="xyz">XYZ (3D Coords)</option>
-                    <option value="smi">SMILES (.smi)</option>
-                    <option value="json">Scheme (.json)</option>
-                  </select>
-                  <button type="button" class="tool-chip" id="molExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
-                    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  </button>
+                <div class="subtab-dropdown-wrap" id="molExportWrap">
+                  <div class="mol-export-group" title="Export Structure">
+                    <button type="button" class="tool-chip" id="molExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 8px;" title="Export (PNG • White)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span>Export</span>
+                    </button>
+                    <button type="button" class="tool-chip" id="molExportMenuBtn" style="border:none;border-left:1px solid var(--border-color);border-radius:0;min-height:28px;padding:3px 5px;" aria-haspopup="true" aria-expanded="false" title="Choose Export Format">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                  </div>
+                  <div class="subtab-dropdown-menu" id="molExportMenu" style="left:auto;right:0;min-width:168px;" role="menu">
+                    <button type="button" class="subtab-dropdown-item active" data-mol-export="png-white" role="menuitem">PNG • White</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="png-transparent" role="menuitem">PNG • Transp.</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="svg-white" role="menuitem">SVG • White</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="svg-transparent" role="menuitem">SVG • Transp.</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="mol" role="menuitem">MOL (V2000)</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="sdf" role="menuitem">SDF (+ Props)</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="xyz" role="menuitem">XYZ (3D Coords)</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="smi" role="menuitem">SMILES (.smi)</button>
+                    <button type="button" class="subtab-dropdown-item" data-mol-export="json" role="menuitem">Scheme (.json)</button>
+                  </div>
                 </div>
-
+                
                 <div class="subtab-dropdown-wrap" id="molExtWrap">
                   <button type="button" class="tool-chip" id="molExtBtn" style="background:var(--bg-primary);border:1px solid var(--border-color);min-height:30px;padding:3px 8px;" title="Continue editing in external editor">Open ▾</button>
                   <div class="subtab-dropdown-menu" id="molExtMenu" style="left:auto;right:0;min-width:175px;" role="menu">
@@ -21162,11 +21158,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 function exportStructurePng(transparentArg) {
     if (!molState.atoms.length && !molState.annotations.length) return;
 
-    const fmtSel = document.getElementById("molExportFormatSelect");
     const bgSelect = document.getElementById("molExportBgSelect");
     const isTransparent = typeof transparentArg === "boolean"
       ? transparentArg
-      : ((fmtSel && fmtSel.value === "png-transparent") || (bgSelect && bgSelect.value === "transparent"));
+      : (molState.exportFormat === "png-transparent" || (bgSelect && bgSelect.value === "transparent"));  
   
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     molState.atoms.forEach(function(a) {
@@ -23703,7 +23698,14 @@ function exportStructurePng(transparentArg) {
     const molExtMenu = document.getElementById("molExtMenu");
     const molExtWrap = document.getElementById("molExtWrap");
     if (molExtBtn && molExtMenu) {
-      molExtBtn.addEventListener("click", function(e) { e.stopPropagation(); molExtMenu.classList.toggle("open"); });
+      molExtBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        const expMenu = document.getElementById("molExportMenu");
+        const expMenuBtn = document.getElementById("molExportMenuBtn");
+        if (expMenu) expMenu.classList.remove("open");
+        if (expMenuBtn) expMenuBtn.setAttribute("aria-expanded", "false");
+        molExtMenu.classList.toggle("open");
+      });
       document.addEventListener("click", function(e) { if (molExtWrap && !molExtWrap.contains(e.target)) molExtMenu.classList.remove("open"); });
     }
     function openInExternalEditor(target) {
@@ -23757,9 +23759,7 @@ function exportStructurePng(transparentArg) {
       analyzeMolecule();
     });
 
-    onEl("molExportBtn", "click", function() {
-      const sel = document.getElementById("molExportFormatSelect");
-      const fmt = sel ? sel.value : "png-white";
+    function runMolExport(fmt) {
       if (fmt === "png-white") exportStructurePng(false);
       else if (fmt === "png-transparent") exportStructurePng(true);
       else if (fmt === "svg-white") exportStructureSvg(false);
@@ -23769,8 +23769,52 @@ function exportStructurePng(transparentArg) {
       else if (fmt === "xyz") exportStructureXyz();
       else if (fmt === "smi") exportStructureSmi();
       else if (fmt === "json") exportStructureJson();
-    });
+    }
 
+    molState.exportFormat = "png-white";
+    const molExportBtn = document.getElementById("molExportBtn");
+    const molExportWrap = document.getElementById("molExportWrap");
+    const molExportMenuBtn = document.getElementById("molExportMenuBtn");
+    const molExportMenu = document.getElementById("molExportMenu");
+
+    if (molExportBtn) {
+      molExportBtn.addEventListener("click", function() {
+        if (molExportMenu) molExportMenu.classList.remove("open");
+        if (molExportMenuBtn) molExportMenuBtn.setAttribute("aria-expanded", "false");
+        runMolExport(molState.exportFormat || "png-white");
+      });
+    }
+
+    if (molExportMenuBtn && molExportMenu) {
+      molExportMenuBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        if (molExtMenu) molExtMenu.classList.remove("open");
+        const isOpen = molExportMenu.classList.toggle("open");
+        molExportMenuBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      molExportMenu.addEventListener("click", function(e) {
+        const item = e.target.closest("[data-mol-export]");
+        if (!item) return;
+        const fmt = item.dataset.molExport;
+        molState.exportFormat = fmt;
+        molExportMenu.querySelectorAll("[data-mol-export]").forEach(function(b) {
+          b.classList.toggle("active", b === item);
+        });
+        if (molExportBtn) molExportBtn.setAttribute("title", "Export (" + item.textContent.trim() + ")");
+        molExportMenu.classList.remove("open");
+        molExportMenuBtn.setAttribute("aria-expanded", "false");
+        runMolExport(fmt);
+      });
+
+      document.addEventListener("click", function(e) {
+        if (molExportWrap && !molExportWrap.contains(e.target)) {
+          molExportMenu.classList.remove("open");
+          molExportMenuBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    
     onEl("smilesImportInput", "keydown", function(e) {
       if (e.key === "Enter") {
         e.preventDefault();
