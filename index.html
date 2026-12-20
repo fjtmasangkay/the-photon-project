@@ -2500,6 +2500,28 @@
     gap: 8px;
   }
 
+  .pchem-unit-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+
+  .input-with-unit input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .input-with-unit input[type="number"]::-webkit-outer-spin-button,
+  .input-with-unit input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .input-with-unit .unit-select {
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
   .pchem-card-head {
     display: flex;
     flex-wrap: wrap;
@@ -6561,7 +6583,7 @@
               </div>
               <div class="tech-domain-pills" id="otherDomainPills">
                 <button type="button" class="chip-btn active" data-other-domain="ice">ICE &amp; Equilibrium</button>
-                <button type="button" class="chip-btn" data-other-domain="ksp">K<sub>sp</sub> &amp; Solubility</button>
+                <button type="button" class="chip-btn" data-other-domain="ksp"><span>K<sub>sp</sub> &amp; Solubility</span></button>
                 <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
                 <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
                 <button type="button" class="chip-btn" data-other-domain="polarimetry">Polarimetry</button>
@@ -7206,24 +7228,18 @@
                       </select>
                     </div>
                     <div id="pchemIdealPvBox">
+                      <div class="field-group">
+                        <label for="pchemIdSolve">Solve For</label>
+                        <select id="pchemIdSolve" class="input-box">
+                          <option value="P" selected>Pressure (P)</option>
+                          <option value="V">Volume (V)</option>
+                          <option value="n">Moles (n)</option>
+                          <option value="T">Temperature (T)</option>
+                        </select>
+                      </div>
                       <div class="field-row">
                         <div class="field-group">
-                          <label for="pchemIdSolve">Solve For</label>
-                          <select id="pchemIdSolve" class="input-box">
-                            <option value="P" selected>Pressure (P)</option>
-                            <option value="V">Volume (V)</option>
-                            <option value="n">Moles (n)</option>
-                            <option value="T">Temperature (T)</option>
-                          </select>
-                        </div>
-                        <div class="field-group">
-                          <label for="pchemIdN">Moles n (mol)</label>
-                          <input type="number" id="pchemIdN" class="input-box mono" value="1.00" step="any">
-                        </div>
-                      </div>
-                      <div class="pchem-sub-row">
-                        <div class="field-group">
-                          <label for="pchemIdP">P</label>
+                          <label for="pchemIdP">Pressure (P)</label>
                           <div class="input-with-unit">
                             <input type="number" id="pchemIdP" class="input-box mono" value="1.00" step="any" disabled>
                             <select id="pchemIdPUnit" class="unit-select">
@@ -7235,7 +7251,7 @@
                           </div>
                         </div>
                         <div class="field-group">
-                          <label for="pchemIdV">V</label>
+                          <label for="pchemIdV">Volume (V)</label>
                           <div class="input-with-unit">
                             <input type="number" id="pchemIdV" class="input-box mono" value="24.47" step="any">
                             <select id="pchemIdVUnit" class="unit-select">
@@ -7245,8 +7261,14 @@
                             </select>
                           </div>
                         </div>
+                      </div>
+                      <div class="field-row">
                         <div class="field-group">
-                          <label for="pchemIdT">T</label>
+                          <label for="pchemIdN">Moles (n, mol)</label>
+                          <input type="number" id="pchemIdN" class="input-box mono" value="1.00" step="any">
+                        </div>
+                        <div class="field-group">
+                          <label for="pchemIdT">Temperature (T)</label>
                           <div class="input-with-unit">
                             <input type="number" id="pchemIdT" class="input-box mono" value="298.15" step="any">
                             <select id="pchemIdTUnit" class="unit-select">
@@ -7605,7 +7627,7 @@
                         <option value="current">Required Current (I)</option>
                       </select>
                     </div>
-                    <div class="pchem-sub-row">
+                    <div class="pchem-unit-row">
                       <div class="field-group"><label for="pchemFarI">Current I (A)</label><input type="number" id="pchemFarI" class="input-box mono" value="2.50" step="any"></div>
                       <div class="field-group">
                         <label for="pchemFarT">Time t</label>
