@@ -1,0 +1,24 @@
+{
+  "name": "the-photon-project",
+  "version": "1.0.0",
+  "description": "Co-developed by Franklin James Masangkay as a passion project.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fjtmasangkay/the-photon-project.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/fjtmasangkay/the-photon-project/issues"
+  },
+  "homepage": "https://github.com/fjtmasangkay/the-photon-project#readme",
+  "dependencies": {
+    "@vercel/blob": "^3.0.0"
+  }
+}
