@@ -1,7 +1,37 @@
 // Vercel Serverless Function: /api/verify
-// Validates Guest Beta Invitation Codes, Developer Credentials, and Authenticated Beta Feedback.
+// Validates Guest Beta Invitation Codes, Developer Credentials, Vercel Blob Uploads, and Authenticated Beta Feedback.
 
 const crypto = require("crypto");
+
+// [VERCEL BLOB] Allowed feedback attachment extensions -> MIME types
+const FEEDBACK_EXT_MIME = {
+  jpg: ["image/jpeg"],
+  jpeg: ["image/jpeg"],
+  png: ["image/png"],
+  heif: ["image/heif", "image/heic", "application/octet-stream"],
+  heic: ["image/heic", "image/heif", "application/octet-stream"],
+  hevc: ["video/hevc", "video/h265", "video/mp4", "application/octet-stream"],
+  mp4: ["video/mp4"],
+  html: ["text/html"],
+  htm: ["text/html"]
+};
+
+// [VERCEL BLOB] Helpers for formatting sizes and validating Blob URLs
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function isValidBlobUrl(urlStr) {
+  try {
+    const u = new URL(String(urlStr || ""));
+    return u.protocol === "https:" && u.hostname.endsWith(".blob.vercel-storage.com");
+  } catch (e) {
+    return false;
+  }
+}
 
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -139,6 +169,60 @@ module.exports = async function handler(req, res) {
   }
   body = body || {};
 
+  // [VERCEL BLOB] 0. Client Upload Handshake & Completion Webhook
+  if (body.type === "blob.generate-client-token" || body.type === "blob.upload-completed") {
+    try {
+      const { handleUpload } = await import("@vercel/blob/client");
+      const jsonResponse = await handleUpload({
+        body: body,
+        request: req,
+        onBeforeGenerateToken: async function(pathname, clientPayload) {
+          let parsedPayload = {};
+          try {
+            parsedPayload = clientPayload ? JSON.parse(clientPayload) : {};
+          } catch (e) {
+            throw new Error("Invalid upload metadata.");
+          }
+
+          const tokenPayload = verifySessionToken(parsedPayload.token);
+          if (!tokenPayload) {
+            throw new Error("Session verification expired or invalid. Please re-verify before uploading.");
+          }
+          if (!String(pathname || "").startsWith("feedback/")) {
+            throw new Error("Invalid upload path.");
+          }
+
+          const ext = (String(pathname).split(".").pop() || "").toLowerCase();
+          const allowedMimes = FEEDBACK_EXT_MIME[ext];
+          if (!allowedMimes) {
+            throw new Error("Unsupported file type.");
+          }
+
+          return {
+            allowedContentTypes: allowedMimes,
+            maximumSizeInBytes: 50 * 1024 * 1024,
+            addRandomSuffix: true,
+            tokenPayload: JSON.stringify({
+              senderName: tokenPayload.name || "Beta Tester",
+              mode: tokenPayload.mode || "guest"
+            })
+          };
+        },
+        onUploadCompleted: async function({ blob }) {
+          console.log("Feedback attachment uploaded to Vercel Blob:", blob && blob.url);
+        }
+      });
+
+      return res.status(200).json(jsonResponse);
+    } catch (err) {
+      return res.status(400).json({
+        ok: false,
+        error: err.message || "Blob upload authorization failed.",
+        message: err.message || "Blob upload authorization failed."
+      });
+    }
+  }
+
   const mode = body.mode;
   const expectedInviteCode = (process.env.BETA_INVITE_CODE || "").trim().toUpperCase();
   const expectedDevUser = (process.env.DEV_USERNAME || "").trim();
@@ -271,6 +355,38 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    // [VERCEL BLOB] Validate & format attached Blob URLs
+    const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
+    if (rawAttachments.length > 5) {
+      return res.status(400).json({ ok: false, message: "Maximum of 5 attachments allowed." });
+    }
+
+    const validAttachments = rawAttachments
+      .filter(function(att) { return att && isValidBlobUrl(att.url); })
+      .map(function(att) {
+        return {
+          name: String(att.name || "attachment").slice(0, 180),
+          size: Number(att.size) || 0,
+          url: String(att.url)
+        };
+      });
+
+    const attachmentsHtml = validAttachments.length > 0
+      ? '<div style="margin-top:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;">' +
+          '<div style="font-size:12px;font-weight:bold;color:#475569;margin-bottom:6px;text-transform:uppercase;">Attachments (' + validAttachments.length + ")</div>" +
+          '<ul style="margin:0;padding-left:18px;">' +
+            validAttachments.map(function(att) {
+              return '<li><a href="' + escapeHtml(att.url) + '" target="_blank" rel="noopener noreferrer">' +
+                escapeHtml(att.name) + "</a> (" + escapeHtml(formatBytes(att.size)) + ")</li>";
+            }).join("") +
+          "</ul>" +
+        "</div>"
+      : "";
+
+    const attachmentsSummary = validAttachments.length > 0
+      ? validAttachments.map(function(att) { return att.name + " (" + formatBytes(att.size) + "): " + att.url; }).join("\n")
+      : "None";
+
     const submittedAt = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " (PHT)";
     const safeMsg = escapeHtml(message).replace(/\n/g, "<br>");
     const subject = "The Photon Project Feedback [" + category + "] — " + senderName;
@@ -292,6 +408,7 @@ module.exports = async function handler(req, res) {
             '<div style="font-size:12px;font-weight:bold;color:#475569;margin-bottom:6px;text-transform:uppercase;">Feedback Message</div>' +
             "<div>" + safeMsg + "</div>" +
           "</div>" +
+          attachmentsHtml +
         "</div>" +
       "</div>";
 
@@ -301,6 +418,7 @@ module.exports = async function handler(req, res) {
       "Category": category,
       "Module": moduleName,
       "Submitted At": submittedAt,
+      "Attachments": attachmentsSummary,
       "Feedback Message": message
     });
     
