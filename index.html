@@ -10873,32 +10873,46 @@ let autoUnlocked = false;
 
         const sender = currentBetaSession || {};
         try {
-          const payload = {
+          let uploadedAttachments = [];
+          if (selectedFiles.length > 0) {
+            if (submitBtn) submitBtn.textContent = "Preparing upload...";
+            const { upload } = await import("https://esm.sh/@vercel/blob/client?bundle");
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+              const file = selectedFiles[i];
+              const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+              const blob = await upload("feedback/" + safeName, file, {
+                access: "public",
+                handleUploadUrl: "/api/verify",
+                clientPayload: JSON.stringify({ token: sender.token || "", size: file.size }),
+                multipart: file.size > 10 * 1024 * 1024,
+                onUploadProgress: function(ev) {
+                  if (submitBtn && ev && typeof ev.percentage === "number") {
+                    submitBtn.textContent = "Uploading " + (i + 1) + "/" + selectedFiles.length + " (" + Math.round(ev.percentage) + "%)...";
+                  }
+                }
+              });
+              uploadedAttachments.push({
+                name: file.name,
+                size: file.size,
+                contentType: blob.contentType || file.type || "",
+                url: blob.url
+              });
+            }
+          }
+
+          if (submitBtn) submitBtn.textContent = "Sending...";
+          await verifyWithServer({
             mode: "feedback",
             token: sender.token || "",
             category: category,
             module: moduleName,
             message: message,
+            attachments: uploadedAttachments,
             senderName: sender.fullName || "ANONYMOUS TESTER",
             senderEmail: sender.email || "Not provided",
             senderRole: sender.role || (sender.mode === "developer" ? "Developer" : "Beta Tester")
-          };
-
-          if (selectedFiles.length > 0) {
-            const fd = new FormData();
-            Object.keys(payload).forEach(function(k) { fd.append(k, payload[k]); });
-            selectedFiles.forEach(function(file) { fd.append("attachments", file, file.name); });
-            const resp = await fetch("/api/verify", {
-              method: "POST",
-              headers: { "Accept": "application/json" },
-              body: fd
-            });
-            let data = {};
-            try { data = await resp.json(); } catch (err) { data = { ok: false, message: "Unexpected server response." }; }
-            if (!resp.ok || !data.ok) throw new Error(data.message || "Unable to send feedback.");
-          } else {
-            await verifyWithServer(payload);
-          }
+          });
 
           if (msgInput) msgInput.value = "";
           selectedFiles = [];
