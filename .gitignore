@@ -1,1 +1,5 @@
 node_modules/
+*.chemtext-backup
+*.chemtext-review.json
+*.chemtext-audit.json
+*.chemtext-audit-v2.json
