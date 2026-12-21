@@ -7081,7 +7081,7 @@
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
                   <button type="button" class="chip-btn ice-preset" data-eq="N2O4(g) <-> 2NO2(g)" data-k="0.212" data-ktype="Kc" data-unit="M" data-init="0.50,0">N₂O₄ ⇌ 2 NO₂</button>
                   <button type="button" class="chip-btn ice-preset" data-eq="H2(g) + I2(g) <-> 2HI(g)" data-k="54.3" data-ktype="Kc" data-unit="M" data-init="0.50,0.50,0">H₂ + I₂ ⇌ 2 HI</button>
-                  <button type="button" class="chip-btn ice-preset" data-eq="CH3COOH(aq) + H2O(l) <-> H3O+(aq) + CH3COO-(aq)" data-k="1.75e-5" data-ktype="Kc" data-unit="M" data-init="0.10,1,0,0">Acetic Acid Ka</button>
+                  <button type="button" class="chip-btn ice-preset" data-eq="CH3COOH(aq) + H2O(l) <-> H3O+(aq) + CH3COO-(aq)" data-k="1.75e-5" data-ktype="Kc" data-unit="M" data-init="0.10,1,0,0">Acetic Acid K<sub>a</sub></button>
                   <button type="button" class="chip-btn ice-preset" data-eq="N2(g) + 3H2(g) <-> 2NH3(g)" data-k="0.040" data-ktype="Kp" data-unit="atm" data-init="1.0,3.0,0">Haber Synthesis</button>
                 </div>
 
@@ -7256,7 +7256,7 @@
                       <input type="number" id="colMeasuredVal" class="input-box" value="0.744" step="any">
                     </div>
                     <div class="field-group" id="colConstGroup">
-                      <label for="colConstVal" id="colConstLabel">Kf (°C·kg/mol)</label>
+                      <label for="colConstVal" id="colConstLabel">K<sub>f</sub> (°C·kg/mol)</label>
                       <input type="number" id="colConstVal" class="input-box" value="1.86" step="any">
                     </div>
                   </div>
@@ -7426,7 +7426,7 @@
                 </div>
 
                 <div class="form-card" style="grid-column:1 / -1;">
-                  <h4>Arrhenius Equation (k₁, k₂, T₁, T₂, Ea)</h4>
+                  <h4>Arrhenius Equation (k₁, k₂, T₁, T₂, E<sub>a</sub>)</h4>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
                     <div class="field-group">
                       <label for="arrSolveFor">Solve For</label>
@@ -7461,7 +7461,7 @@
                       <input type="number" id="arrT2" class="input-box mono" value="318.15" step="any">
                     </div>
                     <div class="field-group">
-                      <label for="arrEa">Ea (kJ/mol)</label>
+                      <label for="arrEa">E<sub>a</sub> (kJ/mol)</label>
                       <input type="number" id="arrEa" class="input-box mono" value="81.9" step="any" disabled>
                     </div>
                     <div class="field-group" id="arrAGroup" style="display:none;">
