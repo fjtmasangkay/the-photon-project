@@ -4,8 +4,9 @@
   "description": "Co-developed by Franklin James Masangkay as a passion project.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "test": "echo \"Error: no test specified\" && exit 1",
+  "check": "node scripts/check-html.js"
+},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fjtmasangkay/the-photon-project.git"
