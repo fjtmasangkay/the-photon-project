@@ -682,6 +682,7 @@
     width: 100%;
     min-width: 0;
     border: none;
+    border-left: 1px solid var(--border-color);
     border-radius: 0;
     background: transparent;
     color: var(--brand-maroon);
@@ -712,7 +713,6 @@
     width: 100%;
     min-width: 0;
     border: none;
-    border-left: 1px solid var(--border-color);
     border-radius: 0;
     background: transparent;
     color: var(--text-primary);
@@ -722,7 +722,7 @@
     cursor: pointer;
     outline: none;
   }
-
+  
   .set-clear-select:hover {
     background: var(--bg-tertiary);
   }
@@ -4834,13 +4834,13 @@
               <input type="file" id="setImportFile" accept=".json" style="display:none;">
             </div>
             <div class="set-clear-split" title="Clear Selected Stored Data">
-              <button type="button" id="setClearTargetBtn" class="set-clear-action">Clear Selected</button>
               <select id="setClearTarget" class="set-clear-select" aria-label="Select stored data to clear">
                 <option value="history">History (0)</option>
                 <option value="rrl">RRL (0)</option>
                 <option value="recent">Recent (0)</option>
                 <option value="pt">PT Style</option>
               </select>
+              <button type="button" id="setClearTargetBtn" class="set-clear-action">Clear Selected</button>
             </div>
             <button type="button" id="setResetAllBtn" class="btn-small set-reset-btn">Reset All</button>
           </div>
