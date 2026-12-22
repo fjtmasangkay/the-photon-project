@@ -9799,7 +9799,9 @@
         <button type="button" class="subtab-btn" data-vlab="electrochem">Electrochemistry</button>
         <button type="button" class="subtab-btn" data-vlab="phase">Phase Diagram</button>
         <button type="button" class="subtab-btn" data-vlab="speciation">Speciation &amp; Extraction</button>
+        <button type="button" class="subtab-btn" data-vlab="biomolecules">Biomolecules Lab</button>
         <button type="button" class="subtab-btn" data-vlab="soil">Soil Chemistry Lab</button>
+        <button type="button" class="subtab-btn" data-vlab="envchem">Environmental Chem</button>
       </div>
       
       <div class="lab-grid">
@@ -9945,6 +9947,173 @@
             <button type="button" class="vlab-linker-btn" id="beerToUnitBtn">Convert / Dilute Conc.</button>
           </div>
 
+          <!-- Lab 2B: Biomolecules Lab (4 Toggleable Sub-Labs) -->
+          <div id="vlabControls-biomolecules" style="display:none;">
+            <h4 style="margin-bottom:8px;font-size:0.95rem;">Biomolecules Lab</h4>
+            <div class="tech-domain-pills" id="bioSubPills" style="margin-bottom:12px;">
+              <button type="button" class="chip-btn active" data-bio-sub="carbs">Carbohydrates</button>
+              <button type="button" class="chip-btn" data-bio-sub="lipids">Lipids</button>
+              <button type="button" class="chip-btn" data-bio-sub="enzymes">Proteins &amp; Enzymes</button>
+              <button type="button" class="chip-btn" data-bio-sub="nucleic">Nucleic Acids</button>
+            </div>
+
+            <!-- 1. Carbohydrates: Mutarotation & DNS Hydrolysis -->
+            <div id="bioPanel-carbs">
+              <div class="field-group">
+                <label for="bioCarbMode">Experiment Mode</label>
+                <select id="bioCarbMode" class="input-box">
+                  <option value="dns" selected>DNS Reducing Sugar Hydrolysis (A₅₄₀)</option>
+                  <option value="mutarotation">Mutarotation Polarimetry ([α]D)</option>
+                </select>
+              </div>
+
+              <div id="bioCarbDnsBox">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="bioCarbSubstrate">Substrate + Enzyme</label>
+                    <select id="bioCarbSubstrate" class="input-box">
+                      <option value="sucrose" selected>Sucrose + Invertase</option>
+                      <option value="starch">Starch + α-Amylase</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="bioCarbEnzDose">Enzyme (U/mL)</label>
+                    <input type="number" id="bioCarbEnzDose" class="input-box mono" min="0.5" max="10" step="0.5" value="2.0">
+                  </div>
+                </div>
+              </div>
+
+              <div id="bioCarbMutBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="bioMutAnomer">Initial Anomer</label>
+                    <select id="bioMutAnomer" class="input-box">
+                      <option value="alpha" selected>α-D-Glucose (+112.2°)</option>
+                      <option value="beta">β-D-Glucose (+18.7°)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="bioMutConc">Conc. (g/mL)</label>
+                    <input type="number" id="bioMutConc" class="input-box mono" min="0.01" max="0.50" step="0.01" value="0.10">
+                  </div>
+                </div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header"><span>Temperature (°C)</span><input type="number" id="bioCarbTempNum" class="num-inline" min="15" max="55" step="1" value="30"></div>
+                <input type="range" id="bioCarbTemp" min="15" max="50" step="1" value="30">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Buffer pH</span><input type="number" id="bioCarbPhNum" class="num-inline" min="2.0" max="10.0" step="0.1" value="5.0"></div>
+                <input type="range" id="bioCarbPh" min="2.0" max="10.0" step="0.1" value="5.0">
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                <input type="checkbox" id="bioCarbShowArrh"> Arrhenius Fit (ln k<sub>obs</sub> vs 1/T)
+              </label>
+            </div>
+
+            <!-- 2. Lipids: Bilayer Phase Transition (Tm) -->
+            <div id="bioPanel-lipids" style="display:none;">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="bioLipChain">Acyl Chain Length</label>
+                  <select id="bioLipChain" class="input-box">
+                    <option value="12">C12:0 (DLPC)</option>
+                    <option value="14">C14:0 (DMPC)</option>
+                    <option value="16" selected>C16:0 (DPPC)</option>
+                    <option value="18">C18:0 (DSPC)</option>
+                    <option value="20">C20:0 (DAPC)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="bioLipDb">cis-Double Bonds</label>
+                  <select id="bioLipDb" class="input-box">
+                    <option value="0" selected>0 (Saturated)</option>
+                    <option value="1">1 (Monounsat.)</option>
+                    <option value="2">2 (Polyunsat.)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Cholesterol (mol%)</span><input type="number" id="bioLipCholNum" class="num-inline" min="0" max="45" step="1" value="10"></div>
+                <input type="range" id="bioLipChol" min="0" max="45" step="1" value="10">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Bilayer Temp. (°C)</span><input type="number" id="bioLipTempNum" class="num-inline" min="-20" max="80" step="1" value="37"></div>
+                <input type="range" id="bioLipTemp" min="-20" max="80" step="1" value="37">
+              </div>
+            </div>
+
+            <!-- 3. Proteins & Enzymes: Michaelis-Menten & Lineweaver-Burk -->
+            <div id="bioPanel-enzymes" style="display:none;">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="bioEnzInhType">Inhibitor Mode</label>
+                  <select id="bioEnzInhType" class="input-box">
+                    <option value="none" selected>No Inhibitor</option>
+                    <option value="comp">Competitive (↑Kₘ)</option>
+                    <option value="uncomp">Uncompetitive (↓Vₘₐₓ, ↓Kₘ)</option>
+                    <option value="noncomp">Non-Competitive (↓Vₘₐₓ)</option>
+                    <option value="mixed">Mixed (α ≠ α')</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="bioEnzHill">Hill Coeff. (n<sub>H</sub>)</label>
+                  <input type="number" id="bioEnzHill" class="input-box mono" min="1.0" max="3.0" step="0.1" value="1.0">
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>V<sub>max</sub> (µM/min)</span><input type="number" id="bioEnzVmaxNum" class="num-inline" min="10" max="300" step="5" value="100"></div>
+                <input type="range" id="bioEnzVmax" min="10" max="200" step="5" value="100">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>K<sub>m</sub> (mM)</span><input type="number" id="bioEnzKmNum" class="num-inline" min="0.2" max="15.0" step="0.2" value="2.0"></div>
+                <input type="range" id="bioEnzKm" min="0.2" max="10.0" step="0.2" value="2.0">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Inhibitor [I] / K<sub>i</sub></span><input type="number" id="bioEnzInhRatioNum" class="num-inline" min="0" max="5.0" step="0.1" value="1.5"></div>
+                <input type="range" id="bioEnzInhRatio" min="0" max="5.0" step="0.1" value="1.5">
+              </div>
+            </div>
+
+            <!-- 4. Nucleic Acids: DNA UV Melting & Purity -->
+            <div id="bioPanel-nucleic" style="display:none;">
+              <div class="slider-group">
+                <div class="slider-header"><span>GC Content (%)</span><input type="number" id="bioNaGcNum" class="num-inline" min="20" max="80" step="1" value="52"></div>
+                <input type="range" id="bioNaGc" min="20" max="80" step="1" value="52">
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="bioNaLen">[Na⁺] (mM)</label>
+                  <input type="number" id="bioNaSalt" class="input-box mono" min="10" max="1000" step="10" value="150">
+                </div>
+                <div class="field-group">
+                  <label for="bioNaLen">Length (bp)</label>
+                  <input type="number" id="bioNaLen" class="input-box mono" min="12" max="500" step="2" value="40">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="bioNaForm">Formamide (%)</label>
+                  <input type="number" id="bioNaForm" class="input-box mono" min="0" max="50" step="1" value="0">
+                </div>
+                <div class="field-group">
+                  <label for="bioNaA260">A<sub>260</sub> / A<sub>280</sub></label>
+                  <div style="display:flex;gap:4px;">
+                    <input type="number" id="bioNaA260" class="input-box mono" min="0.05" max="3.0" step="0.05" value="1.20" aria-label="A260">
+                    <input type="number" id="bioNaA280" class="input-box mono" min="0.05" max="3.0" step="0.05" value="0.65" aria-label="A280">
+                  </div>
+                </div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                <input type="checkbox" id="bioNaShowDeriv" checked> Show dA<sub>260</sub>/dT Melt Peak
+              </label>
+            </div>
+
+            <div class="result-banner" id="bioReadout"></div>
+            <button type="button" class="vlab-linker-btn" id="bioContextLinkerBtn">Open in Polarimetry</button>
+          </div>
+
           <!-- Lab 3: Soil Chemistry -->
           <div id="vlabControls-soil" style="display:none;">
             <h4 style="margin-bottom:10px;font-size:0.95rem;">Soil Fertility &amp; Liming</h4>
@@ -9977,6 +10146,187 @@
             <div class="result-banner" id="soilReadout"></div>
             <div class="nutrient-bar-list" id="soilNutrientBars"></div>
             <button type="button" class="vlab-linker-btn" id="soilToTechBtn">Soil &amp; Fertilizer Assays</button>
+          </div>
+
+          <!-- Lab 3B: Environmental Chemistry Lab (4 Toggleable Sub-Labs) -->
+          <div id="vlabControls-envchem" style="display:none;">
+            <h4 style="margin-bottom:8px;font-size:0.95rem;">Environmental Chemistry</h4>
+            <div class="tech-domain-pills" id="envSubPills" style="margin-bottom:12px;">
+              <button type="button" class="chip-btn active" data-env-sub="watershed">Watershed</button>
+              <button type="button" class="chip-btn" data-env-sub="ocean">Ocean CO₂</button>
+              <button type="button" class="chip-btn" data-env-sub="leaching">Soil &amp; Phyto</button>
+              <button type="button" class="chip-btn" data-env-sub="smog">Smog &amp; O₃</button>
+            </div>
+
+            <!-- 1. Watershed Contamination & Treatment -->
+            <div id="envPanel-watershed">
+              <div class="field-group">
+                <label for="envWsMode">Watershed Module</label>
+                <select id="envWsMode" class="input-box">
+                  <option value="dosag" selected>B: Eutrophication &amp; DO Sag</option>
+                  <option value="metal">C: Heavy Metal Precip. &amp; Carbon</option>
+                  <option value="acidrain">A: Acid Rain &amp; CaCO₃ Buffering</option>
+                </select>
+              </div>
+
+              <div id="envWsDosagBox">
+                <div class="slider-group">
+                  <div class="slider-header"><span>Upstream BOD₅ Load (mg/L)</span><input type="number" id="envBodNum" class="num-inline" min="2" max="60" step="1" value="22"></div>
+                  <input type="range" id="envBod" min="2" max="60" step="1" value="22">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>NO₃⁻ / PO₄³⁻ Runoff (×)</span><input type="number" id="envNutNum" class="num-inline" min="1.0" max="3.0" step="0.1" value="1.4"></div>
+                  <input type="range" id="envNut" min="1.0" max="3.0" step="0.1" value="1.4">
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="envStreamTemp">Water Temp. (°C)</label>
+                    <input type="number" id="envStreamTemp" class="input-box mono" min="5" max="38" step="1" value="24">
+                  </div>
+                  <div class="field-group">
+                    <label for="envStreamFlow">Flow Speed (km/h)</label>
+                    <input type="number" id="envStreamFlow" class="input-box mono" min="0.5" max="5.0" step="0.5" value="2.0">
+                  </div>
+                </div>
+              </div>
+
+              <div id="envWsMetalBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="envMetalIon">Target Metal</label>
+                    <select id="envMetalIon" class="input-box">
+                      <option value="Pb" selected>Pb²⁺ (MCL 0.015 mg/L)</option>
+                      <option value="Cu">Cu²⁺ (MCL 1.30 mg/L)</option>
+                      <option value="Cd">Cd²⁺ (MCL 0.005 mg/L)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="envMetalInit">Initial Spike (mg/L)</label>
+                    <input type="number" id="envMetalInit" class="input-box mono" min="1" max="100" step="1" value="25">
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Treatment pH</span><input type="number" id="envMetalPhNum" class="num-inline" min="5.0" max="11.5" step="0.1" value="8.8"></div>
+                  <input type="range" id="envMetalPh" min="5.0" max="11.5" step="0.1" value="8.8">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Activated Carbon (g/L)</span><input type="number" id="envCarbonDoseNum" class="num-inline" min="0" max="5.0" step="0.1" value="1.2"></div>
+                  <input type="range" id="envCarbonDose" min="0" max="5.0" step="0.1" value="1.2">
+                </div>
+              </div>
+
+              <div id="envWsAcidBox" style="display:none;">
+                <div class="field-group">
+                  <label for="envWatershedAlk">Watershed Alkalinity (mg CaCO₃/L)</label>
+                  <select id="envWatershedAlk" class="input-box">
+                    <option value="12">Granite Basin — Low (12 mg/L)</option>
+                    <option value="65" selected>Mixed Loam — Moderate (65 mg/L)</option>
+                    <option value="180">Limestone Karst — High (180 mg/L)</option>
+                  </select>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Acid Rain Load (meq H⁺/L)</span><input type="number" id="envAcidLoadNum" class="num-inline" min="0" max="4.0" step="0.05" value="0.90"></div>
+                  <input type="range" id="envAcidLoad" min="0" max="4.0" step="0.05" value="0.90">
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Atmospheric CO2 & Ocean Acidification -->
+            <div id="envPanel-ocean" style="display:none;">
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                <button type="button" class="chip-btn env-co2-preset" data-pco2="280">Pre-Ind. (280)</button>
+                <button type="button" class="chip-btn env-co2-preset" data-pco2="425">Present (425)</button>
+                <button type="button" class="chip-btn env-co2-preset" data-pco2="800">2100 High (800)</button>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Atmospheric pCO₂ (ppm)</span><input type="number" id="envPco2Num" class="num-inline" min="180" max="1200" step="5" value="425"></div>
+                <input type="range" id="envPco2" min="180" max="1000" step="5" value="425">
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="envSst">Sea Temp. (°C)</label>
+                  <input type="number" id="envSst" class="input-box mono" min="0" max="32" step="0.5" value="20.0">
+                </div>
+                <div class="field-group">
+                  <label for="envSalinity">Salinity (PSU)</label>
+                  <input type="number" id="envSalinity" class="input-box mono" min="25" max="38" step="0.5" value="35.0">
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Soil Heavy Metal Leaching & Phytoremediation -->
+            <div id="envPanel-leaching" style="display:none;">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="envSoilMetal">Contaminant</label>
+                  <select id="envSoilMetal" class="input-box">
+                    <option value="Pb" selected>Pb²⁺ (Cation)</option>
+                    <option value="Cd">Cd²⁺ (Mobile Cation)</option>
+                    <option value="Cr">Cr(VI) / Cr(III) (Redox)</option>
+                    <option value="As">As(V) / As(III) (Oxyanion)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="envSoilCec">Soil CEC (cmol(+)/kg)</label>
+                  <select id="envSoilCec" class="input-box">
+                    <option value="5">Sand (5)</option>
+                    <option value="16" selected>Loam (16)</option>
+                    <option value="32">Clay (32)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Soil pH</span><input type="number" id="envSoilPhNum" class="num-inline" min="4.0" max="8.5" step="0.1" value="5.5"></div>
+                <input type="range" id="envSoilPh" min="4.0" max="8.5" step="0.1" value="5.5">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Redox E<sub>h</sub> (mV)</span><input type="number" id="envSoilEhNum" class="num-inline" min="-200" max="600" step="20" value="380"></div>
+                <input type="range" id="envSoilEh" min="-200" max="600" step="20" value="380">
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="envSoilSom">Soil OM (%)</label>
+                  <input type="number" id="envSoilSom" class="input-box mono" min="0.5" max="10" step="0.5" value="2.5">
+                </div>
+                <div class="field-group">
+                  <label for="envPhytoYears">Phyto Cycles (yr)</label>
+                  <input type="number" id="envPhytoYears" class="input-box mono" min="1" max="10" step="1" value="5">
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Photochemical Smog & Tropospheric Ozone -->
+            <div id="envPanel-smog" style="display:none;">
+              <div class="slider-group">
+                <div class="slider-header"><span>NOₓ Emissions (ppb/day)</span><input type="number" id="envNoxNum" class="num-inline" min="10" max="200" step="5" value="60"></div>
+                <input type="range" id="envNox" min="10" max="200" step="5" value="60">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Reactive VOCs (ppbC)</span><input type="number" id="envVocNum" class="num-inline" min="20" max="700" step="10" value="280"></div>
+                <input type="range" id="envVoc" min="20" max="700" step="10" value="280">
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="envUvLevel">Solar UV Index</label>
+                  <select id="envUvLevel" class="input-box">
+                    <option value="0.45">Overcast (0.45×)</option>
+                    <option value="1.0" selected>Clear Midday (1.0×)</option>
+                    <option value="1.4">Extreme UV (1.4×)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="envInversion">Mixing Layer</label>
+                  <select id="envInversion" class="input-box">
+                    <option value="1.55">Thermal Inversion</option>
+                    <option value="1.0" selected>Normal Urban</option>
+                    <option value="0.65">Windy / Well-Mixed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="result-banner" id="envReadout"></div>
+            <button type="button" class="vlab-linker-btn" id="envContextLinkerBtn">Water Quality Assays</button>
           </div>
 
           <!-- Lab 4: Chromatography Lab -->
@@ -11333,7 +11683,9 @@ let autoUnlocked = false;
     { label: "Structure Builder", view: "organic" },
     { label: "Electrochemistry Lab", view: "labs", vlab: "electrochem" },
     { label: "Phase Diagram Lab", view: "labs", vlab: "phase" },
-    { label: "Speciation & Extraction", view: "labs", vlab: "speciation" }
+    { label: "Speciation & Extraction", view: "labs", vlab: "speciation" },
+    { label: "Biomolecules Lab (Enzymes & DNA)", view: "labs", vlab: "biomolecules" },
+    { label: "Environmental Chemistry Lab", view: "labs", vlab: "envchem" }
   ];
 
   function renderQuickSuggestions() {
@@ -11468,7 +11820,9 @@ let autoUnlocked = false;
       { title: "Crystal Field Splitting & Coordination Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("cft"); } },
       { title: "Electrochemistry & Nernst Cell Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("electrochem"); } },
       { title: "Phase Diagram & Clausius-Clapeyron Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("phase"); } },
-      { title: "pH Speciation & Extraction Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("speciation"); } }
+      { title: "pH Speciation & Extraction Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("speciation"); } },
+      { title: "Biomolecules Lab (Carbohydrates, Lipids, Enzymes, DNA T<sub>m</sub>)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("biomolecules"); } },
+      { title: "Environmental Chemistry Lab (Watershed DO Sag, Ocean CO<sub>2</sub>, Soil Phyto, Smog O<sub>3</sub>)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("envchem"); } }
     ];
 
     function buildResults(query) {
@@ -27567,6 +27921,8 @@ function exportStructurePng(transparentArg) {
   ===================================================================== */
   const vlabState = {
     active: "titration",
+    bioSub: "carbs",
+    envSub: "watershed",
     titTimer: null,
     chromTimer: null,
     chromProgress: 1.0,
@@ -27674,7 +28030,7 @@ function exportStructurePng(transparentArg) {
     b.classList.toggle("active", b.dataset.vlab === labId);
   });
 
-  ["titration", "beer", "soil", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
+  ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
     const ctrl = document.getElementById("vlabControls-" + id);
     if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
   });
@@ -27683,6 +28039,9 @@ function exportStructurePng(transparentArg) {
   if (burBox) burBox.style.display = labId === "titration" ? "flex" : "none";
   resizeLabCanvas();
   renderActiveVLab();
+  if (typeof window.refreshAllScrollCues === "function") {
+    requestAnimationFrame(window.refreshAllScrollCues);
+  }
 }
   
   function computeTitrationPH(acidType, ca, va, cb, vb) {
@@ -27775,7 +28134,9 @@ function exportStructurePng(transparentArg) {
 
     if (vlabState.active === "titration") renderTitrationLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "beer") renderBeerLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "biomolecules") renderBiomoleculesLab(ctx, W, H, textColor, gridColor);  
     else if (vlabState.active === "soil") renderSoilLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "envchem") renderEnvChemLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "chrom") renderChromatographyLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "kinetics") renderKineticsLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "cft") renderCftLab(ctx, W, H, textColor, gridColor);
@@ -28027,6 +28388,481 @@ function exportStructurePng(transparentArg) {
     }
   }
 
+  function getBioCarbParams() {
+    const mode = document.getElementById("bioCarbMode").value;
+    const tempC = Math.max(15, Math.min(55, parseFloat(document.getElementById("bioCarbTempNum").value) || 30));
+    const ph = Math.max(2.0, Math.min(10.0, parseFloat(document.getElementById("bioCarbPhNum").value) || 5.0));
+    const showArrh = Boolean(document.getElementById("bioCarbShowArrh").checked);
+    const R = 8.3144626;
+    const tk = tempC + 273.15;
+
+    function rateAt(tempValC) {
+      const tKVal = tempValC + 273.15;
+      if (mode === "mutarotation") {
+        const ea = 71200;
+        const phCat = 1 + 1.8 * Math.pow(10, (4.5 - ph) * 0.45) + 3.2 * Math.pow(10, (ph - 7.5) * 0.55);
+        return 0.024 * phCat * Math.exp((-ea / R) * (1 / tKVal - 1 / 298.15));
+      }
+      const sub = document.getElementById("bioCarbSubstrate").value;
+      const dose = Math.max(0.5, parseFloat(document.getElementById("bioCarbEnzDose").value) || 2.0);
+      const ea = sub === "sucrose" ? 48500 : 54000;
+      const optPh = sub === "sucrose" ? 4.8 : 6.8;
+      const phFactor = Math.exp(-Math.pow((ph - optPh) / 1.85, 2));
+      const baseK = (sub === "sucrose" ? 0.065 : 0.048) * (dose / 2.0) * phFactor;
+      return baseK * Math.exp((-ea / R) * (1 / tKVal - 1 / 298.15));
+    }
+
+    const temps = [20, 25, 30, 35, 40];
+    const pts = temps.map(function(tc) {
+      const kv = rateAt(tc);
+      return { tc: tc, invT: 1000 / (tc + 273.15), lnK: Math.log(kv), k: kv };
+    });
+    let sx = 0, sy = 0, sxy = 0, sx2 = 0;
+    pts.forEach(function(p) { sx += p.invT; sy += p.lnK; sxy += p.invT * p.lnK; sx2 += p.invT * p.invT; });
+    const n = pts.length;
+    const slope = (n * sxy - sx * sy) / (n * sx2 - sx * sx);
+    const intercept = (sy - slope * sx) / n;
+    const eaExtractedKj = (-slope * 1000 * R) / 1000;
+    const kCur = rateAt(tempC);
+
+    return {
+      mode: mode, tempC: tempC, tk: tk, ph: ph, showArrh: showArrh,
+      kCur: kCur, tHalf: Math.LN2 / kCur, arrhPts: pts,
+      slope: slope, intercept: intercept, eaKj: eaExtractedKj
+    };
+  }
+
+  function renderBiomoleculesLab(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.bioSub || "carbs";
+    const out = document.getElementById("bioReadout");
+    const linkBtn = document.getElementById("bioContextLinkerBtn");
+    const conceptTitle = document.getElementById("labConceptTitle");
+    const conceptText = document.getElementById("labConceptText");
+
+    if (sub === "carbs") {
+      const p = getBioCarbParams();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = p.mode === "mutarotation" ? "Open in Polarimetry" : "Open in UV-Vis Lab";
+      }
+
+      if (p.mode === "mutarotation") {
+        const anomer = document.getElementById("bioMutAnomer").value;
+        const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+        const alphaEq = 52.7;
+        const maxT = Math.max(15, Math.min(180, p.tHalf * 5));
+        const obs0 = alpha0 * conc, obsEq = alphaEq * conc;
+
+        out.innerHTML =
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + ' min⁻¹</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Arrhenius E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">α<sub>0</sub> → α<sub>eq</sub>: ' + obs0.toFixed(2) + "° → " + obsEq.toFixed(2) + "°</div></div>" +
+          "</div>";
+        conceptTitle.innerHTML = "Glucose Mutarotation &amp; Arrhenius Catalysis";
+        conceptText.innerHTML =
+          "Ring-chain tautomerism equilibrates α-D-glucose ([α]<sub>D</sub> = +112.2°) and β-D-glucose (+18.7°) to +52.7° (36% α : 64% β) with k<sub>obs</sub> = k<sub>α</sub> + k<sub>β</sub>. Acid or base catalyzes ring opening, while toggling temperature extracts E<sub>a</sub> from ln k<sub>obs</sub> vs. 1/T.";
+      } else {
+        const subKey = document.getElementById("bioCarbSubstrate").value;
+        const a0 = subKey === "sucrose" ? 0.000 : 0.085;
+        const aMax = 1.42;
+        const baseNote = subKey === "sucrose"
+          ? "Zero baseline (A<sub>540</sub> = 0.000): non-reducing α1↔β2 bond"
+          : "Positive baseline (A<sub>540</sub> = 0.085): existing starch reducing ends";
+
+        out.innerHTML =
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub>(0)</div><div class="res-metric-val">' + a0.toFixed(3) + '</div><div class="res-metric-sub">k<sub>obs</sub> = ' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Extracted E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+          '</div><div class="res-note">' + baseNote + "</div>";
+        conceptTitle.innerHTML = "DNS Reducing Sugar Assay &amp; Arrhenius E<sub>a</sub>";
+        conceptText.innerHTML =
+          "Sucrose is a non-reducing disaccharide (both anomeric carbons are locked in the glycosidic bond), giving a true zero-absorbance baseline (A<sub>540</sub> = 0.000) prior to invertase cleavage. Starch retains free terminal reducing ends, starting with a small positive baseline signal before α-amylase hydrolysis. Fitting ln k<sub>obs</sub> vs. 1/T yields the enzymatic activation energy E<sub>a</sub>.";
+      }
+
+      const padL = 52, padR = 24, padT = 22, padB = 36, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+
+      if (p.showArrh) {
+        const minX = 3.15, maxX = 3.45;
+        const ys = p.arrhPts.map(function(pt) { return pt.lnK; }).concat([Math.log(p.kCur)]);
+        const minY = Math.min.apply(null, ys) - 0.5, maxY = Math.max.apply(null, ys) + 0.5;
+        const toX = function(invT) { return padL + ((invT - minX) / (maxX - minX)) * plotW; };
+        const toY = function(lnk) { return padT + plotH - ((lnk - minY) / (maxY - minY)) * plotH; };
+
+        for (let i = 0; i <= 4; i++) {
+          const yv = minY + ((maxY - minY) / 4) * i, y = toY(yv);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(yv.toFixed(1), 8, y + 4);
+        }
+        [3.15, 3.25, 3.35, 3.45].forEach(function(xv) {
+          const x = toX(xv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(xv.toFixed(2), x - 12, padT + plotH + 16);
+        });
+        ctx.fillText("1000 / T (K⁻¹)", padL + plotW / 2 - 34, padT + plotH + 31);
+        ctx.fillText("ln k", 6, padT + 8);
+
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
+        ctx.moveTo(toX(minX), toY(p.slope * minX + p.intercept));
+        ctx.lineTo(toX(maxX), toY(p.slope * maxX + p.intercept));
+        ctx.stroke();
+
+        ctx.fillStyle = "#2563eb";
+        p.arrhPts.forEach(function(pt) {
+          ctx.beginPath(); ctx.arc(toX(pt.invT), toY(pt.lnK), 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+        const curInv = Math.max(minX, Math.min(maxX, 1000 / p.tk));
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.beginPath(); ctx.arc(toX(curInv), toY(Math.log(p.kCur)), 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = textColor;
+        ctx.fillText("Slope = −Eₐ/R  →  Eₐ = " + p.eaKj.toFixed(1) + " kJ/mol", padL + 8, padT + 14);
+        return;
+      }
+
+      if (p.mode === "mutarotation") {
+        const anomer = document.getElementById("bioMutAnomer").value;
+        const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+        const alphaEq = 52.7;
+        const maxT = Math.max(15, Math.min(180, p.tHalf * 5));
+        const maxRot = 120 * conc;
+        for (let i = 0; i <= 4; i++) {
+          const v = (maxRot / 4) * i, y = padT + plotH - (v / maxRot) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(v.toFixed(1) + "°", 6, y + 4);
+        }
+        for (let i = 0; i <= 4; i++) {
+          const tv = (maxT / 4) * i, x = padL + (tv / maxT) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(tv.toFixed(0) + "m", x - 9, padT + plotH + 17);
+        }
+        const eqY = padT + plotH - ((alphaEq * conc) / maxRot) * plotH;
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(padL, eqY); ctx.lineTo(padL + plotW, eqY); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#d97706"; ctx.fillText("Equilibrium (+52.7° specific)", padL + 8, eqY - 6);
+
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = (maxT / 60) * i;
+          const rot = (alphaEq + (alpha0 - alphaEq) * Math.exp(-p.kCur * t)) * conc;
+          const x = padL + (t / maxT) * plotW, y = padT + plotH - (rot / maxRot) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      } else {
+        const subKey = document.getElementById("bioCarbSubstrate").value;
+        const a0 = subKey === "sucrose" ? 0.000 : 0.085;
+        const aMax = 1.42, maxT = 40;
+        for (let i = 0; i <= 4; i++) {
+          const av = (1.6 / 4) * i, y = padT + plotH - (av / 1.6) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(av.toFixed(1), 16, y + 4);
+        }
+        for (let i = 0; i <= 4; i++) {
+          const tv = (maxT / 4) * i, x = padL + (tv / maxT) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(tv + "m", x - 9, padT + plotH + 17);
+        }
+        ctx.fillText("A₅₄₀", 8, padT + 8);
+        const y0 = padT + plotH - (a0 / 1.6) * plotH;
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + plotW, y0); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#d97706";
+        ctx.fillText("t=0 Baseline (" + a0.toFixed(3) + ")", padL + 8, y0 - 6);
+
+        ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = (maxT / 60) * i;
+          const abs = a0 + (aMax - a0) * (1 - Math.exp(-p.kCur * t));
+          const x = padL + (t / maxT) * plotW, y = padT + plotH - (abs / 1.6) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      return;
+    }
+
+    if (sub === "lipids") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = "Fats & Oils Analysis";
+      }
+      const chain = parseInt(document.getElementById("bioLipChain").value, 10) || 16;
+      const db = parseInt(document.getElementById("bioLipDb").value, 10) || 0;
+      const chol = Math.max(0, Math.min(45, parseFloat(document.getElementById("bioLipCholNum").value) || 0));
+      const tCur = parseFloat(document.getElementById("bioLipTempNum").value) || 37;
+
+      const baseTmMap = { 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 };
+      const tm = (baseTmMap[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
+      const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
+      const R = 8.3144626, tmK = tm + 273.15;
+
+      function fracFluid(tc) {
+        const tk = tc + 273.15;
+        return 1 / (1 + Math.exp((dHvH / R) * (1 / tk - 1 / tmK)));
+      }
+      function cpRel(tc) {
+        const f = fracFluid(tc), tk = tc + 273.15;
+        return (f * (1 - f) * dHvH * dHvH) / (R * tk * tk);
+      }
+
+      const fCur = fracFluid(tCur);
+      const stateLbl = chol >= 32 ? "Liquid-Ordered (Lₒ)" : (fCur < 0.15 ? "Gel Phase (Lᵦ)" : (fCur > 0.85 ? "Fluid (Lₐ)" : "Coexistence (Lᵦ/Lₐ)"));
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔH<sub>vH</sub> = ' + (dHvH / 1000).toFixed(0) + " kJ/mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateLbl + '</div><div class="res-metric-sub">' + (fCur * 100).toFixed(0) + "% fluid</div></div>" +
+        "</div>";
+      conceptTitle.innerHTML = "Bilayer Phase Transition (T<sub>m</sub>) &amp; Cholesterol Modulation";
+      conceptText.innerHTML =
+        "Longer saturated acyl chains increase van der Waals packing and raise T<sub>m</sub>, whereas <em>cis</em>-double bonds introduce kinks that sharply lower T<sub>m</sub>. Adding cholesterol dampens cooperativity (broadening the DSC C<sub>p</sub> peak) and buffers membrane fluidity into a liquid-ordered state.";
+
+      const minT = -40, maxT = 80, padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (i / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText((i * 25) + "%", 8, y + 4);
+      }
+      for (let tv = -40; tv <= 80; tv += 20) {
+        const x = padL + ((tv - minT) / (maxT - minT)) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(tv + "°C", x - 12, padT + plotH + 17);
+      }
+
+      const maxCp = Math.max(1e4, cpRel(tm));
+      ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i, x = padL + (i / 80) * plotW, y = padT + plotH - (cpRel(tv) / maxCp) * (plotH * 0.85);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i, x = padL + (i / 80) * plotW, y = padT + plotH - fracFluid(tv) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const curX = padL + ((Math.max(minT, Math.min(maxT, tCur)) - minT) / (maxT - minT)) * plotW;
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+      ctx.beginPath(); ctx.moveTo(curX, padT); ctx.lineTo(curX, padT + plotH); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+      ctx.beginPath(); ctx.arc(curX, padT + plotH - fCur * plotH, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Fluid Fraction", padL + 8, padT + 12);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— DSC Cₚ", padL + 105, padT + 12);
+      return;
+    }
+
+    if (sub === "enzymes") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = "Buffer Prep";
+      }
+      const inhType = document.getElementById("bioEnzInhType").value;
+      const vmax = parseFloat(document.getElementById("bioEnzVmaxNum").value) || 100;
+      const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
+      const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
+      const nH = Math.max(1.0, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
+
+      let alpha = 1, alphaP = 1;
+      if (inhType === "comp") alpha = 1 + inhRatio;
+      else if (inhType === "uncomp") alphaP = 1 + inhRatio;
+      else if (inhType === "noncomp") { alpha = 1 + inhRatio; alphaP = 1 + inhRatio; }
+      else if (inhType === "mixed") { alpha = 1 + inhRatio; alphaP = 1 + 0.45 * inhRatio; }
+
+      const vmaxApp = vmax / alphaP;
+      const kmApp = km * Math.pow(alpha / alphaP, 1 / nH);
+      const vel = function(s, a, ap) { return (vmax * Math.pow(s, nH)) / (ap * Math.pow(s, nH) + a * Math.pow(km, nH)); };
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + ' µM/min</div><div class="res-metric-sub">Uninh.: ' + vmax.toFixed(1) + " µM/min</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub> (K<sub>0.5</sub>)</div><div class="res-metric-val">' + kmApp.toFixed(2) + ' mM</div><div class="res-metric-sub">α=' + alpha.toFixed(2) + ", α'=" + alphaP.toFixed(2) + "</div></div>" +
+        "</div>";
+      conceptTitle.innerHTML = "Michaelis–Menten &amp; Lineweaver–Burk Inhibition";
+      conceptText.innerHTML =
+        "Competitive inhibitors raise K<sub>m</sub><sup>app</sup> without changing V<sub>max</sub> (intersect on the 1/v₀ axis); uncompetitive inhibitors lower both V<sub>max</sub> and K<sub>m</sub> proportionally (parallel lines); non-competitive/mixed inhibitors depress V<sub>max</sub>. Increasing Hill n<sub>H</sub> &gt; 1 models positive allosteric cooperativity.";
+
+      const maxS = Math.max(10, km * 5);
+      const isNarrow = W < 460;
+      const drawPlotPair = function(L1, L2, topY, plotW, plotH) {
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillText("Michaelis–Menten (v₀ vs [S])", L1, topY - 8);
+        for (let i = 0; i <= 4; i++) {
+          const y = topY + (plotH / 4) * i;
+          ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + plotW, y); ctx.stroke();
+          ctx.fillText(((vmax * 1.1) * (1 - i / 4)).toFixed(0), L1 - 28, y + 3.5);
+        }
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8; ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const s = (maxS / 50) * i, x = L1 + (s / maxS) * plotW, y = topY + plotH - (vel(s, 1, 1) / (vmax * 1.1)) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const s = (maxS / 50) * i, x = L1 + (s / maxS) * plotW, y = topY + plotH - (vel(s, alpha, alphaP) / (vmax * 1.1)) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.fillText(nH > 1.05 ? "Hill Cooperative (1/v₀ vs 1/[S])" : "Lineweaver–Burk (1/v₀ vs 1/[S])", L2, topY - 8);
+        const minInvS = -1 / km, maxInvS = 2 / km;
+        const maxInvV = (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(maxInvS, nH);
+        const zeroX = L2 + ((0 - minInvS) / (maxInvS - minInvS)) * plotW;
+        ctx.strokeStyle = gridColor;
+        for (let i = 0; i <= 4; i++) {
+          const y = topY + (plotH / 4) * i;
+          ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + plotW, y); ctx.stroke();
+        }
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(zeroX, topY); ctx.lineTo(zeroX, topY + plotH); ctx.stroke();
+
+        function drawLB(a, ap, col, dashed) {
+          ctx.save(); if (dashed) ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = col; ctx.lineWidth = dashed ? 1.8 : 2.4; ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 40; i++) {
+            const invS = minInvS + ((maxInvS - minInvS) / 40) * i;
+            if (nH > 1.05 && invS <= 0.01) continue;
+            const invV = invS >= 0
+              ? (ap / vmax) + (a * Math.pow(km, nH) / vmax) * Math.pow(invS, nH)
+              : (ap / vmax) + (a * km / vmax) * invS;
+            if (invV < 0 || invV > maxInvV * 1.05) continue;
+            const x = L2 + ((invS - minInvS) / (maxInvS - minInvS)) * plotW;
+            const y = topY + plotH - (invV / (maxInvV * 1.05)) * plotH;
+            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.restore();
+        }
+        drawLB(1, 1, "#94a3b8", true);
+        drawLB(alpha, alphaP, "#2563eb", false);
+      };
+
+      if (isNarrow) {
+        const h1 = (H - 76) / 2;
+        drawPlotPair(36, 36, 22, W - 52, h1);
+        const top2 = 22 + h1 + 42;
+        ctx.clearRect(0, top2 - 20, W, h1 + 30);
+        const L1 = 36, pW = W - 52, maxInvS = 2 / km, minInvS = -1 / km;
+        const maxInvV = (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(maxInvS, nH);
+        const zeroX = L1 + ((0 - minInvS) / (maxInvS - minInvS)) * pW;
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillText("Lineweaver–Burk (1/v₀ vs 1/[S])", L1, top2 - 8);
+        for (let i = 0; i <= 3; i++) {
+          const y = top2 + (h1 / 3) * i; ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + pW, y); ctx.stroke();
+        }
+        ctx.strokeStyle = textColor; ctx.beginPath(); ctx.moveTo(zeroX, top2); ctx.lineTo(zeroX, top2 + h1); ctx.stroke();
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.4; ctx.beginPath();
+        let st = false;
+        for (let i = 0; i <= 40; i++) {
+          const invS = minInvS + ((maxInvS - minInvS) / 40) * i;
+          const invV = invS >= 0 ? (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(invS, nH) : (alphaP / vmax) + (alpha * km / vmax) * invS;
+          if (invV < 0 || invV > maxInvV * 1.05) continue;
+          const x = L1 + ((invS - minInvS) / (maxInvS - minInvS)) * pW, y = top2 + h1 - (invV / (maxInvV * 1.05)) * h1;
+          if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      } else {
+        const halfW = (W - 96) / 2;
+        drawPlotPair(42, 42 + halfW + 46, 26, halfW, H - 56);
+      }
+      return;
+    }
+
+    // Sub-Lab 4: Nucleic Acids (DNA Melting Curve & Purity)
+    if (linkBtn) {
+      linkBtn.style.display = "inline-flex";
+      const span = linkBtn.querySelector("span");
+      if (span) span.textContent = "Convert / Dilute DNA";
+    }
+    const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
+    const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
+    const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
+    const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
+    const a260 = Math.max(0.01, parseFloat(document.getElementById("bioNaA260").value) || 1.20);
+    const a280 = Math.max(0.01, parseFloat(document.getElementById("bioNaA280").value) || 0.65);
+    const showDeriv = Boolean(document.getElementById("bioNaShowDeriv").checked);
+
+    const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+    const tmK = tm + 273.15;
+    const dH = (7.5 + 0.025 * gc) * Math.min(bp, 45) * 1000;
+    const dG37 = (dH / 1000) * (1 - 310.15 / tmK);
+    const ratio260280 = a260 / a280;
+    const dnaConc = a260 * 50;
+    const purityTag = ratio260280 < 1.7 ? "Protein contam." : (ratio260280 > 2.0 ? "RNA-rich" : "Pure dsDNA");
+
+    function thetaAt(tc) {
+      const tk = tc + 273.15;
+      return 1 / (1 + Math.exp((dH / 8.3144626) * (1 / tk - 1 / tmK)));
+    }
+
+    out.innerHTML =
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔG°<sub>37</sub> = ' + dG37.toFixed(1) + " kJ/mol</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">[dsDNA] &amp; A<sub>260</sub>/A<sub>280</sub></div><div class="res-metric-val">' + dnaConc.toFixed(0) + ' µg/mL</div><div class="res-metric-sub">' + ratio260280.toFixed(2) + " (" + purityTag + ")</div></div>" +
+      "</div>";
+    conceptTitle.innerHTML = "DNA UV Hyperchromic Shift &amp; T<sub>m</sub> Thermodynamics";
+    conceptText.innerHTML =
+      "Denaturing dsDNA unstacks bases, increasing A<sub>260</sub> by ~38% (hyperchromicity). Higher %GC (3 H-bonds + stronger stacking) and higher [Na⁺] stabilize the duplex and raise T<sub>m</sub>; formamide disrupts H-bonds to lower T<sub>m</sub>. The derivative peak dA<sub>260</sub>/dT pinpoints T<sub>m</sub> directly.";
+
+    const minT = 20, maxT = 105, padL = 48, padR = 22, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + plotH - (i / 4) * plotH;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.fillText((1.0 + 0.1 * i).toFixed(1), 14, y + 4);
+    }
+    for (let tv = 20; tv <= 100; tv += 20) {
+      const x = padL + ((tv - minT) / (maxT - minT)) * plotW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(tv + "°C", x - 12, padT + plotH + 17);
+    }
+    ctx.fillText("Rel. A₂₆₀", 4, padT + 8);
+
+    if (showDeriv) {
+      const dPts = [];
+      let maxD = 1e-4;
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i;
+        const d = (thetaAt(tv + 0.4) - thetaAt(tv - 0.4)) / 0.8;
+        dPts.push({ t: tv, d: d });
+        if (d > maxD) maxD = d;
+      }
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.0; ctx.beginPath();
+      dPts.forEach(function(pt, idx) {
+        const x = padL + ((pt.t - minT) / (maxT - minT)) * plotW, y = padT + plotH - (pt.d / maxD) * (plotH * 0.82);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const tv = minT + ((maxT - minT) / 80) * i, relA = 1.0 + 0.38 * thetaAt(tv);
+      const x = padL + (i / 80) * plotW, y = padT + plotH - ((relA - 1.0) / 0.4) * plotH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    const tmX = padL + ((Math.max(minT, Math.min(maxT, tm)) - minT) / (maxT - minT)) * plotW;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+    ctx.beginPath(); ctx.moveTo(tmX, padT); ctx.lineTo(tmX, padT + plotH); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", Math.min(padL + plotW - 68, tmX + 5), padT + 14);
+  }
+
   function renderSoilLab(ctx, W, H, textColor, gridColor) {
     const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
     const crop = document.getElementById("soilCrop").value;
@@ -28108,6 +28944,469 @@ function exportStructurePng(transparentArg) {
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#7b1113";
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
   }
+  function computeEnvDoSagParams() {
+    const bod0 = Math.max(2, parseFloat(document.getElementById("envBodNum").value) || 22);
+    const nut = Math.max(1.0, parseFloat(document.getElementById("envNutNum").value) || 1.4);
+    const tc = Math.max(5, Math.min(38, parseFloat(document.getElementById("envStreamTemp").value) || 24));
+    const flow = Math.max(0.5, parseFloat(document.getElementById("envStreamFlow").value) || 2.0);
+    const tk = tc + 273.15;
+    const doSat = Math.exp(-139.34411 + 1.575701e5 / tk - 6.642308e7 / (tk * tk) + 1.243800e10 / Math.pow(tk, 3) - 8.621949e11 / Math.pow(tk, 4));
+    const l0 = bod0 * nut * 1.35;
+    const k1 = 0.25 * Math.pow(1.047, tc - 20);
+    const k2 = (0.58 + 0.14 * flow) * Math.pow(1.024, tc - 20);
+    const d0 = Math.max(0.2, doSat * 0.1);
+    const maxKm = 80;
+    const doAtKm = function(km) {
+      const t = km / (flow * 24);
+      const term1 = Math.abs(k2 - k1) < 1e-4
+        ? (k1 * l0 * t * Math.exp(-k1 * t))
+        : ((k1 * l0) / (k2 - k1)) * (Math.exp(-k1 * t) - Math.exp(-k2 * t));
+      const deficit = term1 + d0 * Math.exp(-k2 * t);
+      return { doVal: Math.max(0, doSat - deficit), bodVal: l0 * Math.exp(-k1 * t) };
+    };
+    let minDo = doSat, critKm = 0;
+    for (let x = 0; x <= maxKm; x += 0.5) {
+      const res = doAtKm(x);
+      if (res.doVal < minDo) { minDo = res.doVal; critKm = x; }
+    }
+    return { doSat: doSat, l0: l0, k1: k1, k2: k2, minDo: minDo, critKm: critKm, maxKm: maxKm, doAtKm: doAtKm };
+  }
+
+  function computeEnvOceanState(pco2Val, sst, sal) {
+    const tk = sst + 273.15;
+    const k0 = Math.exp(-58.0931 + 90.5069 * (100 / tk) + 22.2940 * Math.log(tk / 100) + sal * (0.027766 - 0.025888 * (tk / 100) + 0.0050578 * Math.pow(tk / 100, 2)));
+    const pk1 = 3633.86 / tk - 61.2172 + 9.67770 * Math.log(tk) - 0.011555 * sal + 0.0001152 * sal * sal;
+    const pk2 = 471.78 / tk + 25.9290 - 3.16967 * Math.log(tk) - 0.01781 * sal + 0.0001122 * sal * sal;
+    const k1 = Math.pow(10, -pk1), k2 = Math.pow(10, -pk2);
+    const co2Aq = k0 * (pco2Val * 1e-6) * 1e6; // µmol/kg
+    const ta = 2300; // µmol/kg surface alkalinity
+    let lo = 6.8, hi = 8.8;
+    for (let i = 0; i < 45; i++) {
+      const ph = 0.5 * (lo + hi), h = Math.pow(10, -ph);
+      const caEst = co2Aq * (k1 / h + (2 * k1 * k2) / (h * h));
+      if (caEst > ta) hi = ph; else lo = ph;
+    }
+    const ph = 0.5 * (lo + hi), h = Math.pow(10, -ph);
+    const hco3 = co2Aq * (k1 / h), co3 = hco3 * (k2 / h);
+    const kspArag = 6.65e-7 * Math.pow(10, 6) * Math.pow(10, 6) * (1 - 0.008 * (sst - 25)); // scaled for µmol/kg
+    const caIon = 10280 * (sal / 35);
+    const omegaArag = (caIon * co3) / kspArag;
+    return { ph: ph, co2Aq: co2Aq, hco3: hco3, co3: co3, omega: omegaArag };
+  }
+
+  function computeEnvSmogDiurnal() {
+    const noxIn = parseFloat(document.getElementById("envNoxNum").value) || 60;
+    const vocIn = parseFloat(document.getElementById("envVocNum").value) || 280;
+    const uv = parseFloat(document.getElementById("envUvLevel").value) || 1.0;
+    const inv = parseFloat(document.getElementById("envInversion").value) || 1.0;
+    const ratio = vocIn / Math.max(1, noxIn);
+    const regime = ratio < 6 ? "VOC-Limited" : (ratio > 10 ? "NOₓ-Limited" : "Transition Regime");
+    const prodEff = (ratio / (ratio + 5.5)) * (noxIn / (noxIn + 35));
+    const series = [];
+    let peakO3 = 0, peakHr = 14;
+    for (let h = 0; h <= 24; h += 0.5) {
+      const rushAm = Math.exp(-Math.pow((h - 7.5) / 1.8, 2));
+      const rushPm = 0.65 * Math.exp(-Math.pow((h - 17.5) / 2.2, 2));
+      const sun = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
+      const no = (noxIn * inv * 0.65) * (rushAm + rushPm) * (1 - 0.65 * sun * uv);
+      const no2 = (noxIn * inv * 0.45) * (0.35 + 0.7 * rushAm + 0.5 * rushPm) * (0.4 + 0.6 * sun);
+      const o3 = 22 + 185 * prodEff * uv * inv * Math.exp(-Math.pow((h - 14.0) / 3.4, 2)) - 0.22 * no;
+      const cleanO3 = Math.max(5, o3);
+      if (cleanO3 > peakO3) { peakO3 = cleanO3; peakHr = h; }
+      series.push({ h: h, no: Math.max(0, no), no2: Math.max(0, no2), o3: cleanO3 });
+    }
+    return { ratio: ratio, regime: regime, peakO3: peakO3, peakHr: peakHr, series: series };
+  }
+
+  function renderEnvChemLab(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.envSub || "watershed";
+    const out = document.getElementById("envReadout");
+    const linkBtn = document.getElementById("envContextLinkerBtn");
+    const conceptTitle = document.getElementById("labConceptTitle");
+    const conceptText = document.getElementById("labConceptText");
+
+    if (sub === "watershed") {
+      const wsMode = document.getElementById("envWsMode").value;
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = "Water Quality Assays";
+      }
+
+      if (wsMode === "dosag") {
+        const d = computeEnvDoSagParams();
+        const status = d.minDo >= 6 ? "Healthy" : (d.minDo >= 4 ? "Stressed" : "Hypoxic Risk (<4 mg/L)");
+        out.innerHTML =
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">at ' + d.critKm.toFixed(1) + " km (" + status + ")</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Ultimate BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L₀ = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
+          "</div>";
+        conceptTitle.innerHTML = "Eutrophication &amp; Streeter–Phelps DO Sag Curve";
+        conceptText.innerHTML =
+          "Excess NO<sub>3</sub><sup>−</sup>/PO<sub>4</sub><sup>3−</sup> runoff stimulates algal blooms whose decay adds ultimate BOD (L<sub>0</sub>). Microbial respiration (k<sub>1</sub>) outpaces atmospheric reaeration (k<sub>2</sub>) until reaching the critical sag point (DO<sub>min</sub>), while warmer water lowers DO<sub>sat</sub>.";
+
+        const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+        const maxY = Math.max(12, Math.ceil(d.doSat + 2));
+        ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
+        const yHyp = padT + plotH - (4.0 / maxY) * plotH;
+        ctx.fillRect(padL, yHyp, plotW, padT + plotH - yHyp);
+
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        for (let i = 0; i <= 4; i++) {
+          const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(v.toFixed(0), 18, y + 4);
+        }
+        for (let km = 0; km <= d.maxKm; km += 20) {
+          const x = padL + (km / d.maxKm) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(km + " km", x - 14, padT + plotH + 17);
+        }
+        ctx.fillText("mg/L", 6, padT + 8);
+
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let x = 0; x <= d.maxKm; x += 1) {
+          const pt = d.doAtKm(x), px = padL + (x / d.maxKm) * plotW, py = padT + plotH - (pt.doVal / maxY) * plotH;
+          if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.0; ctx.beginPath();
+        for (let x = 0; x <= d.maxKm; x += 1) {
+          const pt = d.doAtKm(x), px = padL + (x / d.maxKm) * plotW, py = padT + plotH - (Math.min(maxY, pt.bodVal) / maxY) * plotH;
+          if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.restore();
+
+        const cx = padL + (d.critKm / d.maxKm) * plotW, cy = padT + plotH - (d.minDo / maxY) * plotH;
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2563eb"; ctx.fillText("— DO", padL + 8, padT + 12);
+        ctx.fillStyle = "#d97706"; ctx.fillText("--- BOD", padL + 52, padT + 12);
+        ctx.fillStyle = "#dc2626"; ctx.fillText("Hypoxic (<4)", padL + 106, yHyp + 14);
+        return;
+      }
+
+      if (wsMode === "metal") {
+        const ion = document.getElementById("envMetalIon").value;
+        const c0 = Math.max(1, parseFloat(document.getElementById("envMetalInit").value) || 25);
+        const ph = Math.max(5.0, Math.min(11.5, parseFloat(document.getElementById("envMetalPhNum").value) || 8.8));
+        const dose = Math.max(0, parseFloat(document.getElementById("envCarbonDoseNum").value) || 0);
+        const meta = {
+          Pb: { mw: 207.2, pksp: 19.8, mcl: 0.015, amph: true, kl: 0.45, qm: 42 },
+          Cu: { mw: 63.55, pksp: 19.3, mcl: 1.30, amph: false, kl: 0.55, qm: 34 },
+          Cd: { mw: 112.41, pksp: 14.4, mcl: 0.005, amph: false, kl: 0.35, qm: 26 }
+        }[ion];
+
+        const dissAtPh = function(p) {
+          const oh = Math.pow(10, p - 14);
+          let mMol = Math.pow(10, -meta.pksp) / (oh * oh);
+          if (meta.amph && p > 9.8) mMol += 1e-6 * Math.pow(10, p - 9.8);
+          return Math.min(c0, mMol * meta.mw * 1000);
+        };
+        const afterPrecip = dissAtPh(ph);
+        let ce = afterPrecip;
+        if (dose > 0 && afterPrecip > 1e-6) {
+          let lo = 0, hi = afterPrecip;
+          for (let i = 0; i < 40; i++) {
+            const mid = 0.5 * (lo + hi);
+            const lhs = mid + dose * ((meta.qm * meta.kl * mid) / (1 + meta.kl * mid));
+            if (lhs > afterPrecip) hi = mid; else lo = mid;
+          }
+          ce = 0.5 * (lo + hi);
+        }
+        const passMcl = ce <= meta.mcl;
+
+        out.innerHTML =
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + ' mg/L</div><div class="res-metric-sub">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Regulatory Limit (MCL)</div><div class="res-metric-val" style="font-size:0.86rem;">' + (passMcl ? "Compliant ✓" : "Exceeds MCL") + '</div><div class="res-metric-sub">Limit ≤ ' + meta.mcl + " mg/L</div></div>" +
+          "</div>";
+        conceptTitle.innerHTML = "Hydroxide Precipitation &amp; Activated Carbon Polishing";
+        conceptText.innerHTML =
+          "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> begins redissolving as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Adding activated carbon applies Langmuir adsorption (q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)) to polish trace dissolved ions below regulatory limits.";
+
+        const padL = 50, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+        const minLog = -4, maxLog = 2;
+        const toY = function(mgL) {
+          const lv = Math.max(minLog, Math.min(maxLog, Math.log10(Math.max(1e-5, mgL))));
+          return padT + plotH - ((lv - minLog) / (maxLog - minLog)) * plotH;
+        };
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        for (let lv = minLog; lv <= maxLog; lv += 2) {
+          const y = toY(Math.pow(10, lv));
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText("10" + toSuperscriptStr(String(lv)), 10, y + 4);
+        }
+        for (let p = 5; p <= 11; p += 1) {
+          const x = padL + ((p - 5) / 6.5) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText("pH " + p, x - 12, padT + plotH + 17);
+        }
+        const yMcl = toY(meta.mcl);
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#16a34a";
+        ctx.beginPath(); ctx.moveTo(padL, yMcl); ctx.lineTo(padL + plotW, yMcl); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#16a34a"; ctx.fillText("MCL (" + meta.mcl + " mg/L)", padL + 8, yMcl - 5);
+
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 65; i++) {
+          const pv = 5 + (6.5 / 65) * i, x = padL + (i / 65) * plotW, y = toY(dissAtPh(pv));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const cx = padL + ((ph - 5) / 6.5) * plotW;
+        ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(cx, toY(afterPrecip), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(cx, toY(ce), 6, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
+
+      // Mode C: Acid Rain & CaCO3 Buffering
+      const alkMg = parseFloat(document.getElementById("envWatershedAlk").value) || 65;
+      const loadMeq = Math.max(0, parseFloat(document.getElementById("envAcidLoadNum").value) || 0.9);
+      const lakePhAt = function(alk, acidMeq) {
+        const alkMeq = alk / 50.043;
+        const net = alkMeq - acidMeq;
+        if (net > 0.05) return Math.min(8.2, 6.45 + 0.9 * Math.log10(net / 0.1 + 1));
+        if (net > -0.05) return 5.8 + (net + 0.05) * 6;
+        return Math.max(3.2, -Math.log10(Math.max(1e-5, (-net) * 1e-3)));
+      };
+      const curPh = lakePhAt(alkMg, loadMeq);
+      const unbufPh = lakePhAt(10, loadMeq);
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + '</div><div class="res-metric-sub">' + (curPh >= 6.0 ? "Safe (≥6.0)" : "Acidified (&lt;6.0)") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Unbuffered Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + (alkMg / 50.043).toFixed(2) + " meq/L</div></div>" +
+        "</div>";
+      conceptTitle.innerHTML = "Acid Rain Neutralization &amp; Carbonate Alkalinity";
+      conceptText.innerHTML =
+        "Limestone watersheds neutralize H<sub>2</sub>SO<sub>4</sub>/HNO<sub>3</sub> inputs via HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> until total alkalinity is exhausted, after which lake pH plunges steeply—a classic titration breakpoint.";
+
+      const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      for (let p = 3; p <= 8; p += 1) {
+        const y = padT + plotH - ((p - 3) / 5.5) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText("pH " + p, 6, y + 4);
+      }
+      for (let a = 0; a <= 4; a += 1) {
+        const x = padL + (a / 4) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(a + " meq", x - 14, padT + plotH + 17);
+      }
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const ld = (4 / 60) * i, x = padL + (ld / 4) * plotW, y = padT + plotH - ((lakePhAt(10, ld) - 3) / 5.5) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const ld = (4 / 60) * i, x = padL + (ld / 4) * plotW, y = padT + plotH - ((lakePhAt(alkMg, ld) - 3) / 5.5) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+      ctx.beginPath(); ctx.arc(padL + (Math.min(4, loadMeq) / 4) * plotW, padT + plotH - ((curPh - 3) / 5.5) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 8, padT + 12);
+      ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 82, padT + 12);
+      return;
+    }
+
+    if (sub === "ocean") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = "pH Speciation Lab";
+      }
+      const pco2 = Math.max(180, Math.min(1200, parseFloat(document.getElementById("envPco2Num").value) || 425));
+      const sst = Math.max(0, Math.min(32, parseFloat(document.getElementById("envSst").value) || 20));
+      const sal = Math.max(25, Math.min(38, parseFloat(document.getElementById("envSalinity").value) || 35));
+      const st = computeEnvOceanState(pco2, sst, sal);
+      const omegaStatus = st.omega < 1.0 ? "Dissolution (Ω &lt; 1)" : (st.omega < 3.0 ? "Coral Stress (Ω &lt; 3)" : "Healthy (Ω ≥ 3)");
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + '</div><div class="res-metric-sub">[CO<sub>3</sub><sup>2−</sup>] = ' + st.co3.toFixed(0) + " µmol/kg</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + '</div><div class="res-metric-sub">' + omegaStatus + "</div></div>" +
+        "</div>";
+      conceptTitle.innerHTML = "Atmospheric CO<sub>2</sub> &amp; Ocean Acidification";
+      conceptText.innerHTML =
+        "Dissolving atmospheric CO<sub>2</sub> raises [H<sup>+</sup>] (lowering pH) and shifts carbonate equilibrium away from CO<sub>3</sub><sup>2−</sup> toward HCO<sub>3</sub><sup>−</sup>. Lower [CO<sub>3</sub><sup>2−</sup>] drops aragonite saturation Ω<sub>arag</sub> = [Ca<sup>2+</sup>][CO<sub>3</sub><sup>2−</sup>] / K<sub>sp</sub>, threatening calcifiers when Ω &lt; 1–3.";
+
+      const minC = 180, maxC = 1000, padL = 48, padR = 22, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
+      const yDiss = padT + plotH - (1.0 / 6.0) * plotH;
+      ctx.fillRect(padL, yDiss, plotW, padT + plotH - yDiss);
+
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      for (let om = 0; om <= 6; om += 1) {
+        const y = padT + plotH - (om / 6) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText("Ω=" + om, 6, y + 4);
+      }
+      for (let c = 200; c <= 1000; c += 200) {
+        const x = padL + ((c - minC) / (maxC - minC)) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(c + " ppm", x - 18, padT + plotH + 17);
+      }
+
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let i = 0; i <= 50; i++) {
+        const c = minC + ((maxC - minC) / 50) * i, val = computeEnvOceanState(c, sst, sal);
+        const x = padL + (i / 50) * plotW, y = padT + plotH - (Math.min(6, val.omega) / 6) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= 50; i++) {
+        const c = minC + ((maxC - minC) / 50) * i, val = computeEnvOceanState(c, sst, sal);
+        const x = padL + (i / 50) * plotW, y = padT + plotH - ((val.ph - 7.4) / 1.0) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+
+      const curX = padL + ((Math.min(maxC, pco2) - minC) / (maxC - minC)) * plotW;
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+      ctx.beginPath(); ctx.arc(curX, padT + plotH - (Math.min(6, st.omega) / 6) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 8, padT + 12);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- pH (7.4–8.4)", padL + 78, padT + 12);
+      return;
+    }
+
+    if (sub === "leaching") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = "Soil & Fertilizer Assays";
+      }
+      const metal = document.getElementById("envSoilMetal").value;
+      const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
+      const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum").value) || 5.5));
+      const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum").value) || 380));
+      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
+      const yrs = Math.max(1, parseInt(document.getElementById("envPhytoYears").value, 10) || 5);
+
+      const mobilePctAt = function(pVal, ehVal) {
+        const sorpPower = (cec * 0.45 + som * 5.0) / 18;
+        if (metal === "Pb") return Math.max(1, Math.min(95, (72 * Math.exp(-(pVal - 4.0) * 0.85)) / sorpPower));
+        if (metal === "Cd") return Math.max(2, Math.min(98, (92 * Math.exp(-(pVal - 4.0) * 0.55)) / Math.sqrt(sorpPower)));
+        if (metal === "Cr") {
+          const fracCr6 = 1 / (1 + Math.exp(-(ehVal - 320) / 60));
+          return Math.max(2, Math.min(96, fracCr6 * (55 + (pVal - 4) * 8) / Math.sqrt(sorpPower) + (1 - fracCr6) * 5));
+        }
+        const fracAs3 = 1 / (1 + Math.exp((ehVal - 120) / 65));
+        return Math.max(4, Math.min(96, (25 + (pVal - 4.0) * 9 + fracAs3 * 28) / Math.sqrt(sorpPower)));
+      };
+
+      const mobPct = mobilePctAt(ph, eh);
+      const kPhyto = 0.08 + 0.28 * (mobPct / 100);
+      const remPhyto = 100 * Math.exp(-kPhyto * yrs);
+
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">Sorbed: ' + (100 - mobPct).toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Removed: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
+        "</div>";
+      conceptTitle.innerHTML = "Soil Metal Mobility, Redox (E<sub>h</sub>–pH) &amp; Phytoremediation";
+      conceptText.innerHTML =
+        "Cationic Pb<sup>2+</sup> and Cd<sup>2+</sup> immobilize as pH, CEC, and SOM rise. By contrast, oxyanions like AsO<sub>4</sub><sup>3−</sup>/CrO<sub>4</sub><sup>2−</sup> desorb at higher pH, while reducing E<sub>h</sub> converts toxic mobile Cr(VI) into insoluble Cr(III) yet mobilizes As(III).";
+
+      const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (i / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText((i * 25) + "%", 8, y + 4);
+      }
+      for (let p = 4; p <= 8; p += 1) {
+        const x = padL + ((p - 4) / 4.5) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText("pH " + p, x - 12, padT + plotH + 17);
+      }
+
+      ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let i = 0; i <= 45; i++) {
+        const pv = 4.0 + (4.5 / 45) * i, x = padL + (i / 45) * plotW, y = padT + plotH - (mobilePctAt(pv, eh) / 100) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 45; i++) {
+        const pv = 4.0 + (4.5 / 45) * i, mp = mobilePctAt(pv, eh);
+        const rem = 100 * Math.exp(-(0.08 + 0.28 * (mp / 100)) * yrs);
+        const x = padL + (i / 45) * plotW, y = padT + plotH - (rem / 100) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+
+      const curX = padL + ((ph - 4.0) / 4.5) * plotW;
+      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(curX, padT + plotH - (mobPct / 100) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Mobile %", padL + 8, padT + 12);
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- Remaining after " + yrs + "y", padL + 88, padT + 12);
+      return;
+    }
+
+    // Sub-Lab 4: Photochemical Smog & Tropospheric O3
+    if (linkBtn) {
+      linkBtn.style.display = "inline-flex";
+      const sp = linkBtn.querySelector("span");
+      if (sp) sp.textContent = "Rate Law & Arrhenius";
+    }
+    const sm = computeEnvSmogDiurnal();
+    const o3Warn = sm.peakO3 > 70 ? "Exceeds 70 ppb NAAQS" : "Within 70 ppb Limit";
+
+    out.innerHTML =
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">' + o3Warn + " (~" + Math.floor(sm.peakHr) + ":00)</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">' + sm.regime + "</div></div>" +
+      "</div>";
+    conceptTitle.innerHTML = "Photochemical Smog &amp; Diurnal Tropospheric O<sub>3</sub>";
+    conceptText.innerHTML =
+      "Morning traffic emits NO and VOCs; peroxy radicals (RO<sub>2</sub>•) oxidize NO → NO<sub>2</sub> without consuming O<sub>3</sub>, driving midday NO<sub>2</sub> photolysis to peak afternoon O<sub>3</sub>. In VOC-limited cities (low VOC/NO<sub>x</sub>), cutting NO<sub>x</sub> alone reduces titration and can briefly raise O<sub>3</sub>.";
+
+    const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxY = Math.max(120, Math.ceil(sm.peakO3 / 40) * 40 + 20);
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    for (let i = 0; i <= 4; i++) {
+      const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.fillText(v.toFixed(0), 14, y + 4);
+    }
+    [0, 6, 12, 18, 24].forEach(function(h) {
+      const x = padL + (h / 24) * plotW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(String(h).padStart(2, "0") + ":00", x - 14, padT + plotH + 17);
+    });
+    ctx.fillText("ppb", 8, padT + 8);
+
+    const y70 = padT + plotH - (70 / maxY) * plotH;
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
+    ctx.beginPath(); ctx.moveTo(padL, y70); ctx.lineTo(padL + plotW, y70); ctx.stroke();
+    ctx.restore();
+
+    function plotDiurnal(key, col) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.3; ctx.beginPath();
+      sm.series.forEach(function(pt, idx) {
+        const x = padL + (pt.h / 24) * plotW, y = padT + plotH - (Math.min(maxY, pt[key]) / maxY) * plotH;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    plotDiurnal("no", "#94a3b8");
+    plotDiurnal("no2", "#2563eb");
+    plotDiurnal("o3", ptState.darkMode ? "#f87171" : "#7b1113");
+
+    ctx.fillStyle = "#94a3b8"; ctx.fillText("— NO", padL + 8, padT + 12);
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— NO₂", padL + 50, padT + 12);
+    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— O₃", padL + 98, padT + 12);
+    ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 142, padT + 12);
+  }
+  
   function getChromAnalytes(mixType) {
     let base;
     if (mixType === "nonpolar") {
@@ -29061,11 +30360,103 @@ function exportStructurePng(transparentArg) {
         document.querySelectorAll("#beerCalTbody tr").forEach(function(tr) {
           rows.push((tr.querySelector(".cal-c").value || "") + "," + (tr.querySelector(".cal-a").value || ""));
         });
+      } else if (vlabState.active === "biomolecules") {
+        if (vlabState.bioSub === "carbs") {
+          const p = getBioCarbParams();
+          if (p.showArrh) {
+            rows.push("Temp_C,1000_over_T_Kinv,k_obs_min_inv,ln_k_obs");
+            p.arrhPts.forEach(function(pt) { rows.push([pt.tc, pt.invT.toFixed(4), pt.k.toFixed(5), pt.lnK.toFixed(4)].join(",")); });
+          } else if (p.mode === "mutarotation") {
+            const anomer = document.getElementById("bioMutAnomer").value;
+            const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+            const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+            rows.push("Time_min,Observed_Rotation_deg");
+            for (let t = 0; t <= 120; t += 5) {
+              rows.push(t + "," + ((52.7 + (alpha0 - 52.7) * Math.exp(-p.kCur * t)) * conc).toFixed(4));
+            }
+          } else {
+            const a0 = document.getElementById("bioCarbSubstrate").value === "sucrose" ? 0.000 : 0.085;
+            rows.push("Time_min,Absorbance_540nm");
+            for (let t = 0; t <= 40; t += 2) {
+              rows.push(t + "," + (a0 + (1.42 - a0) * (1 - Math.exp(-p.kCur * t))).toFixed(4));
+            }
+          }
+        } else if (vlabState.bioSub === "lipids") {
+          const chain = parseInt(document.getElementById("bioLipChain").value, 10) || 16;
+          const db = parseInt(document.getElementById("bioLipDb").value, 10) || 0;
+          const chol = Math.max(0, Math.min(45, parseFloat(document.getElementById("bioLipCholNum").value) || 0));
+          const tm = ({ 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 }[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
+          const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
+          rows.push("Temp_C,Fraction_Fluid");
+          for (let tc = -40; tc <= 80; tc += 4) {
+            rows.push(tc + "," + (1 / (1 + Math.exp((dHvH / 8.3144626) * (1 / (tc + 273.15) - 1 / (tm + 273.15))))).toFixed(4));
+          }
+        } else if (vlabState.bioSub === "enzymes") {
+          const inhType = document.getElementById("bioEnzInhType").value;
+          const vmax = parseFloat(document.getElementById("bioEnzVmaxNum").value) || 100;
+          const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
+          const inh = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
+          const nH = Math.max(1.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0);
+          let a = 1, ap = 1;
+          if (inhType === "comp") a = 1 + inh;
+          else if (inhType === "uncomp") ap = 1 + inh;
+          else if (inhType === "noncomp") { a = 1 + inh; ap = 1 + inh; }
+          else if (inhType === "mixed") { a = 1 + inh; ap = 1 + 0.45 * inh; }
+          rows.push("Substrate_mM,v0_Uninhibited,v0_Inhibited");
+          for (let i = 0; i <= 20; i++) {
+            const s = ((km * 5) / 20) * i;
+            const v0 = (vmax * Math.pow(s, nH)) / (Math.pow(s, nH) + Math.pow(km, nH));
+            const vi = (vmax * Math.pow(s, nH)) / (ap * Math.pow(s, nH) + a * Math.pow(km, nH));
+            rows.push(s.toFixed(2) + "," + v0.toFixed(2) + "," + vi.toFixed(2));
+          }
+        } else {
+          const gc = parseFloat(document.getElementById("bioNaGcNum").value) || 52;
+          const salt = parseFloat(document.getElementById("bioNaSalt").value) || 150;
+          const bp = parseFloat(document.getElementById("bioNaLen").value) || 40;
+          const form = parseFloat(document.getElementById("bioNaForm").value) || 0;
+          const tm = 81.5 + 16.6 * Math.log10(salt / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+          const dH = (7.5 + 0.025 * gc) * Math.min(bp, 45) * 1000;
+          rows.push("Temp_C,Relative_A260");
+          for (let tc = 20; tc <= 104; tc += 2) {
+            const th = 1 / (1 + Math.exp((dH / 8.3144626) * (1 / (tc + 273.15) - 1 / (tm + 273.15))));
+            rows.push(tc + "," + (1.0 + 0.38 * th).toFixed(4));
+          }
+        }
       } else if (vlabState.active === "soil") {
         const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
         const basePH = parseFloat(document.getElementById("soilInitPhNum")?.value) || 4.65;
         rows.push("CaCO3_t_per_ha,Soil_pH");
         for (let l = 0; l <= 12; l += 0.5) rows.push(l.toFixed(1) + "," + Math.min(7.8, basePH + (l * 10.5) / cec).toFixed(3));
+      } else if (vlabState.active === "envchem") {
+        if (vlabState.envSub === "watershed") {
+          const wsMode = document.getElementById("envWsMode").value;
+          if (wsMode === "dosag") {
+            const d = computeEnvDoSagParams();
+            rows.push("Distance_km,DO_mgL,BOD_mgL");
+            for (let km = 0; km <= d.maxKm; km += 2) {
+              const p = d.doAtKm(km);
+              rows.push(km + "," + p.doVal.toFixed(3) + "," + p.bodVal.toFixed(3));
+            }
+          } else {
+            rows.push("Watershed_Mode,Summary");
+            rows.push([wsMode, '"' + (document.getElementById("envReadout").textContent || "").replace(/\s+/g, " ").trim() + '"'].join(","));
+          }
+        } else if (vlabState.envSub === "ocean") {
+          const sst = parseFloat(document.getElementById("envSst").value) || 20;
+          const sal = parseFloat(document.getElementById("envSalinity").value) || 35;
+          rows.push("pCO2_ppm,Surface_pH,Omega_Aragonite,CO3_umol_kg");
+          for (let c = 200; c <= 1000; c += 40) {
+            const st = computeEnvOceanState(c, sst, sal);
+            rows.push([c, st.ph.toFixed(3), st.omega.toFixed(3), st.co3.toFixed(1)].join(","));
+          }
+        } else if (vlabState.envSub === "leaching") {
+          rows.push("Contaminant,pH,Eh_mV,Summary");
+          rows.push([document.getElementById("envSoilMetal").value, document.getElementById("envSoilPhNum").value, document.getElementById("envSoilEhNum").value, '"' + (document.getElementById("envReadout").textContent || "").replace(/\s+/g, " ").trim() + '"'].join(","));
+        } else {
+          const sm = computeEnvSmogDiurnal();
+          rows.push("Hour,NO_ppb,NO2_ppb,O3_ppb");
+          sm.series.forEach(function(pt) { rows.push([pt.h.toFixed(1), pt.no.toFixed(2), pt.no2.toFixed(2), pt.o3.toFixed(2)].join(",")); });
+        }
       } else if (vlabState.active === "chrom") {
         const mode = document.getElementById("chromStationary").value;
         const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
@@ -29300,11 +30691,141 @@ function exportStructurePng(transparentArg) {
     onEl("beerConcUnit", "change", renderActiveVLab);
     onEl("beerUnkAbsNum", "input", renderActiveVLab);
     onEl("beerDilFactor", "input", renderActiveVLab);
+    onEl("bioSubPills", "click", function(e) {
+      const btn = e.target.closest("[data-bio-sub]");
+      if (!btn) return;
+      vlabState.bioSub = btn.dataset.bioSub;
+      document.querySelectorAll("#bioSubPills [data-bio-sub]").forEach(function(b) {
+        b.classList.toggle("active", b === btn);
+      });
+      ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
+        const p = document.getElementById("bioPanel-" + id);
+        if (p) p.style.display = id === vlabState.bioSub ? "block" : "none";
+      });
+      renderActiveVLab();
+    });
+
+    onEl("bioCarbMode", "change", function() {
+      const isMut = document.getElementById("bioCarbMode").value === "mutarotation";
+      document.getElementById("bioCarbDnsBox").style.display = isMut ? "none" : "block";
+      document.getElementById("bioCarbMutBox").style.display = isMut ? "block" : "none";
+      renderActiveVLab();
+    });
+    bindRangeAndNumber("bioCarbTemp", "bioCarbTempNum", renderActiveVLab);
+    bindRangeAndNumber("bioCarbPh", "bioCarbPhNum", renderActiveVLab);
+    ["bioCarbSubstrate", "bioCarbEnzDose", "bioMutAnomer", "bioMutConc", "bioCarbShowArrh"].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.tagName === "INPUT" && el.type === "number" ? "input" : "change", renderActiveVLab);
+    });
+
+    bindRangeAndNumber("bioLipChol", "bioLipCholNum", renderActiveVLab);
+    bindRangeAndNumber("bioLipTemp", "bioLipTempNum", renderActiveVLab);
+    ["bioLipChain", "bioLipDb"].forEach(function(id) { onEl(id, "change", renderActiveVLab); });
+
+    bindRangeAndNumber("bioEnzVmax", "bioEnzVmaxNum", renderActiveVLab);
+    bindRangeAndNumber("bioEnzKm", "bioEnzKmNum", renderActiveVLab);
+    bindRangeAndNumber("bioEnzInhRatio", "bioEnzInhRatioNum", renderActiveVLab);
+    onEl("bioEnzInhType", "change", renderActiveVLab);
+    onEl("bioEnzHill", "input", renderActiveVLab);
+
+    bindRangeAndNumber("bioNaGc", "bioNaGcNum", renderActiveVLab);
+    ["bioNaSalt", "bioNaLen", "bioNaForm", "bioNaA260", "bioNaA280"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
+    onEl("bioNaShowDeriv", "change", renderActiveVLab);
+
+    onEl("bioContextLinkerBtn", "click", function() {
+      if (vlabState.bioSub === "carbs") {
+        const p = getBioCarbParams();
+        if (p.mode === "mutarotation") {
+          const anomer = document.getElementById("bioMutAnomer").value;
+          const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+          const a0 = anomer === "alpha" ? 112.2 : 18.7;
+          document.getElementById("polAlphaObs").value = (a0 * conc).toFixed(2);
+          document.getElementById("polMass").value = conc.toFixed(2);
+          document.getElementById("polMassUnit").value = "g";
+          document.getElementById("polVol").value = "1.0";
+          document.getElementById("polPathLen").value = "1.0";
+          document.getElementById("polAlphaMax").value = "112.2";
+          switchView("labassist");
+          activateLabSubtab("othercalc", "polarimetry");
+        } else {
+          activateVLab("beer");
+        }
+      } else if (vlabState.bioSub === "lipids") {
+        switchView("labassist");
+        activateLabSubtab("technical", "fats");
+      } else if (vlabState.bioSub === "enzymes") {
+        switchView("labassist");
+        activateLabSubtab("buffer");
+      } else {
+        switchView("labassist");
+        activateLabSubtab("dilution");
+      }
+    });
 
     bindRangeAndNumber("soilLime", "soilLimeNum", renderActiveVLab);
     onEl("soilTexture", "change", renderActiveVLab);
     onEl("soilCrop", "change", renderActiveVLab);
     bindRangeAndNumber("soilInitPh", "soilInitPhNum", renderActiveVLab);
+    onEl("envSubPills", "click", function(e) {
+      const btn = e.target.closest("[data-env-sub]");
+      if (!btn) return;
+      vlabState.envSub = btn.dataset.envSub;
+      document.querySelectorAll("#envSubPills [data-env-sub]").forEach(function(b) {
+        b.classList.toggle("active", b === btn);
+      });
+      ["watershed", "ocean", "leaching", "smog"].forEach(function(id) {
+        const p = document.getElementById("envPanel-" + id);
+        if (p) p.style.display = id === vlabState.envSub ? "block" : "none";
+      });
+      renderActiveVLab();
+    });
+
+    onEl("envWsMode", "change", function() {
+      const m = document.getElementById("envWsMode").value;
+      document.getElementById("envWsDosagBox").style.display = m === "dosag" ? "block" : "none";
+      document.getElementById("envWsMetalBox").style.display = m === "metal" ? "block" : "none";
+      document.getElementById("envWsAcidBox").style.display = m === "acidrain" ? "block" : "none";
+      renderActiveVLab();
+    });
+
+    bindRangeAndNumber("envBod", "envBodNum", renderActiveVLab);
+    bindRangeAndNumber("envNut", "envNutNum", renderActiveVLab);
+    bindRangeAndNumber("envMetalPh", "envMetalPhNum", renderActiveVLab);
+    bindRangeAndNumber("envCarbonDose", "envCarbonDoseNum", renderActiveVLab);
+    bindRangeAndNumber("envAcidLoad", "envAcidLoadNum", renderActiveVLab);
+    bindRangeAndNumber("envPco2", "envPco2Num", renderActiveVLab);
+    bindRangeAndNumber("envSoilPh", "envSoilPhNum", renderActiveVLab);
+    bindRangeAndNumber("envSoilEh", "envSoilEhNum", renderActiveVLab);
+    bindRangeAndNumber("envNox", "envNoxNum", renderActiveVLab);
+    bindRangeAndNumber("envVoc", "envVocNum", renderActiveVLab);
+
+    document.querySelectorAll(".env-co2-preset").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("envPco2").value = btn.dataset.pco2;
+        document.getElementById("envPco2Num").value = btn.dataset.pco2;
+        renderActiveVLab();
+      });
+    });
+
+    ["envStreamTemp", "envStreamFlow", "envMetalIon", "envMetalInit", "envWatershedAlk", "envSst", "envSalinity", "envSoilMetal", "envSoilCec", "envSoilSom", "envPhytoYears", "envUvLevel", "envInversion"].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", renderActiveVLab);
+    });
+
+    onEl("envContextLinkerBtn", "click", function() {
+      if (vlabState.envSub === "watershed") {
+        switchView("labassist");
+        activateLabSubtab("technical", "water");
+      } else if (vlabState.envSub === "ocean") {
+        activateVLab("speciation");
+      } else if (vlabState.envSub === "leaching") {
+        switchView("labassist");
+        activateLabSubtab("technical", "soil");
+      } else {
+        switchView("labassist");
+        activateLabSubtab("othercalc", "kinetics");
+      }
+    });
 
     bindRangeAndNumber("chromSolv", "chromSolvNum", renderActiveVLab);
     bindRangeAndNumber("chromLen", "chromLenNum", renderActiveVLab);
