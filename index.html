@@ -9232,7 +9232,7 @@
                 <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
-                <span class="mono" id="vlabZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 3px;">95%</span>
+                <span class="mono" id="molZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 2px;">100%</span>
                 <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
@@ -9816,7 +9816,7 @@
                 <button type="button" class="tool-chip" id="vlabZoomOutBtn" title="Zoom Out Graph">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
-                <span class="mono" id="vlabZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 3px;">100%</span>
+                <span class="mono" id="vlabZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 3px;">95%</span>
                 <button type="button" class="tool-chip" id="vlabZoomInBtn" title="Zoom In Graph">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
@@ -10916,6 +10916,65 @@
     return String(raw).replace(/([A-Za-z)\]])(\d+)/g, function(_, p1, p2) {
       return p1 + toSubscriptStr(p2);
     });
+  }
+
+  function formatLabNumberHtml(value, maxDecimals, options) {
+    const num = typeof value === "number" ? value : parseFloat(String(value).replace(/,/g, ""));
+    if (!Number.isFinite(num)) return String(value);
+    if (num === 0) return "0";
+
+    const absNum = Math.abs(num);
+    const keepDecimalBelowOne = Boolean(options && options.keepDecimalBelowOne);
+    const nf = (typeof photonSettings !== "undefined" && photonSettings.numFormat) || "auto";
+    const useSci = nf === "sci"
+      ? true
+      : (nf === "dec"
+        ? (absNum >= 1e9 || absNum < 1e-6)
+        : (absNum >= 10000 || (!keepDecimalBelowOne && absNum < 1)));
+
+    if (!useSci) {
+      const dec = typeof maxDecimals === "number" ? maxDecimals : 4;
+      return Number(num.toFixed(dec)).toLocaleString("en-US", {
+        maximumFractionDigits: dec
+      });
+    }
+
+    let exp = Math.floor(Math.log10(absNum));
+    let mantissa = num / Math.pow(10, exp);
+    const mantissaDec = typeof maxDecimals === "number" ? maxDecimals : 6;
+    let roundedMantissa = Number(mantissa.toFixed(mantissaDec));
+
+    if (Math.abs(roundedMantissa) >= 10) {
+      roundedMantissa = Number((roundedMantissa / 10).toFixed(mantissaDec));
+      exp += 1;
+    }
+
+    const cleanMantissa = roundedMantissa
+      .toString()
+      .replace(/(\.\d*?[1-9])0+$/, "$1")
+      .replace(/\.0+$/, "");
+
+    return cleanMantissa + " &times; 10<sup>" + exp + "</sup>";
+  }
+
+  function formatLabNumberText(value, maxDecimals) {
+    return formatLabNumberHtml(value, maxDecimals)
+      .replace(/ &times; 10<sup>(-?\d+)<\/sup>/g, function(_, exp) {
+        return " × 10" + toSuperscriptStr(exp);
+      });
+  }
+
+  function formatPctHtml(value, maxDecimals) {
+    return formatLabNumberHtml(value, maxDecimals, { keepDecimalBelowOne: true });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function makeUiSvg(paths, cls) {
@@ -14538,65 +14597,6 @@ let autoUnlocked = false;
       });
     });
     
-    function formatLabNumberHtml(value, maxDecimals, options) {
-      const num = typeof value === "number" ? value : parseFloat(String(value).replace(/,/g, ""));
-      if (!Number.isFinite(num)) return String(value);
-      if (num === 0) return "0";
-
-      const absNum = Math.abs(num);
-      const keepDecimalBelowOne = Boolean(options && options.keepDecimalBelowOne);
-      const nf = (typeof photonSettings !== "undefined" && photonSettings.numFormat) || "auto";
-      const useSci = nf === "sci"
-        ? true
-        : (nf === "dec"
-          ? (absNum >= 1e9 || absNum < 1e-6)
-          : (absNum >= 10000 || (!keepDecimalBelowOne && absNum < 1)));
-
-      if (!useSci) {
-        const dec = typeof maxDecimals === "number" ? maxDecimals : 4;
-        return Number(num.toFixed(dec)).toLocaleString("en-US", {
-          maximumFractionDigits: dec
-        });
-      }
-
-      let exp = Math.floor(Math.log10(absNum));
-      let mantissa = num / Math.pow(10, exp);
-      const mantissaDec = typeof maxDecimals === "number" ? maxDecimals : 6;
-      let roundedMantissa = Number(mantissa.toFixed(mantissaDec));
-
-      if (Math.abs(roundedMantissa) >= 10) {
-        roundedMantissa = Number((roundedMantissa / 10).toFixed(mantissaDec));
-        exp += 1;
-      }
-
-      const cleanMantissa = roundedMantissa
-        .toString()
-        .replace(/(\.\d*?[1-9])0+$/, "$1")
-        .replace(/\.0+$/, "");
-
-      return cleanMantissa + " &times; 10<sup>" + exp + "</sup>";
-    }
-
-    function formatLabNumberText(value, maxDecimals) {
-      return formatLabNumberHtml(value, maxDecimals)
-        .replace(/ &times; 10<sup>(-?\d+)<\/sup>/g, function(_, exp) {
-          return " × 10" + toSuperscriptStr(exp);
-        });
-    }
-    
-    function formatPctHtml(value, maxDecimals) {
-      return formatLabNumberHtml(value, maxDecimals, { keepDecimalBelowOne: true });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
     // 1. Compound Finder
     let lastCompoundRecord = null;
 
