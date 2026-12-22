@@ -652,42 +652,93 @@
     }
   }
 
-  .settings-popover input[type="checkbox"] {
+  input[type="checkbox"] {
     accent-color: var(--brand-maroon);
-    width: 15px;
-    height: 15px;
     cursor: pointer;
   }
 
-  [data-theme="dark"] .settings-popover input[type="checkbox"] {
+  [data-theme="dark"] input[type="checkbox"] {
     accent-color: #b91c1c;
   }
 
-  .set-btn-grid select.input-box {
-    padding: 5px 8px;
-    font-size: 0.73rem;
-    font-weight: 600;
-    border-radius: 7px;
+  .settings-popover input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
   }
 
-  .btn-small.set-clear-btn {
-    border: 1.5px solid var(--brand-maroon);
+  .set-clear-split {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-height: 32px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .set-clear-action {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
     color: var(--brand-maroon);
-    background: var(--bg-secondary);
+    padding: 6px 10px;
+    font-size: 0.74rem;
     font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
   }
 
-  .btn-small.set-clear-btn:hover {
+  .set-clear-action:hover {
     background: rgba(123, 17, 19, 0.08);
   }
 
-  [data-theme="dark"] .btn-small.set-clear-btn {
-    border-color: #f87171;
+  [data-theme="dark"] .set-clear-action {
     color: #fca5a5;
   }
 
-  [data-theme="dark"] .btn-small.set-clear-btn:hover {
+  [data-theme="dark"] .set-clear-action:hover {
     background: rgba(248, 113, 113, 0.12);
+  }
+
+  .set-clear-select {
+    border: none;
+    border-left: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-primary);
+    padding: 6px 8px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+  }
+
+  .set-clear-select:hover {
+    background: var(--bg-tertiary);
+  }
+
+  .set-clear-action:focus-visible,
+  .set-clear-select:focus-visible {
+    outline: 2px solid var(--brand-maroon);
+    outline-offset: -2px;
+  }
+
+  [data-theme="dark"] .set-clear-action:focus-visible,
+  [data-theme="dark"] .set-clear-select:focus-visible {
+    outline-color: #f87171;
+  }
+
+  .set-clear-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
   }
   
   .btn-small.set-reset-btn {
@@ -4780,14 +4831,14 @@
               <button type="button" id="setImportBtn" class="btn-small"></button>
               <input type="file" id="setImportFile" accept=".json" style="display:none;">
             </div>
-            <div class="set-btn-grid">
-              <select id="setClearTarget" class="input-box" aria-label="Select stored data to clear">
+            <div class="set-clear-split" title="Clear Selected Stored Data">
+              <button type="button" id="setClearTargetBtn" class="set-clear-action">Clear Selected</button>
+              <select id="setClearTarget" class="set-clear-select" aria-label="Select stored data to clear">
                 <option value="history">History (0)</option>
                 <option value="rrl">RRL (0)</option>
                 <option value="recent">Recent (0)</option>
                 <option value="pt">PT Style</option>
               </select>
-              <button type="button" id="setClearTargetBtn" class="btn-small set-clear-btn">Clear Selected</button>
             </div>
             <button type="button" id="setResetAllBtn" class="btn-small set-reset-btn">Reset All</button>
           </div>
@@ -27286,13 +27337,13 @@ function exportStructurePng(transparentArg) {
 
     document.getElementById("titReadout").innerHTML =
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + '</div><div class="res-metric-sub">Analyte Vₐ = ' + va.toFixed(0) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + '</div><div class="res-metric-sub">Analyte V<sub>a</sub> = ' + va.toFixed(0) + " mL</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + ' mL</div><div class="res-metric-sub">pH ' + eqPH.toFixed(2) + " at eq.</div></div>" +
       "</div>";
 
     document.getElementById("labConceptTitle").textContent = "Acid-Base Equivalence & Half-Equivalence";
     document.getElementById("labConceptText").innerHTML =
-      "Around the half-equivalence point (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pKₐ. At equivalence, conjugate base hydrolysis shifts pH above 7.0 for weak acids. Toggle ΔpH/ΔV to locate the inflection peak directly.";
+      "Around the half-equivalence point (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pK<sub>a</sub>. At equivalence, conjugate base hydrolysis shifts pH above 7.0 for weak acids. Toggle ΔpH/ΔV to locate the inflection peak directly.";
     
     const padL = 46, padR = 20, padT = 18, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB;
