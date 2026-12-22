@@ -4785,6 +4785,21 @@
     background: #fca5a5;
     color: #450a0a;
   }
+
+  .scroll-fade-x.can-scroll-right:not(.can-scroll-left):not(.menu-open) {
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  }
+
+  .scroll-fade-x.can-scroll-left:not(.can-scroll-right):not(.menu-open) {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 100%);
+  }
+
+  .scroll-fade-x.can-scroll-left.can-scroll-right:not(.menu-open) {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 88%, transparent 100%);
+  }
   
 </style>
 </head>
@@ -11225,6 +11240,10 @@ let autoUnlocked = false;
       btn.classList.toggle("active", btn.dataset.view === viewId);
     });
     window.scrollTo({ top: 0, behavior: "auto" });
+
+    if (typeof window.refreshAllScrollCues === "function") {
+      requestAnimationFrame(window.refreshAllScrollCues);
+    }
     
     if (viewId === "organic") {
       setTimeout(function() {
@@ -13904,6 +13923,13 @@ let autoUnlocked = false;
       if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
     }
 
+    function syncLabSubtabsMenuState() {
+      const labSub = document.getElementById("labSubtabs");
+      if (!labSub) return;
+      const open = Boolean((techMenu && techMenu.classList.contains("open")) || (otherMenu && otherMenu.classList.contains("open")));
+      labSub.classList.toggle("menu-open", open);
+    }
+
     function positionSubtabMenu(btn, menu) {
       if (!btn || !menu) return;
       if (window.matchMedia("(max-width: 640px)").matches) {
@@ -13948,6 +13974,7 @@ let autoUnlocked = false;
           techMenu.classList.add("open");
         }
         if (techBtn) techBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        syncLabSubtabsMenuState();
         return;
       }
       if (e.target.closest("#otherSubtabBtn")) {
@@ -13958,11 +13985,13 @@ let autoUnlocked = false;
           otherMenu.classList.add("open");
         }
         if (otherBtn) otherBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        syncLabSubtabsMenuState();
         return;
       }
       const btn = e.target.closest(".subtab-btn[data-subtab]");
       if (btn) {
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
         activateLabSubtab(btn.dataset.subtab);
       }
     });
@@ -13971,6 +14000,7 @@ let autoUnlocked = false;
       const pill = e.target.closest("[data-tech-domain]");
       if (pill) {
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
         activateLabSubtab("technical", pill.dataset.techDomain);
       }
     });
@@ -13979,6 +14009,7 @@ let autoUnlocked = false;
       const pill = e.target.closest("[data-other-domain]");
       if (pill) {
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
         activateLabSubtab("othercalc", pill.dataset.otherDomain);
       }
     });
@@ -13987,6 +14018,7 @@ let autoUnlocked = false;
       const pill = e.target.closest("[data-orgchem-domain]");
       if (pill) {
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
         activateLabSubtab("orgchem", pill.dataset.orgchemDomain);
       }
     });
@@ -13994,10 +14026,16 @@ let autoUnlocked = false;
     document.addEventListener("click", function(e) {
       const inTech = techWrap && techWrap.contains(e.target);
       const inOther = otherWrap && otherWrap.contains(e.target);
-      if (!inTech && !inOther) closeAllSubtabMenus();
+      if (!inTech && !inOther) {
+        closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
+      }
     });
     document.addEventListener("keydown", function(e) {
-      if (e.key === "Escape") closeAllSubtabMenus();
+      if (e.key === "Escape") {
+        closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
+      }
     });
 
     bindTwoTapConfirm("clearHistoryBtn", function() {
@@ -29911,6 +29949,49 @@ function exportStructurePng(transparentArg) {
       }
     });
 
+    const SCROLL_CUE_SELECTORS = [
+      ".nav-tabs",
+      "#filterPills",
+      "#legendContainer",
+      "#labSubtabs",
+      "#vlabTabs",
+      ".tech-domain-pills",
+      "#orgMobileChemRail"
+    ];
+
+    function updateScrollCueEl(el) {
+      if (!el) return;
+      const canScroll = el.scrollWidth > el.clientWidth + 3;
+      const canLeft = canScroll && el.scrollLeft > 3;
+      const canRight = canScroll && (el.scrollLeft + el.clientWidth < el.scrollWidth - 3);
+      el.classList.toggle("can-scroll-left", canLeft);
+      el.classList.toggle("can-scroll-right", canRight);
+    }
+
+    function refreshAllScrollCues() {
+      SCROLL_CUE_SELECTORS.forEach(function(sel) {
+        document.querySelectorAll(sel).forEach(function(el) {
+          el.classList.add("scroll-fade-x");
+          updateScrollCueEl(el);
+        });
+      });
+    }
+    window.refreshAllScrollCues = refreshAllScrollCues;
+
+    function setupHorizontalScrollCues() {
+      SCROLL_CUE_SELECTORS.forEach(function(sel) {
+        document.querySelectorAll(sel).forEach(function(el) {
+          el.classList.add("scroll-fade-x");
+          el.addEventListener("scroll", function() { updateScrollCueEl(el); }, { passive: true });
+          el.addEventListener("click", function() { setTimeout(function() { updateScrollCueEl(el); }, 40); });
+          updateScrollCueEl(el);
+        });
+      });
+      window.addEventListener("resize", function() {
+        requestAnimationFrame(refreshAllScrollCues);
+      });
+    }
+
     renderQuickSuggestions();
     renderRecentTools();
     renderMonthlyNews();
@@ -29928,7 +30009,8 @@ function exportStructurePng(transparentArg) {
     setupOrganicBuilder();
     setupVirtualLabs();
     upgradeStaticUiIcons();
-    setupSettingsMenu();  
+    setupSettingsMenu();
+    setupHorizontalScrollCues();
   }
 
   document.addEventListener("keydown", function(e) {
