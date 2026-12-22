@@ -667,7 +667,8 @@
   }
 
   .set-clear-split {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: stretch;
     width: 100%;
     min-height: 32px;
@@ -678,13 +679,13 @@
   }
 
   .set-clear-action {
-    flex: 1;
+    width: 100%;
     min-width: 0;
     border: none;
     border-radius: 0;
     background: transparent;
     color: var(--brand-maroon);
-    padding: 6px 10px;
+    padding: 6px 8px;
     font-size: 0.74rem;
     font-weight: 700;
     cursor: pointer;
@@ -708,17 +709,18 @@
   }
 
   .set-clear-select {
+    width: 100%;
+    min-width: 0;
     border: none;
     border-left: 1px solid var(--border-color);
     border-radius: 0;
     background: transparent;
     color: var(--text-primary);
-    padding: 6px 8px;
+    padding: 6px 10px;
     font-size: 0.73rem;
     font-weight: 700;
     cursor: pointer;
     outline: none;
-    flex-shrink: 0;
   }
 
   .set-clear-select:hover {
