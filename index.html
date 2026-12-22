@@ -395,6 +395,16 @@
     color: #fca5a5;
   }
 
+  .beta-error.info {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #1d4ed8;
+  }
+
+  [data-theme="dark"] .beta-error.info {
+    color: #93c5fd;
+  }
+
   .beta-submit-btn {
     width: 100%;
     background: var(--brand-maroon);
@@ -1258,7 +1268,26 @@
 
   .search-input {
     padding-left: 28px !important;
+    padding-right: 26px !important;
     width: 195px;
+  }
+
+  .search-clear-btn {
+    position: absolute;
+    right: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    padding: 2px 5px;
+    cursor: pointer;
+    border-radius: 4px;
+    line-height: 1;
+  }
+
+  .search-clear-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
   }
 
   .segmented-pills {
@@ -1902,6 +1931,29 @@
     cursor: pointer;
   }
 
+  .insp-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .pt-inspector-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(11, 17, 32, 0.45);
+    backdrop-filter: blur(2px);
+  }
+
+  @media (max-width: 1080px) {
+    .pt-inspector-backdrop.open {
+      display: block;
+    }
+  }
+
   .pt-grid-wrapper {
     min-width: 0;
   }
@@ -2493,7 +2545,7 @@
     transition: background-color 0.15s;
   }
 
-  .primary-btn:hover {
+  .primary-btn:hover:not(:disabled) {
     background: var(--brand-maroon-hover);
   }
 
@@ -2508,10 +2560,31 @@
     cursor: pointer;
   }
 
-  .secondary-btn:hover {
+  .secondary-btn:hover:not(:disabled) {
     border-color: var(--brand-maroon);
   }
 
+  .primary-btn:disabled,
+  .secondary-btn:disabled,
+  .btn-small:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .cluster-select:focus-visible,
+  .unit-select:focus-visible,
+  .mol-export-select:focus-visible {
+    outline: 2px solid var(--brand-maroon);
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
+
+  [data-theme="dark"] .cluster-select:focus-visible,
+  [data-theme="dark"] .unit-select:focus-visible,
+  [data-theme="dark"] .mol-export-select:focus-visible {
+    outline-color: #f87171;
+  }
+  
   /* Structured Calculated Result Cards */
   .result-banner {
     margin-top: 14px;
@@ -3832,7 +3905,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    touch-action: none;
+    touch-action: pan-y;
     cursor: grab;
   }
 
@@ -4666,6 +4739,52 @@
       display: none !important;
     }
   }
+
+  .confirm-armed {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+  }
+
+  .photon-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    z-index: 9500;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: calc(100vw - 28px);
+    text-align: center;
+  }
+
+  .photon-toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .photon-toast.warn {
+    background: #991b1b;
+  }
+
+  [data-theme="dark"] .photon-toast {
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  [data-theme="dark"] .photon-toast.warn {
+    background: #fca5a5;
+    color: #450a0a;
+  }
   
 </style>
 </head>
@@ -4879,7 +4998,7 @@
 
       <div class="workspace-label">Workbench Modules</div>
       <div class="launcher-grid">
-        <div class="launcher-card" data-nav-target="periodic" data-tool-name="Periodic Table">
+        <div class="launcher-card" data-nav-target="periodic" data-tool-name="Periodic Table" role="button" tabindex="0">
           <div class="launcher-icon">⚛️</div>
           <div class="launcher-info">
             <h3>Periodic Table</h3>
@@ -4887,7 +5006,7 @@
           </div>
         </div>
 
-        <div class="launcher-card" data-nav-target="labassist" data-tool-name="LabAssist">
+        <div class="launcher-card" data-nav-target="labassist" data-tool-name="LabAssist" role="button" tabindex="0">
           <div class="launcher-icon">🧪</div>
           <div class="launcher-info">
             <h3>LabAssist</h3>
@@ -4895,7 +5014,7 @@
           </div>
         </div>
 
-        <div class="launcher-card" data-nav-target="organic" data-tool-name="Structure Builder">
+        <div class="launcher-card" data-nav-target="organic" data-tool-name="Structure Builder" role="button" tabindex="0">
           <div class="launcher-icon">🧬</div>
           <div class="launcher-info">
             <h3>Structure Builder</h3>
@@ -4903,7 +5022,7 @@
           </div>
         </div>
 
-        <div class="launcher-card" data-nav-target="labs" data-tool-name="Virtual Labs">
+        <div class="launcher-card" data-nav-target="labs" data-tool-name="Virtual Labs" role="button" tabindex="0">
           <div class="launcher-icon">🔬</div>
           <div class="launcher-info">
             <h3>Virtual Labs</h3>
@@ -4931,6 +5050,7 @@
           <div class="search-wrapper">
             <span class="search-icon">🔍</span>
             <input type="text" id="searchInput" class="input-box search-input" placeholder="Symbol, name, Z..." aria-label="Search elements">
+            <button type="button" id="ptSearchClearBtn" class="search-clear-btn" title="Clear element search" aria-label="Clear element search" style="display:none;">✕</button>
           </div>
 
           <div class="segmented-pills" id="filterPills" role="group" aria-label="Element Quick Filters">
@@ -5004,6 +5124,7 @@
         <div class="periodic-grid" id="periodicGrid" role="grid" aria-label="Periodic Table of Elements"></div>
       </div>
 
+      <div id="ptInspectorBackdrop" class="pt-inspector-backdrop" aria-hidden="true"></div>
       <aside class="inspector-panel" id="inspectorPanel" aria-live="polite">
         <div class="inspector-header">
           <div class="inspector-symbol-box" id="inspBox">
@@ -5014,7 +5135,11 @@
             <h2 id="inspName">Select an Element</h2>
             <span class="inspector-cat-badge" id="inspCat">—</span>
           </div>
-          <button class="close-inspector-mobile" id="closeInspectorBtn" type="button">✕ Close</button>
+          <div class="insp-header-actions">
+            <button class="btn-small" id="inspPrevBtn" type="button" title="Previous Element (←)" aria-label="Previous Element" style="padding:4px 7px;">←</button>
+            <button class="btn-small" id="inspNextBtn" type="button" title="Next Element (→)" aria-label="Next Element" style="padding:4px 7px;">→</button>
+            <button class="close-inspector-mobile" id="closeInspectorBtn" type="button" style="margin-left:0;">✕</button>
+          </div>
         </div>
 
         <div class="inspector-tags" id="inspTags"></div>
@@ -9414,6 +9539,7 @@
           <!-- SMILES / Formula / File Import & Molecule Templates -->
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;">
             <input type="text" id="smilesImportInput" class="input-box mono" style="flex:1;min-width:180px;" placeholder="SMILES, InChI, formula, or drop .mol/.sdf/.xyz/.smi/.json onto canvas">
+            <button type="button" class="secondary-btn" id="smilesImportBtn" title="Parse and load structure">Load</button>
             <input type="file" id="molFileInput" accept=".mol,.sdf,.smi,.txt,.xyz,.json" style="display:none;">
             <button type="button" class="primary-btn" id="molImportFileBtn" title="Import .mol, .sdf, .smi, .xyz, or .json file">📂 File</button>
           </div>
@@ -10217,21 +10343,26 @@
     <div class="feedback-modal-card" style="max-width:360px;">
       <div class="feedback-modal-head">
         <h3 id="shortcutsModalTitle">Keyboard Shortcuts</h3>
-        <button type="button" id="shortcutsCloseBtn" class="feedback-close-btn" aria-label="Close">×</button>
+        <button type="button" id="shortcutsCloseBtn" class="feedback-close-btn" aria-label="Close">✕</button>
       </div>
       <div class="feedback-modal-body">
         <div class="shortcut-list">
-          <kbd>1 / 2 / 3</kbd><span>Single / Double / Triple bond</span>
-          <kbd>C N O S P F</kbd><span>Select atom tool</span>
-          <kbd>L</kbd><span>Lasso select &amp; move</span>
-          <kbd>E</kbd><span>Erase</span>
-          <kbd>Del</kbd><span>Delete selected atoms</span>
-          <kbd>Ctrl+Z / Y</kbd><span>Undo / Redo</span>
+          <kbd>/</kbd><span>Focus search bar</span>
+          <kbd>?</kbd><span>Open / close shortcuts</span>
+          <kbd>← ↑ ↓ →</kbd><span>Periodic Table: navigate elements</span>
+          <kbd>M</kbd><span>Periodic Table: toggle Molar Mass</span>
+          <kbd>1 / 2 / 3</kbd><span>Builder: single / double / triple bond</span>
+          <kbd>C N O S P F</kbd><span>Builder: select atom tool</span>
+          <kbd>L / E / Del</kbd><span>Builder: lasso / erase / delete selected</span>
+          <kbd>Ctrl+Z / Y</kbd><span>Builder: undo / redo</span>
+          <kbd>1 – 9</kbd><span>Virtual Labs: switch lab</span>
+          <kbd>Space</kbd><span>Virtual Labs: play / pause animation</span>
           <kbd>Esc</kbd><span>Close dialog / clear selection</span>
         </div>
       </div>
     </div>
   </div>
+  <div id="photonToast" class="photon-toast" role="status" aria-live="polite"></div>
 <script>
 (function() {
   "use strict";
@@ -10239,6 +10370,80 @@
   function onEl(id, event, fn) {
     const el = document.getElementById(id);
     if (el) el.addEventListener(event, fn);
+  }
+
+  let photonToastTimer = null;
+  function showPhotonToast(msg, isWarn) {
+    const t = document.getElementById("photonToast");
+    if (!t || !msg) return;
+    t.textContent = msg;
+    t.classList.toggle("warn", Boolean(isWarn));
+    t.classList.add("visible");
+    if (photonToastTimer) clearTimeout(photonToastTimer);
+    photonToastTimer = setTimeout(function() { t.classList.remove("visible"); }, 2200);
+  }
+
+  function copyTextModern(text, onCopied) {
+    const str = String(text || "");
+    if (!str) return;
+    function fallback() {
+      const tmp = document.createElement("textarea");
+      tmp.value = str;
+      tmp.style.position = "fixed";
+      tmp.style.opacity = "0";
+      document.body.appendChild(tmp);
+      tmp.select();
+      try {
+        document.execCommand("copy");
+        if (onCopied) onCopied();
+        showPhotonToast("Copied to clipboard");
+      } catch (err) {
+        showPhotonToast("Copy failed", true);
+      }
+      document.body.removeChild(tmp);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).then(function() {
+        if (onCopied) onCopied();
+        showPhotonToast("Copied to clipboard");
+      }).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function bindTwoTapConfirm(btnId, onConfirmed, confirmText) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    let timer = null;
+    let savedHtml = "";
+    btn.addEventListener("click", function(e) {
+      if (e && !e.isTrusted) {
+        clearTimeout(timer);
+        btn.dataset.confirmArmed = "";
+        btn.classList.remove("confirm-armed");
+        if (savedHtml) btn.innerHTML = savedHtml;
+        onConfirmed(e);
+        return;
+      }
+      if (btn.dataset.confirmArmed === "1") {
+        clearTimeout(timer);
+        btn.dataset.confirmArmed = "";
+        btn.classList.remove("confirm-armed");
+        if (savedHtml) btn.innerHTML = savedHtml;
+        onConfirmed(e);
+        return;
+      }
+      savedHtml = btn.innerHTML;
+      btn.dataset.confirmArmed = "1";
+      btn.classList.add("confirm-armed");
+      btn.textContent = confirmText || "Confirm?";
+      timer = setTimeout(function() {
+        btn.dataset.confirmArmed = "";
+        btn.classList.remove("confirm-armed");
+        if (savedHtml) btn.innerHTML = savedHtml;
+      }, 2800);
+    });
   }
 
   function toSubscriptStr(str) {
@@ -10379,6 +10584,10 @@
     if (rChr) rChr.innerHTML = UI_ICONS.play + " Run Elution";
     const rKin = document.getElementById("runKinAnimBtn");
     if (rKin) rKin.innerHTML = UI_ICONS.play + " Animate Decay";
+    ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn"].forEach(function(id) {
+      const btn = document.getElementById(id);
+      if (btn) btn.innerHTML = UI_ICONS.close;
+    });
   }
   
   /* =====================================================================
@@ -10392,7 +10601,7 @@
   const BETA_DRAFT_KEY = "photon_beta_draft_v1";
   const BETA_REENTRY_KEY = "photon_beta_reentry_v1";
 
-  function lockPlatform(reasonMessage) {
+  function lockPlatform(reasonMessage, isInfo) {
     stopAllVLabAnimations();
     if (idleTimerId) {
       clearTimeout(idleTimerId);
@@ -10411,12 +10620,18 @@
     if (overlay) overlay.classList.remove("hidden");
     document.body.classList.add("locked");
 
-    if (reasonMessage && errBox) {
-      errBox.textContent = reasonMessage;
-      errBox.classList.add("visible");
+    if (errBox) {
+      errBox.classList.toggle("info", Boolean(isInfo));
+      if (reasonMessage) {
+        errBox.textContent = reasonMessage;
+        errBox.classList.add("visible");
+      } else {
+        errBox.textContent = "";
+        errBox.classList.remove("visible");
+      }
     }
   }
-
+  
 function resetInactivityTimer() {
     if (!currentBetaSession) return;
     if (idleTimerId) clearTimeout(idleTimerId);
@@ -10541,6 +10756,7 @@ function resetInactivityTimer() {
 
     function showError(msg) {
       if (!errBox) return;
+      errBox.classList.remove("info");
       if (!msg) {
         errBox.textContent = "";
         errBox.classList.remove("visible");
@@ -11008,6 +11224,7 @@ let autoUnlocked = false;
     document.querySelectorAll(".nav-tab-btn").forEach(function(btn) {
       btn.classList.toggle("active", btn.dataset.view === viewId);
     });
+    window.scrollTo({ top: 0, behavior: "auto" });
     
     if (viewId === "organic") {
       setTimeout(function() {
@@ -12108,6 +12325,96 @@ let autoUnlocked = false;
       }).observe(inspectorPanel, { attributes: true, attributeFilter: ["class"] });
     }
 
+    const ptBackdrop = document.getElementById("ptInspectorBackdrop");
+    if (inspectorPanel && ptBackdrop && typeof MutationObserver !== "undefined") {
+      new MutationObserver(function() {
+        ptBackdrop.classList.toggle("open", inspectorPanel.classList.contains("open"));
+      }).observe(inspectorPanel, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    function selectPeriodicElement(el, shouldOpen, focusTile) {
+      if (!el) return;
+      ptState.selectedZ = el.z;
+      updateInspector(el);
+      renderGrid();
+      if (shouldOpen && inspectorPanel) inspectorPanel.classList.add("open");
+      const tile = gridEl.querySelector('.el-tile[data-z="' + el.z + '"]');
+      if (tile) {
+        if (focusTile) tile.focus({ preventScroll: true });
+        tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+
+    function stepPeriodic2D(dirKey) {
+      const allTiles = Array.from(gridEl.querySelectorAll(".el-tile"));
+      const activeTiles = allTiles.filter(function(t) { return !t.classList.contains("dimmed"); });
+      const pool = activeTiles.length ? activeTiles : allTiles;
+      if (!pool.length) return;
+
+      const curTile = ptState.selectedZ
+        ? gridEl.querySelector('.el-tile[data-z="' + ptState.selectedZ + '"]')
+        : null;
+
+      if (!curTile) {
+        const firstZ = parseInt(pool[0].dataset.z, 10);
+        selectPeriodicElement(ELEMENT_BY_Z[firstZ], window.innerWidth > 1080, true);
+        return;
+      }
+
+      const curRect = curTile.getBoundingClientRect();
+      const cx = curRect.left + curRect.width / 2;
+      const cy = curRect.top + curRect.height / 2;
+      const rowTol = Math.max(16, curRect.height * 0.6);
+
+      const coords = pool.map(function(t) {
+        const r = t.getBoundingClientRect();
+        return { z: parseInt(t.dataset.z, 10), x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+
+      let target = null;
+      if (dirKey === "ArrowRight") {
+        const sameRow = coords.filter(function(c) { return c.x > cx + 8 && Math.abs(c.y - cy) < rowTol; })
+          .sort(function(a, b) { return a.x - b.x; });
+        if (sameRow.length) target = sameRow[0];
+        else {
+          const nextRows = coords.filter(function(c) { return c.y > cy + rowTol; })
+            .sort(function(a, b) { return Math.abs(a.y - b.y) < rowTol ? a.x - b.x : a.y - b.y; });
+          target = nextRows[0] || coords[0];
+        }
+      } else if (dirKey === "ArrowLeft") {
+        const sameRow = coords.filter(function(c) { return c.x < cx - 8 && Math.abs(c.y - cy) < rowTol; })
+          .sort(function(a, b) { return b.x - a.x; });
+        if (sameRow.length) target = sameRow[0];
+        else {
+          const prevRows = coords.filter(function(c) { return c.y < cy - rowTol; })
+            .sort(function(a, b) { return Math.abs(a.y - b.y) < rowTol ? b.x - a.x : b.y - a.y; });
+          target = prevRows[0] || coords[coords.length - 1];
+        }
+      } else if (dirKey === "ArrowDown") {
+        const below = coords.filter(function(c) { return c.y > cy + 8; });
+        if (below.length) {
+          const minY = Math.min.apply(null, below.map(function(c) { return c.y; }));
+          const nextRow = below.filter(function(c) { return Math.abs(c.y - minY) < rowTol; });
+          nextRow.sort(function(a, b) { return Math.abs(a.x - cx) - Math.abs(b.x - cx); });
+          target = nextRow[0];
+        }
+      } else if (dirKey === "ArrowUp") {
+        const above = coords.filter(function(c) { return c.y < cy - 8; });
+        if (above.length) {
+          const maxY = Math.max.apply(null, above.map(function(c) { return c.y; }));
+          const prevRow = above.filter(function(c) { return Math.abs(c.y - maxY) < rowTol; });
+          prevRow.sort(function(a, b) { return Math.abs(a.x - cx) - Math.abs(b.x - cx); });
+          target = prevRow[0];
+        }
+      }
+
+      if (target) {
+        const keepOpen = window.innerWidth > 1080 || (inspectorPanel && inspectorPanel.classList.contains("open"));
+        selectPeriodicElement(ELEMENT_BY_Z[target.z], keepOpen, true);
+      }
+    }
+    ptState._step2D = stepPeriodic2D;
+
     gridEl.addEventListener("click", function(e) {
       const tile = e.target.closest(".el-tile");
       if (!tile) return;
@@ -12158,19 +12465,38 @@ let autoUnlocked = false;
       renderGrid();
     });
 
+    const ptSearchInput = document.getElementById("searchInput");
+    const ptSearchClearBtn = document.getElementById("ptSearchClearBtn");
+    ptSearchInput.addEventListener("input", function(e) {
+      ptState.searchQuery = e.target.value;
+      if (ptSearchClearBtn) ptSearchClearBtn.style.display = e.target.value ? "inline-block" : "none";
+      renderGrid();
+    });
+
+    ptSearchInput.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && e.target.value) {
+        e.target.value = "";
+        ptState.searchQuery = "";
+        if (ptSearchClearBtn) ptSearchClearBtn.style.display = "none";
+        renderGrid();
+      }
+    });
+
+    if (ptSearchClearBtn) {
+      ptSearchClearBtn.addEventListener("click", function() {
+        ptSearchInput.value = "";
+        ptState.searchQuery = "";
+        ptSearchClearBtn.style.display = "none";
+        renderGrid();
+        ptSearchInput.focus();
+      });
+    }
+
     document.getElementById("searchInput").addEventListener("input", function(e) {
       ptState.searchQuery = e.target.value;
       renderGrid();
     });
     
-    document.getElementById("searchInput").addEventListener("keydown", function(e) {
-      if (e.key === "Escape" && e.target.value) {
-        e.target.value = "";
-        ptState.searchQuery = "";
-        renderGrid();
-      }
-    });
-
     document.addEventListener("keydown", function(e) {
       if (e.key === "Escape" && inspectorPanel.classList.contains("open")) {
         inspectorPanel.classList.remove("open");
@@ -12222,18 +12548,32 @@ let autoUnlocked = false;
 
     document.getElementById("copyMassBtn").addEventListener("click", function() {
       const text = document.getElementById("molarOutput").textContent;
-      const tmp = document.createElement("textarea");
-      tmp.value = text;
-      document.body.appendChild(tmp);
-      tmp.select();
-      try {
-        document.execCommand("copy");
-        const btn = document.getElementById("copyMassBtn");
+      const btn = document.getElementById("copyMassBtn");
+      copyTextModern(text, function() {
         btn.textContent = "Copied!";
         setTimeout(function() { btn.textContent = "Copy"; }, 1200);
-      } catch (err) {}
-      document.body.removeChild(tmp);
+      });
     });
+
+    onEl("inspPrevBtn", "click", function() {
+      const curZ = ptState.selectedZ || 1;
+      const prevZ = curZ > 1 ? curZ - 1 : 118;
+      selectPeriodicElement(ELEMENT_BY_Z[prevZ], true, false);
+    });
+
+    onEl("inspNextBtn", "click", function() {
+      const curZ = ptState.selectedZ || 1;
+      const nextZ = curZ < 118 ? curZ + 1 : 1;
+      selectPeriodicElement(ELEMENT_BY_Z[nextZ], true, false);
+    });
+
+    if (ptBackdrop) {
+      ptBackdrop.addEventListener("click", function() {
+        inspectorPanel.classList.remove("open");
+        ptState.selectedZ = null;
+        renderGrid();
+      });
+    }
 
     document.getElementById("closeInspectorBtn").addEventListener("click", function() {
       inspectorPanel.classList.remove("open");
@@ -12743,6 +13083,22 @@ let autoUnlocked = false;
       });
     }
 
+    document.addEventListener("click", function(e) {
+      if (drawer && drawer.classList.contains("open") && !drawer.contains(e.target) && (!fab || !fab.contains(e.target))) {
+        drawer.classList.remove("open");
+        if (fab) fab.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function(e) {
+      if (e.key !== "Escape") return;
+      if (previewOverlay && previewOverlay.classList.contains("open")) {
+        closeExportPreview();
+      } else if (drawer && drawer.classList.contains("open")) {
+        drawer.classList.remove("open");
+        if (fab) fab.setAttribute("aria-expanded", "false");
+      }
+    });
+
     if (previewConfirmBtn) {
       previewConfirmBtn.addEventListener("click", function() {
         const chosenTheme = previewThemeSel ? previewThemeSel.value : "light";
@@ -12804,6 +13160,7 @@ let autoUnlocked = false;
   let calcHistory = [];
   let calcHistoryShowAll = false;
   let restoreRrlFromSnapshot = null;
+  let reloadRrlFromStorage = null;
 
   try {
     const savedHist = JSON.parse(localStorage.getItem(CALC_HISTORY_KEY) || "[]");
@@ -13643,15 +14000,19 @@ let autoUnlocked = false;
       if (e.key === "Escape") closeAllSubtabMenus();
     });
 
-    onEl("clearHistoryBtn", "click", function() {
+    bindTwoTapConfirm("clearHistoryBtn", function() {
       calcHistory.length = 0;
       calcHistoryShowAll = false;
       saveCalcHistory();
       renderCalcHistory();
-    });
+      showPhotonToast("Calculation history cleared");
+    }, "Confirm?");
 
     onEl("exportHistoryBtn", "click", function() {
-      if (!calcHistory.length) return;
+      if (!calcHistory.length) {
+        showPhotonToast("No calculations in history yet", true);
+        return;
+      }
       const content = "THE PHOTON PROJECT — LABASSIST CALCULATION LOG\n" +
         "Generated: " + new Date().toLocaleString() + "\n\n" +
         calcHistory.map(function(h) { return "[" + h.time + "] " + h.tool + ": " + h.text; }).join("\n");
@@ -13688,16 +14049,12 @@ let autoUnlocked = false;
       if (!btn) return;
       const item = calcHistory[parseInt(btn.dataset.copyHist, 10)];
       if (!item) return;
-      const tmp = document.createElement("textarea");
-      tmp.value = item.tool + ": " + item.text;
-      document.body.appendChild(tmp);
-      tmp.select();
-      try { document.execCommand("copy"); } catch (err) {}
-      document.body.removeChild(tmp);
-      btn.textContent = "Copied";
-      setTimeout(function() { btn.textContent = "Copy"; }, 1000);
+      copyTextModern(item.tool + ": " + item.text, function() {
+        btn.textContent = "Copied";
+        setTimeout(function() { btn.textContent = "Copy"; }, 1000);
+      });
     });
-
+    
     function formatLabNumberHtml(value, maxDecimals, options) {
       const num = typeof value === "number" ? value : parseFloat(String(value).replace(/,/g, ""));
       if (!Number.isFinite(num)) return String(value);
@@ -15271,13 +15628,12 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       onEl("copyBufferRecipeBtn", "click", function() {
         const steps = Array.from(out.querySelectorAll(".protocol-steps li")).map(function(li, i) { return (i + 1) + ". " + li.textContent.trim(); }).join("\n");
         const txt = "Buffer pH " + ph.toFixed(2) + " (pKₐ " + pka.toFixed(2) + ", " + concRaw + " " + (concFactor === 1 ? "M" : "mM") + ", " + volRaw + " " + (unitLabelMap[document.getElementById("bufVolUnit").value] || "mL") + ")\n" + steps;
-        const tmp = document.createElement("textarea"); tmp.value = txt; document.body.appendChild(tmp); tmp.select();
-        try { document.execCommand("copy"); } catch (err) {}
-        document.body.removeChild(tmp);
         const btn = document.getElementById("copyBufferRecipeBtn");
-        if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy Recipe"; }, 1100); }
+        copyTextModern(txt, function() {
+          if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy Recipe"; }, 1100); }
+        });
       });
-
+      
       if (logIt) logCalculation("Buffer pH " + ph.toFixed(2), summaryLog);
     }
     
@@ -18076,6 +18432,40 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     onEl("calcEeBtn", "click", function() { runEeConv(true); });
     runPolarimetry(false);
     runEeConv(false);
+
+    // Live-recalculate ICE, Green, Colligative, Rate Law/Arrhenius, Ksp/Qsp, Polarimetry on input/change
+    function bindLiveDomain(elId, excludeIds, fn) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const h = function(e) {
+        if (excludeIds && excludeIds.indexOf(e.target.id) !== -1) return;
+        fn(e);
+      };
+      el.addEventListener("input", h);
+      el.addEventListener("change", h);
+    }
+    bindLiveDomain("other-domain-ice", ["iceEqInput"], function(e) {
+      if (e.target.closest("#kpConvDir, #kpConvVal, #kpConvDn, #kpConvTemp, #kpConvTempUnit")) runKpKcConversion(false);
+      else solveIceEquilibrium(false);
+    });
+    bindLiveDomain("other-domain-green", ["grnEqInput"], function() { runGreenMetrics(false); });
+    bindLiveDomain("other-domain-colligative", null, function(e) {
+      if (e.target.closest("#vhfProcess, #vhfDir, #vhfN, #vhfAlpha, #vhfIIn")) runVhf(false);
+      else runColligative(false);
+    });
+    bindLiveDomain("other-domain-kinetics", null, function(e) {
+      if (e.target.closest("#arrSolveFor, #arrTempUnit, #arrK1, #arrK2, #arrT1, #arrT2, #arrEa, #arrA")) runArrhenius(false);
+      else if (e.target.closest("#kinFitMode, #kinCtData") || e.target.closest("#kinRunsTbody")) runOrderFit(false);
+      else runRateLawSolver(false);
+    });
+    bindLiveDomain("other-domain-ksp", null, function(e) {
+      if (e.target.closest("#qspCm, #qspV1, #qspCa, #qspV2, #qspX, #qspY, #qspKsp")) runQsp(false);
+      else runKsp(false);
+    });
+    bindLiveDomain("other-domain-polarimetry", null, function(e) {
+      if (e.target.closest("#eeConvMode, #eeInputVal")) runEeConv(false);
+      else runPolarimetry(false);
+    });
 
     const PCHEM_C = {
       R: 8.314462618,
@@ -22486,11 +22876,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           const item = rrlState.results[parseInt(copyBtn.dataset.rrlCopy, 10)];
           if (!item) return;
           const plain = formatRrlCitation(item, rrlState.style).replace(/<[^>]+>/g, "");
-          const tmp = document.createElement("textarea"); tmp.value = plain; document.body.appendChild(tmp); tmp.select();
-          try { document.execCommand("copy"); } catch (err) {}
-          document.body.removeChild(tmp);
-          copyBtn.textContent = "Copied";
-          setTimeout(function() { copyBtn.textContent = "Copy Cite"; }, 1100);
+          copyTextModern(plain, function() {
+            copyBtn.textContent = "Copied";
+            setTimeout(function() { copyBtn.textContent = "Copy Cite"; }, 1100);
+          });
           return;
         }
         const btn = e.target.closest("[data-rrl-save]");
@@ -22525,12 +22914,13 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         onEl(id, "change", refilterRrlLocally);
       });
       onEl("rrlJournalFilter", "input", refilterRrlLocally);
-      onEl("rrlClearSavedBtn", "click", function() {
+      bindTwoTapConfirm("rrlClearSavedBtn", function() {
         rrlState.saved = [];
         saveRrlSavedList();
         renderRrlResults();
         renderRrlSavedList();
-      });
+        showPhotonToast("Saved reading list cleared");
+      }, "Confirm?");
       function updateRrlReadyStatus() {
         const statusEl = document.getElementById("rrlStatusBar");
         if (!statusEl) return;
@@ -22578,6 +22968,17 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         if (doajEl) doajEl.checked = Boolean(snap.fetchDoaj);
         updateAdvFilterBtnLabel();
         runRrlSearch();
+      };
+      
+      reloadRrlFromStorage = function() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(RRL_STORAGE_KEY) || "[]");
+          rrlState.saved = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          rrlState.saved = [];
+        }
+        renderRrlResults();
+        renderRrlSavedList();
       };
 
       renderCalcHistory();
@@ -26352,14 +26753,13 @@ function exportStructurePng(transparentArg) {
       } else if (molState.specType === "ms" && lastSimulatedSpec.ms.peaks.length) {
         txt = "MS (m/z): " + lastSimulatedSpec.ms.peaks.map(function(p) { return p.mz + " (" + p.intensity + "%, " + p.ion + ")"; }).join(", ");
       }
-      if (!txt) return;
-      const tmp = document.createElement("textarea"); tmp.value = txt; document.body.appendChild(tmp); tmp.select();
-      try { document.execCommand("copy"); } catch (err) {}
-      document.body.removeChild(tmp);
+      if (!txt) { showPhotonToast("Draw a molecule first", true); return; }
       const b = document.getElementById("specCopyPeaksBtn");
-      if (b) { b.textContent = "Copied"; setTimeout(function() { b.textContent = "Copy Peaks"; }, 1100); }
+      copyTextModern(txt, function() {
+        if (b) { b.textContent = "Copied"; setTimeout(function() { b.textContent = "Copy Peaks"; }, 1100); }
+      });
     });
-
+    
     onEl("specExportPngBtn", "click", function() {
       const c = document.getElementById("specCanvas");
       if (!c) return;
@@ -26480,12 +26880,11 @@ function exportStructurePng(transparentArg) {
 
     onEl("copySmilesBtn", "click", function() {
       const txt = (document.getElementById("molSmilesOut").textContent || "").trim();
-      if (!txt || txt === "—") return;
-      const tmp = document.createElement("textarea"); tmp.value = txt; document.body.appendChild(tmp); tmp.select();
-      try { document.execCommand("copy"); } catch (err) {}
-      document.body.removeChild(tmp);
+      if (!txt || txt === "—") { showPhotonToast("No structure to copy", true); return; }
       const btn = document.getElementById("copySmilesBtn");
-      if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy"; }, 1100); }
+      copyTextModern(txt, function() {
+        if (btn) { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy"; }, 1100); }
+      });
     });
 
     onEl("sendToCmpBtn", "click", function() {
@@ -26567,6 +26966,10 @@ function exportStructurePng(transparentArg) {
     });
 
     function runMolExport(fmt) {
+      if (!molState.atoms.length && !molState.annotations.length) {
+        showPhotonToast("Canvas is empty — draw a structure first", true);
+        return;
+      }
       if (fmt === "png-white") exportStructurePng(false);
       else if (fmt === "png-transparent") exportStructurePng(true);
       else if (fmt === "svg-white") exportStructureSvg(false);
@@ -26576,8 +26979,9 @@ function exportStructurePng(transparentArg) {
       else if (fmt === "xyz") exportStructureXyz();
       else if (fmt === "smi") exportStructureSmi();
       else if (fmt === "json") exportStructureJson();
+      showPhotonToast("Exported " + fmt.toUpperCase());
     }
-
+  
     molState.exportFormat = "png-white";
     const molExportBtn = document.getElementById("molExportBtn");
     const molExportWrap = document.getElementById("molExportWrap");
@@ -26627,6 +27031,15 @@ function exportStructurePng(transparentArg) {
         e.preventDefault();
         importSmilesOrFormula(e.target.value);
       }
+    });
+
+    onEl("smilesImportBtn", "click", function() {
+      const inp = document.getElementById("smilesImportInput");
+      const val = (inp ? inp.value : "").trim();
+      if (!val) { showPhotonToast("Enter a SMILES, InChI, or formula first", true); return; }
+      const prevLen = molState.atoms.length;
+      importSmilesOrFormula(val);
+      if (molState.atoms.length === 0 && prevLen === 0) showPhotonToast("Could not parse structure", true);
     });
 
     const molFileInput = document.getElementById("molFileInput");
@@ -27152,8 +27565,24 @@ function exportStructurePng(transparentArg) {
     n.addEventListener("input", function() {
       const val = parseFloat(n.value);
       if (!isNaN(val)) {
-        const clamped = Math.max(parseFloat(r.min), Math.min(parseFloat(r.max), val));
-        r.value = clamped;
+        const nMin = n.min !== "" ? parseFloat(n.min) : parseFloat(r.min);
+        const nMax = n.max !== "" ? parseFloat(n.max) : parseFloat(r.max);
+        const clamped = Math.max(nMin, Math.min(nMax, val));
+        if (clamped > parseFloat(r.max)) r.max = String(clamped);
+        if (clamped < parseFloat(r.min)) r.min = String(clamped);
+        r.value = String(clamped);
+        onChangeFn();
+      }
+    });
+    n.addEventListener("blur", function() {
+      const val = parseFloat(n.value);
+      const nMin = n.min !== "" ? parseFloat(n.min) : parseFloat(r.min);
+      const nMax = n.max !== "" ? parseFloat(n.max) : parseFloat(r.max);
+      if (isNaN(val)) {
+        n.value = r.value;
+      } else if (val < nMin || val > nMax) {
+        n.value = String(Math.max(nMin, Math.min(nMax, val)));
+        r.value = n.value;
         onChangeFn();
       }
     });
@@ -27181,6 +27610,8 @@ function exportStructurePng(transparentArg) {
     vlabState.panY = 0;
     const zEl = document.getElementById("vlabZoomReadout");
     if (zEl) zEl.textContent = "100%";
+    const lc = document.getElementById("labCanvas");
+    if (lc) lc.style.touchAction = "pan-y";
   }
 
   function setVLabZoom(newZoom) {
@@ -27413,6 +27844,15 @@ function exportStructurePng(transparentArg) {
     const curY = padT + plotH - (Math.max(0, Math.min(14, curPH)) / 14) * plotH;
     ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
+    if (showDeriv) {
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+      ctx.fillText("— pH", padL + 8, padT + 14);
+      ctx.fillStyle = "#2563eb";
+      ctx.fillText("— ΔpH/ΔV", padL + 50, padT + 14);
+      ctx.fillStyle = "#d97706";
+      ctx.fillText("● Vₑq", padL + 114, padT + 14);
+    }
     const tBufBtn = document.getElementById("titToBufferBtn");
     if (tBufBtn) tBufBtn.disabled = acidType === "strong";
   }
@@ -28438,6 +28878,10 @@ function exportStructurePng(transparentArg) {
     ctx.beginPath(); ctx.arc(toX(sub.tc), toY(sub.pc), 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
     ctx.beginPath(); ctx.arc(toX(T), toY(P), 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.fillStyle = "#8b5cf6"; ctx.fillText("— Subl.", padL + 8, padT + plotH - 36);
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— Melt", padL + 54, padT + plotH - 36);
+    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("— Vap.", padL + 96, padT + plotH - 36);
   }
 
   function computeSpeciationAtPh(type, pka1, pka2, logP, ph) {
@@ -28528,6 +28972,12 @@ function exportStructurePng(transparentArg) {
     ctx.restore();
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(phX, padT + plotH - (pctExt / 100) * plotH, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "600 9.5px Inter, sans-serif";
+    let lx = padL + 8;
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— α₀", lx, padT + 13); lx += 34;
+    if (type !== "neutral") { ctx.fillStyle = "#dc2626"; ctx.fillText("— α₁", lx, padT + 13); lx += 34; }
+    if (type === "diprotic" || type === "amphoteric") { ctx.fillStyle = "#9333ea"; ctx.fillText("— α₂", lx, padT + 13); lx += 34; }
+    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- % Ext.", lx, padT + 13);
   }
   
   function setupVirtualLabs() {
@@ -29238,7 +29688,7 @@ function exportStructurePng(transparentArg) {
       }
     });
 
-    onEl("setLockBtn", "click", function() { closePopover(); lockPlatform("Locked."); });
+    onEl("setLockBtn", "click", function() { closePopover(); lockPlatform("Locked.", true); });
     onEl("setForgetTabBtn", "click", function() {
       try {
         sessionStorage.removeItem("photon_beta_draft_v1");
@@ -29302,14 +29752,37 @@ function exportStructurePng(transparentArg) {
             const obj = JSON.parse(String(reader.result || ""));
             if (!obj || obj.format !== "photon-backup-v1") { flashStatus("Invalid file"); return; }
             if (obj.settings) { photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS, obj.settings); savePhotonSettings(); applyPhotonSettings(); }
-            if (obj.theme === "dark" || obj.theme === "light") localStorage.setItem("photon_theme_v1", obj.theme);
-            if (obj.ptPrefs) { localStorage.setItem("photon_pt_prefs_v1", JSON.stringify(obj.ptPrefs)); loadPtPrefs(); applyPtPrefsToDom(); renderLegend(); renderGrid(); }
-            if (Array.isArray(obj.calcHistory)) localStorage.setItem("photon_calc_history_v1", JSON.stringify(obj.calcHistory));
-            if (Array.isArray(obj.rrlSaved)) localStorage.setItem("labassist_rrl_saved_v1", JSON.stringify(obj.rrlSaved));
+            if (obj.theme === "dark" || obj.theme === "light") {
+              localStorage.setItem("photon_theme_v1", obj.theme);
+              ptState.darkMode = obj.theme === "dark";
+              document.documentElement.setAttribute("data-theme", obj.theme);
+              const ti = document.getElementById("themeIcon"), tl = document.getElementById("themeLabel");
+              if (ti) ti.innerHTML = ptState.darkMode ? UI_ICONS.sun : UI_ICONS.moon;
+              if (tl) tl.textContent = ptState.darkMode ? "Light" : "Dark";
+            }
+            if (obj.ptPrefs) { localStorage.setItem("photon_pt_prefs_v1", JSON.stringify(obj.ptPrefs)); loadPtPrefs(); applyPtPrefsToDom(); }
+            renderLegend();
+            renderGrid();
+            drawMolecule();
+            renderSpectroscopyPanel();
+            renderActiveVLab();
+            if (mol3dState.viewer) {
+              mol3dState.viewer.setBackgroundColor(ptState.darkMode ? 0x0b1120 : 0xf8fafc, 1);
+              mol3dState.viewer.render();
+            }
+            if (Array.isArray(obj.calcHistory)) {
+              calcHistory = obj.calcHistory.slice(0, 25);
+              saveCalcHistory();
+              renderCalcHistory();
+            }
+            if (Array.isArray(obj.rrlSaved)) {
+              localStorage.setItem("labassist_rrl_saved_v1", JSON.stringify(obj.rrlSaved));
+              if (typeof reloadRrlFromStorage === "function") reloadRrlFromStorage();
+            }
             if (Array.isArray(obj.recentTools)) localStorage.setItem("photon_recent_tools_v2", JSON.stringify(obj.recentTools));
             renderRecentTools();
             syncSettingsUi();
-            flashStatus("Restored (reload to sync lists)");
+            flashStatus("Restored ✓");
           } catch (err) { flashStatus("Invalid file"); }
         };
         reader.readAsText(file);
@@ -29338,7 +29811,7 @@ function exportStructurePng(transparentArg) {
       }
       syncSettingsUi();
     });
-    onEl("setResetAllBtn", "click", function() {
+    bindTwoTapConfirm("setResetAllBtn", function() {
       photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS);
       savePhotonSettings();
       applyPhotonSettings();
@@ -29349,8 +29822,8 @@ function exportStructurePng(transparentArg) {
       renderRecentTools();
       syncSettingsUi();
       flashStatus("All reset");
-    });
-
+    }, "Confirm Reset?");
+    
     onEl("setShortcutsBtn", "click", function() {
       closePopover();
       if (scOverlay) scOverlay.classList.add("open");
@@ -29393,12 +29866,19 @@ function exportStructurePng(transparentArg) {
     });
 
     document.querySelectorAll("[data-nav-target]").forEach(function(card) {
-      card.addEventListener("click", function() {
+      function openCard() {
         if (card.dataset.toolName) trackRecentTool(card.dataset.toolName, card.dataset.navTarget);
         switchView(card.dataset.navTarget);
+      }
+      card.addEventListener("click", openCard);
+      card.addEventListener("keydown", function(e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openCard();
+        }
       });
     });
-
+    
     onEl("themeToggle", "click", function() {
       ptState.darkMode = !ptState.darkMode;
       document.documentElement.setAttribute("data-theme", ptState.darkMode ? "dark" : "light");
@@ -29450,6 +29930,68 @@ function exportStructurePng(transparentArg) {
     upgradeStaticUiIcons();
     setupSettingsMenu();  
   }
+
+  document.addEventListener("keydown", function(e) {
+    if (document.body.classList.contains("locked")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (document.querySelector(".feedback-modal-overlay.open")) return;
+
+    if (e.key === "?") {
+      e.preventDefault();
+      const sc = document.getElementById("shortcutsModalOverlay");
+      if (sc) sc.classList.toggle("open");
+      return;
+    }
+
+    if (e.key === "/") {
+      e.preventDefault();
+      const homeActive = document.getElementById("view-home")?.classList.contains("active");
+      const ptActive = document.getElementById("view-periodic")?.classList.contains("active");
+      const laActive = document.getElementById("view-labassist")?.classList.contains("active");
+      if (homeActive) document.getElementById("homeSearchInput")?.focus();
+      else if (ptActive) document.getElementById("searchInput")?.focus();
+      else if (laActive) {
+        const rrlActive = document.getElementById("subtab-rrl")?.classList.contains("active");
+        document.getElementById(rrlActive ? "rrlQueryInput" : "cmpQueryInput")?.focus();
+      }
+      return;
+    }
+
+    if (document.getElementById("view-periodic")?.classList.contains("active")) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        if (typeof ptState._step2D === "function") ptState._step2D(e.key);
+        return;
+      }
+      if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        document.getElementById("toggleCalcDrawerBtn")?.click();
+        return;
+      }
+    }
+
+    if (document.getElementById("view-labs")?.classList.contains("active")) {
+      if (/^[1-9]$/.test(e.key)) {
+        const tabs = document.querySelectorAll("#vlabTabs .subtab-btn");
+        const target = tabs[parseInt(e.key, 10) - 1];
+        if (target) {
+          e.preventDefault();
+          activateVLab(target.dataset.vlab);
+        }
+        return;
+      }
+      if (e.key === " " && tag !== "BUTTON") {
+        const playMap = { titration: "realTitrationBtn", chrom: "runChromAnimBtn", kinetics: "runKinAnimBtn" };
+        const playId = playMap[vlabState.active];
+        if (playId) {
+          e.preventDefault();
+          document.getElementById(playId)?.click();
+        }
+      }
+    }
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initApp);
