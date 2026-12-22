@@ -9232,7 +9232,7 @@
                 <button type="button" class="tool-chip" id="molZoomOutBtn" title="Zoom Out">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
-                <span class="mono" id="molZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 2px;">100%</span>
+                <span class="mono" id="vlabZoomReadout" style="font-size:0.68rem;font-weight:600;color:var(--text-muted);padding:0 3px;">95%</span>
                 <button type="button" class="tool-chip" id="molZoomInBtn" title="Zoom In">
                   <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
                 </button>
@@ -10008,7 +10008,7 @@
                 <input type="range" id="bioCarbPh" min="2.0" max="10.0" step="0.1" value="5.0">
               </div>
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
-                <input type="checkbox" id="bioCarbShowArrh"> Arrhenius Fit (ln k<sub>obs</sub> vs 1/T)
+                <input type="checkbox" id="bioCarbShowArrh"> <span>Arrhenius Fit (ln k<sub>obs</sub> vs 1/T)</span>
               </label>
             </div>
 
@@ -10106,7 +10106,7 @@
                 </div>
               </div>
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
-                <input type="checkbox" id="bioNaShowDeriv" checked> Show dA<sub>260</sub>/dT Melt Peak
+                <input type="checkbox" id="bioNaShowDeriv" checked> <span>Show dA<sub>260</sub>/dT Melt Peak</span>
               </label>
             </div>
 
@@ -10332,22 +10332,55 @@
           <!-- Lab 4: Chromatography Lab -->
           <div id="vlabControls-chrom" style="display:none;">
             <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
+            <div class="field-group">
+              <label for="chromStationary">Stationary Phase</label>
+              <select id="chromStationary" class="input-box">
+                <option value="normal" selected>Normal Phase (Silica)</option>
+                <option value="reverse">Reverse Phase (C18)</option>
+              </select>
+            </div>
             <div class="field-row">
               <div class="field-group">
-                <label for="chromStationary">Stationary Phase</label>
-                <select id="chromStationary" class="input-box">
-                  <option value="normal" selected>Normal Phase (Silica)</option>
-                  <option value="reverse">Reverse Phase (C18)</option>
+                <label for="chromAnalyteA">Analyte A (Blue)</label>
+                <select id="chromAnalyteA" class="input-box">
+                  <option value="hexane">n-Hexane</option>
+                  <option value="naphthalene">Naphthalene</option>
+                  <option value="toluene" selected>Toluene</option>
+                  <option value="ethyl_acetate">Ethyl Acetate</option>
+                  <option value="acetone">Acetone</option>
+                  <option value="phenol">Phenol</option>
+                  <option value="caffeine">Caffeine</option>
+                  <option value="benzoic_acid">Benzoic Acid</option>
                 </select>
               </div>
               <div class="field-group">
-                <label for="chromPolarity">Analyte Mix Polarity</label>
-                <select id="chromPolarity" class="input-box">
-                  <option value="diverse" selected>Low/Mid/High Polarity</option>
-                  <option value="nonpolar">Mostly Non-Polar</option>
-                  <option value="polar">Mostly Polar</option>
+                <label for="chromAnalyteB">Analyte B (Green)</label>
+                <select id="chromAnalyteB" class="input-box">
+                  <option value="hexane">n-Hexane</option>
+                  <option value="naphthalene">Naphthalene</option>
+                  <option value="toluene">Toluene</option>
+                  <option value="ethyl_acetate" selected>Ethyl Acetate</option>
+                  <option value="acetone">Acetone</option>
+                  <option value="phenol">Phenol</option>
+                  <option value="caffeine">Caffeine</option>
+                  <option value="benzoic_acid">Benzoic Acid</option>
                 </select>
               </div>
+            </div>
+            <div class="field-group">
+              <label for="chromAnalyteC">Analyte C (Red)</label>
+              <select id="chromAnalyteC" class="input-box">
+                <option value="none">None</option>
+                <option value="drawn">From Structure Builder</option>
+                <option value="hexane">n-Hexane</option>
+                <option value="naphthalene">Naphthalene</option>
+                <option value="toluene">Toluene</option>
+                <option value="ethyl_acetate">Ethyl Acetate</option>
+                <option value="acetone">Acetone</option>
+                <option value="phenol">Phenol</option>
+                <option value="caffeine" selected>Caffeine</option>
+                <option value="benzoic_acid">Benzoic Acid</option>
+              </select>
             </div>
             <div class="slider-group">
               <div class="slider-header"><span>Mobile Phase Polarity (%)</span><input type="number" id="chromSolvNum" class="num-inline" min="5" max="100" step="1" value="45"></div>
@@ -10361,10 +10394,9 @@
               <div class="slider-header"><span>Flow Rate (mL/min)</span><input type="number" id="chromFlowNum" class="num-inline" min="0.2" max="5.0" step="0.1" value="1.0"></div>
               <input type="range" id="chromFlow" min="0.2" max="5.0" step="0.1" value="1.0">
             </div>
-            <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
               <button type="button" class="primary-btn" id="runChromAnimBtn" style="flex:1;">▶ Run Elution</button>
               <button type="button" class="secondary-btn" id="resetChromAnimBtn">Reset</button>
-              <button type="button" class="secondary-btn" id="chromUseDrawnBtn" style="width:100%;margin-bottom:8px;">+ Plot Drawn Structure</button>
             </div>
             <div class="result-banner" id="chromReadout"></div>
           </div>
@@ -27929,7 +27961,7 @@ function exportStructurePng(transparentArg) {
     kinTimer: null,
     chromDrawnAnalyte: null,
     kinTime: 0,
-    zoom: 1.0,
+    zoom: 0.95,
     panX: 0,
     panY: 0,
     dragStart: null,
@@ -27999,28 +28031,29 @@ function exportStructurePng(transparentArg) {
   }
   
   function resetVLabViewport() {
-    vlabState.zoom = 1.0;
+    vlabState.zoom = 0.95;
     vlabState.panX = 0;
     vlabState.panY = 0;
     const zEl = document.getElementById("vlabZoomReadout");
-    if (zEl) zEl.textContent = "100%";
+    if (zEl) zEl.textContent = "95%";
     const lc = document.getElementById("labCanvas");
     if (lc) lc.style.touchAction = "pan-y";
   }
 
   function setVLabZoom(newZoom) {
-    vlabState.zoom = Math.max(0.75, Math.min(3.5, +newZoom.toFixed(2)));
-    if (vlabState.zoom === 1.0) {
+    const snapped = Math.round(newZoom * 20) / 20;
+    vlabState.zoom = Math.max(0.50, Math.min(3.00, +snapped.toFixed(2)));
+    if (vlabState.zoom <= 0.95) {
       vlabState.panX = 0;
       vlabState.panY = 0;
     }
     const zEl = document.getElementById("vlabZoomReadout");
     if (zEl) zEl.textContent = Math.round(vlabState.zoom * 100) + "%";
     const lc = document.getElementById("labCanvas");
-    if (lc) lc.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
+    if (lc) lc.style.touchAction = vlabState.zoom > 0.95 ? "none" : "pan-y";
     renderActiveVLab();
   }
-
+  
   function activateVLab(labId) {
   stopAllVLabAnimations();
   resetVLabViewport();
@@ -28147,6 +28180,23 @@ function exportStructurePng(transparentArg) {
     ctx.restore();
   }
 
+  function drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, xTitle, yTitle, textColor) {
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    ctx.save();
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (xTitle) ctx.fillText(xTitle, padL + plotW / 2, H - 9);
+    if (yTitle) {
+      ctx.translate(13, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yTitle, 0, 0);
+    }
+    ctx.restore();
+  }
+
   function renderTitrationLab(ctx, W, H, textColor, gridColor) {
     const acidType = document.getElementById("titAcidType").value;
     const indicator = document.getElementById("titIndicator").value;
@@ -28177,25 +28227,29 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").innerHTML =
       "Around the half-equivalence point (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pK<sub>a</sub>. At equivalence, conjugate base hydrolysis shifts pH above 7.0 for weak acids. Toggle ΔpH/ΔV to locate the inflection peak directly.";
     
-    const padL = 46, padR = 20, padT = 18, padB = 34;
+    const padL = 54, padR = 20, padT = 30, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
 
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
-    ctx.font = "600 11px Inter, sans-serif";
+    ctx.font = "600 10.5px Inter, sans-serif";
     ctx.fillStyle = textColor;
+    ctx.textAlign = "right";
     for (let p = 0; p <= 14; p += 2) {
       const y = padT + plotH - (p / 14) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(String(p), 20, y + 4);
+      ctx.fillText(String(p), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     const vStep = maxV > 80 ? 20 : 10;
     for (let v = 0; v <= maxV; v += vStep) {
       const x = padL + (v / maxV) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(v + " mL", x - 14, padT + plotH + 18);
+      ctx.fillText(String(v), x, padT + plotH + 15);
     }
-
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Added NaOH Titrant (mL)", "Solution pH", textColor);
+    
     if (vEq <= maxV) {
       const eqX = padL + (vEq / maxV) * plotW;
       const eqY = padT + plotH - (Math.max(0, Math.min(14, eqPH)) / 14) * plotH;
@@ -28246,11 +28300,11 @@ function exportStructurePng(transparentArg) {
     if (showDeriv) {
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
-      ctx.fillText("— pH", padL + 8, padT + 14);
+      ctx.fillText("— pH", padL + 4, 14);
       ctx.fillStyle = "#2563eb";
-      ctx.fillText("— ΔpH/ΔV", padL + 50, padT + 14);
+      ctx.fillText("— ΔpH/ΔV", padL + 46, 14);
       ctx.fillStyle = "#d97706";
-      ctx.fillText("● Vₑq", padL + 114, padT + 14);
+      ctx.fillText("● Vₑq", padL + 110, 14);
     }
     const tBufBtn = document.getElementById("titToBufferBtn");
     if (tBufBtn) tBufBtn.disabled = acidType === "strong";
@@ -28324,28 +28378,31 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").innerHTML =
       "Ordinary least squares fits y = mx + b across your standard curve (up to 12 points). Unknown sample concentration is solved via C = (A<sub>unknown</sub> − b) / m and multiplied by any dilution factor.";
     
-    const padL = 50, padR = 24, padT = 18, padB = 38;
+    const padL = 56, padR = 24, padT = 26, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxC = Math.max(maxStdC * 1.15, hasUnk && unkConcRaw > 0 ? unkConcRaw * 1.15 : 0, 10);
     const maxA = Math.max(maxStdA * 1.15, hasUnk ? unkAbs * 1.15 : 0, 0.5);
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
-    ctx.font = "600 11px Inter, sans-serif";
+    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const aVal = (maxA / 4) * i;
       const y = padT + plotH - (aVal / maxA) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(aVal.toFixed(2), 10, y + 4);
+      ctx.fillText(aVal.toFixed(2), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let i = 0; i <= 5; i++) {
       const cVal = (maxC / 5) * i;
       const x = padL + (cVal / maxC) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(cVal.toFixed(0), x - 8, padT + plotH + 15);
+      ctx.fillText(cVal.toFixed(0), x, padT + plotH + 15);
     }
-    ctx.fillText("Conc. (" + unit + ")", padL + plotW / 2 - 28, padT + plotH + 31);
-
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Concentration (" + unit + ")", "Absorbance (AU)", textColor);
+    
     const clipPts = [];
     if (intercept >= 0 && intercept <= maxA) clipPts.push({ x: 0, y: intercept });
     const yAtMaxC = slope * maxC + intercept;
@@ -28566,14 +28623,17 @@ function exportStructurePng(transparentArg) {
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
           ctx.fillText(tv + "m", x - 9, padT + plotH + 17);
         }
-        ctx.fillText("A₅₄₀", 8, padT + 8);
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Time (min)", "Absorbance at 540 nm (AU)", textColor);
         const y0 = padT + plotH - (a0 / 1.6) * plotH;
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
         ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + plotW, y0); ctx.stroke();
         ctx.restore();
+        ctx.save();
         ctx.fillStyle = "#d97706";
-        ctx.fillText("t=0 Baseline (" + a0.toFixed(3) + ")", padL + 8, y0 - 6);
-
+        ctx.textAlign = "right";
+        ctx.fillText("t=0 Baseline (" + a0.toFixed(3) + ")", padL + plotW - 6, y0 - 7);
+        ctx.restore();
+        
         ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
           const t = (maxT / 60) * i;
@@ -28901,24 +28961,28 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").textContent =
       "Higher CEC soils hold more reserve acidity (exchangeable H⁺ and Al³⁺), requiring higher CaCO₃ rates to reach optimal pH (6.0–6.5) where N, P, and K availability peaks.";
 
-    const padL = 50, padR = 24, padT = 18, padB = 34;
+    const padL = 54, padR = 24, padT = 26, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
-    ctx.font = "600 11px Inter, sans-serif";
+    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let p = 4; p <= 8; p += 0.5) {
       const y = padT + plotH - ((p - 4) / 4) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText("pH " + p.toFixed(1), 8, y + 4);
+      ctx.fillText(p.toFixed(1), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     const limeStep = maxLime > 12 ? 4 : 2;
     for (let l = 0; l <= maxLime; l += limeStep) {
       const x = padL + (l / maxLime) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(l + " t/ha", x - 14, padT + plotH + 18);
+      ctx.fillText(String(l), x, padT + plotH + 15);
     }
-
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Applied CaCO₃ (t/ha)", "Soil pH", textColor);
+    
     const targY = padT + plotH - ((targetPH - 4) / 4) * plotH;
     ctx.save();
     ctx.setLineDash([4, 4]);
@@ -29407,31 +29471,58 @@ function exportStructurePng(transparentArg) {
     ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 142, padT + 12);
   }
   
-  function getChromAnalytes(mixType) {
-    let base;
-    if (mixType === "nonpolar") {
-      base = [
-        { name: "Analyte 1 (Very Non-polar)", pol: 12, color: "#2563eb" },
-        { name: "Analyte 2 (Non-polar)", pol: 28, color: "#16a34a" },
-        { name: "Analyte 3 (Sl. Polar)", pol: 44, color: "#dc2626" }
-      ];
-    } else if (mixType === "polar") {
-      base = [
-        { name: "Analyte 1 (Mod. Polar)", pol: 58, color: "#2563eb" },
-        { name: "Analyte 2 (Polar)", pol: 76, color: "#16a34a" },
-        { name: "Analyte 3 (Very Polar)", pol: 92, color: "#dc2626" }
-      ];
-    } else {
-      base = [
-        { name: "Compound A (Non-polar)", pol: 20, color: "#2563eb" },
-        { name: "Compound B (Mid-polar)", pol: 52, color: "#16a34a" },
-        { name: "Compound C (Polar)", pol: 82, color: "#dc2626" }
-      ];
-    }
-    if (vlabState.chromDrawnAnalyte) base.push(vlabState.chromDrawnAnalyte);
-    return base;
+  const CHROM_COMPOUNDS = {
+    hexane:        { name: "n-Hexane",       short: "Hex",  pol: 8,  color: "#2563eb" },
+    naphthalene:   { name: "Naphthalene",    short: "Naph", pol: 18, color: "#1d4ed8" },
+    toluene:       { name: "Toluene",        short: "Tol",  pol: 26, color: "#2563eb" },
+    ethyl_acetate: { name: "Ethyl Acetate",  short: "EtOAc",pol: 48, color: "#16a34a" },
+    acetone:       { name: "Acetone",        short: "Acet", pol: 58, color: "#059669" },
+    phenol:        { name: "Phenol",         short: "PhOH", pol: 72, color: "#d97706" },
+    caffeine:      { name: "Caffeine",       short: "Caff", pol: 78, color: "#dc2626" },
+    benzoic_acid:  { name: "Benzoic Acid",   short: "BzOH", pol: 88, color: "#b91c1c" }
+  };
+
+  function getDrawnStructurePolarity() {
+    if (!molState.atoms.length) return null;
+    let tpsa = 0, heavy = molState.atoms.length;
+    const bondSum = {};
+    molState.atoms.forEach(function(a) { bondSum[a.id] = 0; });
+    molState.bonds.forEach(function(b) {
+      const o = typeof b.order === "number" ? b.order : 1;
+      bondSum[b.a] = (bondSum[b.a] || 0) + o;
+      bondSum[b.b] = (bondSum[b.b] || 0) + o;
+    });
+    molState.atoms.forEach(function(a) {
+      const impH = Math.max(0, (VALENCES[a.element] || 4) - (bondSum[a.id] || 0) + (a.charge || 0));
+      if (a.element === "O") tpsa += impH > 0 ? 20.23 : 17.07;
+      if (a.element === "N") tpsa += impH > 0 ? 26.02 : 12.03;
+    });
+    const polIdx = Math.max(8, Math.min(95, Math.round(15 + (tpsa / Math.max(1, heavy)) * 3.8)));
+    const name = (document.getElementById("iupacNameOut").textContent || "Drawn").slice(0, 18);
+    return { name: name + " (★)", short: "★", pol: polIdx, color: "#dc2626" };
   }
-  
+
+  function getChromAnalytes() {
+    const keyA = document.getElementById("chromAnalyteA")?.value || "toluene";
+    const keyB = document.getElementById("chromAnalyteB")?.value || "ethyl_acetate";
+    const keyC = document.getElementById("chromAnalyteC")?.value || "caffeine";
+
+    const list = [];
+    const a = CHROM_COMPOUNDS[keyA] || CHROM_COMPOUNDS.toluene;
+    const b = CHROM_COMPOUNDS[keyB] || CHROM_COMPOUNDS.ethyl_acetate;
+    list.push({ slot: "A", name: a.name, pol: a.pol, color: "#2563eb" });
+    list.push({ slot: "B", name: b.name, pol: b.pol, color: "#16a34a" });
+
+    if (keyC === "drawn") {
+      const drawn = getDrawnStructurePolarity();
+      if (drawn) list.push({ slot: "★", name: drawn.name, pol: drawn.pol, color: "#dc2626" });
+    } else if (keyC !== "none" && CHROM_COMPOUNDS[keyC]) {
+      const c = CHROM_COMPOUNDS[keyC];
+      list.push({ slot: "C", name: c.name, pol: c.pol, color: "#dc2626" });
+    }
+    return list;
+  }
+
   function getKineticsParams() {
     const order = parseInt(document.getElementById("kinOrder").value, 10);
     const catOn = document.getElementById("kinCatalyst").value === "on";
@@ -29444,13 +29535,13 @@ function exportStructurePng(transparentArg) {
     const maxT = Math.max(10, Math.min(200, halfLife * 4));
     return { order: order, ea: ea, kEff: kEff, a0: a0, halfLife: halfLife, maxT: maxT };
   }
+
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
     const mode = document.getElementById("chromStationary").value;
-    const mixType = document.getElementById("chromPolarity").value;
     const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
     const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
     const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
-    const analytes = getChromAnalytes(mixType);
+    const analytes = getChromAnalytes();
     const t0 = (colLen * 0.25) / flow;
     const platesN = Math.round((colLen * 320) / (1 + 0.25 * Math.pow(flow - 1.2, 2)));
 
@@ -29463,7 +29554,7 @@ function exportStructurePng(transparentArg) {
       }
       rf = Math.max(0.05, Math.min(0.95, rf));
       const tr = t0 / rf;
-      return { name: a.name, rf: rf, tr: tr, color: a.color };
+      return { slot: a.slot, name: a.name, rf: rf, tr: tr, color: a.color };
     });
 
     const sortedByTr = computed.slice().sort(function(a, b) { return a.tr - b.tr; });
@@ -29475,24 +29566,25 @@ function exportStructurePng(transparentArg) {
     let rs = Infinity;
     for (let k = 0; k < sortedByTr.length - 1; k++) rs = Math.min(rs, pairRs(sortedByTr[k], sortedByTr[k + 1]));
     if (!Number.isFinite(rs)) rs = 0;
-    const letters = ["A", "B", "C", "★"];
+    const drawnMissing = document.getElementById("chromAnalyteC")?.value === "drawn" && !molState.atoms.length;
 
     document.getElementById("chromReadout").innerHTML =
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">R<sub>f</sub> Values (A / B / C)</div><div class="res-metric-val">' +
+        '<div class="res-metric"><div class="res-metric-label">R<sub>f</sub> Values (' + computed.map(function(c) { return c.slot; }).join(" / ") + ')</div><div class="res-metric-val">' +
           computed.map(function(c) { return c.rf.toFixed(2); }).join(" / ") + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Plates (N) / Res. (R<sub>s</sub>)</div><div class="res-metric-val">' +
+        '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min Res. (R<sub>s</sub>)</div><div class="res-metric-val">' +
           platesN.toLocaleString() + " / " + rs.toFixed(2) + "</div></div>" +
       "</div>" +
-      '<div class="res-note">Retention times (t<sub>r</sub>): ' +
-      computed.map(function(c, idx) {
-        return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';margin-right:3px;"></span><strong>' + letters[idx] + "</strong> " + c.tr.toFixed(2) + "m";
-      }).join(" &nbsp;•&nbsp; ") + "</div>";
+      '<div class="res-note">Retention (t<sub>r</sub>): ' +
+      computed.map(function(c) {
+        return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';margin-right:3px;"></span><strong>' + c.slot + " (" + c.name + ")</strong> " + c.tr.toFixed(2) + "m";
+      }).join(" &nbsp;•&nbsp; ") +
+      (drawnMissing ? '<br><span style="color:#d97706;">Draw a molecule in Structure Builder to plot Analyte ★.</span>' : "") + "</div>";
 
     document.getElementById("labConceptTitle").innerHTML = "Partitioning, Retention Factor (R<sub>f</sub>) &amp; Van Deemter Efficiency";
     document.getElementById("labConceptText").innerHTML =
       "In normal-phase silica chromatography, polar compounds adsorb strongly (lower R<sub>f</sub>, longer t<sub>r</sub>), whereas reverse-phase C18 retains non-polar compounds longer. Optimal flow rate maximizes theoretical plates (N) and peak resolution (R<sub>s</sub>).";
-    
+
     const prog = vlabState.chromProgress;
     const isNarrow = W < 440;
 
@@ -29517,14 +29609,14 @@ function exportStructurePng(transparentArg) {
       ctx.fillText("TLC PLATE (HORIZONTAL)", tlcX, tlcY - 7);
 
       computed.forEach(function(c, idx) {
-        const spotY = tlcY + 14 + idx * ((tlcH - 28) / Math.max(1, computed.length - 1));
+        const spotY = tlcY + 16 + idx * ((tlcH - 32) / Math.max(1, computed.length - 1));
         const spotX = originX + (frontX - originX) * c.rf;
         ctx.fillStyle = c.color;
         ctx.beginPath(); ctx.arc(spotX, spotY, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = textColor; ctx.fillText(letters[idx], tlcX + 8, spotY + 3.5);
+        ctx.fillStyle = textColor; ctx.fillText(c.slot, tlcX + 8, spotY + 3.5);
       });
 
-      const padL = 24, padR = 16, padT = 148, padB = 28;
+      const padL = 32, padR = 16, padT = 148, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
@@ -29533,13 +29625,16 @@ function exportStructurePng(transparentArg) {
       ctx.font = "700 10px Inter, sans-serif";
       ctx.fillText("ELUTION CHROMATOGRAM", padL, padT - 8);
 
-      const ticks = 4;
-      for (let i = 0; i <= ticks; i++) {
-        const tVal = (maxT / ticks) * i;
+      ctx.textAlign = "center";
+      ctx.font = "600 10px Inter, sans-serif";
+      for (let i = 0; i <= 4; i++) {
+        const tVal = (maxT / 4) * i;
         const x = padL + (tVal / maxT) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-        ctx.fillText(tVal.toFixed(1) + "m", x - 12, padT + plotH + 16);
+        ctx.fillText(tVal.toFixed(1), x, padT + plotH + 15);
       }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Retention Time (min)", "Signal", textColor);
 
       const curMaxTime = maxT * prog;
       computed.forEach(function(c) {
@@ -29561,7 +29656,7 @@ function exportStructurePng(transparentArg) {
       return;
     }
 
-    const tlcX = 16, tlcY = 22, tlcW = 115, tlcH = H - 54;
+    const tlcX = 16, tlcY = 24, tlcW = 115, tlcH = H - 64;
     ctx.strokeStyle = textColor;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(tlcX, tlcY, tlcW, tlcH);
@@ -29576,33 +29671,37 @@ function exportStructurePng(transparentArg) {
     ctx.beginPath(); ctx.moveTo(tlcX + 6, originY); ctx.lineTo(tlcX + tlcW - 6, originY); ctx.stroke();
     ctx.restore();
 
-    ctx.font = "600 10px Inter, sans-serif";
+    ctx.font = "700 10px Inter, sans-serif";
     ctx.fillStyle = textColor;
-    ctx.fillText("TLC PLATE", tlcX + 28, tlcY - 6);
+    ctx.fillText("TLC PLATE", tlcX + 28, tlcY - 7);
 
     computed.forEach(function(c, idx) {
-      const spotX = tlcX + 20 + idx * ((tlcW - 40) / Math.max(1, computed.length - 1));
+      const spotX = tlcX + 22 + idx * ((tlcW - 44) / Math.max(1, computed.length - 1));
       const spotY = originY - (originY - frontY) * c.rf;
       ctx.fillStyle = c.color;
       ctx.beginPath(); ctx.arc(spotX, spotY, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = textColor; ctx.fillText(letters[idx], spotX - 3, originY + 13);
+      ctx.fillStyle = textColor; ctx.fillText(c.slot, spotX - 4, originY + 13);
     });
 
-    const padL = 165, padR = 20, padT = 22, padB = 34;
+    const padL = 165, padR = 20, padT = 24, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
-    ctx.font = "600 11px Inter, sans-serif";
-    ctx.fillText("ELUTION CHROMATOGRAM", padL, tlcY - 6);
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("ELUTION CHROMATOGRAM", padL, tlcY - 7);
 
+    ctx.textAlign = "center";
+    ctx.font = "600 10.5px Inter, sans-serif";
     for (let i = 0; i <= 5; i++) {
       const tVal = (maxT / 5) * i;
       const x = padL + (tVal / maxT) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(tVal.toFixed(1) + "m", x - 12, padT + plotH + 18);
+      ctx.fillText(tVal.toFixed(1), x, padT + plotH + 15);
     }
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Retention Time (min)", "", textColor);
 
     const curMaxTime = maxT * prog;
     computed.forEach(function(c) {
@@ -29624,7 +29723,8 @@ function exportStructurePng(transparentArg) {
   }
 
   function renderKineticsLab(ctx, W, H, textColor, gridColor) {
-    const kp = getKineticsParams(); const { order, ea, kEff, a0,halfLife, maxT } = kp;
+    const kp = getKineticsParams();
+    const order = kp.order, ea = kp.ea, kEff = kp.kEff, a0 = kp.a0, halfLife = kp.halfLife, maxT = kp.maxT;
 
     function concAt(t) {
       if (order === 0) return Math.max(0, a0 - kEff * t);
@@ -29637,7 +29737,7 @@ function exportStructurePng(transparentArg) {
         '<div class="res-metric"><div class="res-metric-label">Effective Rate k(T)</div><div class="res-metric-val">' + formatLabNumberHtml(kEff, 3) + "</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Half-Life (t<sub>1/2</sub>)</div><div class="res-metric-val">' + halfLife.toFixed(2) + ' s</div><div class="res-metric-sub">E<sub>a</sub> = ' + (ea / 1000) + " kJ/mol</div></div>" +
       "</div>";
-    
+
     document.getElementById("labConceptTitle").textContent = "Integrated Rate Laws & Arrhenius Temperature Dependence";
     document.getElementById("labConceptText").textContent =
       "0th-order reactions yield linear [A] vs. t plots; 1st-order reactions yield linear ln[A] vs. t (half-life independent of [A]₀); 2nd-order reactions yield linear 1/[A] vs. t. Raising temperature or adding a catalyst accelerates k exponentially.";
@@ -29645,18 +29745,22 @@ function exportStructurePng(transparentArg) {
     const isNarrow = W < 460;
     const animT = Math.min(maxT, vlabState.kinTime);
     const curA = concAt(animT);
+    const rightTitle = order === 0 ? "[A] vs. Time (Linear)" : (order === 1 ? "ln[A] vs. Time (Linear)" : "1/[A] vs. Time (Linear)");
 
     if (isNarrow) {
-      const pL = 44, pR = 16, pW = W - pL - pR;
-      const h1 = (H - 76) / 2;
-      const t1 = 22, t2 = t1 + h1 + 42;
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      const pL = 52, pR = 16, pW = W - pL - pR;
+      const h1 = (H - 86) / 2;
+      const t1 = 24, t2 = t1 + h1 + 42;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
       ctx.fillText("[A] vs. Time (t = " + animT.toFixed(1) + "s, [A] = " + curA.toFixed(3) + " M)", pL, 13);
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "right";
       for (let i = 0; i <= 3; i++) {
         const y = t1 + (h1 / 3) * i;
         ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
-        ctx.fillText((a0 * (1 - i / 3)).toFixed(2), 6, y + 3.5);
+        ctx.fillText((a0 * (1 - i / 3)).toFixed(2), pL - 6, y + 3.5);
       }
+      ctx.textAlign = "left";
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
       for (let i = 0; i <= 50; i++) {
         const t = (maxT / 50) * i, x = pL + (t / maxT) * pW, y = t1 + h1 - (concAt(t) / a0) * h1;
@@ -29666,50 +29770,55 @@ function exportStructurePng(transparentArg) {
       ctx.fillStyle = "#d97706";
       ctx.beginPath(); ctx.arc(pL + (animT / maxT) * pW, t1 + h1 - (curA / a0) * h1, 5, 0, Math.PI * 2); ctx.fill();
 
-      const rightTitle = order === 0 ? "[A] vs. Time (Linear)" : (order === 1 ? "ln[A] vs. Time (Linear)" : "1/[A] vs. Time (Linear)");
-      ctx.fillStyle = textColor; ctx.fillText(rightTitle, pL, t2 - 8);
+      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText(rightTitle, pL, t2 - 8);
       const vals = [];
       for (let i = 0; i <= 50; i++) {
         const t = (maxT / 50) * i, c = Math.max(1e-4, concAt(t));
         vals.push(order === 0 ? c : (order === 1 ? Math.log(c) : 1 / c));
       }
       const minV = Math.min.apply(null, vals), maxV = Math.max.apply(null, vals), spanV = Math.max(0.1, maxV - minV);
-      ctx.strokeStyle = gridColor;
+      ctx.strokeStyle = gridColor; ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
       for (let i = 0; i <= 3; i++) {
         const y = t2 + (h1 / 3) * i;
         ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
-        ctx.fillText((maxV - (spanV / 3) * i).toFixed(1), 6, y + 3.5);
+        ctx.fillText((maxV - (spanV / 3) * i).toFixed(1), pL - 6, y + 3.5);
       }
+      ctx.textAlign = "left";
       ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.4; ctx.beginPath();
       vals.forEach(function(v, idx) {
         const x = pL + (idx / 50) * pW, y = t2 + h1 - ((v - minV) / spanV) * h1;
         if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
+      ctx.textAlign = "center";
       for (let k = 0; k <= 4; k++) {
         ctx.fillStyle = textColor;
-        ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", pL + (k / 4) * pW - 8, t2 + h1 + 14);
+        ctx.fillText(((maxT / 4) * k).toFixed(0), pL + (k / 4) * pW, t2 + h1 + 14);
       }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, pL, pR, t1, H - (t2 + h1), "Time (s)", "", textColor);
       return;
     }
 
-    const halfW = (W - 96) / 2;
-    const padT = 26, padB = 34, plotH = H - padT - padB;
-    const L1 = 44;
-    ctx.strokeStyle = gridColor;
-    ctx.fillStyle = textColor;
-    ctx.font = "600 11px Inter, sans-serif";
+    const L1 = 54, gap = 58, halfW = (W - L1 - gap - 20) / 2;
+    const padT = 28, padB = 40, plotH = H - padT - padB;
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
     ctx.fillText("[A] vs. Time (" + animT.toFixed(1) + "s → " + curA.toFixed(3) + " M)", L1, 14);
+    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
       ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + halfW, y); ctx.stroke();
-      ctx.fillText((a0 * (1 - i / 4)).toFixed(2), 6, y + 4);
+      ctx.fillText((a0 * (1 - i / 4)).toFixed(2), L1 - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let k = 0; k <= 4; k++) {
       const x = L1 + (k / 4) * halfW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", x - 9, padT + plotH + 17);
+      ctx.fillText(((maxT / 4) * k).toFixed(0), x, padT + plotH + 15);
     }
+    ctx.textAlign = "left";
     ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
     ctx.lineWidth = 2.6;
     ctx.beginPath();
@@ -29726,9 +29835,8 @@ function exportStructurePng(transparentArg) {
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2); ctx.fill();
 
-    const L2 = L1 + halfW + 52;
-    const rightTitle = order === 0 ? "[A] vs. Time (Linear)" : (order === 1 ? "ln[A] vs. Time (Linear)" : "1/[A] vs. Time (Linear)");
-    ctx.fillStyle = textColor;
+    const L2 = L1 + halfW + gap;
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
     ctx.fillText(rightTitle, L2, 14);
 
     const vals = [];
@@ -29741,18 +29849,20 @@ function exportStructurePng(transparentArg) {
     const maxV = Math.max.apply(null, vals);
     const spanV = Math.max(0.1, maxV - minV);
 
-    ctx.strokeStyle = gridColor;
+    ctx.strokeStyle = gridColor; ctx.font = "600 10.5px Inter, sans-serif"; ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
       ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + halfW, y); ctx.stroke();
       ctx.fillStyle = textColor;
-      ctx.fillText((maxV - (spanV / 4) * i).toFixed(1), L2 - 34, y + 4);
+      ctx.fillText((maxV - (spanV / 4) * i).toFixed(1), L2 - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let k = 0; k <= 4; k++) {
       const x = L2 + (k / 4) * halfW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(((maxT / 4) * k).toFixed(0) + "s", x - 9, padT + plotH + 17);
+      ctx.fillText(((maxT / 4) * k).toFixed(0), x, padT + plotH + 15);
     }
+    ctx.textAlign = "left";
 
     ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.lineWidth = 2.6;
@@ -29763,8 +29873,11 @@ function exportStructurePng(transparentArg) {
       if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
-  }
 
+    drawLabAxesTitles(ctx, W, H, L1, W - L1 - halfW, padT, padB, "Time (s)", "[A] (M)", textColor);
+    drawLabAxesTitles(ctx, W, H, L2, 20, padT, padB, "Time (s)", "", textColor);
+  }
+  
   function renderCftLab(ctx, W, H, textColor) {
     const preset = document.getElementById("cftPreset").value;
     if (preset === "fe_h2o") {
@@ -30165,7 +30278,7 @@ function exportStructurePng(transparentArg) {
 
     const minT = Math.min(-120, sub.tt - 50), maxT = Math.max(sub.tc + 40, T + 20);
     const logPMin = -3, logPMax = Math.max(2.6, Math.log10(Math.max(sub.pc, P) * 1.4));
-    const padL = 52, padR = 20, padT = 20, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const padL = 56, padR = 20, padT = 28, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
     function toX(tVal) { return padL + ((tVal - minT) / (maxT - minT)) * plotW; }
     function toY(pVal) {
       const lp = Math.max(logPMin, Math.min(logPMax, Math.log10(Math.max(1e-4, pVal))));
@@ -30173,17 +30286,21 @@ function exportStructurePng(transparentArg) {
     }
 
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let lp = Math.ceil(logPMin); lp <= Math.floor(logPMax); lp++) {
       const y = toY(Math.pow(10, lp));
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(lp >= 0 ? (Math.pow(10, lp) + " atm") : ("10" + toSuperscriptStr(String(lp))), 4, y + 4);
+      ctx.fillText(lp >= 0 ? String(Math.pow(10, lp)) : ("10" + toSuperscriptStr(String(lp))), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let i = 0; i <= 5; i++) {
       const tv = minT + ((maxT - minT) / 5) * i, x = toX(tv);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(tv.toFixed(0) + "°C", x - 14, padT + plotH + 17);
+      ctx.fillText(tv.toFixed(0), x, padT + plotH + 15);
     }
-
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Temperature (°C)", "Pressure (atm)", textColor);
+    
     ctx.strokeStyle = "#8b5cf6"; ctx.lineWidth = 2.4; ctx.beginPath();
     for (let s = 0; s <= 25; s++) {
       const tv = minT + ((sub.tt - minT) / 25) * s;
@@ -30271,19 +30388,23 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").textContent =
       "Uncharged forms partition into organic solvent (blue/purple α curves vs. dashed green extraction %). Multiple small washes outperform one large wash.";
 
-    const padL = 46, padR = 20, padT = 20, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + plotH - (i / 4) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText((i * 25) + "%", 8, y + 4);
+      ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let p = 0; p <= 14; p += 2) {
       const x = padL + (p / 14) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText("pH " + p, x - 12, padT + plotH + 17);
+      ctx.fillText(String(p), x, padT + plotH + 15);
     }
-
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Aqueous pH", "Species / Extraction (%)", textColor);
+    
     function drawCurve(col, fn, dashed) {
       ctx.save();
       if (dashed) ctx.setLineDash([5, 3]);
@@ -30309,12 +30430,12 @@ function exportStructurePng(transparentArg) {
     ctx.restore();
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(phX, padT + plotH - (pctExt / 100) * plotH, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.font = "600 9.5px Inter, sans-serif";
-    let lx = padL + 8;
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— α₀", lx, padT + 13); lx += 34;
-    if (type !== "neutral") { ctx.fillStyle = "#dc2626"; ctx.fillText("— α₁", lx, padT + 13); lx += 34; }
-    if (type === "diprotic" || type === "amphoteric") { ctx.fillStyle = "#9333ea"; ctx.fillText("— α₂", lx, padT + 13); lx += 34; }
-    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- % Ext.", lx, padT + 13);
+    ctx.font = "600 10px Inter, sans-serif";
+    let lx = padL + 4;
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— α₀", lx, 14); lx += 34;
+    if (type !== "neutral") { ctx.fillStyle = "#dc2626"; ctx.fillText("— α₁", lx, 14); lx += 34; }
+    if (type === "diprotic" || type === "amphoteric") { ctx.fillStyle = "#9333ea"; ctx.fillText("— α₂", lx, 14); lx += 34; }
+    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- % Ext.", lx, 14);
   }
   
   function setupVirtualLabs() {
@@ -30324,8 +30445,8 @@ function exportStructurePng(transparentArg) {
     });
 
     const labCanvas = document.getElementById("labCanvas");
-    onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.25); });
-    onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.25); });
+    onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.05); });
+    onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.05); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
     onEl("vlabExportBtn", "click", function() {
       const fmt = document.getElementById("vlabExportFormatSelect")?.value || "png";
@@ -30464,7 +30585,7 @@ function exportStructurePng(transparentArg) {
         const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
         const t0 = (colLen * 0.25) / flow;
         rows.push("Analyte,Polarity_Index,Rf,Retention_Time_min");
-        getChromAnalytes(document.getElementById("chromPolarity").value).forEach(function(an) {
+        getChromAnalytes().forEach(function(an) {
           let rf = mode === "normal" ? (0.08 + 0.84 * (solvPol / (solvPol + an.pol * 0.9))) : (0.08 + 0.84 * ((solvPol + an.pol) / 200));
           rf = Math.max(0.05, Math.min(0.95, rf));
           rows.push('"' + an.name + '",' + an.pol + "," + rf.toFixed(3) + "," + (t0 / rf).toFixed(3));
@@ -30831,8 +30952,10 @@ function exportStructurePng(transparentArg) {
     bindRangeAndNumber("chromLen", "chromLenNum", renderActiveVLab);
     bindRangeAndNumber("chromFlow", "chromFlowNum", renderActiveVLab);
     onEl("chromStationary", "change", renderActiveVLab);
-    onEl("chromPolarity", "change", renderActiveVLab);
-
+    ["chromAnalyteA", "chromAnalyteB", "chromAnalyteC"].forEach(function(id) {
+      onEl(id, "change", renderActiveVLab);
+    });
+    
     onEl("runChromAnimBtn", "click", function() {
       if (vlabState.chromTimer) { stopAllVLabAnimations(); return; }
       vlabState.chromProgress = 0.05;
@@ -30928,27 +31051,6 @@ function exportStructurePng(transparentArg) {
     onEl("soilToTechBtn", "click", function() {
       switchView("labassist");
       activateLabSubtab("technical", "soil");
-    });
-
-    onEl("chromUseDrawnBtn", "click", function() {
-      if (!molState.atoms.length) return;
-      let tpsa = 0, heavy = molState.atoms.length;
-      const bondSum = {};
-      molState.atoms.forEach(function(a) { bondSum[a.id] = 0; });
-      molState.bonds.forEach(function(b) {
-        const o = typeof b.order === "number" ? b.order : 1;
-        bondSum[b.a] = (bondSum[b.a] || 0) + o;
-        bondSum[b.b] = (bondSum[b.b] || 0) + o;
-      });
-      molState.atoms.forEach(function(a) {
-        const impH = Math.max(0, (VALENCES[a.element] || 4) - (bondSum[a.id] || 0) + (a.charge || 0));
-        if (a.element === "O") tpsa += impH > 0 ? 20.23 : 17.07;
-        if (a.element === "N") tpsa += impH > 0 ? 26.02 : 12.03;
-      });
-      const polIdx = Math.max(8, Math.min(95, Math.round(15 + (tpsa / Math.max(1, heavy)) * 3.8)));
-      const name = (document.getElementById("iupacNameOut").textContent || "Drawn").slice(0, 18);
-      vlabState.chromDrawnAnalyte = { name: name + " (★)", pol: polIdx, color: "#9333ea" };
-      renderActiveVLab();
     });
 
     onEl("kinToRateLawBtn", "click", function() {
