@@ -10171,21 +10171,33 @@
 
               <div id="envWsDosagBox">
                 <div class="slider-group">
-                  <div class="slider-header"><span>Upstream BOD₅ Load (mg/L)</span><input type="number" id="envBodNum" class="num-inline" min="2" max="60" step="1" value="22"></div>
-                  <input type="range" id="envBod" min="2" max="60" step="1" value="22">
+                  <div class="slider-header"><span>Raw Effluent BOD₅ (mg/L)</span><input type="number" id="envBodNum" class="num-inline" min="2" max="80" step="1" value="28"></div>
+                  <input type="range" id="envBod" min="2" max="60" step="1" value="28">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Treatment BOD Removal (%)</span><input type="number" id="envBodRemovalNum" class="num-inline" min="0" max="95" step="5" value="20"></div>
+                  <input type="range" id="envBodRemoval" min="0" max="95" step="5" value="20">
                 </div>
                 <div class="slider-group">
                   <div class="slider-header"><span>NO₃⁻ / PO₄³⁻ Runoff (×)</span><input type="number" id="envNutNum" class="num-inline" min="1.0" max="3.0" step="0.1" value="1.4"></div>
                   <input type="range" id="envNut" min="1.0" max="3.0" step="0.1" value="1.4">
                 </div>
-                <div class="field-row">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
                   <div class="field-group">
-                    <label for="envStreamTemp">Water Temp. (°C)</label>
+                    <label for="envStreamTemp">Temp (°C)</label>
                     <input type="number" id="envStreamTemp" class="input-box mono" min="5" max="38" step="1" value="24">
                   </div>
                   <div class="field-group">
-                    <label for="envStreamFlow">Flow Speed (km/h)</label>
+                    <label for="envStreamFlow">Flow (km/h)</label>
                     <input type="number" id="envStreamFlow" class="input-box mono" min="0.5" max="5.0" step="0.5" value="2.0">
+                  </div>
+                  <div class="field-group">
+                    <label for="envReaerFactor">Rapids k₂</label>
+                    <select id="envReaerFactor" class="input-box">
+                      <option value="0.6">Calm (0.6×)</option>
+                      <option value="1.0" selected>Normal</option>
+                      <option value="1.8">Rapids (1.8×)</option>
+                    </select>
                   </div>
                 </div>
               </div>
@@ -10201,9 +10213,16 @@
                     </select>
                   </div>
                   <div class="field-group">
-                    <label for="envMetalInit">Initial Spike (mg/L)</label>
-                    <input type="number" id="envMetalInit" class="input-box mono" min="1" max="100" step="1" value="25">
+                    <label for="envMetalView">Plot View</label>
+                    <select id="envMetalView" class="input-box">
+                      <option value="solubility" selected>Solubility vs. pH</option>
+                      <option value="isotherm">Carbon Isotherm (qₑ)</option>
+                    </select>
                   </div>
+                </div>
+                <div class="field-group">
+                  <label for="envMetalInit">Initial Metal Spike (mg/L)</label>
+                  <input type="number" id="envMetalInit" class="input-box mono" min="1" max="100" step="1" value="25">
                 </div>
                 <div class="slider-group">
                   <div class="slider-header"><span>Treatment pH</span><input type="number" id="envMetalPhNum" class="num-inline" min="5.0" max="11.5" step="0.1" value="8.8"></div>
@@ -10216,13 +10235,19 @@
               </div>
 
               <div id="envWsAcidBox" style="display:none;">
-                <div class="field-group">
-                  <label for="envWatershedAlk">Watershed Alkalinity (mg CaCO₃/L)</label>
-                  <select id="envWatershedAlk" class="input-box">
-                    <option value="12">Granite Basin — Low (12 mg/L)</option>
-                    <option value="65" selected>Mixed Loam — Moderate (65 mg/L)</option>
-                    <option value="180">Limestone Karst — High (180 mg/L)</option>
-                  </select>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="envWatershedAlk">Natural Alkalinity (CaCO₃)</label>
+                    <select id="envWatershedAlk" class="input-box">
+                      <option value="12">Granite (12 mg/L)</option>
+                      <option value="65" selected>Mixed Loam (65 mg/L)</option>
+                      <option value="180">Limestone (180 mg/L)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="envLimeRemed">Liming Dose (mg/L)</label>
+                    <input type="number" id="envLimeRemed" class="input-box mono" min="0" max="200" step="10" value="0">
+                  </div>
                 </div>
                 <div class="slider-group">
                   <div class="slider-header"><span>Acid Rain Load (meq H⁺/L)</span><input type="number" id="envAcidLoadNum" class="num-inline" min="0" max="4.0" step="0.05" value="0.90"></div>
@@ -10233,10 +10258,20 @@
 
             <!-- 2. Atmospheric CO2 & Ocean Acidification -->
             <div id="envPanel-ocean" style="display:none;">
-              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
-                <button type="button" class="chip-btn env-co2-preset" data-pco2="280">Pre-Ind. (280)</button>
-                <button type="button" class="chip-btn env-co2-preset" data-pco2="425">Present (425)</button>
-                <button type="button" class="chip-btn env-co2-preset" data-pco2="800">2100 High (800)</button>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label>Atmospheric CO₂ Scenarios (ppm)</label>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  <button type="button" class="chip-btn env-co2-preset" data-pco2="280">Pre-Industrial (280)</button>
+                  <button type="button" class="chip-btn env-co2-preset" data-pco2="425">Present Day (425)</button>
+                  <button type="button" class="chip-btn env-co2-preset" data-pco2="800">2100 High (800)</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="envOceanView">Plot View</label>
+                <select id="envOceanView" class="input-box">
+                  <option value="omega" selected>Ω(arag) &amp; pH vs. pCO₂</option>
+                  <option value="bjerrum">Bjerrum Carbonate Speciation (%)</option>
+                </select>
               </div>
               <div class="slider-group">
                 <div class="slider-header"><span>Atmospheric pCO₂ (ppm)</span><input type="number" id="envPco2Num" class="num-inline" min="180" max="1200" step="5" value="425"></div>
@@ -10275,6 +10310,23 @@
                   </select>
                 </div>
               </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="envPhytoPlant">Phyto. Strategy</label>
+                  <select id="envPhytoPlant" class="input-box">
+                    <option value="1.0" selected>Brassica juncea (Standard)</option>
+                    <option value="1.45">Pteris / Noccaea (Hyperacc.)</option>
+                    <option value="1.9">EDTA Chelate-Assisted</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="envSoilView">Plot View</label>
+                  <select id="envSoilView" class="input-box">
+                    <option value="ph" selected>Mobility vs. Soil pH</option>
+                    <option value="decay">Remediation Over Years</option>
+                  </select>
+                </div>
+              </div>
               <div class="slider-group">
                 <div class="slider-header"><span>Soil pH</span><input type="number" id="envSoilPhNum" class="num-inline" min="4.0" max="8.5" step="0.1" value="5.5"></div>
                 <input type="range" id="envSoilPh" min="4.0" max="8.5" step="0.1" value="5.5">
@@ -10305,30 +10357,37 @@
                 <div class="slider-header"><span>Reactive VOCs (ppbC)</span><input type="number" id="envVocNum" class="num-inline" min="20" max="700" step="10" value="280"></div>
                 <input type="range" id="envVoc" min="20" max="700" step="10" value="280">
               </div>
-              <div class="field-row">
+              <div style="display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:6px;margin-bottom:8px;">
                 <div class="field-group">
-                  <label for="envUvLevel">Solar UV Index</label>
+                  <label for="envUvLevel">Solar UV</label>
                   <select id="envUvLevel" class="input-box">
-                    <option value="0.45">Overcast (0.45×)</option>
-                    <option value="1.0" selected>Clear Midday (1.0×)</option>
-                    <option value="1.4">Extreme UV (1.4×)</option>
+                    <option value="0.45">Overcast</option>
+                    <option value="1.0" selected>Clear</option>
+                    <option value="1.4">Extreme</option>
                   </select>
                 </div>
                 <div class="field-group">
-                  <label for="envInversion">Mixing Layer</label>
+                  <label for="envInversion">Mixing</label>
                   <select id="envInversion" class="input-box">
-                    <option value="1.55">Thermal Inversion</option>
-                    <option value="1.0" selected>Normal Urban</option>
-                    <option value="0.65">Windy / Well-Mixed</option>
+                    <option value="1.55">Inversion</option>
+                    <option value="1.0" selected>Normal</option>
+                    <option value="0.65">Windy</option>
                   </select>
+                </div>
+                <div class="field-group">
+                  <label for="envSmogTemp">T (°C)</label>
+                  <input type="number" id="envSmogTemp" class="input-box mono" min="10" max="44" step="1" value="30">
                 </div>
               </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                <input type="checkbox" id="envSmogWeekend"> <span>Weekend Effect (−40% NOₓ Traffic)</span>
+              </label>
             </div>
 
             <div class="result-banner" id="envReadout"></div>
             <button type="button" class="vlab-linker-btn" id="envContextLinkerBtn">Water Quality Assays</button>
           </div>
-
+          
           <!-- Lab 4: Chromatography Lab -->
           <div id="vlabControls-chrom" style="display:none;">
             <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
@@ -28509,7 +28568,6 @@ function exportStructurePng(transparentArg) {
         const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
         const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
         const alphaEq = 52.7;
-        const maxT = Math.max(15, Math.min(180, p.tHalf * 5));
         const obs0 = alpha0 * conc, obsEq = alphaEq * conc;
 
         out.innerHTML =
@@ -28523,7 +28581,6 @@ function exportStructurePng(transparentArg) {
       } else {
         const subKey = document.getElementById("bioCarbSubstrate").value;
         const a0 = subKey === "sucrose" ? 0.000 : 0.085;
-        const aMax = 1.42;
         const baseNote = subKey === "sucrose"
           ? "Zero baseline (A<sub>540</sub> = 0.000): non-reducing α1↔β2 bond"
           : "Positive baseline (A<sub>540</sub> = 0.085): existing starch reducing ends";
@@ -28538,7 +28595,7 @@ function exportStructurePng(transparentArg) {
           "Sucrose is a non-reducing disaccharide (both anomeric carbons are locked in the glycosidic bond), giving a true zero-absorbance baseline (A<sub>540</sub> = 0.000) prior to invertase cleavage. Starch retains free terminal reducing ends, starting with a small positive baseline signal before α-amylase hydrolysis. Fitting ln k<sub>obs</sub> vs. 1/T yields the enzymatic activation energy E<sub>a</sub>.";
       }
 
-      const padL = 52, padR = 24, padT = 22, padB = 36, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 56, padR = 24, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
 
       if (p.showArrh) {
@@ -28548,18 +28605,20 @@ function exportStructurePng(transparentArg) {
         const toX = function(invT) { return padL + ((invT - minX) / (maxX - minX)) * plotW; };
         const toY = function(lnk) { return padT + plotH - ((lnk - minY) / (maxY - minY)) * plotH; };
 
+        ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const yv = minY + ((maxY - minY) / 4) * i, y = toY(yv);
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-          ctx.fillText(yv.toFixed(1), 8, y + 4);
+          ctx.fillText(yv.toFixed(1), padL - 7, y + 3.5);
         }
+        ctx.textAlign = "center";
         [3.15, 3.25, 3.35, 3.45].forEach(function(xv) {
           const x = toX(xv);
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-          ctx.fillText(xv.toFixed(2), x - 12, padT + plotH + 16);
+          ctx.fillText(xv.toFixed(2), x, padT + plotH + 15);
         });
-        ctx.fillText("1000 / T (K⁻¹)", padL + plotW / 2 - 34, padT + plotH + 31);
-        ctx.fillText("ln k", 6, padT + 8);
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "1000 / T (K⁻¹)", "ln k(obs)", textColor);
 
         ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
         ctx.moveTo(toX(minX), toY(p.slope * minX + p.intercept));
@@ -28574,7 +28633,7 @@ function exportStructurePng(transparentArg) {
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
         ctx.beginPath(); ctx.arc(toX(curInv), toY(Math.log(p.kCur)), 6.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = textColor;
-        ctx.fillText("Slope = −Eₐ/R  →  Eₐ = " + p.eaKj.toFixed(1) + " kJ/mol", padL + 8, padT + 14);
+        ctx.fillText("Slope = −Eₐ/R  →  Eₐ = " + p.eaKj.toFixed(1) + " kJ/mol", padL + 4, 14);
         return;
       }
 
@@ -28585,21 +28644,26 @@ function exportStructurePng(transparentArg) {
         const alphaEq = 52.7;
         const maxT = Math.max(15, Math.min(180, p.tHalf * 5));
         const maxRot = 120 * conc;
+        ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const v = (maxRot / 4) * i, y = padT + plotH - (v / maxRot) * plotH;
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-          ctx.fillText(v.toFixed(1) + "°", 6, y + 4);
+          ctx.fillText(v.toFixed(1) + "°", padL - 7, y + 3.5);
         }
+        ctx.textAlign = "center";
         for (let i = 0; i <= 4; i++) {
           const tv = (maxT / 4) * i, x = padL + (tv / maxT) * plotW;
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-          ctx.fillText(tv.toFixed(0) + "m", x - 9, padT + plotH + 17);
+          ctx.fillText(tv.toFixed(0), x, padT + plotH + 15);
         }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Time (min)", "Observed Rotation (°)", textColor);
+
         const eqY = padT + plotH - ((alphaEq * conc) / maxRot) * plotH;
         ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
         ctx.beginPath(); ctx.moveTo(padL, eqY); ctx.lineTo(padL + plotW, eqY); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#d97706"; ctx.fillText("Equilibrium (+52.7° specific)", padL + 8, eqY - 6);
+        ctx.fillStyle = "#d97706"; ctx.fillText("--- Equilibrium (+52.7° specific)", padL + 4, 14);
 
         ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
@@ -28613,17 +28677,21 @@ function exportStructurePng(transparentArg) {
         const subKey = document.getElementById("bioCarbSubstrate").value;
         const a0 = subKey === "sucrose" ? 0.000 : 0.085;
         const aMax = 1.42, maxT = 40;
+        ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const av = (1.6 / 4) * i, y = padT + plotH - (av / 1.6) * plotH;
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-          ctx.fillText(av.toFixed(1), 16, y + 4);
+          ctx.fillText(av.toFixed(1), padL - 7, y + 3.5);
         }
+        ctx.textAlign = "center";
         for (let i = 0; i <= 4; i++) {
           const tv = (maxT / 4) * i, x = padL + (tv / maxT) * plotW;
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-          ctx.fillText(tv + "m", x - 9, padT + plotH + 17);
+          ctx.fillText(String(tv), x, padT + plotH + 15);
         }
+        ctx.textAlign = "left";
         drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Time (min)", "Absorbance at 540 nm (AU)", textColor);
+
         const y0 = padT + plotH - (a0 / 1.6) * plotH;
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
         ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + plotW, y0); ctx.stroke();
@@ -28633,7 +28701,7 @@ function exportStructurePng(transparentArg) {
         ctx.textAlign = "right";
         ctx.fillText("t=0 Baseline (" + a0.toFixed(3) + ")", padL + plotW - 6, y0 - 7);
         ctx.restore();
-        
+
         ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
           const t = (maxT / 60) * i;
@@ -28683,18 +28751,22 @@ function exportStructurePng(transparentArg) {
       conceptText.innerHTML =
         "Longer saturated acyl chains increase van der Waals packing and raise T<sub>m</sub>, whereas <em>cis</em>-double bonds introduce kinks that sharply lower T<sub>m</sub>. Adding cholesterol dampens cooperativity (broadening the DSC C<sub>p</sub> peak) and buffers membrane fluidity into a liquid-ordered state.";
 
-      const minT = -40, maxT = 80, padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const minT = -40, maxT = 80, padL = 56, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "right";
       for (let i = 0; i <= 4; i++) {
         const y = padT + plotH - (i / 4) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-        ctx.fillText((i * 25) + "%", 8, y + 4);
+        ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
       }
+      ctx.textAlign = "center";
       for (let tv = -40; tv <= 80; tv += 20) {
         const x = padL + ((tv - minT) / (maxT - minT)) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-        ctx.fillText(tv + "°C", x - 12, padT + plotH + 17);
+        ctx.fillText(String(tv), x, padT + plotH + 15);
       }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Temperature (°C)", "Fluid Fraction / Rel. Cₚ (%)", textColor);
 
       const maxCp = Math.max(1e4, cpRel(tm));
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.2; ctx.beginPath();
@@ -28717,8 +28789,8 @@ function exportStructurePng(transparentArg) {
       ctx.restore();
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(curX, padT + plotH - fCur * plotH, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Fluid Fraction", padL + 8, padT + 12);
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— DSC Cₚ", padL + 105, padT + 12);
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Fluid Fraction", padL + 4, 14);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— DSC Cₚ", padL + 104, 14);
       return;
     }
 
@@ -28755,14 +28827,23 @@ function exportStructurePng(transparentArg) {
 
       const maxS = Math.max(10, km * 5);
       const isNarrow = W < 460;
-      const drawPlotPair = function(L1, L2, topY, plotW, plotH) {
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
-        ctx.fillText("Michaelis–Menten (v₀ vs [S])", L1, topY - 8);
+      const drawMM = function(L1, topY, plotW, plotH) {
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText("Michaelis–Menten (v₀ vs [S])", L1, topY - 10);
+        ctx.font = "600 10px Inter, sans-serif";
+        ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const y = topY + (plotH / 4) * i;
           ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + plotW, y); ctx.stroke();
-          ctx.fillText(((vmax * 1.1) * (1 - i / 4)).toFixed(0), L1 - 28, y + 3.5);
+          ctx.fillText(((vmax * 1.1) * (1 - i / 4)).toFixed(0), L1 - 6, y + 3.5);
         }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 4; i++) {
+          const sv = (maxS / 4) * i, x = L1 + (i / 4) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, topY + plotH); ctx.stroke();
+          ctx.fillText(sv.toFixed(0), x, topY + plotH + 14);
+        }
+        ctx.textAlign = "left";
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8; ctx.beginPath();
         for (let i = 0; i <= 50; i++) {
           const s = (maxS / 50) * i, x = L1 + (s / maxS) * plotW, y = topY + plotH - (vel(s, 1, 1) / (vmax * 1.1)) * plotH;
@@ -28775,20 +28856,21 @@ function exportStructurePng(transparentArg) {
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
+      };
 
-        ctx.fillStyle = textColor;
-        ctx.fillText(nH > 1.05 ? "Hill Cooperative (1/v₀ vs 1/[S])" : "Lineweaver–Burk (1/v₀ vs 1/[S])", L2, topY - 8);
+      const drawLBPanel = function(L2, topY, plotW, plotH) {
+        ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText(nH > 1.05 ? "Hill Double-Reciprocal" : "Lineweaver–Burk (1/v₀ vs 1/[S])", L2, topY - 10);
         const minInvS = -1 / km, maxInvS = 2 / km;
         const maxInvV = (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(maxInvS, nH);
         const zeroX = L2 + ((0 - minInvS) / (maxInvS - minInvS)) * plotW;
-        ctx.strokeStyle = gridColor;
+        ctx.strokeStyle = gridColor; ctx.font = "600 10px Inter, sans-serif";
         for (let i = 0; i <= 4; i++) {
           const y = topY + (plotH / 4) * i;
           ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + plotW, y); ctx.stroke();
         }
         ctx.strokeStyle = textColor; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(zeroX, topY); ctx.lineTo(zeroX, topY + plotH); ctx.stroke();
-
         function drawLB(a, ap, col, dashed) {
           ctx.save(); if (dashed) ctx.setLineDash([4, 3]);
           ctx.strokeStyle = col; ctx.lineWidth = dashed ? 1.8 : 2.4; ctx.beginPath();
@@ -28811,32 +28893,16 @@ function exportStructurePng(transparentArg) {
       };
 
       if (isNarrow) {
-        const h1 = (H - 76) / 2;
-        drawPlotPair(36, 36, 22, W - 52, h1);
-        const top2 = 22 + h1 + 42;
-        ctx.clearRect(0, top2 - 20, W, h1 + 30);
-        const L1 = 36, pW = W - 52, maxInvS = 2 / km, minInvS = -1 / km;
-        const maxInvV = (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(maxInvS, nH);
-        const zeroX = L1 + ((0 - minInvS) / (maxInvS - minInvS)) * pW;
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
-        ctx.fillText("Lineweaver–Burk (1/v₀ vs 1/[S])", L1, top2 - 8);
-        for (let i = 0; i <= 3; i++) {
-          const y = top2 + (h1 / 3) * i; ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + pW, y); ctx.stroke();
-        }
-        ctx.strokeStyle = textColor; ctx.beginPath(); ctx.moveTo(zeroX, top2); ctx.lineTo(zeroX, top2 + h1); ctx.stroke();
-        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.4; ctx.beginPath();
-        let st = false;
-        for (let i = 0; i <= 40; i++) {
-          const invS = minInvS + ((maxInvS - minInvS) / 40) * i;
-          const invV = invS >= 0 ? (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(invS, nH) : (alphaP / vmax) + (alpha * km / vmax) * invS;
-          if (invV < 0 || invV > maxInvV * 1.05) continue;
-          const x = L1 + ((invS - minInvS) / (maxInvS - minInvS)) * pW, y = top2 + h1 - (invV / (maxInvV * 1.05)) * h1;
-          if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+        const h1 = (H - 96) / 2;
+        drawMM(50, 26, W - 68, h1);
+        drawLBPanel(50, 26 + h1 + 44, W - 68, h1);
+        drawLabAxesTitles(ctx, W, H, 50, 18, 26, 22, "Substrate [S] (mM)  |  1/[S] (mM⁻¹)", "v₀ (µM/min)", textColor);
       } else {
-        const halfW = (W - 96) / 2;
-        drawPlotPair(42, 42 + halfW + 46, 26, halfW, H - 56);
+        const L1 = 54, gap = 44, halfW = (W - L1 - gap - 20) / 2, topY = 28, padB = 40, plotH = H - topY - padB;
+        drawMM(L1, topY, halfW, plotH);
+        drawLBPanel(L1 + halfW + gap, topY, halfW, plotH);
+        drawLabAxesTitles(ctx, W, H, L1, W - L1 - halfW, topY, padB, "[S] (mM)", "Rate v₀ (µM/min)", textColor);
+        drawLabAxesTitles(ctx, W, H, L1 + halfW + gap, 20, topY, padB, "1 / [S] (mM⁻¹)", "", textColor);
       }
       return;
     }
@@ -28877,19 +28943,22 @@ function exportStructurePng(transparentArg) {
     conceptText.innerHTML =
       "Denaturing dsDNA unstacks bases, increasing A<sub>260</sub> by ~38% (hyperchromicity). Higher %GC (3 H-bonds + stronger stacking) and higher [Na⁺] stabilize the duplex and raise T<sub>m</sub>; formamide disrupts H-bonds to lower T<sub>m</sub>. The derivative peak dA<sub>260</sub>/dT pinpoints T<sub>m</sub> directly.";
 
-    const minT = 20, maxT = 105, padL = 48, padR = 22, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const minT = 20, maxT = 105, padL = 56, padR = 22, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + plotH - (i / 4) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText((1.0 + 0.1 * i).toFixed(1), 14, y + 4);
+      ctx.fillText((1.0 + 0.1 * i).toFixed(1), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     for (let tv = 20; tv <= 100; tv += 20) {
       const x = padL + ((tv - minT) / (maxT - minT)) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(tv + "°C", x - 12, padT + plotH + 17);
+      ctx.fillText(String(tv), x, padT + plotH + 15);
     }
-    ctx.fillText("Rel. A₂₆₀", 4, padT + 8);
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Temperature (°C)", "Relative Absorbance (A₂₆₀)", textColor);
 
     if (showDeriv) {
       const dPts = [];
@@ -28920,9 +28989,11 @@ function exportStructurePng(transparentArg) {
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
     ctx.beginPath(); ctx.moveTo(tmX, padT); ctx.lineTo(tmX, padT + plotH); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", Math.min(padL + plotW - 68, tmX + 5), padT + 14);
+    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Rel. A₂₆₀", padL + 4, 14);
+    if (showDeriv) { ctx.fillStyle = "#2563eb"; ctx.fillText("— dA₂₆₀/dT", padL + 74, 14); }
+    ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", padL + (showDeriv ? 148 : 74), 14);
   }
-
+  
   function renderSoilLab(ctx, W, H, textColor, gridColor) {
     const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
     const crop = document.getElementById("soilCrop").value;
@@ -29009,15 +29080,19 @@ function exportStructurePng(transparentArg) {
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
   }
   function computeEnvDoSagParams() {
-    const bod0 = Math.max(2, parseFloat(document.getElementById("envBodNum").value) || 22);
+    const bodRaw = Math.max(2, parseFloat(document.getElementById("envBodNum").value) || 28);
+    const removalPct = Math.max(0, Math.min(95, parseFloat(document.getElementById("envBodRemovalNum").value) || 0));
+    const bodEff = bodRaw * (1 - removalPct / 100);
     const nut = Math.max(1.0, parseFloat(document.getElementById("envNutNum").value) || 1.4);
     const tc = Math.max(5, Math.min(38, parseFloat(document.getElementById("envStreamTemp").value) || 24));
     const flow = Math.max(0.5, parseFloat(document.getElementById("envStreamFlow").value) || 2.0);
+    const reaerMult = parseFloat(document.getElementById("envReaerFactor").value) || 1.0;
+
     const tk = tc + 273.15;
     const doSat = Math.exp(-139.34411 + 1.575701e5 / tk - 6.642308e7 / (tk * tk) + 1.243800e10 / Math.pow(tk, 3) - 8.621949e11 / Math.pow(tk, 4));
-    const l0 = bod0 * nut * 1.35;
+    const l0 = bodEff * nut * 1.35;
     const k1 = 0.25 * Math.pow(1.047, tc - 20);
-    const k2 = (0.58 + 0.14 * flow) * Math.pow(1.024, tc - 20);
+    const k2 = (0.58 + 0.14 * flow) * reaerMult * Math.pow(1.024, tc - 20);
     const d0 = Math.max(0.2, doSat * 0.1);
     const maxKm = 80;
     const doAtKm = function(km) {
@@ -29033,7 +29108,7 @@ function exportStructurePng(transparentArg) {
       const res = doAtKm(x);
       if (res.doVal < minDo) { minDo = res.doVal; critKm = x; }
     }
-    return { doSat: doSat, l0: l0, k1: k1, k2: k2, minDo: minDo, critKm: critKm, maxKm: maxKm, doAtKm: doAtKm };
+    return { doSat: doSat, l0: l0, bodEff: bodEff, k1: k1, k2: k2, minDo: minDo, critKm: critKm, maxKm: maxKm, doAtKm: doAtKm };
   }
 
   function computeEnvOceanState(pco2Val, sst, sal) {
@@ -29042,8 +29117,8 @@ function exportStructurePng(transparentArg) {
     const pk1 = 3633.86 / tk - 61.2172 + 9.67770 * Math.log(tk) - 0.011555 * sal + 0.0001152 * sal * sal;
     const pk2 = 471.78 / tk + 25.9290 - 3.16967 * Math.log(tk) - 0.01781 * sal + 0.0001122 * sal * sal;
     const k1 = Math.pow(10, -pk1), k2 = Math.pow(10, -pk2);
-    const co2Aq = k0 * (pco2Val * 1e-6) * 1e6; // µmol/kg
-    const ta = 2300; // µmol/kg surface alkalinity
+    const co2Aq = k0 * (pco2Val * 1e-6) * 1e6;
+    const ta = 2300;
     let lo = 6.8, hi = 8.8;
     for (let i = 0; i < 45; i++) {
       const ph = 0.5 * (lo + hi), h = Math.pow(10, -ph);
@@ -29052,17 +29127,22 @@ function exportStructurePng(transparentArg) {
     }
     const ph = 0.5 * (lo + hi), h = Math.pow(10, -ph);
     const hco3 = co2Aq * (k1 / h), co3 = hco3 * (k2 / h);
-    const kspArag = 6.65e-7 * Math.pow(10, 6) * Math.pow(10, 6) * (1 - 0.008 * (sst - 25)); // scaled for µmol/kg
+    const kspArag = 6.65e-7 * 1e12 * (1 - 0.008 * (sst - 25));
     const caIon = 10280 * (sal / 35);
     const omegaArag = (caIon * co3) / kspArag;
-    return { ph: ph, co2Aq: co2Aq, hco3: hco3, co3: co3, omega: omegaArag };
+    return { ph: ph, k1: k1, k2: k2, co2Aq: co2Aq, hco3: hco3, co3: co3, omega: omegaArag };
   }
 
   function computeEnvSmogDiurnal() {
-    const noxIn = parseFloat(document.getElementById("envNoxNum").value) || 60;
+    const noxBase = parseFloat(document.getElementById("envNoxNum").value) || 60;
+    const isWeekend = Boolean(document.getElementById("envSmogWeekend").checked);
+    const noxIn = noxBase * (isWeekend ? 0.60 : 1.0);
     const vocIn = parseFloat(document.getElementById("envVocNum").value) || 280;
     const uv = parseFloat(document.getElementById("envUvLevel").value) || 1.0;
     const inv = parseFloat(document.getElementById("envInversion").value) || 1.0;
+    const tc = parseFloat(document.getElementById("envSmogTemp").value) || 30;
+    const tempBoost = 1 + 0.018 * (tc - 25);
+
     const ratio = vocIn / Math.max(1, noxIn);
     const regime = ratio < 6 ? "VOC-Limited" : (ratio > 10 ? "NOₓ-Limited" : "Transition Regime");
     const prodEff = (ratio / (ratio + 5.5)) * (noxIn / (noxIn + 35));
@@ -29074,12 +29154,12 @@ function exportStructurePng(transparentArg) {
       const sun = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
       const no = (noxIn * inv * 0.65) * (rushAm + rushPm) * (1 - 0.65 * sun * uv);
       const no2 = (noxIn * inv * 0.45) * (0.35 + 0.7 * rushAm + 0.5 * rushPm) * (0.4 + 0.6 * sun);
-      const o3 = 22 + 185 * prodEff * uv * inv * Math.exp(-Math.pow((h - 14.0) / 3.4, 2)) - 0.22 * no;
+      const o3 = 22 + 185 * prodEff * uv * inv * tempBoost * Math.exp(-Math.pow((h - 14.0) / 3.4, 2)) - 0.22 * no;
       const cleanO3 = Math.max(5, o3);
       if (cleanO3 > peakO3) { peakO3 = cleanO3; peakHr = h; }
       series.push({ h: h, no: Math.max(0, no), no2: Math.max(0, no2), o3: cleanO3 });
     }
-    return { ratio: ratio, regime: regime, peakO3: peakO3, peakHr: peakHr, series: series };
+    return { noxEff: noxIn, isWeekend: isWeekend, ratio: ratio, regime: regime, peakO3: peakO3, peakHr: peakHr, series: series };
   }
 
   function renderEnvChemLab(ctx, W, H, textColor, gridColor) {
@@ -29099,34 +29179,42 @@ function exportStructurePng(transparentArg) {
 
       if (wsMode === "dosag") {
         const d = computeEnvDoSagParams();
-        const status = d.minDo >= 6 ? "Healthy" : (d.minDo >= 4 ? "Stressed" : "Hypoxic Risk (<4 mg/L)");
+        const status = d.minDo >= 6 ? "Healthy (≥6)" : (d.minDo >= 4 ? "Stressed (4–6)" : "Hypoxic Risk (<4)");
         out.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">at ' + d.critKm.toFixed(1) + " km (" + status + ")</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Ultimate BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L₀ = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">at x<sub>c</sub> = ' + d.critKm.toFixed(1) + " km • " + status + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L₀ = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
           "</div>";
         conceptTitle.innerHTML = "Eutrophication &amp; Streeter–Phelps DO Sag Curve";
         conceptText.innerHTML =
-          "Excess NO<sub>3</sub><sup>−</sup>/PO<sub>4</sub><sup>3−</sup> runoff stimulates algal blooms whose decay adds ultimate BOD (L<sub>0</sub>). Microbial respiration (k<sub>1</sub>) outpaces atmospheric reaeration (k<sub>2</sub>) until reaching the critical sag point (DO<sub>min</sub>), while warmer water lowers DO<sub>sat</sub>.";
+          "Excess NO<sub>3</sub><sup>−</sup>/PO<sub>4</sub><sup>3−</sup> runoff stimulates algal blooms whose decay adds ultimate BOD (L<sub>0</sub>). Raising wastewater BOD removal or stream rapids (k<sub>2</sub>) lifts the critical sag minimum (DO<sub>min</sub>) out of the hypoxic zone (&lt;4 mg/L).";
 
-        const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+        const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
         const maxY = Math.max(12, Math.ceil(d.doSat + 2));
         ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
         const yHyp = padT + plotH - (4.0 / maxY) * plotH;
         ctx.fillRect(padL, yHyp, plotW, padT + plotH - yHyp);
 
         ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-          ctx.fillText(v.toFixed(0), 18, y + 4);
+          ctx.fillText(v.toFixed(0), padL - 7, y + 3.5);
         }
+        ctx.textAlign = "center";
         for (let km = 0; km <= d.maxKm; km += 20) {
           const x = padL + (km / d.maxKm) * plotW;
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-          ctx.fillText(km + " km", x - 14, padT + plotH + 17);
+          ctx.fillText(String(km), x, padT + plotH + 15);
         }
-        ctx.fillText("mg/L", 6, padT + 8);
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Downstream Distance (km)", "Concentration (mg/L)", textColor);
+
+        const ySat = padT + plotH - (d.doSat / maxY) * plotH;
+        ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#16a34a";
+        ctx.beginPath(); ctx.moveTo(padL, ySat); ctx.lineTo(padL + plotW, ySat); ctx.stroke();
+        ctx.restore();
 
         ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let x = 0; x <= d.maxKm; x += 1) {
@@ -29143,16 +29231,23 @@ function exportStructurePng(transparentArg) {
         ctx.stroke(); ctx.restore();
 
         const cx = padL + (d.critKm / d.maxKm) * plotW, cy = padT + plotH - (d.minDo / maxY) * plotH;
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+        ctx.restore();
         ctx.fillStyle = "#dc2626";
         ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#2563eb"; ctx.fillText("— DO", padL + 8, padT + 12);
-        ctx.fillStyle = "#d97706"; ctx.fillText("--- BOD", padL + 52, padT + 12);
-        ctx.fillStyle = "#dc2626"; ctx.fillText("Hypoxic (<4)", padL + 106, yHyp + 14);
+
+        ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillStyle = "#2563eb"; ctx.fillText("— DO", padL + 4, 14);
+        ctx.fillStyle = "#d97706"; ctx.fillText("--- BOD", padL + 48, 14);
+        ctx.fillStyle = "#16a34a"; ctx.fillText("··· DO(sat)", padL + 102, 14);
+        ctx.fillStyle = "#dc2626"; ctx.fillText("Hypoxic (<4)", padL + 6, yHyp + 14);
         return;
       }
 
       if (wsMode === "metal") {
         const ion = document.getElementById("envMetalIon").value;
+        const view = document.getElementById("envMetalView").value;
         const c0 = Math.max(1, parseFloat(document.getElementById("envMetalInit").value) || 25);
         const ph = Math.max(5.0, Math.min(11.5, parseFloat(document.getElementById("envMetalPhNum").value) || 8.8));
         const dose = Math.max(0, parseFloat(document.getElementById("envCarbonDoseNum").value) || 0);
@@ -29179,39 +29274,77 @@ function exportStructurePng(transparentArg) {
           }
           ce = 0.5 * (lo + hi);
         }
+        const qe = dose > 0 ? ((afterPrecip - ce) / dose) : 0;
         const passMcl = ce <= meta.mcl;
 
         out.innerHTML =
           '<div class="res-grid">' +
             '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + ' mg/L</div><div class="res-metric-sub">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Regulatory Limit (MCL)</div><div class="res-metric-val" style="font-size:0.86rem;">' + (passMcl ? "Compliant ✓" : "Exceeds MCL") + '</div><div class="res-metric-sub">Limit ≤ ' + meta.mcl + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">MCL / Uptake q<sub>e</sub></div><div class="res-metric-val" style="font-size:0.86rem;">' + (passMcl ? "Compliant ✓" : "Exceeds MCL") + '</div><div class="res-metric-sub">q<sub>e</sub> = ' + qe.toFixed(2) + " mg/g</div></div>" +
           "</div>";
         conceptTitle.innerHTML = "Hydroxide Precipitation &amp; Activated Carbon Polishing";
         conceptText.innerHTML =
-          "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> begins redissolving as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Adding activated carbon applies Langmuir adsorption (q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)) to polish trace dissolved ions below regulatory limits.";
+          "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> begins redissolving as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Switch Plot View to inspect the Langmuir activated-carbon adsorption isotherm (q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)).";
 
-        const padL = 50, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+        const padL = 56, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+
+        if (view === "isotherm") {
+          const maxCe = Math.max(5, Math.min(c0, Math.ceil(afterPrecip * 1.2 + 2)));
+          const maxQ = meta.qm * 1.1;
+          ctx.textAlign = "right";
+          for (let i = 0; i <= 4; i++) {
+            const qv = (maxQ / 4) * i, y = padT + plotH - (qv / maxQ) * plotH;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+            ctx.fillText(qv.toFixed(0), padL - 7, y + 3.5);
+          }
+          ctx.textAlign = "center";
+          for (let i = 0; i <= 4; i++) {
+            const cv = (maxCe / 4) * i, x = padL + (cv / maxCe) * plotW;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+            ctx.fillText(cv.toFixed(1), x, padT + plotH + 15);
+          }
+          ctx.textAlign = "left";
+          drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Equilibrium Conc. Cₑ (mg/L)", "Carbon Uptake qₑ (mg/g)", textColor);
+
+          ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+          for (let i = 0; i <= 50; i++) {
+            const cv = (maxCe / 50) * i, qv = (meta.qm * meta.kl * cv) / (1 + meta.kl * cv);
+            const x = padL + (cv / maxCe) * plotW, y = padT + plotH - (qv / maxQ) * plotH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          const curCe = Math.min(maxCe, ce), curQ = (meta.qm * meta.kl * curCe) / (1 + meta.kl * curCe);
+          ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+          ctx.beginPath(); ctx.arc(padL + (curCe / maxCe) * plotW, padT + plotH - (curQ / maxQ) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2563eb"; ctx.fillText("— Langmuir Isotherm (qₘₐₓ = " + meta.qm + " mg/g)", padL + 4, 14);
+          return;
+        }
+
         const minLog = -4, maxLog = 2;
         const toY = function(mgL) {
           const lv = Math.max(minLog, Math.min(maxLog, Math.log10(Math.max(1e-5, mgL))));
           return padT + plotH - ((lv - minLog) / (maxLog - minLog)) * plotH;
         };
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        ctx.textAlign = "right";
         for (let lv = minLog; lv <= maxLog; lv += 2) {
           const y = toY(Math.pow(10, lv));
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-          ctx.fillText("10" + toSuperscriptStr(String(lv)), 10, y + 4);
+          ctx.fillText("10" + toSuperscriptStr(String(lv)), padL - 7, y + 3.5);
         }
+        ctx.textAlign = "center";
         for (let p = 5; p <= 11; p += 1) {
           const x = padL + ((p - 5) / 6.5) * plotW;
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-          ctx.fillText("pH " + p, x - 12, padT + plotH + 17);
+          ctx.fillText(String(p), x, padT + plotH + 15);
         }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Treatment pH", "Dissolved Metal (mg/L)", textColor);
+
         const yMcl = toY(meta.mcl);
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#16a34a";
         ctx.beginPath(); ctx.moveTo(padL, yMcl); ctx.lineTo(padL + plotW, yMcl); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#16a34a"; ctx.fillText("MCL (" + meta.mcl + " mg/L)", padL + 8, yMcl - 5);
 
         ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 65; i++) {
@@ -29223,42 +29356,64 @@ function exportStructurePng(transparentArg) {
         const cx = padL + ((ph - 5) / 6.5) * plotW;
         ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(cx, toY(afterPrecip), 5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(cx, toY(ce), 6, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Precip.", padL + 4, 14);
+        ctx.fillStyle = "#2563eb"; ctx.fillText("● +Carbon", padL + 66, 14);
+        ctx.fillStyle = "#16a34a"; ctx.fillText("--- MCL (" + meta.mcl + ")", padL + 132, 14);
         return;
       }
 
       // Mode C: Acid Rain & CaCO3 Buffering
-      const alkMg = parseFloat(document.getElementById("envWatershedAlk").value) || 65;
+      const natAlk = parseFloat(document.getElementById("envWatershedAlk").value) || 65;
+      const limeDose = Math.max(0, parseFloat(document.getElementById("envLimeRemed").value) || 0);
+      const alkMg = natAlk + limeDose;
       const loadMeq = Math.max(0, parseFloat(document.getElementById("envAcidLoadNum").value) || 0.9);
       const lakePhAt = function(alk, acidMeq) {
         const alkMeq = alk / 50.043;
         const net = alkMeq - acidMeq;
-        if (net > 0.05) return Math.min(8.2, 6.45 + 0.9 * Math.log10(net / 0.1 + 1));
+        if (net > 0.05) return Math.min(8.3, 6.45 + 0.9 * Math.log10(net / 0.1 + 1));
         if (net > -0.05) return 5.8 + (net + 0.05) * 6;
         return Math.max(3.2, -Math.log10(Math.max(1e-5, (-net) * 1e-3)));
       };
       const curPh = lakePhAt(alkMg, loadMeq);
       const unbufPh = lakePhAt(10, loadMeq);
+      const capMeq = alkMg / 50.043;
 
       out.innerHTML =
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + '</div><div class="res-metric-sub">' + (curPh >= 6.0 ? "Safe (≥6.0)" : "Acidified (&lt;6.0)") + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Unbuffered Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + (alkMg / 50.043).toFixed(2) + " meq/L</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Unbuffered Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + capMeq.toFixed(2) + " meq/L</div></div>" +
         "</div>";
       conceptTitle.innerHTML = "Acid Rain Neutralization &amp; Carbonate Alkalinity";
       conceptText.innerHTML =
-        "Limestone watersheds neutralize H<sub>2</sub>SO<sub>4</sub>/HNO<sub>3</sub> inputs via HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> until total alkalinity is exhausted, after which lake pH plunges steeply—a classic titration breakpoint.";
+        "Limestone watersheds neutralize H<sub>2</sub>SO<sub>4</sub>/HNO<sub>3</sub> inputs via HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> until total alkalinity is exhausted (vertical breakpoint), after which lake pH drops into the fish-stress zone (&lt;5.5).";
 
-      const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      const yStress = padT + plotH - ((5.5 - 3) / 5.5) * plotH;
+      ctx.fillStyle = "rgba(220, 38, 38, 0.07)";
+      ctx.fillRect(padL, yStress, plotW, padT + plotH - yStress);
+
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "right";
       for (let p = 3; p <= 8; p += 1) {
         const y = padT + plotH - ((p - 3) / 5.5) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-        ctx.fillText("pH " + p, 6, y + 4);
+        ctx.fillText(String(p), padL - 7, y + 3.5);
       }
+      ctx.textAlign = "center";
       for (let a = 0; a <= 4; a += 1) {
         const x = padL + (a / 4) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-        ctx.fillText(a + " meq", x - 14, padT + plotH + 17);
+        ctx.fillText(a.toFixed(1), x, padT + plotH + 15);
+      }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Cumulative Acid Rain Load (meq H⁺/L)", "Lake pH", textColor);
+
+      if (capMeq <= 4.0) {
+        const xCap = padL + (capMeq / 4) * plotW;
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(xCap, padT); ctx.lineTo(xCap, padT + plotH); ctx.stroke();
+        ctx.restore();
       }
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.0; ctx.beginPath();
       for (let i = 0; i <= 60; i++) {
@@ -29274,8 +29429,9 @@ function exportStructurePng(transparentArg) {
       ctx.stroke();
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(padL + (Math.min(4, loadMeq) / 4) * plotW, padT + plotH - ((curPh - 3) / 5.5) * plotH, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 8, padT + 12);
-      ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 82, padT + 12);
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 4, 14);
+      ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 78, 14);
       return;
     }
 
@@ -29285,6 +29441,7 @@ function exportStructurePng(transparentArg) {
         const sp = linkBtn.querySelector("span");
         if (sp) sp.textContent = "pH Speciation Lab";
       }
+      const view = document.getElementById("envOceanView").value;
       const pco2 = Math.max(180, Math.min(1200, parseFloat(document.getElementById("envPco2Num").value) || 425));
       const sst = Math.max(0, Math.min(32, parseFloat(document.getElementById("envSst").value) || 20));
       const sal = Math.max(25, Math.min(38, parseFloat(document.getElementById("envSalinity").value) || 35));
@@ -29298,24 +29455,72 @@ function exportStructurePng(transparentArg) {
         "</div>";
       conceptTitle.innerHTML = "Atmospheric CO<sub>2</sub> &amp; Ocean Acidification";
       conceptText.innerHTML =
-        "Dissolving atmospheric CO<sub>2</sub> raises [H<sup>+</sup>] (lowering pH) and shifts carbonate equilibrium away from CO<sub>3</sub><sup>2−</sup> toward HCO<sub>3</sub><sup>−</sup>. Lower [CO<sub>3</sub><sup>2−</sup>] drops aragonite saturation Ω<sub>arag</sub> = [Ca<sup>2+</sup>][CO<sub>3</sub><sup>2−</sup>] / K<sub>sp</sub>, threatening calcifiers when Ω &lt; 1–3.";
+        "Dissolving atmospheric CO<sub>2</sub> raises [H<sup>+</sup>] (lowering pH) and shifts carbonate equilibrium away from CO<sub>3</sub><sup>2−</sup> toward HCO<sub>3</sub><sup>−</sup>. Toggle Plot View to inspect the Bjerrum carbonate speciation diagram across pH.";
 
-      const minC = 180, maxC = 1000, padL = 48, padR = 22, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+
+      if (view === "bjerrum") {
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + plotH - (i / 4) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let p = 4; p <= 12; p += 2) {
+          const x = padL + ((p - 4) / 8) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(String(p), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Seawater pH", "Carbonate Species (%)", textColor);
+
+        const drawBj = function(idxFn, col) {
+          ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const pv = 4 + (8 / 80) * i, h = Math.pow(10, -pv), den = h * h + h * st.k1 + st.k1 * st.k2;
+            const frac = idxFn(h, den);
+            const x = padL + (i / 80) * plotW, y = padT + plotH - frac * plotH;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        drawBj(function(h, d) { return (h * h) / d; }, "#d97706");
+        drawBj(function(h, d) { return (h * st.k1) / d; }, "#2563eb");
+        drawBj(function(h, d) { return (st.k1 * st.k2) / d; }, "#16a34a");
+
+        const xCur = padL + ((st.ph - 4) / 8) * plotW;
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(xCur, padT); ctx.lineTo(xCur, padT + plotH); ctx.stroke();
+        ctx.restore();
+        ctx.font = "600 10px Inter, sans-serif";
+        ctx.fillStyle = "#d97706"; ctx.fillText("— CO₂*", padL + 4, 14);
+        ctx.fillStyle = "#2563eb"; ctx.fillText("— HCO₃⁻", padL + 54, 14);
+        ctx.fillStyle = "#16a34a"; ctx.fillText("— CO₃²⁻", padL + 114, 14);
+        ctx.fillStyle = "#dc2626"; ctx.fillText("Current pH", padL + 172, 14);
+        return;
+      }
+
+      const minC = 180, maxC = 1000;
       ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
       const yDiss = padT + plotH - (1.0 / 6.0) * plotH;
       ctx.fillRect(padL, yDiss, plotW, padT + plotH - yDiss);
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "right";
       for (let om = 0; om <= 6; om += 1) {
         const y = padT + plotH - (om / 6) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-        ctx.fillText("Ω=" + om, 6, y + 4);
+        ctx.fillText(String(om), padL - 7, y + 3.5);
       }
+      ctx.textAlign = "center";
       for (let c = 200; c <= 1000; c += 200) {
         const x = padL + ((c - minC) / (maxC - minC)) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-        ctx.fillText(c + " ppm", x - 18, padT + plotH + 17);
+        ctx.fillText(String(c), x, padT + plotH + 15);
       }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Atmospheric pCO₂ (ppm)", "Aragonite Saturation State (Ω)", textColor);
 
       ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let i = 0; i <= 50; i++) {
@@ -29336,8 +29541,10 @@ function exportStructurePng(transparentArg) {
       const curX = padL + ((Math.min(maxC, pco2) - minC) / (maxC - minC)) * plotW;
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(curX, padT + plotH - (Math.min(6, st.omega) / 6) * plotH, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 8, padT + 12);
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- pH (7.4–8.4)", padL + 78, padT + 12);
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 4, 14);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- pH (7.4–8.4)", padL + 74, 14);
+      ctx.fillStyle = "#dc2626"; ctx.fillText("Dissolution (Ω<1)", padL + 6, yDiss + 13);
       return;
     }
 
@@ -29349,6 +29556,8 @@ function exportStructurePng(transparentArg) {
       }
       const metal = document.getElementById("envSoilMetal").value;
       const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
+      const phytoMult = parseFloat(document.getElementById("envPhytoPlant").value) || 1.0;
+      const view = document.getElementById("envSoilView").value;
       const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum").value) || 5.5));
       const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum").value) || 380));
       const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
@@ -29367,30 +29576,61 @@ function exportStructurePng(transparentArg) {
       };
 
       const mobPct = mobilePctAt(ph, eh);
-      const kPhyto = 0.08 + 0.28 * (mobPct / 100);
+      const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
       const remPhyto = 100 * Math.exp(-kPhyto * yrs);
+      const riskTag = mobPct > 40 ? "High Leaching Risk" : (mobPct > 15 ? "Moderate Mobility" : "Immobilized");
 
       out.innerHTML =
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">Sorbed: ' + (100 - mobPct).toFixed(1) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Removed: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">' + riskTag + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Extracted: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
         "</div>";
       conceptTitle.innerHTML = "Soil Metal Mobility, Redox (E<sub>h</sub>–pH) &amp; Phytoremediation";
       conceptText.innerHTML =
         "Cationic Pb<sup>2+</sup> and Cd<sup>2+</sup> immobilize as pH, CEC, and SOM rise. By contrast, oxyanions like AsO<sub>4</sub><sup>3−</sup>/CrO<sub>4</sub><sup>2−</sup> desorb at higher pH, while reducing E<sub>h</sub> converts toxic mobile Cr(VI) into insoluble Cr(III) yet mobilizes As(III).";
 
-      const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "right";
       for (let i = 0; i <= 4; i++) {
         const y = padT + plotH - (i / 4) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-        ctx.fillText((i * 25) + "%", 8, y + 4);
+        ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
       }
+
+      if (view === "decay") {
+        const maxYr = Math.max(10, yrs);
+        ctx.textAlign = "center";
+        for (let yr = 0; yr <= maxYr; yr += 2) {
+          const x = padL + (yr / maxYr) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(String(yr), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Growing Seasons (yr)", "Soil Metal Remaining (%)", textColor);
+
+        ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const yr = (maxYr / 50) * i, rem = 100 * Math.exp(-kPhyto * yr);
+          const x = padL + (yr / maxYr) * plotW, y = padT + plotH - (rem / 100) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = "#d97706";
+        ctx.beginPath(); ctx.arc(padL + (yrs / maxYr) * plotW, padT + plotH - (remPhyto / 100) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.fillText("— Remaining Metal (k = " + kPhyto.toFixed(2) + " yr⁻¹)", padL + 4, 14);
+        return;
+      }
+
+      ctx.textAlign = "center";
       for (let p = 4; p <= 8; p += 1) {
         const x = padL + ((p - 4) / 4.5) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-        ctx.fillText("pH " + p, x - 12, padT + plotH + 17);
+        ctx.fillText(String(p), x, padT + plotH + 15);
       }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Soil pH", "Mobile / Remaining (%)", textColor);
 
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let i = 0; i <= 45; i++) {
@@ -29402,7 +29642,7 @@ function exportStructurePng(transparentArg) {
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.2; ctx.beginPath();
       for (let i = 0; i <= 45; i++) {
         const pv = 4.0 + (4.5 / 45) * i, mp = mobilePctAt(pv, eh);
-        const rem = 100 * Math.exp(-(0.08 + 0.28 * (mp / 100)) * yrs);
+        const rem = 100 * Math.exp(-(0.08 + 0.28 * (mp / 100)) * phytoMult * yrs);
         const x = padL + (i / 45) * plotW, y = padT + plotH - (rem / 100) * plotH;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
@@ -29410,8 +29650,9 @@ function exportStructurePng(transparentArg) {
 
       const curX = padL + ((ph - 4.0) / 4.5) * plotW;
       ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(curX, padT + plotH - (mobPct / 100) * plotH, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Mobile %", padL + 8, padT + 12);
-      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- Remaining after " + yrs + "y", padL + 88, padT + 12);
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Mobile %", padL + 4, 14);
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- Remaining (" + yrs + "y)", padL + 84, 14);
       return;
     }
 
@@ -29427,26 +29668,29 @@ function exportStructurePng(transparentArg) {
     out.innerHTML =
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">' + o3Warn + " (~" + Math.floor(sm.peakHr) + ":00)</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">' + sm.regime + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">' + sm.regime + (sm.isWeekend ? " • Weekend" : "") + "</div></div>" +
       "</div>";
     conceptTitle.innerHTML = "Photochemical Smog &amp; Diurnal Tropospheric O<sub>3</sub>";
     conceptText.innerHTML =
-      "Morning traffic emits NO and VOCs; peroxy radicals (RO<sub>2</sub>•) oxidize NO → NO<sub>2</sub> without consuming O<sub>3</sub>, driving midday NO<sub>2</sub> photolysis to peak afternoon O<sub>3</sub>. In VOC-limited cities (low VOC/NO<sub>x</sub>), cutting NO<sub>x</sub> alone reduces titration and can briefly raise O<sub>3</sub>.";
+      "Morning traffic emits NO and VOCs; peroxy radicals (RO<sub>2</sub>•) oxidize NO → NO<sub>2</sub> without consuming O<sub>3</sub>, driving midday NO<sub>2</sub> photolysis to peak afternoon O<sub>3</sub>. Toggle the Weekend Effect (−40% NO<sub>x</sub>) to observe how VOC-limited cities can temporarily spike O<sub>3</sub> when NO<sub>x</sub> drops.";
 
-    const padL = 46, padR = 20, padT = 22, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+    const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
     const maxY = Math.max(120, Math.ceil(sm.peakO3 / 40) * 40 + 20);
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(v.toFixed(0), 14, y + 4);
+      ctx.fillText(v.toFixed(0), padL - 7, y + 3.5);
     }
+    ctx.textAlign = "center";
     [0, 6, 12, 18, 24].forEach(function(h) {
       const x = padL + (h / 24) * plotW;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillText(String(h).padStart(2, "0") + ":00", x - 14, padT + plotH + 17);
+      ctx.fillText(String(h).padStart(2, "0") + ":00", x, padT + plotH + 15);
     });
-    ctx.fillText("ppb", 8, padT + 8);
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Local Time of Day (h)", "Mixing Ratio (ppb)", textColor);
 
     const y70 = padT + plotH - (70 / maxY) * plotH;
     ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
@@ -29465,10 +29709,11 @@ function exportStructurePng(transparentArg) {
     plotDiurnal("no2", "#2563eb");
     plotDiurnal("o3", ptState.darkMode ? "#f87171" : "#7b1113");
 
-    ctx.fillStyle = "#94a3b8"; ctx.fillText("— NO", padL + 8, padT + 12);
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— NO₂", padL + 50, padT + 12);
-    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— O₃", padL + 98, padT + 12);
-    ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 142, padT + 12);
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillStyle = "#94a3b8"; ctx.fillText("— NO", padL + 4, 14);
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— NO₂", padL + 46, 14);
+    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— O₃", padL + 94, 14);
+    ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 138, 14);
   }
   
   const CHROM_COMPOUNDS = {
@@ -30910,6 +31155,7 @@ function exportStructurePng(transparentArg) {
     });
 
     bindRangeAndNumber("envBod", "envBodNum", renderActiveVLab);
+    bindRangeAndNumber("envBodRemoval", "envBodRemovalNum", renderActiveVLab);
     bindRangeAndNumber("envNut", "envNutNum", renderActiveVLab);
     bindRangeAndNumber("envMetalPh", "envMetalPhNum", renderActiveVLab);
     bindRangeAndNumber("envCarbonDose", "envCarbonDoseNum", renderActiveVLab);
@@ -30928,9 +31174,9 @@ function exportStructurePng(transparentArg) {
       });
     });
 
-    ["envStreamTemp", "envStreamFlow", "envMetalIon", "envMetalInit", "envWatershedAlk", "envSst", "envSalinity", "envSoilMetal", "envSoilCec", "envSoilSom", "envPhytoYears", "envUvLevel", "envInversion"].forEach(function(id) {
+    ["envStreamTemp", "envStreamFlow", "envReaerFactor", "envMetalIon", "envMetalView", "envMetalInit", "envWatershedAlk", "envLimeRemed", "envOceanView", "envSst", "envSalinity", "envSoilMetal", "envSoilCec", "envPhytoPlant", "envSoilView", "envSoilSom", "envPhytoYears", "envUvLevel", "envInversion", "envSmogTemp", "envSmogWeekend"].forEach(function(id) {
       const el = document.getElementById(id);
-      if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", renderActiveVLab);
+      if (el) el.addEventListener(el.tagName === "SELECT" || (el.tagName === "INPUT" && el.type === "checkbox") ? "change" : "input", renderActiveVLab);
     });
 
     onEl("envContextLinkerBtn", "click", function() {
@@ -30947,7 +31193,7 @@ function exportStructurePng(transparentArg) {
         activateLabSubtab("othercalc", "kinetics");
       }
     });
-
+  
     bindRangeAndNumber("chromSolv", "chromSolvNum", renderActiveVLab);
     bindRangeAndNumber("chromLen", "chromLenNum", renderActiveVLab);
     bindRangeAndNumber("chromFlow", "chromFlowNum", renderActiveVLab);
