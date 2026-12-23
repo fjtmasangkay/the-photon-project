@@ -4838,23 +4838,109 @@
     color: #ffffff;
   }
 
-  .lab-eq-bar {
+  .lab-eq-fab {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 14;
+    height: 26px;
+    min-width: 28px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--brand-maroon);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-style: italic;
+    font-weight: 800;
+    cursor: pointer;
     display: none;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-left: 3px solid var(--brand-maroon);
-    font-size: 0.78rem;
+    justify-content: center;
+    line-height: 1;
+    opacity: 0.92;
   }
 
-  .lab-eq-bar.visible {
+  .lab-eq-fab.visible {
+    display: inline-flex;
+  }
+
+  .lab-eq-fab:hover,
+  .lab-eq-fab.open {
+    border-color: var(--brand-maroon);
+    background: var(--brand-maroon);
+    color: #ffffff;
+    opacity: 1;
+  }
+
+  [data-theme="dark"] .lab-eq-fab {
+    color: #fca5a5;
+  }
+
+  [data-theme="dark"] .lab-eq-fab:hover,
+  [data-theme="dark"] .lab-eq-fab.open {
+    border-color: #fca5a5;
+    background: var(--brand-maroon);
+    color: #ffffff;
+  }
+
+  .lab-eq-popover {
+    position: absolute;
+    right: 8px;
+    bottom: 40px;
+    z-index: 18;
+    width: 340px;
+    max-width: calc(100% - 16px);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--brand-maroon);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    padding: 8px 10px;
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  .lab-eq-popover.open {
     display: flex;
+  }
+
+  .lab-eq-pop-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lab-eq-extra {
+    padding-top: 5px;
+    border-top: 1px dashed var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.71rem;
+  }
+
+  .lab-eq-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 640px) {
+    .lab-eq-popover {
+      width: auto;
+      left: 8px;
+      right: 8px;
+      max-width: none;
+    }
+    .lab-zoom-hide-viz {
+      display: none !important;
+    }
   }
 
   .lab-challenge-details {
@@ -10081,11 +10167,30 @@
                   <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
               </div>
+              <div class="org-tool-group" id="vlabVizPlayWrap" style="display:none;" title="Play / Pause Visualization">
+                <button type="button" class="tool-chip" id="vlabVizPlayBtn" title="Pause Visualization" aria-label="Play or Pause Visualization" style="padding:0 7px;"></button>
+              </div>
+
+              <div class="org-tool-group" id="vlabModeToggleGroup" style="display:none;" role="group" aria-label="Display Mode">
+                <button type="button" class="tool-chip active" data-vlab-mode="graph" title="Quantitative Graph View">Graph</button>
+                <button type="button" class="tool-chip" data-vlab-mode="viz" title="Interactive Visualization View">Visualize</button>
+              </div>
             </div>
           </div>
           <div class="lab-visual-row">
             <div class="lab-canvas-box">
               <canvas id="labCanvas"></canvas>
+              <button type="button" id="vlabEqBtn" class="lab-eq-fab" title="Show Governing Equation" aria-label="Show Governing Equation" aria-expanded="false">fₓ</button>
+              <div id="vlabEqPopover" class="lab-eq-popover" role="region" aria-label="Governing Equation">
+                <div class="lab-eq-pop-head">
+                  <div id="vlabEqPrimary" style="flex:1;min-width:0;word-break:break-word;"></div>
+                  <div class="lab-eq-actions">
+                    <button type="button" id="vlabEqMoreBtn" class="btn-small" style="padding:2px 6px;font-size:0.66rem;">More ▾</button>
+                    <button type="button" id="vlabEqCloseBtn" class="btn-small" style="padding:2px 5px;font-size:0.66rem;" aria-label="Close Equation"></button>
+                  </div>
+                </div>
+                <div id="vlabEqExtra" class="lab-eq-extra" style="display:none;"></div>
+              </div>
             </div>
             <div class="burette-box" id="buretteVisualBox">
               <div id="labVisualTitle" style="font-size:0.68rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">BURETTE</div>
@@ -10093,7 +10198,6 @@
               <div class="mono" id="buretteFlaskPh" style="font-size:0.72rem;font-weight:700;text-align:center;">pH 4.76</div>
             </div>
           </div>
-          <div id="labDynamicEqBar" class="lab-eq-bar" aria-live="polite"></div>
           <div class="concept-card" id="labConceptBox">
             <h4 id="labConceptTitle">Acid-Base Equivalence &amp; Half-Equivalence</h4>
             <p id="labConceptText">
@@ -11533,7 +11637,7 @@
     const emResetBtn = document.getElementById("emResetSimBtn");
     if (emResetBtn) emResetBtn.innerHTML = UI_ICONS.rotate + " Reset";
     if (typeof syncEmPlayBtn === "function") syncEmPlayBtn();
-    ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn"].forEach(function(id) {
+    ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn", "vlabEqCloseBtn"].forEach(function(id) {
       const btn = document.getElementById(id);
       if (btn) btn.innerHTML = UI_ICONS.close;
     });
@@ -12197,7 +12301,7 @@ let autoUnlocked = false;
     } else if (viewId === "labs") {
       setTimeout(function() {
         resizeLabCanvas();
-        if (vlabState.active === "emerging" && vlabState.animPlaying) startEmLoop();
+        if (typeof isVLabAnimating === "function" && isVLabAnimating()) startVLabLoop();
         else renderActiveVLab();
       }, 20);
     }
@@ -28517,6 +28621,8 @@ function exportStructurePng(transparentArg) {
     ghost: null,
     ghostCandidate: null,
     emSub: "compchem",
+    mode: "graph",
+    eqExpanded: false,
     rafId: null,
     animPlaying: true,
     lastFrameMs: 0,
@@ -28711,6 +28817,13 @@ function exportStructurePng(transparentArg) {
       resetEmSimulation();
     }
 
+    if (!hasVLabViz(labId)) vlabState.mode = "graph";
+    vlabState.eqExpanded = window.innerWidth > 640;
+    const eqPop = document.getElementById("vlabEqPopover");
+    const eqBtn = document.getElementById("vlabEqBtn");
+    if (eqPop) eqPop.classList.remove("open");
+    if (eqBtn) { eqBtn.classList.remove("open"); eqBtn.setAttribute("aria-expanded", "false"); }
+    
     const activeSub = labId === "biomolecules"
       ? vlabState.bioSub
       : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null));
@@ -28739,17 +28852,7 @@ function exportStructurePng(transparentArg) {
       if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
     });
 
-    const isViz = labId === "emerging";
-    const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
-    if (pinGroup) pinGroup.style.display = isViz ? "none" : "";
-    const expSel = document.getElementById("vlabExportFormatSelect");
-    const csvOpt = expSel?.querySelector('option[value="csv"]');
-    if (csvOpt) {
-      csvOpt.disabled = isViz;
-      csvOpt.hidden = isViz;
-    }
-    if (expSel && isViz) expSel.value = "png";
-
+    syncVlabToolbarMode();
     vlabState.hoverPt = null;
     vlabState.hoverSolver = null;
     vlabState.clickSolver = null;
@@ -28765,13 +28868,9 @@ function exportStructurePng(transparentArg) {
       burBox.style.display = showStage ? "flex" : "none";
     }
     resizeLabCanvas();
-    if (labId === "emerging") {
-      syncEmPlayBtn();
-      if (vlabState.animPlaying) startEmLoop();
-      else renderActiveVLab();
-    } else {
-      renderActiveVLab();
-    }
+    syncEmPlayBtn();
+    if (isVLabAnimating()) startVLabLoop();
+    else renderActiveVLab();
     if (typeof window.refreshAllScrollCues === "function") {
       requestAnimationFrame(window.refreshAllScrollCues);
     }
@@ -28869,9 +28968,11 @@ function exportStructurePng(transparentArg) {
     vlabState.clickSolver = null;
     vlabState.ghostCandidate = null;
 
-    if (vlabState.active === "titration") renderTitrationLab(ctx, W, H, textColor, gridColor);
+    if (vlabState.active === "emerging") renderEmergingLab(ctx, W, H, textColor, gridColor);
+    else if (hasVLabViz(vlabState.active) && vlabState.mode === "viz") renderVLabViz(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "titration") renderTitrationLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "beer") renderBeerLab(ctx, W, H, textColor, gridColor);
-    else if (vlabState.active === "biomolecules") renderBiomoleculesLab(ctx, W, H, textColor, gridColor);  
+    else if (vlabState.active === "biomolecules") renderBiomoleculesLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "soil") renderSoilLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "envchem") renderEnvChemLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "chrom") renderChromatographyLab(ctx, W, H, textColor, gridColor);
@@ -28880,7 +28981,6 @@ function exportStructurePng(transparentArg) {
     else if (vlabState.active === "electrochem") renderElectrochemLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "phase") renderPhaseLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "speciation") renderSpeciationLab(ctx, W, H, textColor, gridColor);
-    else if (vlabState.active === "emerging") renderEmergingLab(ctx, W, H, textColor, gridColor);
     if (vlabState.hoverPt && typeof vlabState.hoverSolver === "function") {
       const hoverInfo = vlabState.hoverSolver(vlabState.hoverPt.x, vlabState.hoverPt.y);
       if (hoverInfo) drawLabHoverTooltip(ctx, W, hoverInfo.padL || 52, hoverInfo.padR || 24, hoverInfo.padT || 28, hoverInfo.padB || 38, H, hoverInfo);
@@ -28919,18 +29019,85 @@ function exportStructurePng(transparentArg) {
     }
   }
 
-  function setLabDynamicEq(htmlStr) {
-    const bar = document.getElementById("labDynamicEqBar");
-    if (!bar) return;
-    if (!htmlStr) {
-      bar.innerHTML = "";
-      bar.classList.remove("visible");
-    } else {
-      bar.innerHTML = htmlStr;
-      bar.classList.add("visible");
-    }
+  function hasVLabViz(labId) {
+    return labId === "biomolecules" || labId === "soil" || labId === "envchem";
   }
 
+  function isVLabAnimating() {
+    return Boolean(vlabState.animPlaying && (vlabState.active === "emerging" || (hasVLabViz(vlabState.active) && vlabState.mode === "viz")));
+  }
+
+  function syncVlabToolbarMode() {
+    const supportsViz = hasVLabViz(vlabState.active);
+    const isVizView = vlabState.active === "emerging" || (supportsViz && vlabState.mode === "viz");
+
+    const modeGrp = document.getElementById("vlabModeToggleGroup");
+    if (modeGrp) {
+      modeGrp.style.display = supportsViz ? "inline-flex" : "none";
+      modeGrp.querySelectorAll("[data-vlab-mode]").forEach(function(b) {
+        b.classList.toggle("active", b.dataset.vlabMode === vlabState.mode);
+      });
+    }
+
+    const vizPlayWrap = document.getElementById("vlabVizPlayWrap");
+    if (vizPlayWrap) vizPlayWrap.style.display = (supportsViz && vlabState.mode === "viz") ? "inline-flex" : "none";
+
+    const zoomGrp = document.getElementById("vlabZoomResetBtn")?.closest(".org-tool-group");
+    if (zoomGrp) zoomGrp.classList.toggle("lab-zoom-hide-viz", isVizView);
+
+    const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
+    if (pinGroup) pinGroup.style.display = isVizView ? "none" : "";
+
+    const expSel = document.getElementById("vlabExportFormatSelect");
+    const csvOpt = expSel?.querySelector('option[value="csv"]');
+    if (csvOpt) {
+      csvOpt.disabled = isVizView;
+      csvOpt.hidden = isVizView;
+    }
+    if (expSel && isVizView) expSel.value = "png";
+  }
+
+  function syncVlabEqExpandUi() {
+    const extraEl = document.getElementById("vlabEqExtra");
+    const moreBtn = document.getElementById("vlabEqMoreBtn");
+    const hasExtra = Boolean(extraEl && extraEl.textContent.trim());
+    if (moreBtn) {
+      moreBtn.style.display = hasExtra ? "inline-flex" : "none";
+      moreBtn.innerHTML = vlabState.eqExpanded ? ("Less " + UI_ICONS.arrowUp) : ("More " + UI_ICONS.chevronDown);
+    }
+    if (extraEl) extraEl.style.display = (hasExtra && vlabState.eqExpanded) ? "block" : "none";
+  }
+
+  function setLabDynamicEq(htmlStr) {
+    const btn = document.getElementById("vlabEqBtn");
+    const pop = document.getElementById("vlabEqPopover");
+    const priEl = document.getElementById("vlabEqPrimary");
+    const extEl = document.getElementById("vlabEqExtra");
+    if (!btn || !pop || !priEl || !extEl) return;
+
+    if (!htmlStr) {
+      btn.classList.remove("visible", "open");
+      btn.setAttribute("aria-expanded", "false");
+      pop.classList.remove("open");
+      priEl.innerHTML = "";
+      extEl.innerHTML = "";
+      return;
+    }
+
+    btn.classList.add("visible");
+    const tmp = document.createElement("div");
+    tmp.innerHTML = htmlStr;
+    const parts = Array.from(tmp.children);
+    if (parts.length >= 2) {
+      priEl.innerHTML = parts[0].innerHTML;
+      extEl.innerHTML = parts.slice(1).map(function(el) { return el.innerHTML; }).join(" &nbsp;•&nbsp; ");
+    } else {
+      priEl.innerHTML = htmlStr;
+      extEl.innerHTML = "";
+    }
+    syncVlabEqExpandUi();
+  }
+  
   function setLabChallenge(promptHtml, btnLabel, onAction) {
     const det = document.getElementById("labChallengeDetails");
     const txt = document.getElementById("labChallengeText");
@@ -29392,8 +29559,8 @@ function exportStructurePng(transparentArg) {
         (unit !== "mg/L" ? " • ε ≈ " + formatLabNumberHtml(epsEst, 2) + " M⁻¹·cm⁻¹" : "") + "</div>";
     
     setLabDynamicEq(
-      "<span><strong>Beer–Lambert:</strong> A = εbc = " + slope.toFixed(4) + "·C " + signStr + "</span>" +
-      '<span class="mono">b = ' + pathLen.toFixed(1) + " cm" + (hasUnk ? " • C<sub>orig</sub> = " + unkConcOrig.toFixed(2) + " " + unit : "") + "</span>"
+      "<span><strong>Beer–Lambert:</strong> A = " + slope.toFixed(4) + "·C " + signStr + "</span>" +
+      '<span class="mono">b = ' + pathLen.toFixed(1) + " cm" + (unit !== "mg/L" ? " • ε ≈ " + formatLabNumberHtml(epsEst, 2) + " M⁻¹·cm⁻¹" : "") + "</span>
     );
 
     setLabChallenge(
@@ -29989,11 +30156,15 @@ function exportStructurePng(transparentArg) {
         "</div>";
 
       const effApp = vmaxApp / kmApp;
+      const sTerm = Math.abs(nH - 1.0) > 0.05 ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
+      const kTerm = Math.abs(nH - 1.0) > 0.05 ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
+      const apPrefix = Math.abs(alphaP - 1.0) > 0.01 ? (alphaP.toFixed(2) + "·") : "";
+      const aPrefix = Math.abs(alpha - 1.0) > 0.01 ? (alpha.toFixed(2) + "·") : "";
       setLabDynamicEq(
-        "<span><strong>Rate Law:</strong> v<sub>0</sub> = V<sub>max</sub>[S]<sup>" + nH.toFixed(1) + "</sup> / (" + alphaP.toFixed(2) + "[S]<sup>" + nH.toFixed(1) + "</sup> + " + alpha.toFixed(2) + "K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>)</span>" +
+        "<span><strong>Rate Law:</strong> v<sub>0</sub> = V<sub>max</sub>" + sTerm + " / (" + apPrefix + sTerm + " + " + aPrefix + kTerm + ")</span>" +
         '<span class="mono">V<sub>max</sub>/K<sub>m</sub> = ' + effApp.toFixed(1) + " min⁻¹</span>"
       );
-
+      
       setLabChallenge(
         "Pin <strong>Competitive</strong> ([I]/K<sub>i</sub> = 2.0), then switch to <strong>Uncompetitive</strong> to see Lineweaver–Burk shift from y-axis intersection to parallel lines.",
         "Load Competitive [I]/Kᵢ = 2",
@@ -32873,10 +33044,14 @@ const emSimState = {
 
   function syncEmPlayBtn() {
     const btn = document.getElementById("emPlayPauseBtn");
-    if (!btn) return;
-    btn.innerHTML = vlabState.animPlaying
-      ? (UI_ICONS.pause + " Pause")
-      : (UI_ICONS.play + " Play");
+    const vBtn = document.getElementById("vlabVizPlayBtn");
+    const html = vlabState.animPlaying ? (UI_ICONS.pause + " Pause") : (UI_ICONS.play + " Play");
+    if (btn) btn.innerHTML = html;
+    if (vBtn) {
+      vBtn.innerHTML = vlabState.animPlaying ? UI_ICONS.pause : UI_ICONS.play;
+      vBtn.title = vlabState.animPlaying ? "Pause Visualization" : "Play Visualization";
+      vBtn.setAttribute("aria-label", vBtn.title);
+    }
   }
 
   function resetEmSimulation() {
@@ -33346,24 +33521,31 @@ const emSimState = {
     else if (vlabState.emSub === "compchem") stepEmCompChem(dt);
   }
 
-  function startEmLoop() {
+  function startVLabLoop() {
     if (vlabState.rafId) return;
     vlabState.lastFrameMs = performance.now();
     function tick(now) {
       const labsActive = document.getElementById("view-labs")?.classList.contains("active");
-      if (!labsActive || vlabState.active !== "emerging" || !vlabState.animPlaying || document.hidden) {
+      if (!labsActive || !isVLabAnimating() || document.hidden) {
         vlabState.rafId = null;
         return;
       }
       const dt = Math.min(0.04, Math.max(0, (now - vlabState.lastFrameMs) / 1000));
       vlabState.lastFrameMs = now;
-      stepEmSimulation(dt);
+      if (vlabState.active === "emerging") {
+        stepEmSimulation(dt);
+      } else {
+        emSimState.t += dt;
+        emSimState.phase = (emSimState.phase + dt * 1.4) % (Math.PI * 2);
+        if (vlabState.active === "biomolecules" && typeof stepBioViz === "function") stepBioViz(dt);
+        else if ((vlabState.active === "soil" || vlabState.active === "envchem") && typeof stepEnvSoilViz === "function") stepEnvSoilViz(dt);
+      }
       renderActiveVLab();
       vlabState.rafId = requestAnimationFrame(tick);
     }
     vlabState.rafId = requestAnimationFrame(tick);
   }
-
+  
   function emWavelengthColor(nm) {
     const t = Math.max(0, Math.min(1, (nm - 440) / (650 - 440)));
     const hue = Math.round(252 * (1 - t));
@@ -34351,6 +34533,1568 @@ const emSimState = {
     if (sub === "chembio") { renderEmChemBio(ctx, W, H, textColor, gridColor); return; }
     renderEmCompChem(ctx, W, H, textColor, gridColor);
   }
+
+  const bioVizState = {
+    ready: false,
+    lastSub: "",
+    carbT: 0,
+    carbSugars: [],
+    carbEnzs: [],
+    lipids: [],
+    enzMols: [],
+    enzSubs: [],
+    enzInhs: [],
+    enzProds: [],
+    naTemp: 55,
+    naDir: 1
+  };
+
+  function initBioViz() {
+    bioVizState.ready = true;
+    bioVizState.lastSub = vlabState.bioSub || "carbs";
+    bioVizState.carbT = 0;
+
+    bioVizState.carbSugars = [];
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * 2.1) % (Math.PI * 2);
+      bioVizState.carbSugars.push({
+        x: 0.14 + ((i * 0.23) % 0.72),
+        y: 0.18 + ((i * 0.31) % 0.64),
+        vx: Math.cos(ang) * 0.08,
+        vy: Math.sin(ang) * 0.08,
+        cleaved: false
+      });
+    }
+    bioVizState.carbEnzs = [];
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * 1.6 + 0.5) % (Math.PI * 2);
+      bioVizState.carbEnzs.push({
+        x: 0.2 + i * 0.18,
+        y: 0.25 + ((i * 0.27) % 0.5),
+        vx: Math.cos(ang) * 0.14,
+        vy: Math.sin(ang) * 0.14
+      });
+    }
+
+    bioVizState.lipids = [];
+    for (let i = 0; i < 12; i++) {
+      bioVizState.lipids.push({
+        phase: i * 0.65,
+        jx: 0,
+        jy: 0
+      });
+    }
+
+    bioVizState.enzMols = [
+      { x: 0.28, y: 0.32, state: "free", timer: 0, rState: 0 },
+      { x: 0.68, y: 0.34, state: "free", timer: 0, rState: 0 },
+      { x: 0.32, y: 0.68, state: "free", timer: 0, rState: 0 },
+      { x: 0.68, y: 0.68, state: "free", timer: 0, rState: 0 }
+    ];
+    bioVizState.enzSubs = [];
+    for (let i = 0; i < 14; i++) {
+      const ang = (i * 1.9) % (Math.PI * 2);
+      bioVizState.enzSubs.push({
+        x: 0.1 + ((i * 0.29) % 0.8),
+        y: 0.14 + ((i * 0.37) % 0.72),
+        vx: Math.cos(ang) * 0.15,
+        vy: Math.sin(ang) * 0.15
+      });
+    }
+    bioVizState.enzInhs = [];
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * 2.4 + 0.7) % (Math.PI * 2);
+      bioVizState.enzInhs.push({
+        x: 0.14 + ((i * 0.21) % 0.72),
+        y: 0.16 + ((i * 0.33) % 0.68),
+        vx: Math.cos(ang) * 0.13,
+        vy: Math.sin(ang) * 0.13
+      });
+    }
+    bioVizState.enzProds = [];
+    for (let i = 0; i < 10; i++) {
+      bioVizState.enzProds.push({ x: 0.5, y: 0.5, vx: 0.1, vy: -0.1, life: 0 });
+    }
+    bioVizState.naTemp = 50;
+    bioVizState.naDir = 1;
+  }
+
+  function stepBioViz(dt) {
+    const sub = vlabState.bioSub || "carbs";
+    if (!bioVizState.ready || bioVizState.lastSub !== sub) initBioViz();
+
+    if (sub === "carbs") {
+      const p = getBioCarbParams();
+      const maxCycle = p.mode === "mutarotation" ? Math.max(2, Math.min(120, p.tHalf * 4.5)) : 40;
+      const rateScale = p.mode === "mutarotation" ? (maxCycle / 9) : 3.2;
+      bioVizState.carbT += dt * rateScale;
+      if (bioVizState.carbT > maxCycle) {
+        bioVizState.carbT = 0;
+        bioVizState.carbSugars.forEach(function(s) { s.cleaved = false; });
+      }
+      const prog = 1 - Math.exp(-p.kCur * bioVizState.carbT);
+      const targetCleaved = Math.round(prog * bioVizState.carbSugars.length);
+
+      bioVizState.carbEnzs.forEach(function(e) {
+        e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.x < 0.10) { e.x = 0.10; e.vx = Math.abs(e.vx); }
+        if (e.x > 0.90) { e.x = 0.90; e.vx = -Math.abs(e.vx); }
+        if (e.y < 0.14) { e.y = 0.14; e.vy = Math.abs(e.vy); }
+        if (e.y > 0.86) { e.y = 0.86; e.vy = -Math.abs(e.vy); }
+      });
+      bioVizState.carbSugars.forEach(function(s, idx) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < 0.10) { s.x = 0.10; s.vx = Math.abs(s.vx); }
+        if (s.x > 0.90) { s.x = 0.90; s.vx = -Math.abs(s.vx); }
+        if (s.y < 0.16) { s.y = 0.16; s.vy = Math.abs(s.vy); }
+        if (s.y > 0.84) { s.y = 0.84; s.vy = -Math.abs(s.vy); }
+        if (idx < targetCleaved) s.cleaved = true;
+      });
+      return;
+    }
+
+    if (sub === "lipids") {
+      const chain = parseInt(document.getElementById("bioLipChain").value, 10) || 16;
+      const db = parseInt(document.getElementById("bioLipDb").value, 10) || 0;
+      const chol = Math.max(0, Math.min(45, parseFloat(document.getElementById("bioLipCholNum").value) || 0));
+      const tCur = parseFloat(document.getElementById("bioLipTempNum").value) || 37;
+      const baseTm = ({ 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 }[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
+      const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
+      const fCur = 1 / (1 + Math.exp((dHvH / 8.3144626) * (1 / (tCur + 273.15) - 1 / (baseTm + 273.15))));
+      const wiggle = (0.2 + fCur * 1.4) * (1 - chol * 0.011);
+
+      bioVizState.lipids.forEach(function(lp) {
+        lp.phase += dt * (1.2 + wiggle * 3.8);
+        lp.jx = Math.sin(lp.phase) * 0.012 * wiggle;
+        lp.jy = Math.cos(lp.phase * 1.3) * 0.018 * wiggle;
+      });
+      return;
+    }
+
+    if (sub === "enzymes") {
+      const inhType = document.getElementById("bioEnzInhType").value;
+      const vmax = parseFloat(document.getElementById("bioEnzVmaxNum").value) || 100;
+      const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
+      const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
+      const nH = Math.max(0.3, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
+      let a = 1, ap = 1;
+      if (inhType === "comp") a = 1 + inhRatio;
+      else if (inhType === "uncomp") ap = 1 + inhRatio;
+      else if (inhType === "noncomp") { a = 1 + inhRatio; ap = 1 + inhRatio; }
+      else if (inhType === "mixed") { a = 1 + inhRatio; ap = 1 + 0.45 * inhRatio; }
+
+      const relRate = (vmax / ap) / (100 * (1 + km * (a / ap) * 0.25));
+      const nInhActive = inhType === "none" ? 0 : Math.min(10, Math.round(inhRatio * 2));
+
+      bioVizState.enzSubs.forEach(function(s) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < 0.08) { s.x = 0.08; s.vx = Math.abs(s.vx); }
+        if (s.x > 0.92) { s.x = 0.92; s.vx = -Math.abs(s.vx); }
+        if (s.y < 0.12) { s.y = 0.12; s.vy = Math.abs(s.vy); }
+        if (s.y > 0.88) { s.y = 0.88; s.vy = -Math.abs(s.vy); }
+      });
+
+      for (let i = 0; i < nInhActive; i++) {
+        const inh = bioVizState.enzInhs[i];
+        inh.x += inh.vx * dt; inh.y += inh.vy * dt;
+        if (inh.x < 0.08) { inh.x = 0.08; inh.vx = Math.abs(inh.vx); }
+        if (inh.x > 0.92) { inh.x = 0.92; inh.vx = -Math.abs(inh.vx); }
+        if (inh.y < 0.12) { inh.y = 0.12; inh.vy = Math.abs(inh.vy); }
+        if (inh.y > 0.88) { inh.y = 0.88; inh.vy = -Math.abs(inh.vy); }
+      }
+
+      bioVizState.enzMols.forEach(function(e, idx) {
+        e.timer += dt * (0.45 + relRate * 1.4);
+        const inhBlocked = inhType !== "none" && inhRatio > 0.25 && ((idx + (inhType === "uncomp" ? 1 : 0)) % Math.max(1, Math.round(4 / Math.min(4, inhRatio))) === 0);
+        if (inhBlocked) {
+          e.state = inhType === "comp" ? "inh_comp" : (inhType === "uncomp" ? "inh_uncomp" : "inh_allo");
+        } else if (e.timer >= 1.0) {
+          e.timer = 0;
+          e.state = e.state === "free" ? "es" : "free";
+          if (e.state === "free") {
+            const p = bioVizState.enzProds[idx % bioVizState.enzProds.length];
+            p.x = e.x + 0.04; p.y = e.y; p.life = 1.0;
+            p.vx = 0.12 + (idx % 2) * 0.05; p.vy = (idx < 2 ? -0.1 : 0.1);
+          }
+        }
+        e.rState = nH > 1.05 ? Math.min(1, e.rState + dt * 0.8) : 0;
+      });
+
+      bioVizState.enzProds.forEach(function(p) {
+        if (p.life > 0) {
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.life = Math.max(0, p.life - dt * 0.85);
+        }
+      });
+      return;
+    }
+
+    const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
+    const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
+    const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
+    const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
+    const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+    const minScan = Math.max(20, tm - 22), maxScan = Math.min(105, tm + 18);
+    bioVizState.naTemp += bioVizState.naDir * dt * 8.5;
+    if (bioVizState.naTemp >= maxScan) { bioVizState.naTemp = maxScan; bioVizState.naDir = -1; }
+    if (bioVizState.naTemp <= minScan) { bioVizState.naTemp = minScan; bioVizState.naDir = 1; }
+  }
+
+  function renderBioViz(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.bioSub || "carbs";
+    if (!bioVizState.ready || bioVizState.lastSub !== sub) initBioViz();
+    const isNarrow = W < 460;
+    const now = performance.now();
+    const out = document.getElementById("bioReadout");
+    const linkBtn = document.getElementById("bioContextLinkerBtn");
+    const conceptTitle = document.getElementById("labConceptTitle");
+    const conceptText = document.getElementById("labConceptText");
+
+    if (sub === "carbs") {
+      const p = getBioCarbParams();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = p.mode === "mutarotation" ? "Open in Polarimetry" : "Open in UV-Vis Lab";
+      }
+
+      if (p.mode === "mutarotation") {
+        const anomer = document.getElementById("bioMutAnomer").value;
+        const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+        const curSpec = 52.7 + (alpha0 - 52.7) * Math.exp(-p.kCur * bioVizState.carbT);
+        const alphaFrac = Math.max(0.05, Math.min(0.95, (curSpec - 18.7) / (112.2 - 18.7)));
+
+        if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+          vlabState.lastDomSyncMs = now;
+          const catBadge = p.ph < 4.5
+            ? '<span class="lab-status-pill warn">Acid-Catalyzed</span>'
+            : (p.ph > 7.5 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Base-Catalyzed</span>" : '<span class="lab-status-pill ok">Neutral Equilibrium (~36% α : 64% β)</span>');
+          out.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+              '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
+            "</div>" +
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + ' min⁻¹</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Live [α]<sub>D</sub></div><div class="res-metric-val">+' + curSpec.toFixed(1) + '°</div><div class="res-metric-sub">' + Math.round(alphaFrac * 100) + "% α : " + Math.round((1 - alphaFrac) * 100) + "% β</div></div>" +
+            "</div>";
+          setLabDynamicEq(
+            "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ β-D-Glc (+18.7°)</span>" +
+            '<span class="mono">[α]<sub>eq</sub> = +52.7° (k<sub>obs</sub> = ' + p.kCur.toFixed(4) + " min⁻¹)</span>"
+          );
+        }
+
+        conceptTitle.innerHTML = "Glucose Mutarotation &amp; Optical Rotation";
+        conceptText.innerHTML =
+          "Cyclic α- and β-D-glucose interconvert through the open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
+
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.50 } : { x: 20, y: 30, w: W * 0.50, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.44 } : { x: W * 0.56, y: 30, w: W * 0.40, h: H - 56 };
+
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText("Anomer Interconversion (α ⇌ Open ⇌ β)", s1.x, s1.y - 8);
+        ctx.fillText("Polarimeter Dial (" + (curSpec * conc).toFixed(2) + "° obs.)", s2.x, s2.y - 8);
+
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+        const nAlpha = Math.round(alphaFrac * bioVizState.carbSugars.length);
+        bioVizState.carbSugars.forEach(function(s, idx) {
+          const px = s1.x + s.x * s1.w, py = s1.y + s.y * s1.h;
+          const isAlpha = idx < nAlpha;
+          ctx.strokeStyle = isAlpha ? "#dc2626" : "#2563eb";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            const vx = px + Math.cos(a) * 9, vy = py + Math.sin(a) * 9;
+            if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = isAlpha ? "#dc2626" : "#2563eb";
+          ctx.beginPath(); ctx.arc(px + 9, isAlpha ? py + 6 : py - 6, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = textColor; ctx.font = "700 8px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(isAlpha ? "α" : "β", px, py + 3);
+        });
+        ctx.textAlign = "left";
+
+        const dcx = s2.x + s2.w / 2, dcy = s2.y + s2.h * 0.56;
+        const dr = Math.min(s2.w, s2.h) * 0.34;
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(dcx, dcy, dr, Math.PI, 0); ctx.stroke();
+        const eqAng = Math.PI + (52.7 / 120) * Math.PI;
+        ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(dcx + Math.cos(eqAng) * (dr - 6), dcy + Math.sin(eqAng) * (dr - 6)); ctx.lineTo(dcx + Math.cos(eqAng) * (dr + 6), dcy + Math.sin(eqAng) * (dr + 6)); ctx.stroke();
+
+        const curAng = Math.PI + (curSpec / 120) * Math.PI;
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.lineTo(dcx + Math.cos(curAng) * (dr - 4), dcy + Math.sin(curAng) * (dr - 4)); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.beginPath(); ctx.arc(dcx, dcy, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText("+" + curSpec.toFixed(1) + "°", dcx, dcy + 18);
+        ctx.textAlign = "left";
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+            return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["t = " + bioVizState.carbT.toFixed(1) + " min (pH " + p.ph.toFixed(1) + ")", Math.round(alphaFrac * 100) + "% α-D-Glc : " + Math.round((1 - alphaFrac) * 100) + "% β-D-Glc"] };
+          }
+          return null;
+        };
+        return;
+      }
+
+      const subKey = document.getElementById("bioCarbSubstrate").value;
+      const a0 = subKey === "sucrose" ? 0.000 : 0.085;
+      const prog = 1 - Math.exp(-p.kCur * bioVizState.carbT);
+      const curAbs = a0 + (1.42 - a0) * prog;
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const baseBadge = subKey === "sucrose"
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Non-Reducing Disaccharide</span>"
+          : '<span class="lab-status-pill warn">Reducing-End Baseline (+0.085)</span>';
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">DNS Hydrolysis</span>' + baseBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Live A<sub>540</sub></div><div class="res-metric-val">' + curAbs.toFixed(3) + '</div><div class="res-metric-sub">t = ' + bioVizState.carbT.toFixed(1) + " min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Hydrolyzed</div><div class="res-metric-val">' + Math.round(prog * 100) + '%</div><div class="res-metric-sub">E<sub>a</sub> = ' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Hydrolysis:</strong> " + (subKey === "sucrose" ? "Sucrose + H₂O → Glc + Fru" : "Starch + n H₂O → Maltose + Glc") + "</span>" +
+          '<span class="mono">A<sub>540</sub> = ' + curAbs.toFixed(3) + " • k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹</span>"
+        );
+      }
+
+      conceptTitle.innerHTML = "Enzymatic Hydrolysis &amp; DNS Colorimetric Assay";
+      conceptText.innerHTML =
+        "Cleaving glycosidic bonds exposes free reducing aldehyde ends that reduce yellow 3,5-dinitrosalicylic acid (DNS) into brick-red 3-amino-5-nitrosalicylic acid.";
+
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.54 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.40 } : { x: W * 0.65, y: 30, w: W * 0.31, h: H - 56 };
+
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText(subKey === "sucrose" ? "Sucrose + Invertase Cleavage" : "Starch + α-Amylase Cleavage", s1.x, s1.y - 8);
+      ctx.fillText("DNS Assay (A₅₄₀)", s2.x, s2.y - 8);
+
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+      ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+
+      bioVizState.carbEnzs.forEach(function(e) {
+        const ex = s1.x + e.x * s1.w, ey = s1.y + e.y * s1.h;
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath(); ctx.arc(ex, ey, 9, 0.35, Math.PI * 2 - 0.35); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+      });
+
+      bioVizState.carbSugars.forEach(function(s) {
+        const sx = s1.x + s.x * s1.w, sy = s1.y + s.y * s1.h;
+        if (s.cleaved) {
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.arc(sx - 9, sy - 2, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath(); ctx.arc(sx + 9, sy + 2, 5.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy); ctx.stroke();
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.arc(sx - 7, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = subKey === "sucrose" ? "#16a34a" : "#38bdf8";
+          ctx.beginPath(); ctx.arc(sx + 7, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      const tubeW = Math.min(54, s2.w * 0.45), tubeH = s2.h * 0.72;
+      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 16;
+      const redMix = Math.min(1, curAbs / 1.45);
+      const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
+      ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.85)";
+      ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+      ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 16);
+      ctx.textAlign = "left";
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#dc2626", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["t = " + bioVizState.carbT.toFixed(1) + " min • " + Math.round(prog * 100) + "% cleaved", "DNS A₅₄₀ = " + curAbs.toFixed(3)] };
+        }
+        return null;
+      };
+      return;
+    }
+
+    if (sub === "lipids") {
+      const chain = parseInt(document.getElementById("bioLipChain").value, 10) || 16;
+      const db = parseInt(document.getElementById("bioLipDb").value, 10) || 0;
+      const chol = Math.max(0, Math.min(45, parseFloat(document.getElementById("bioLipCholNum").value) || 0));
+      const tCur = parseFloat(document.getElementById("bioLipTempNum").value) || 37;
+      const tm = ({ 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 }[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
+      const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
+      const fCur = 1 / (1 + Math.exp((dHvH / 8.3144626) * (1 / (tCur + 273.15) - 1 / (tm + 273.15))));
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const stateHtml = chol >= 32 ? "Liquid-Ordered (L<sub>o</sub>)" : (fCur < 0.15 ? "Gel Phase (L<sub>β</sub>)" : (fCur > 0.85 ? "Fluid (L<sub>α</sub>)" : "Coexistence"));
+        const lipBadge = chol >= 32
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Buffered Fluidity (Chol.)</span>"
+          : (fCur > 0.85 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Fluid Bilayer</span>" : (fCur < 0.15 ? '<span class="lab-status-pill warn">Rigid Gel Phase</span>' : '<span class="lab-status-pill warn">Transition Window</span>'));
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">C' + chain + ":" + db + " • Chol " + chol + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + '</div><div class="res-metric-sub">' + (fCur * 100).toFixed(0) + "% fluid</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Cooperativity:</strong> f<sub>fluid</sub> = [1 + exp((ΔH<sub>vH</sub>/R)(1/T − 1/T<sub>m</sub>))]<sup>−1</sup></span>" +
+          '<span class="mono">T = ' + tCur.toFixed(0) + "°C vs T<sub>m</sub> = " + tm.toFixed(1) + "°C</span>"
+        );
+      }
+
+      conceptTitle.innerHTML = "Phospholipid Bilayer Packing, Kinks &amp; Cholesterol";
+      conceptText.innerHTML =
+        "Cis-double bonds introduce steric kinks that prevent tight crystal packing, while intercalated cholesterol buffers fluidity across temperature shifts.";
+
+      const bx = 24, by = 32, bw = W - 48, bh = H - 60;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Phospholipid Bilayer Cross-Section (C" + chain + ":" + db + ", " + chol + "% Cholesterol)", bx, by - 10);
+
+      const nLip = bioVizState.lipids.length;
+      const tailLen = Math.min(bh * 0.28, 22 + (chain - 12) * 3.8);
+      const midY = by + bh / 2;
+      const gapY = 8 + fCur * 12;
+      const nChol = Math.round((chol / 45) * 6);
+
+      bioVizState.lipids.forEach(function(lp, idx) {
+        const cx = bx + 26 + (idx / (nLip - 1)) * (bw - 52) + lp.jx * bw;
+        const headTopY = midY - gapY / 2 - tailLen + lp.jy * bh;
+        const headBotY = midY + gapY / 2 + tailLen - lp.jy * bh;
+
+        [ [headTopY, 1], [headBotY, -1] ].forEach(function(pair) {
+          const hy = pair[0], dir = pair[1];
+          ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
+          [-4.5, 4.5].forEach(function(off, tIdx) {
+            ctx.beginPath();
+            ctx.moveTo(cx + off, hy);
+            const kink = (db > 0 && tIdx === 1) ? (db * 6.5) : 0;
+            const wag = Math.sin(lp.phase + tIdx) * (2 + fCur * 6);
+            ctx.lineTo(cx + off + kink * 0.6 + wag * 0.5, hy + dir * tailLen * 0.5);
+            ctx.lineTo(cx + off + kink + wag, hy + dir * tailLen);
+            ctx.stroke();
+          });
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.arc(cx, hy, 7.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (idx < nChol * 2 && idx % 2 === 0 && idx < nLip - 1) {
+          const chX = cx + (bw - 52) / (nLip - 1) * 0.5;
+          ctx.fillStyle = "#eab308";
+          ctx.fillRect(chX - 3.5, headTopY + 8, 7, tailLen * 0.65);
+          ctx.fillRect(chX - 3.5, headBotY - 8 - tailLen * 0.65, 7, tailLen * 0.65);
+        }
+      });
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        const lbl = chol >= 32 ? "Liquid-Ordered (Lo)" : (fCur < 0.15 ? "Rigid Gel (Lβ)" : (fCur > 0.85 ? "Fluid (Lα)" : "Phase Coexistence"));
+        return { x: bx + bw / 2, y: midY, dotColor: "#f59e0b", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: [lbl + " at " + tCur.toFixed(0) + " °C", (fCur * 100).toFixed(0) + "% fluid • Tm = " + tm.toFixed(1) + " °C"] };
+      };
+      return;
+    }
+
+    if (sub === "enzymes") {
+      const inhType = document.getElementById("bioEnzInhType").value;
+      const vmax = parseFloat(document.getElementById("bioEnzVmaxNum").value) || 100;
+      const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
+      const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
+      const nH = Math.max(0.3, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
+      let a = 1, ap = 1;
+      if (inhType === "comp") a = 1 + inhRatio;
+      else if (inhType === "uncomp") ap = 1 + inhRatio;
+      else if (inhType === "noncomp") { a = 1 + inhRatio; ap = 1 + inhRatio; }
+      else if (inhType === "mixed") { a = 1 + inhRatio; ap = 1 + 0.45 * inhRatio; }
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const vmaxApp = vmax / ap, kmApp = km * Math.pow(a / ap, 1 / nH);
+        const enzBadge = inhType === "none"
+          ? (Math.abs(nH - 1.0) > 0.05 ? '<span class="lab-status-pill warn">Allosteric Hill (n<sub>H</sub>=' + nH.toFixed(1) + ")</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Uninhibited</span>")
+          : '<span class="lab-status-pill warn">' + ({ comp: "Competitive", uncomp: "Uncompetitive", noncomp: "Non-Competitive", mixed: "Mixed" }[inhType]) + " Inhibition</span>";
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Enzyme Mode</span>' + enzBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + ' µM/min</div><div class="res-metric-sub">Base: ' + vmax.toFixed(1) + " µM/min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub></div><div class="res-metric-val">' + kmApp.toFixed(2) + ' mM</div><div class="res-metric-sub">α=' + a.toFixed(2) + ", α'=" + ap.toFixed(2) + "</div></div>" +
+          "</div>";
+        const sTerm = Math.abs(nH - 1.0) > 0.05 ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
+        const kTerm = Math.abs(nH - 1.0) > 0.05 ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
+        const apP = Math.abs(ap - 1.0) > 0.01 ? (ap.toFixed(2) + "·") : "";
+        const aP = Math.abs(a - 1.0) > 0.01 ? (a.toFixed(2) + "·") : "";
+        setLabDynamicEq(
+          "<span><strong>Rate Law:</strong> v<sub>0</sub> = V<sub>max</sub>" + sTerm + " / (" + apP + sTerm + " + " + aP + kTerm + ")</span>" +
+          '<span class="mono">V<sub>max</sub>/K<sub>m</sub> = ' + (vmaxApp / kmApp).toFixed(1) + " min⁻¹</span>"
+        );
+      }
+
+      conceptTitle.textContent = "Active-Site & Allosteric Enzyme Catalysis";
+      conceptText.textContent =
+        "Substrates (blue) bind the active site to release products (green); competitive inhibitors block empty pockets, while uncompetitive/allosteric inhibitors bind ES or distort the site.";
+
+      const bx = 24, by = 30, bw = W - 48, bh = H - 56;
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Catalytic Reaction Box (S = Blue • I = Red • P = Green)", bx, by - 8);
+
+      bioVizState.enzSubs.forEach(function(s) {
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(bx + s.x * bw, by + s.y * bh, 5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const nInhActive = inhType === "none" ? 0 : Math.min(10, Math.round(inhRatio * 2));
+      for (let i = 0; i < nInhActive; i++) {
+        const inh = bioVizState.enzInhs[i];
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(bx + inh.x * bw - 4, by + inh.y * bh - 4, 8, 8);
+      }
+
+      bioVizState.enzMols.forEach(function(e) {
+        const ex = bx + e.x * bw, ey = by + e.y * bh;
+        const pinch = e.state === "inh_allo" ? 0.12 : 0.45;
+        ctx.fillStyle = e.state === "es" ? "#16a34a" : (ptState.darkMode ? "#475569" : "#94a3b8");
+        ctx.beginPath(); ctx.arc(ex, ey, 22, pinch, Math.PI * 2 - pinch); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+
+        if (e.state === "es" || e.state === "inh_uncomp") {
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.arc(ex + 13, ey, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (e.state === "inh_comp") {
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(ex + 8, ey - 5, 10, 10);
+        } else if (e.state === "inh_uncomp") {
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(ex + 18, ey - 5, 9, 10);
+        } else if (e.state === "inh_allo") {
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(ex - 25, ey - 5, 9, 10);
+        }
+      });
+
+      bioVizState.enzProds.forEach(function(p) {
+        if (p.life > 0) {
+          ctx.fillStyle = "rgba(34, 197, 94, " + p.life.toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(bx + p.x * bw, by + p.y * bh, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        return { x: bx + bw / 2, y: by + bh / 2, dotColor: "#16a34a", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Mode: " + inhType + " ([I]/Ki = " + inhRatio.toFixed(1) + ")", "Hill nH = " + nH.toFixed(1)] };
+      };
+      return;
+    }
+
+    const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
+    const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
+    const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
+    const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
+    const a260 = Math.max(0.01, parseFloat(document.getElementById("bioNaA260").value) || 1.20);
+    const a280 = Math.max(0.01, parseFloat(document.getElementById("bioNaA280").value) || 0.65);
+    const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+    const dH = (7.5 + 0.025 * gc) * Math.min(bp, 45) * 1000;
+    const theta = 1 / (1 + Math.exp((dH / 8.3144626) * (1 / (bioVizState.naTemp + 273.15) - 1 / (tm + 273.15))));
+
+    if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const ratio = a260 / a280;
+      const purityTag = ratio < 1.7 ? "Protein contam." : (ratio > 2.0 ? "RNA-rich" : "Pure dsDNA");
+      const naBadge = ratio >= 1.75 && ratio <= 2.0
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Pure dsDNA</span>"
+        : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " " + purityTag + "</span>";
+      out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">Scan T = ' + bioVizState.naTemp.toFixed(1) + " °C</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Melted / Rel. A<sub>260</sub></div><div class="res-metric-val">' + Math.round(theta * 100) + '%</div><div class="res-metric-sub">A₂₆₀ = ' + (1 + 0.38 * theta).toFixed(2) + "×</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>T<sub>m</sub> =</strong> 81.5 + 16.6·log<sub>10</sub>[Na⁺] + 0.41(%GC) − 500/N − 0.63(%Form)</span>" +
+        '<span class="mono">T<sub>m</sub> = ' + tm.toFixed(1) + " °C • " + Math.round(theta * 100) + "% ssDNA</span>"
+      );
+    }
+
+    conceptTitle.innerHTML = "dsDNA Base-Pair Melting &amp; Counterion Screening";
+    conceptText.innerHTML =
+      "Triple-bonded G≡C pairs resist thermal unzipping more than A=T pairs, while Na⁺ ions shield phosphate repulsion and formamide disrupts base stacking.";
+
+    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.58 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
+    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.36 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
+
+    ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+    ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+    ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("DNA Duplex Unzipping (" + bioVizState.naTemp.toFixed(0) + " °C vs Tm " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
+    ctx.fillText("Hyperchromic UV", s2.x, s2.y - 8);
+
+    const nPairs = 10;
+    const midY = s1.y + s1.h / 2;
+    const nGC = Math.round((gc / 100) * nPairs);
+    const nSalt = Math.min(8, Math.max(1, Math.round(Math.log10(saltMm) * 2.5)));
+
+    const topPts = [], botPts = [];
+    for (let i = 0; i < nPairs; i++) {
+      const px = s1.x + 28 + (i / (nPairs - 1)) * (s1.w - 56);
+      const distEnd = 1 - Math.abs(i - (nPairs - 1) / 2) / ((nPairs - 1) / 2);
+      const pairOpen = Math.max(0, Math.min(1, theta * 1.45 - (1 - distEnd) * 0.45));
+      const sep = 14 + pairOpen * (s1.h * 0.24);
+      const ty = midY - sep, by = midY + sep;
+      topPts.push([px, ty]); botPts.push([px, by]);
+
+      const isGC = i < nGC;
+      if (pairOpen < 0.35) {
+        ctx.strokeStyle = isGC ? "#16a34a" : "#f59e0b";
+        ctx.lineWidth = 1.6;
+        const nHb = isGC ? 3 : 2;
+        for (let h = 0; h < nHb; h++) {
+          const hx = px + (h - (nHb - 1) / 2) * 3.2;
+          ctx.beginPath(); ctx.moveTo(hx, ty + 6); ctx.lineTo(hx, by - 6); ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = isGC ? "#2563eb" : "#dc2626";
+      ctx.fillRect(px - 4, ty, 8, 9);
+      ctx.fillStyle = isGC ? "#16a34a" : "#f59e0b";
+      ctx.fillRect(px - 4, by - 9, 8, 9);
+    }
+
+    ctx.strokeStyle = textColor; ctx.lineWidth = 3;
+    [topPts, botPts].forEach(function(pts) {
+      ctx.beginPath();
+      pts.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); });
+      ctx.stroke();
+    });
+
+    for (let k = 0; k < nSalt; k++) {
+      const sx = s1.x + 24 + (k / Math.max(1, nSalt - 1)) * (s1.w - 48);
+      ctx.fillStyle = "#06b6d4";
+      ctx.beginPath(); ctx.arc(sx, midY - 26 - (k % 2) * 10, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (form > 5) {
+      const nForm = Math.round((form / 50) * 5);
+      for (let k = 0; k < nForm; k++) {
+        const fx = s1.x + 40 + k * ((s1.w - 80) / Math.max(1, nForm));
+        ctx.fillStyle = "#9333ea";
+        ctx.fillRect(fx - 3, midY - 3, 6, 6);
+      }
+    }
+
+    const barH = s2.h * 0.68, barW = 24, barX = s2.x + s2.w / 2 - 12, barY = s2.y + 18;
+    ctx.strokeStyle = textColor; ctx.strokeRect(barX, barY, barW, barH);
+    const fillH = barH * (0.25 + 0.72 * theta);
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(barX + 2, barY + barH - fillH, barW - 4, fillH);
+    ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText((1 + 0.38 * theta).toFixed(2) + "× A₂₆₀", s2.x + s2.w / 2, barY + barH + 16);
+    ctx.textAlign = "left";
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+        return { x: s1.x + s1.w / 2, y: midY, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Tm " + tm.toFixed(1) + " °C)", Math.round(theta * 100) + "% denatured • " + gc + "% GC"] };
+      }
+      return null;
+    };
+  }
+
+  const envSoilVizState = {
+    ready: false,
+    lastKey: "",
+    soilBubbles: [],
+    riverParts: [],
+    riverFish: [],
+    metalFlocs: [],
+    rainDrops: [],
+    oceanCo2: [],
+    oceanIons: [],
+    leachIons: [],
+    smogHour: 13.5,
+    smogPlumes: []
+  };
+
+  function initEnvSoilViz() {
+    envSoilVizState.ready = true;
+    envSoilVizState.lastKey = vlabState.active + ":" + (vlabState.envSub || "");
+
+    envSoilVizState.soilBubbles = [];
+    for (let i = 0; i < 12; i++) {
+      envSoilVizState.soilBubbles.push({
+        x: 0.12 + ((i * 0.19) % 0.76),
+        life: (i * 0.11) % 1,
+        spd: 0.22 + (i % 3) * 0.06
+      });
+    }
+
+    envSoilVizState.riverParts = [];
+    for (let i = 0; i < 28; i++) {
+      envSoilVizState.riverParts.push({
+        x: (i / 28),
+        y: 0.14 + ((i * 0.23) % 0.72),
+        spd: 0.12 + (i % 4) * 0.025,
+        isO2: i % 2 === 0
+      });
+    }
+    envSoilVizState.riverFish = [
+      { x: 0.18, y: 0.44, dir: 1 },
+      { x: 0.68, y: 0.62, dir: -1 },
+      { x: 0.84, y: 0.48, dir: 1 }
+    ];
+
+    envSoilVizState.metalFlocs = [];
+    for (let i = 0; i < 18; i++) {
+      envSoilVizState.metalFlocs.push({
+        x: 0.12 + ((i * 0.21) % 0.76),
+        y: 0.18 + ((i * 0.29) % 0.52),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.06),
+        vy: 0.08 + (i % 3) * 0.04
+      });
+    }
+
+    envSoilVizState.rainDrops = [];
+    for (let i = 0; i < 20; i++) {
+      envSoilVizState.rainDrops.push({
+        x: 0.08 + ((i * 0.17) % 0.84),
+        y: (i * 0.13) % 1,
+        spd: 0.55 + (i % 3) * 0.12
+      });
+    }
+
+    envSoilVizState.oceanCo2 = [];
+    for (let i = 0; i < 14; i++) {
+      envSoilVizState.oceanCo2.push({
+        x: 0.10 + ((i * 0.23) % 0.80),
+        y: 0.08 + ((i * 0.19) % 0.34),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.07),
+        vy: 0.08 + (i % 3) * 0.03
+      });
+    }
+    envSoilVizState.oceanIons = [];
+    for (let i = 0; i < 16; i++) {
+      envSoilVizState.oceanIons.push({
+        x: 0.10 + ((i * 0.27) % 0.80),
+        y: 0.38 + ((i * 0.21) % 0.40),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.05),
+        vy: ((i % 3 === 0 ? 1 : -1) * 0.04)
+      });
+    }
+
+    envSoilVizState.leachIons = [];
+    for (let i = 0; i < 18; i++) {
+      envSoilVizState.leachIons.push({
+        x: 0.12 + ((i * 0.19) % 0.76),
+        y: 0.22 + ((i * 0.23) % 0.55),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.04),
+        vy: 0.09 + (i % 3) * 0.03
+      });
+    }
+
+    envSoilVizState.smogHour = 13.5;
+    envSoilVizState.smogPlumes = [];
+    for (let i = 0; i < 16; i++) {
+      envSoilVizState.smogPlumes.push({
+        x: 0.12 + ((i * 0.17) % 0.76),
+        y: 0.74 - ((i * 0.11) % 0.42),
+        life: (i * 0.15) % 1,
+        kind: i % 2 === 0 ? "no" : "voc"
+      });
+    }
+  }
+
+  function stepEnvSoilViz(dt) {
+    const curKey = vlabState.active + ":" + (vlabState.envSub || "");
+    if (!envSoilVizState.ready || envSoilVizState.lastKey !== curKey) initEnvSoilViz();
+
+    if (vlabState.active === "soil") {
+      const lime = parseFloat(document.getElementById("soilLimeNum")?.value) || 0;
+      if (lime > 0.1) {
+        envSoilVizState.soilBubbles.forEach(function(b) {
+          b.life += dt * b.spd * (0.6 + Math.min(2, lime * 0.2));
+          if (b.life >= 1) b.life = 0;
+        });
+      }
+      return;
+    }
+
+    const sub = vlabState.envSub || "watershed";
+    if (sub === "watershed") {
+      const wsMode = document.getElementById("envWsMode")?.value || "dosag";
+      if (wsMode === "dosag") {
+        const flow = Math.max(0.5, parseFloat(document.getElementById("envStreamFlow")?.value) || 2.0);
+        const d = computeEnvDoSagParams();
+        envSoilVizState.riverParts.forEach(function(p) {
+          p.x += p.spd * (flow / 2.0) * dt;
+          if (p.x > 1.0) p.x = 0.02;
+        });
+        envSoilVizState.riverFish.forEach(function(f) {
+          const localDo = d.doAtKm(f.x * d.maxKm).doVal;
+          if (localDo < 4.0) {
+            f.dir = f.x * d.maxKm < d.critKm ? -1 : 1;
+          }
+          f.x += f.dir * 0.06 * dt;
+          if (f.x < 0.06) { f.x = 0.06; f.dir = 1; }
+          if (f.x > 0.94) { f.x = 0.94; f.dir = -1; }
+        });
+      } else if (wsMode === "metal") {
+        const ion = document.getElementById("envMetalIon")?.value || "Pb";
+        const ph = parseFloat(document.getElementById("envMetalPhNum")?.value) || 8.8;
+        const precipitates = ph > 7.4 && !(ion === "Pb" && ph > 10.1);
+        envSoilVizState.metalFlocs.forEach(function(m) {
+          m.x += m.vx * dt;
+          if (m.x < 0.08 || m.x > 0.92) m.vx *= -1;
+          if (precipitates) {
+            m.y += m.vy * dt;
+            if (m.y > 0.88) m.y = 0.22;
+          } else {
+            m.y += Math.sin(emSimState.t * 2 + m.x * 10) * 0.06 * dt;
+            if (m.y < 0.16) m.y = 0.16;
+            if (m.y > 0.72) m.y = 0.72;
+          }
+        });
+      } else {
+        const loadMeq = Math.max(0.05, parseFloat(document.getElementById("envAcidLoadNum")?.value) || 0.9);
+        envSoilVizState.rainDrops.forEach(function(r) {
+          r.y += r.spd * (0.5 + loadMeq * 0.35) * dt;
+          if (r.y > 0.78) r.y = 0.14;
+        });
+      }
+      return;
+    }
+
+    if (sub === "ocean") {
+      const pco2 = parseFloat(document.getElementById("envPco2Num")?.value) || 425;
+      const flux = 0.6 + (pco2 / 600);
+      envSoilVizState.oceanCo2.forEach(function(c) {
+        c.x += c.vx * dt;
+        c.y += c.vy * flux * dt;
+        if (c.x < 0.08 || c.x > 0.92) c.vx *= -1;
+        if (c.y > 0.42) c.y = 0.06;
+      });
+      envSoilVizState.oceanIons.forEach(function(ion) {
+        ion.x += ion.vx * dt;
+        ion.y += ion.vy * dt;
+        if (ion.x < 0.08 || ion.x > 0.92) ion.vx *= -1;
+        if (ion.y < 0.36 || ion.y > 0.76) ion.vy *= -1;
+      });
+      return;
+    }
+
+    if (sub === "leaching") {
+      const metal = document.getElementById("envSoilMetal")?.value || "Pb";
+      const cec = parseFloat(document.getElementById("envSoilCec")?.value) || 16;
+      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom")?.value) || 2.5);
+      const ph = parseFloat(document.getElementById("envSoilPhNum")?.value) || 5.5;
+      const eh = parseFloat(document.getElementById("envSoilEhNum")?.value) || 380;
+      const sorp = (cec * 0.45 + som * 5.0) / 18;
+      let mob = 30;
+      if (metal === "Pb") mob = Math.max(1, Math.min(95, (72 * Math.exp(-(ph - 4.0) * 0.85)) / sorp));
+      else if (metal === "Cd") mob = Math.max(2, Math.min(98, (92 * Math.exp(-(ph - 4.0) * 0.55)) / Math.sqrt(sorp)));
+      else if (metal === "Cr") { const f6 = 1 / (1 + Math.exp(-(eh - 320) / 60)); mob = Math.max(2, Math.min(96, f6 * (55 + (ph - 4) * 8) / Math.sqrt(sorp) + (1 - f6) * 5)); }
+      else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mob = Math.max(4, Math.min(96, (25 + (ph - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
+
+      const nMobile = Math.round((mob / 100) * envSoilVizState.leachIons.length);
+      envSoilVizState.rainDrops.forEach(function(r) {
+        r.y += r.spd * 0.45 * dt;
+        if (r.y > 0.82) r.y = 0.16;
+      });
+      envSoilVizState.leachIons.forEach(function(ion, idx) {
+        if (idx < nMobile) {
+          ion.y += ion.vy * dt * (0.5 + mob / 65);
+          if (ion.y > 0.90) ion.y = 0.24;
+        } else {
+          ion.x += Math.sin(emSimState.t * 2 + idx) * 0.015 * dt;
+          if (ion.y > 0.72) ion.y = 0.35 + ((idx * 0.13) % 0.35);
+        }
+      });
+      return;
+    }
+
+    envSoilVizState.smogHour = (envSoilVizState.smogHour + dt * 1.6) % 24;
+    const inv = parseFloat(document.getElementById("envInversion")?.value) || 1.0;
+    const windSpd = inv < 0.8 ? 0.22 : (inv > 1.2 ? 0.03 : 0.10);
+    envSoilVizState.smogPlumes.forEach(function(p) {
+      p.life += dt * 0.45;
+      p.x += windSpd * dt;
+      if (p.x > 0.92) p.x = 0.12;
+      if (p.life >= 1) p.life = 0;
+    });
+  }
+
+  function renderSoilViz(ctx, W, H, textColor, gridColor) {
+    if (!envSoilVizState.ready || envSoilVizState.lastKey !== "soil:") initEnvSoilViz();
+    const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
+    const crop = document.getElementById("soilCrop").value;
+    const lime = parseFloat(document.getElementById("soilLimeNum").value) || 0;
+    const basePH = Math.max(3.5, Math.min(7.0, parseFloat(document.getElementById("soilInitPhNum")?.value) || 4.65));
+    const targetPH = ({ rice: 6.0, corn: 6.2, legume: 6.5 }[crop]) || 6.2;
+    const soilPH = Math.min(7.8, basePH + (lime * 10.5) / cec);
+    const baseSat = Math.min(100, Math.round(28 + ((soilPH - 4.5) / 2.8) * 72));
+    const reqLime = Math.max(0, ((targetPH - basePH) * cec) / 10.5);
+    const now = performance.now();
+
+    if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const phBadge = Math.abs(soilPH - targetPH) <= 0.3
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Optimal Crop pH</span>"
+        : (soilPH < targetPH - 0.3
+          ? '<span class="lab-status-pill warn">Acidic — Needs Lime</span>'
+          : (lime <= 0 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Above Target (No Lime Needed)</span>" : '<span class="lab-status-pill warn">Over-Limed (&gt; Target)</span>'));
+      const fertRec = crop === "rice" ? "90-30-30 kg NPK/ha" : (crop === "corn" ? "120-60-60 kg NPK/ha" : "30-60-60 kg NPK/ha");
+      document.getElementById("soilReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Liming Status</span>' + phBadge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + '</div><div class="res-metric-sub">' + baseSat + "% Base Sat.</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + ' t/ha</div><div class="res-metric-sub">' + fertRec + "</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>Exchange:</strong> 2 Soil–H⁺ + CaCO₃ → Soil–Ca²⁺ + H₂O + CO₂↑</span>" +
+        '<span class="mono">CEC = ' + cec + " cmol(+)/kg • Base Sat. " + baseSat + "%</span>"
+      );
+      const nA = Math.round(Math.max(25, Math.min(100, 100 - Math.abs(soilPH - 6.5) * 32)));
+      const pA = Math.round(Math.max(15, Math.min(100, 100 - Math.abs(soilPH - 6.5) * 42)));
+      const kA = Math.round(Math.max(30, Math.min(100, 100 - Math.abs(soilPH - 6.4) * 28)));
+      const barsEl = document.getElementById("soilNutrientBars");
+      if (barsEl) {
+        barsEl.innerHTML = [["Nitrogen (N)", nA], ["Phosphorus (P)", pA], ["Potassium (K)", kA]].map(function(it) {
+          return '<div class="nutrient-row"><div class="nutrient-row-head"><span>' + it[0] + "</span><span>" + it[1] + '%</span></div><div class="nutrient-track"><div class="nutrient-fill" style="width:' + it[1] + '%"></div></div></div>';
+        }).join("");
+      }
+    }
+
+    document.getElementById("labConceptTitle").textContent = "Soil Clay Micelle Exchange & Rhizosphere Health";
+    document.getElementById("labConceptText").textContent =
+      "Adding CaCO₃ displaces phytotoxic Al³⁺ and H⁺ ions from negatively charged clay/humus micelles with Ca²⁺, restoring root elongation and nutrient uptake.";
+
+    const bx = 20, by = 28, bw = W - 40, bh = H - 52;
+    const gndY = by + bh * 0.36;
+
+    ctx.fillStyle = "rgba(56, 189, 248, 0.10)";
+    ctx.fillRect(bx, by, bw, gndY - by);
+    ctx.fillStyle = ptState.darkMode ? "rgba(120, 53, 15, 0.42)" : "rgba(180, 83, 9, 0.16)";
+    ctx.fillRect(bx, gndY, bw, by + bh - gndY);
+    ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Rhizosphere & Clay Micelles (CEC " + cec + " cmol(+)/kg • pH " + soilPH.toFixed(2) + ")", bx, by - 8);
+
+    const plantHealthy = soilPH >= 5.2 && soilPH <= 7.4;
+    const rootDepth = plantHealthy ? (bh * 0.46) : (bh * 0.22);
+    const stemX = bx + bw * 0.28;
+
+    ctx.strokeStyle = plantHealthy ? "#16a34a" : "#ca8a04";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(stemX, gndY); ctx.lineTo(stemX, gndY - bh * 0.24); ctx.stroke();
+    [-1, 1].forEach(function(dir) {
+      ctx.beginPath();
+      ctx.moveTo(stemX, gndY - bh * 0.14);
+      ctx.quadraticCurveTo(stemX + dir * 24, gndY - bh * 0.28, stemX + dir * 32, gndY - bh * 0.18);
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = plantHealthy ? "#f8fafc" : "#b45309";
+    ctx.lineWidth = 2.0;
+    for (let r = -2; r <= 2; r++) {
+      ctx.beginPath();
+      ctx.moveTo(stemX, gndY);
+      ctx.quadraticCurveTo(stemX + r * 14, gndY + rootDepth * 0.5, stemX + r * 22, gndY + rootDepth);
+      ctx.stroke();
+      if (crop === "legume" && plantHealthy && r !== 0) {
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath(); ctx.arc(stemX + r * 12, gndY + rootDepth * 0.55, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    const nMic = cec <= 10 ? 2 : (cec <= 20 ? 3 : 5);
+    const startMX = bx + bw * 0.50;
+    const spanMX = bw * 0.42;
+    const fracCa = Math.max(0.1, Math.min(0.95, baseSat / 100));
+
+    for (let m = 0; m < nMic; m++) {
+      const mx = startMX + (m / Math.max(1, nMic - 1)) * spanMX;
+      const my = gndY + bh * (m % 2 === 0 ? 0.26 : 0.46);
+      const mr = 14 + (cec > 20 ? 4 : 0);
+      ctx.fillStyle = ptState.darkMode ? "#78350f" : "#a16207";
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 8px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("CEC⁻", mx, my + 3);
+
+      for (let c = 0; c < 6; c++) {
+        const ang = (c * Math.PI) / 3 + emSimState.t * 0.15;
+        const cx = mx + Math.cos(ang) * (mr + 7);
+        const cy = my + Math.sin(ang) * (mr + 7);
+        const isCa = (c / 6) < fracCa;
+        ctx.fillStyle = isCa ? "#2563eb" : (soilPH < 5.0 && c % 2 === 0 ? "#dc2626" : "#f97316");
+        ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.textAlign = "left";
+
+    if (lime > 0.1) {
+      envSoilVizState.soilBubbles.forEach(function(b) {
+        const lx = bx + b.x * bw;
+        const ly = gndY + 12 - b.life * (gndY - by - 6);
+        ctx.fillStyle = "rgba(226, 232, 240, " + (1 - b.life).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.fillStyle = "#2563eb"; ctx.fillText("● Ca²⁺ (Base Sat.)", bx + 8, by + bh - 8);
+    ctx.fillStyle = "#dc2626"; ctx.fillText("● Al³⁺ / H⁺ Acidity", bx + 112, by + bh - 8);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+      if (px < bx + bw * 0.45) {
+        return { x: stemX, y: gndY, dotColor: plantHealthy ? "#16a34a" : "#dc2626", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Crop: " + crop.toUpperCase() + " (pH " + soilPH.toFixed(2) + ")", plantHealthy ? "Healthy root uptake" : "Al³⁺ root inhibition (< pH 5.2)"] };
+      }
+      return { x: startMX + spanMX * 0.5, y: gndY + bh * 0.35, dotColor: "#2563eb", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Micelle Base Sat.: " + baseSat + "%", "Lime applied: " + lime.toFixed(1) + " t/ha"] };
+    };
+  }
+
+  function renderEnvViz(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.envSub || "watershed";
+    const curKey = "envchem:" + sub;
+    if (!envSoilVizState.ready || envSoilVizState.lastKey !== curKey) initEnvSoilViz();
+    const isNarrow = W < 460;
+    const now = performance.now();
+    const out = document.getElementById("envReadout");
+    const conceptTitle = document.getElementById("labConceptTitle");
+    const conceptText = document.getElementById("labConceptText");
+
+    if (sub === "watershed") {
+      const wsMode = document.getElementById("envWsMode").value;
+      if (wsMode === "dosag") {
+        const d = computeEnvDoSagParams();
+        const flow = Math.max(0.5, parseFloat(document.getElementById("envStreamFlow").value) || 2.0);
+        const reaer = parseFloat(document.getElementById("envReaerFactor").value) || 1.0;
+
+        if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+          vlabState.lastDomSyncMs = now;
+          const badge = d.minDo >= 6
+            ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Healthy (DO ≥ 6 mg/L)</span>"
+            : (d.minDo >= 4 ? '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Stressed (4–6 mg/L)</span>" : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Hypoxic (&lt; 4 mg/L)</span>");
+          out.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+              '<span class="res-metric-label" style="margin:0;">Stream Health</span>' + badge +
+            "</div>" +
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">x<sub>c</sub> = ' + d.critKm.toFixed(1) + " km</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L<sub>0</sub> = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
+            "</div>";
+          setLabDynamicEq(
+            "<span><strong>Streeter–Phelps:</strong> D(t) = [k₁L₀/(k₂−k₁)](e<sup>−k₁t</sup> − e<sup>−k₂t</sup>) + D₀e<sup>−k₂t</sup></span>" +
+            '<span class="mono">k₁=' + d.k1.toFixed(2) + " d⁻¹ • k₂=" + d.k2.toFixed(2) + " d⁻¹</span>"
+          );
+        }
+
+        conceptTitle.textContent = "River Eutrophication, Oxygen Sag & Reaeration";
+        conceptText.textContent =
+          "Microbes oxidize discharged BOD downstream, creating an oxygen-depleted sag zone; surface rapids replenish O₂ until the stream recovers.";
+
+        const rx = 20, ry = 30, rw = W - 40, rh = H - 56;
+        const surfY = ry + rh * 0.24, bedY = ry + rh * 0.88;
+
+        ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+        ctx.fillRect(rx, ry, rw, surfY - ry);
+
+        const segs = 28;
+        for (let s = 0; s < segs; s++) {
+          const frac = (s + 0.5) / segs;
+          const localDo = d.doAtKm(frac * d.maxKm).doVal;
+          const sx = rx + (s / segs) * rw;
+          const sw = rw / segs + 1;
+          ctx.fillStyle = localDo < 4.0
+            ? "rgba(220, 38, 38, 0.28)"
+            : (localDo < 6.0 ? "rgba(234, 179, 8, 0.22)" : "rgba(37, 99, 235, 0.22)");
+          ctx.fillRect(sx, surfY, sw, bedY - surfY);
+        }
+
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2; ctx.beginPath();
+        const amp = reaer > 1.3 ? 5.5 : (reaer < 0.8 ? 1.2 : 3.0);
+        for (let px = 0; px <= rw; px += 6) {
+          const wy = surfY + Math.sin(px * 0.09 - emSimState.t * 4 * flow) * amp;
+          if (px === 0) ctx.moveTo(rx + px, wy); else ctx.lineTo(rx + px, wy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = ptState.darkMode ? "#475569" : "#64748b";
+        ctx.fillRect(rx - 4, ry + 8, 22, 14);
+        ctx.fillStyle = "rgba(180, 83, 9, 0.55)";
+        ctx.beginPath(); ctx.moveTo(rx + 18, ry + 15); ctx.lineTo(rx + 36, surfY + 14); ctx.lineTo(rx + 14, surfY + 14); ctx.closePath(); ctx.fill();
+
+        envSoilVizState.riverParts.forEach(function(p) {
+          const local = d.doAtKm(p.x * d.maxKm);
+          const px = rx + p.x * rw, py = surfY + p.y * (bedY - surfY);
+          if (p.isO2) {
+            const rO2 = 1.8 + (local.doVal / Math.max(1, d.doSat)) * 3.5;
+            ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+            ctx.beginPath(); ctx.arc(px, py, rO2, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rBod = Math.min(5.5, 1.5 + (local.bodVal / 30) * 3.5);
+            if (rBod > 1.8) {
+              ctx.fillStyle = "rgba(180, 83, 9, 0.72)";
+              ctx.beginPath(); ctx.arc(px, py, rBod, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        });
+
+        envSoilVizState.riverFish.forEach(function(f) {
+          const fx = rx + f.x * rw, fy = surfY + f.y * (bedY - surfY);
+          const localDo = d.doAtKm(f.x * d.maxKm).doVal;
+          ctx.fillStyle = localDo < 4.0 ? "#94a3b8" : "#f59e0b";
+          ctx.beginPath(); ctx.ellipse(fx, fy, 8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(fx - f.dir * 7, fy);
+          ctx.lineTo(fx - f.dir * 13, fy - 4);
+          ctx.lineTo(fx - f.dir * 13, fy + 4);
+          ctx.closePath(); ctx.fill();
+        });
+
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, rw, rh);
+        ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText("River Profile (0 km Effluent → 80 km Downstream)", rx, ry - 8);
+        ctx.font = "600 9.5px JetBrains Mono, monospace";
+        ctx.fillText("0 km", rx + 4, bedY + 14);
+        ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", rx + (d.critKm / d.maxKm) * rw - 24, bedY + 14);
+        ctx.fillText("80 km", rx + rw - 34, bedY + 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < rx || px > rx + rw || py < ry || py > ry + rh) return null;
+          const km = Math.max(0, Math.min(d.maxKm, ((px - rx) / rw) * d.maxKm));
+          const r = d.doAtKm(km);
+          return { x: px, y: surfY + (bedY - surfY) * 0.5, dotColor: r.doVal < 4 ? "#dc2626" : "#2563eb", padL: rx, padR: W - (rx + rw), padT: ry, padB: H - (ry + rh), lines: [km.toFixed(1) + " km • DO = " + r.doVal.toFixed(2) + " mg/L", "BOD = " + r.bodVal.toFixed(1) + " mg/L"] };
+        };
+        return;
+      }
+
+      if (wsMode === "metal") {
+        const ion = document.getElementById("envMetalIon").value;
+        const c0 = Math.max(1, parseFloat(document.getElementById("envMetalInit").value) || 25);
+        const ph = Math.max(5.0, Math.min(11.5, parseFloat(document.getElementById("envMetalPhNum").value) || 8.8));
+        const dose = Math.max(0, parseFloat(document.getElementById("envCarbonDoseNum").value) || 0);
+        const meta = { Pb: { mw: 207.2, pksp: 19.8, mcl: 0.015, amph: true, kl: 0.45, qm: 42 }, Cu: { mw: 63.55, pksp: 19.3, mcl: 1.30, amph: false, kl: 0.55, qm: 34 }, Cd: { mw: 112.41, pksp: 14.4, mcl: 0.005, amph: false, kl: 0.35, qm: 26 } }[ion];
+        const oh = Math.pow(10, ph - 14);
+        let mMol = Math.pow(10, -meta.pksp) / (oh * oh);
+        if (meta.amph && ph > 9.8) mMol += 1e-6 * Math.pow(10, ph - 9.8);
+        const afterPrecip = Math.min(c0, mMol * meta.mw * 1000);
+        let ce = afterPrecip;
+        if (dose > 0 && afterPrecip > 1e-6) {
+          let lo = 0, hi = afterPrecip;
+          for (let i = 0; i < 40; i++) {
+            const mid = 0.5 * (lo + hi);
+            if (mid + dose * ((meta.qm * meta.kl * mid) / (1 + meta.kl * mid)) > afterPrecip) hi = mid; else lo = mid;
+          }
+          ce = 0.5 * (lo + hi);
+        }
+        const passMcl = ce <= meta.mcl;
+        const precipitates = afterPrecip < c0 * 0.65;
+
+        if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+          vlabState.lastDomSyncMs = now;
+          const mBadge = passMcl ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Compliant (≤ MCL)</span>" : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Exceeds MCL</span>";
+          out.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+              '<span class="res-metric-label" style="margin:0;">Treatment Target (' + ion + "²⁺)</span>" + mBadge +
+            "</div>" +
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + ' mg/L</div><div class="res-metric-sub">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">MCL / Carbon</div><div class="res-metric-val">' + meta.mcl + ' mg/L</div><div class="res-metric-sub">' + dose.toFixed(1) + " g/L GAC</div></div>" +
+            "</div>";
+          setLabDynamicEq(
+            "<span><strong>Two-Stage:</strong> " + ion + "²⁺ + 2 OH⁻ ⇌ " + ion + "(OH)₂(s) → GAC Adsorption</span>" +
+            '<span class="mono">Effluent = ' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</span>"
+          );
+        }
+
+        conceptTitle.textContent = "Hydroxide Flocculation & Activated Carbon Polishing";
+        conceptText.textContent =
+          "Alkaline pH precipitates metal hydroxides that settle out before granular activated carbon adsorbs trace dissolved ions below the MCL.";
+
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.45, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.46 } : { x: W * 0.52, y: 30, w: W * 0.44, h: H - 56 };
+
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText("pH " + ph.toFixed(1) + " Clarifier (" + (precipitates ? "Settling Flocs" : "Dissolved") + ")", s1.x, s1.y - 8);
+        ctx.fillText("Activated Carbon Column (" + dose.toFixed(1) + " g/L)", s2.x, s2.y - 8);
+
+        ctx.fillStyle = precipitates ? "rgba(56, 189, 248, 0.10)" : "rgba(239, 68, 68, 0.16)";
+        ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
+        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+        if (precipitates) {
+          ctx.fillStyle = ion === "Cu" ? "#0284c7" : "#94a3b8";
+          ctx.fillRect(s1.x + 2, s1.y + s1.h * 0.80, s1.w - 4, s1.h * 0.20 - 2);
+        }
+        envSoilVizState.metalFlocs.forEach(function(m) {
+          ctx.fillStyle = precipitates ? (ion === "Cu" ? "#38bdf8" : "#64748b") : "#ef4444";
+          ctx.beginPath(); ctx.arc(s1.x + m.x * s1.w, s1.y + m.y * s1.h, precipitates ? 5.2 : 3.6, 0, Math.PI * 2); ctx.fill();
+        });
+
+        const bedH = Math.min(s2.h * 0.56, (dose / 5.0) * s2.h * 0.56);
+        const bedTop = s2.y + s2.h * 0.26;
+        if (bedH > 3) {
+          ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#334155";
+          ctx.fillRect(s2.x + 10, bedTop, s2.w - 20, bedH);
+        }
+        ctx.fillStyle = passMcl ? "rgba(22, 163, 74, 0.22)" : "rgba(239, 68, 68, 0.22)";
+        ctx.fillRect(s2.x + 2, bedTop + bedH, s2.w - 4, s2.y + s2.h - (bedTop + bedH) - 2);
+        ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText(passMcl ? "Effluent ≤ MCL ✓" : "Breakthrough ⚠", s2.x + s2.w / 2, s2.y + s2.h - 10);
+        ctx.textAlign = "left";
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+            return { x: s1.x + s1.w / 2, y: s1.y + s1.h / 2, dotColor: "#ef4444", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [ion + "²⁺ after precip: " + afterPrecip.toFixed(3) + " mg/L", ion === "Pb" && ph > 9.8 ? "Amphoteric Pb(OH)₃⁻ redissolution" : "pH = " + ph.toFixed(1)] };
+          }
+          return null;
+        };
+        return;
+      }
+
+      const natAlk = parseFloat(document.getElementById("envWatershedAlk").value) || 65;
+      const limeDose = Math.max(0, parseFloat(document.getElementById("envLimeRemed").value) || 0);
+      const alkMg = natAlk + limeDose;
+      const loadMeq = Math.max(0, parseFloat(document.getElementById("envAcidLoadNum").value) || 0.9);
+      const lakePh = (function(alk, acidMeq) {
+        const net = alk / 50.043 - acidMeq;
+        if (net > 0.05) return Math.min(8.3, 6.45 + 0.9 * Math.log10(net / 0.1 + 1));
+        if (net > -0.05) return 5.8 + (net + 0.05) * 6;
+        return Math.max(3.2, -Math.log10(Math.max(1e-5, -net * 1e-3)));
+      })(alkMg, loadMeq);
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const capMeq = alkMg / 50.043;
+        const arBadge = lakePh >= 6.0 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Buffered (pH ≥ 6.0)</span>" : (lakePh >= 5.5 ? '<span class="lab-status-pill warn">Alkalinity Exhausted ⚠</span>' : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Acidified (&lt; 5.5)</span>");
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Watershed Status</span>' + arBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + lakePh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + capMeq.toFixed(2) + " meq/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Total Alkalinity</div><div class="res-metric-val">' + alkMg + ' mg/L</div><div class="res-metric-sub">Load: ' + loadMeq.toFixed(2) + " meq/L</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Neutralization:</strong> HCO₃⁻ + H⁺ → H₂CO₃ → H₂O + CO₂↑</span>" +
+          '<span class="mono">Remaining Cap: ' + Math.max(0, capMeq - loadMeq).toFixed(2) + " meq/L</span>"
+        );
+      }
+
+      conceptTitle.textContent = "Acid Rain Runoff, Bedrock Buffering & Lake Recovery";
+      conceptText.textContent =
+        "Carbonate-rich limestone basins or added CaCO₃ lime neutralize falling H⁺ droplets, whereas granite basins rapidly acidify below pH 5.5.";
+
+      const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+      const lakeY = by + bh * 0.62;
+      ctx.fillStyle = "rgba(100, 116, 139, 0.14)";
+      ctx.fillRect(bx, by, bw, by + 26 - by);
+      ctx.fillStyle = lakePh >= 6.0 ? "rgba(37, 99, 235, 0.30)" : (lakePh >= 5.5 ? "rgba(234, 179, 8, 0.30)" : "rgba(220, 38, 38, 0.32)");
+      ctx.fillRect(bx + bw * 0.32, lakeY, bw * 0.68, by + bh - lakeY);
+
+      ctx.fillStyle = natAlk >= 150 ? "#cbd5e1" : (natAlk >= 50 ? "#a16207" : "#64748b");
+      ctx.beginPath();
+      ctx.moveTo(bx, lakeY - 22); ctx.lineTo(bx + bw * 0.36, lakeY); ctx.lineTo(bx + bw * 0.36, by + bh); ctx.lineTo(bx, by + bh); ctx.closePath(); ctx.fill();
+
+      envSoilVizState.rainDrops.forEach(function(r) {
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.6;
+        const rx = bx + r.x * bw, ry = by + r.y * bh;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke();
+      });
+
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Acid Rain Deposition (" + loadMeq.toFixed(2) + " meq H⁺/L) → Lake pH " + lakePh.toFixed(2), bx, by - 8);
+      return;
+    }
+
+    if (sub === "ocean") {
+      const pco2 = Math.max(180, Math.min(1200, parseFloat(document.getElementById("envPco2Num").value) || 425));
+      const sst = Math.max(0, Math.min(32, parseFloat(document.getElementById("envSst").value) || 20));
+      const sal = Math.max(25, Math.min(38, parseFloat(document.getElementById("envSalinity").value) || 35));
+      const st = computeEnvOceanState(pco2, sst, sal);
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const dic = Math.max(1, st.co2Aq + st.hco3 + st.co3);
+        const omegaBadge = st.omega < 1.0 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Shell Dissolution (Ω &lt; 1)</span>" : (st.omega < 3.0 ? '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Calcifier Stress (1 ≤ Ω &lt; 3)</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Healthy Reef (Ω ≥ 3)</span>");
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Calcifier Health</span>' + omegaBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + '</div><div class="res-metric-sub">[CO₃²⁻] = ' + st.co3.toFixed(0) + " µmol/kg</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + '</div><div class="res-metric-sub">CO₃²⁻: ' + ((st.co3 / dic) * 100).toFixed(1) + "%</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Le Chatelier:</strong> CO₂(aq) + H₂O + CO₃²⁻ ⇌ 2 HCO₃⁻</span>" +
+          '<span class="mono">pH = ' + st.ph.toFixed(3) + " • Ω = " + st.omega.toFixed(2) + "</span>"
+        );
+      }
+
+      conceptTitle.innerHTML = "Air–Sea CO<sub>2</sub> Exchange &amp; Aragonite Coral Calcification";
+      conceptText.innerHTML =
+        "Rising atmospheric pCO₂ drives CO₂ into surface seawater, consuming carbonate ions (CO₃²⁻) and threatening CaCO₃ coral calcification below Ω = 1.";
+
+      const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+      const surfY = by + bh * 0.30, reefY = by + bh * 0.80;
+
+      ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.fillRect(bx, by, bw, surfY - by);
+      ctx.fillStyle = st.omega < 1.0 ? "rgba(234, 179, 8, 0.16)" : "rgba(14, 165, 233, 0.24)";
+      ctx.fillRect(bx, surfY, bw, by + bh - surfY);
+
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let px = 0; px <= bw; px += 6) {
+        const wy = surfY + Math.sin(px * 0.08 + emSimState.t * 2.5) * 3.5;
+        if (px === 0) ctx.moveTo(bx + px, wy); else ctx.lineTo(bx + px, wy);
+      }
+      ctx.stroke();
+
+      const nCo2 = Math.min(14, Math.max(3, Math.round((pco2 / 1000) * 14)));
+      for (let i = 0; i < nCo2; i++) {
+        const c = envSoilVizState.oceanCo2[i];
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath(); ctx.arc(bx + c.x * bw, by + c.y * bh, 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const co3Frac = Math.max(0.05, Math.min(0.45, st.co3 / 360));
+      const nCo3 = Math.round(co3Frac * envSoilVizState.oceanIons.length);
+      envSoilVizState.oceanIons.forEach(function(ion, idx) {
+        ctx.fillStyle = idx < nCo3 ? "#16a34a" : "#2563eb";
+        ctx.beginPath(); ctx.arc(bx + ion.x * bw, by + ion.y * bh, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const coralCol = st.omega >= 3.0 ? "#f43f5e" : (st.omega >= 1.0 ? "#fda4af" : "#94a3b8");
+      const coralH = st.omega >= 3.0 ? 34 : (st.omega >= 1.0 ? 26 : 18);
+      for (let r = 0; r < 5; r++) {
+        const cx = bx + bw * (0.16 + r * 0.17);
+        ctx.strokeStyle = coralCol; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx, reefY + 18);
+        ctx.lineTo(cx, reefY - coralH);
+        ctx.moveTo(cx, reefY - coralH * 0.4);
+        ctx.lineTo(cx - 12, reefY - coralH * 0.85);
+        ctx.moveTo(cx, reefY - coralH * 0.4);
+        ctx.lineTo(cx + 12, reefY - coralH * 0.85);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Air–Sea Interface (pCO₂ = " + pco2 + " ppm • Ω(arag) = " + st.omega.toFixed(2) + ")", bx, by - 8);
+      ctx.font = "600 9.5px Inter, sans-serif";
+      ctx.fillStyle = "#16a34a"; ctx.fillText("● CO₃²⁻", bx + 8, by + bh - 8);
+      ctx.fillStyle = "#2563eb"; ctx.fillText("● HCO₃⁻", bx + 64, by + bh - 8);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        return { x: bx + bw * 0.5, y: surfY + (reefY - surfY) * 0.5, dotColor: coralCol, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["pCO₂ = " + pco2 + " ppm • pH = " + st.ph.toFixed(3), "Ω(arag) = " + st.omega.toFixed(2) + " • [CO₃²⁻] = " + st.co3.toFixed(0) + " µmol/kg"] };
+      };
+      return;
+    }
+
+    if (sub === "leaching") {
+      const metal = document.getElementById("envSoilMetal").value;
+      const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
+      const phytoMult = parseFloat(document.getElementById("envPhytoPlant").value) || 1.0;
+      const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum").value) || 5.5));
+      const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum").value) || 380));
+      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
+      const yrs = Math.max(1, parseInt(document.getElementById("envPhytoYears").value, 10) || 5);
+      const sorp = (cec * 0.45 + som * 5.0) / 18;
+      let mobPct = 30;
+      if (metal === "Pb") mobPct = Math.max(1, Math.min(95, (72 * Math.exp(-(ph - 4.0) * 0.85)) / sorp));
+      else if (metal === "Cd") mobPct = Math.max(2, Math.min(98, (92 * Math.exp(-(ph - 4.0) * 0.55)) / Math.sqrt(sorp)));
+      else if (metal === "Cr") { const f6 = 1 / (1 + Math.exp(-(eh - 320) / 60)); mobPct = Math.max(2, Math.min(96, f6 * (55 + (ph - 4) * 8) / Math.sqrt(sorp) + (1 - f6) * 5)); }
+      else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mobPct = Math.max(4, Math.min(96, (25 + (ph - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
+      const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
+      const remPhyto = 100 * Math.exp(-kPhyto * yrs);
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const riskBadge = mobPct > 40 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " High Leaching Risk</span>" : (mobPct > 15 ? '<span class="lab-status-pill warn">Moderate Mobility</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Immobilized (&lt;15%)</span>");
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Contaminant Fate (' + metal + ")</span>" + riskBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">Sorbed: ' + (100 - mobPct).toFixed(1) + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Extracted: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Vadose Fate:</strong> " + metal + " (pH " + ph.toFixed(1) + ", Eₕ " + eh + " mV)</span>" +
+          '<span class="mono">Mobile ' + mobPct.toFixed(1) + "% • k<sub>phyto</sub> = " + kPhyto.toFixed(2) + " yr⁻¹</span>"
+        );
+      }
+
+      conceptTitle.innerHTML = "Vadose Leaching, E<sub>h</sub>–pH Speciation &amp; Phytoremediation";
+      conceptText.innerHTML =
+        "Bound metals (pinned to soil/SOM) resist percolating rain, while mobile ions either leach into the deep aquifer or get hyperaccumulated by plant roots.";
+
+      const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+      const gndY = by + bh * 0.24, aqY = by + bh * 0.78;
+      ctx.fillStyle = ptState.darkMode ? "rgba(120, 53, 15, 0.36)" : "rgba(180, 83, 9, 0.14)";
+      ctx.fillRect(bx, gndY, bw, aqY - gndY);
+      ctx.fillStyle = "rgba(37, 99, 235, 0.26)";
+      ctx.fillRect(bx, aqY, bw, by + bh - aqY);
+
+      const stX = bx + bw * 0.24;
+      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX, by + 10); ctx.stroke();
+      ctx.strokeStyle = phytoMult > 1.5 ? "#a855f7" : "#f8fafc"; ctx.lineWidth = 2;
+      for (let r = -2; r <= 2; r++) {
+        ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX + r * 18, gndY + bh * 0.36); ctx.stroke();
+      }
+
+      envSoilVizState.rainDrops.forEach(function(r) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.65)"; ctx.lineWidth = 1.4;
+        const rx = bx + r.x * bw, ry = by + r.y * bh;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + 7); ctx.stroke();
+      });
+
+      const nMob = Math.round((mobPct / 100) * envSoilVizState.leachIons.length);
+      const mobCol = metal === "Cr" && eh > 320 ? "#eab308" : (metal === "As" ? "#a855f7" : "#ef4444");
+      envSoilVizState.leachIons.forEach(function(ion, idx) {
+        const isMob = idx < nMob;
+        ctx.fillStyle = isMob ? mobCol : "#16a34a";
+        ctx.beginPath(); ctx.arc(bx + ion.x * bw, by + ion.y * bh, isMob ? 4.5 : 4.0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Vadose Zone (" + metal + " Mobility " + mobPct.toFixed(0) + "% • Aquifer Below)", bx, by - 8);
+      return;
+    }
+
+    const sm = computeEnvSmogDiurnal();
+    if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const o3Badge = sm.peakO3 > 70 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Exceeds 70 ppb NAAQS</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Within 70 ppb Limit</span>";
+      out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Air Quality (' + sm.regime + ")</span>" + o3Badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O₃</div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">Peak ~' + Math.floor(sm.peakHr) + ":00" + (sm.isWeekend ? " • Weekend" : "") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">VOC / NOₓ Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">Eff. NOₓ = ' + sm.noxEff.toFixed(0) + " ppb/d</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>Leighton + VOC:</strong> NO₂ + hν → NO + O  |  O + O₂ → O₃</span>" +
+        '<span class="mono">' + sm.regime + " (Ratio " + sm.ratio.toFixed(1) + ")</span>"
+      );
+    }
+
+    conceptTitle.innerHTML = "24-Hour Photochemical Smog &amp; Inversion Trap";
+    conceptText.innerHTML =
+      "Morning rush-hour NO and VOCs accumulate under thermal inversions until midday solar UV drives NO₂ photolysis into an amber afternoon O₃ haze.";
+
+    const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+    const hr = envSoilVizState.smogHour;
+    const idx = Math.min(sm.series.length - 1, Math.round(hr * 2));
+    const curPt = sm.series[idx];
+    const daySun = Math.max(0, Math.sin(((hr - 6) / 12) * Math.PI));
+    const inv = parseFloat(document.getElementById("envInversion")?.value) || 1.0;
+
+    ctx.fillStyle = daySun > 0.1
+      ? ("rgba(56, 189, 248, " + (0.10 + daySun * 0.18).toFixed(2) + ")")
+      : "rgba(15, 23, 42, 0.45)";
+    ctx.fillRect(bx, by, bw, bh);
+
+    const o3Alpha = Math.min(0.45, (curPt.o3 / 150) * 0.42);
+    ctx.fillStyle = "rgba(217, 119, 6, " + o3Alpha.toFixed(2) + ")";
+    ctx.fillRect(bx, by + bh * 0.25, bw, bh * 0.75);
+
+    if (daySun > 0.02) {
+      const sunX = bx + ((hr - 6) / 12) * bw;
+      const sunY = by + bh * 0.50 - daySun * (bh * 0.36);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.arc(sunX, sunY, 11, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (inv > 1.2) {
+      const lidY = by + bh * 0.34;
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx, lidY); ctx.lineTo(bx + bw, lidY); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif";
+      ctx.fillText("Thermal Inversion Lid", bx + 8, lidY - 6);
+    }
+
+    const bHeights = [0.28, 0.40, 0.24, 0.46, 0.32, 0.38, 0.26];
+    const bW = bw / (bHeights.length * 1.4);
+    bHeights.forEach(function(bhFrac, bIdx) {
+      const bH = bh * bhFrac;
+      const bX = bx + 18 + bIdx * (bw - 36) / bHeights.length;
+      ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#334155";
+      ctx.fillRect(bX, by + bh - bH, bW, bH);
+    });
+
+    envSoilVizState.smogPlumes.forEach(function(p) {
+      const px = bx + p.x * bw;
+      const py = by + bh - 20 - p.life * (inv > 1.2 ? bh * 0.45 : bh * 0.65);
+      ctx.fillStyle = p.kind === "no" ? ("rgba(148, 163, 184, " + (1 - p.life).toFixed(2) + ")") : ("rgba(168, 85, 247, " + (1 - p.life).toFixed(2) + ")");
+      ctx.beginPath(); ctx.arc(px, py, 3.8 + p.life * 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+    const hrStr = String(Math.floor(hr)).padStart(2, "0") + ":" + (hr % 1 >= 0.5 ? "30" : "00");
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Diurnal Urban Airshed (" + hrStr + " • O₃ = " + curPt.o3.toFixed(0) + " ppb)", bx, by - 8);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+      return { x: px, y: py, dotColor: "#d97706", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: [hrStr + " • O₃ = " + curPt.o3.toFixed(1) + " ppb", "NO = " + curPt.no.toFixed(1) + " • NO₂ = " + curPt.no2.toFixed(1) + " ppb"] };
+    };
+    vlabState.clickSolver = function(px, py) {
+      if (px >= bx && px <= bx + bw && py >= by && py <= by + bh) {
+        envSoilVizState.smogHour = Math.max(0, Math.min(23.9, ((px - bx) / bw) * 24));
+        renderActiveVLab();
+      }
+    };
+  }
+
+  function renderVLabViz(ctx, W, H, textColor, gridColor) {
+    if (vlabState.active === "biomolecules") {
+      renderBioViz(ctx, W, H, textColor, gridColor);
+      return;
+    }
+    if (vlabState.active === "soil") {
+      renderSoilViz(ctx, W, H, textColor, gridColor);
+      return;
+    }
+    if (vlabState.active === "envchem") {
+      renderEnvViz(ctx, W, H, textColor, gridColor);
+      return;
+    }
+  }
   
   function setupVirtualLabs() {
     const vlabTabsEl = document.getElementById("vlabTabs");
@@ -35312,29 +37056,83 @@ const emSimState = {
       const calcBtn = document.getElementById("calcBufferBtn");
       if (calcBtn) calcBtn.click();
     });
-    onEl("emPlayPauseBtn", "click", function() {
+          
+    function toggleVLabPlayback() {
       vlabState.animPlaying = !vlabState.animPlaying;
       vlabState.lastDomSyncMs = 0;
       syncEmPlayBtn();
-      if (vlabState.animPlaying && vlabState.active === "emerging") startEmLoop();
+      if (isVLabAnimating()) startVLabLoop();
       else {
         if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
         renderActiveVLab();
       }
-    });
+    }
+
+    onEl("emPlayPauseBtn", "click", toggleVLabPlayback);
+    onEl("vlabVizPlayBtn", "click", toggleVLabPlayback);
 
     onEl("emResetSimBtn", "click", function() {
       resetEmSimulation();
       if (vlabState.active === "emerging") renderActiveVLab();
     });
 
+    onEl("vlabModeToggleGroup", "click", function(e) {
+      const btn = e.target.closest("[data-vlab-mode]");
+      if (!btn) return;
+      vlabState.mode = btn.dataset.vlabMode;
+      vlabState.hoverPt = null;
+      resetVLabViewport();
+      syncVlabToolbarMode();
+      syncEmPlayBtn();
+      if (isVLabAnimating()) startVLabLoop();
+      else {
+        if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
+        renderActiveVLab();
+      }
+    });
+
+    const eqBtnEl = document.getElementById("vlabEqBtn");
+    const eqPopEl = document.getElementById("vlabEqPopover");
+    if (eqBtnEl && eqPopEl) {
+      eqBtnEl.addEventListener("click", function(e) {
+        e.stopPropagation();
+        const isOpen = eqPopEl.classList.toggle("open");
+        eqBtnEl.classList.toggle("open", isOpen);
+        eqBtnEl.setAttribute("aria-expanded", String(isOpen));
+      });
+      eqPopEl.addEventListener("click", function(e) { e.stopPropagation(); });
+      document.addEventListener("click", function(e) {
+        if (!eqPopEl.contains(e.target) && e.target !== eqBtnEl) {
+          eqPopEl.classList.remove("open");
+          eqBtnEl.classList.remove("open");
+          eqBtnEl.setAttribute("aria-expanded", "false");
+        }
+      });
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && eqPopEl.classList.contains("open")) {
+          eqPopEl.classList.remove("open");
+          eqBtnEl.classList.remove("open");
+          eqBtnEl.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    onEl("vlabEqCloseBtn", "click", function() {
+      if (eqPopEl) eqPopEl.classList.remove("open");
+      if (eqBtnEl) { eqBtnEl.classList.remove("open"); eqBtnEl.setAttribute("aria-expanded", "false"); }
+    });
+    onEl("vlabEqMoreBtn", "click", function() {
+      vlabState.eqExpanded = !vlabState.eqExpanded;
+      syncVlabEqExpandUi();
+    });
+
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) {
         if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
-      } else if (vlabState.active === "emerging" && vlabState.animPlaying && document.getElementById("view-labs")?.classList.contains("active")) {
-        startEmLoop();
+      } else if (isVLabAnimating() && document.getElementById("view-labs")?.classList.contains("active")) {
+        startVLabLoop();
       }
     });
+    
     function onEmParamChange() {
       vlabState.lastDomSyncMs = 0;
       renderActiveVLab();
