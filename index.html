@@ -10027,6 +10027,25 @@
             </button>
           </div>
         </div>
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-emerging">
+          <button type="button" class="subtab-btn" id="vlabHubBtn-emerging" data-vlab-hub="emerging" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-emerging">Emerging</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-emerging" role="menu">
+            <button type="button" class="subtab-dropdown-item" data-vlab="emerging" data-vlab-sub="compchem" role="menuitem">
+              <span>Computational Chemistry</span><span style="font-size:0.68rem;opacity:0.75;">MD &amp; Min.</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="emerging" data-vlab-sub="nano" role="menuitem">
+              <span>Materials &amp; Nanochemistry</span><span style="font-size:0.68rem;opacity:0.75;">QDs &amp; LSPR</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="emerging" data-vlab-sub="chembio" role="menuitem">
+              <span>Chemical Biology</span><span style="font-size:0.68rem;opacity:0.75;">Click &amp; PROTAC</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="emerging" data-vlab-sub="greenchem" role="menuitem">
+              <span>Green Chemistry</span><span style="font-size:0.68rem;opacity:0.75;">Flow &amp; Photo</span>
+            </button>
+          </div>
+        </div>
       </div>
       
       <div class="lab-grid">
@@ -10968,6 +10987,172 @@
             <div class="result-banner" id="spReadout"></div>
             <button type="button" class="vlab-linker-btn" id="spToBufferBtn">Buffer at this pH</button>
           </div>
+          <div id="vlabControls-emerging" style="display:none;">
+            <h4 id="emSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Computational Chemistry</h4>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <button type="button" class="primary-btn" id="emPlayPauseBtn" style="flex:1;"></button>
+              <button type="button" class="secondary-btn" id="emResetSimBtn"></button>
+            </div>
+            <div id="emPanel-compchem">
+              <div class="field-group">
+                <label for="emCompMode">Simulation Mode</label>
+                <select id="emCompMode" class="input-box">
+                  <option value="opt" selected>Geometry Optimization (Steepest Descent)</option>
+                  <option value="md">Molecular Dynamics (Velocity-Verlet)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="emCompSys">Molecular System</label>
+                  <select id="emCompSys" class="input-box">
+                    <option value="water_cluster" selected>4 × H₂O H-Bond Cluster</option>
+                    <option value="strained_chain">Strained Alkane Chain</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="emCompSolv">Environment</label>
+                  <select id="emCompSolv" class="input-box">
+                    <option value="vacuum" selected>Gas Phase (Vacuum)</option>
+                    <option value="water">Implicit H₂O (ε = 78.4)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="emCompTempBox" class="slider-group" style="display:none;">
+                <div class="slider-header"><span>Thermostat Temp. (K)</span><input type="number" id="emCompTempNum" class="num-inline" min="50" max="600" step="10" value="300"></div>
+                <input type="range" id="emCompTemp" min="50" max="600" step="10" value="300">
+              </div>
+              <button type="button" class="secondary-btn" id="emCompDistortBtn" style="width:100%;margin-bottom:10px;">Apply Steric Strain / Perturb</button>
+            </div>
+            <div id="emPanel-nano" style="display:none;">
+              <div class="field-group">
+                <label for="emNanoMode">Nanomaterial System</label>
+                <select id="emNanoMode" class="input-box">
+                  <option value="qd" selected>Quantum Dots (CdSe Confinement)</option>
+                  <option value="lspr">Gold Nanoparticles (LSPR Biosensor)</option>
+                </select>
+              </div>
+              <div id="emNanoQdBox">
+                <div class="slider-group">
+                  <div class="slider-header"><span>Core Radius (nm)</span><input type="number" id="emNanoRadiusNum" class="num-inline" min="1.4" max="6.0" step="0.1" value="2.3"></div>
+                  <input type="range" id="emNanoRadius" min="1.4" max="5.5" step="0.1" value="2.3">
+                </div>
+                <div class="field-group">
+                  <label for="emNanoShell">Surface Passivation</label>
+                  <select id="emNanoShell" class="input-box">
+                    <option value="bare">Bare CdSe Core (Trap States)</option>
+                    <option value="zns" selected>CdSe/ZnS Core–Shell (High QY)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="emNanoLsprBox" style="display:none;">
+                <div class="slider-group">
+                  <div class="slider-header"><span>Particle Diameter (nm)</span><input type="number" id="emNanoDiamNum" class="num-inline" min="15" max="90" step="1" value="20"></div>
+                  <input type="range" id="emNanoDiam" min="15" max="90" step="1" value="20">
+                </div>
+                <div class="field-group">
+                  <label for="emNanoState">Colloid State</label>
+                  <select id="emNanoState" class="input-box">
+                    <option value="dispersed" selected>Citrate-Stabilized (Dispersed)</option>
+                    <option value="aggregated">Salt-Aggregated (NaCl Added)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="emPanel-chembio" style="display:none;">
+              <div class="field-group">
+                <label for="emCbMode">Mechanism</label>
+                <select id="emCbMode" class="input-box">
+                  <option value="click" selected>Bioorthogonal Click (CuAAC vs. SPAAC)</option>
+                  <option value="protac">PROTAC Degradation &amp; Hook Effect</option>
+                </select>
+              </div>
+              <div id="emCbClickBox">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="emCbClickType">Reaction</label>
+                    <select id="emCbClickType" class="input-box">
+                      <option value="cuaac" selected>CuAAC (Cu⁺ + Alkyne)</option>
+                      <option value="spaac">SPAAC (DBCO, Cu-Free)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="emCbEnv">Medium</label>
+                    <select id="emCbEnv" class="input-box">
+                      <option value="invitro">In Vitro Buffer</option>
+                      <option value="livecell" selected>Live Cell Cytoplasm</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Probe Conc. (%)</span><input type="number" id="emCbProbeNum" class="num-inline" min="20" max="100" step="5" value="70"></div>
+                  <input type="range" id="emCbProbe" min="20" max="100" step="5" value="70">
+                </div>
+              </div>
+              <div id="emCbProtacBox" style="display:none;">
+                <div class="slider-group">
+                  <div class="slider-header"><span>PROTAC Dose (%)</span><input type="number" id="emCbDoseNum" class="num-inline" min="5" max="100" step="5" value="25"></div>
+                  <input type="range" id="emCbDose" min="5" max="100" step="5" value="25">
+                </div>
+                <div class="field-group">
+                  <label for="emCbLinker">Linker Cooperativity</label>
+                  <select id="emCbLinker" class="input-box">
+                    <option value="opt" selected>Optimal Linker (α &gt; 1)</option>
+                    <option value="poor">Steric Clash (α &lt; 1)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="emPanel-greenchem" style="display:none;">
+              <div class="field-group">
+                <label for="emGreenMode">Process Visualization</label>
+                <select id="emGreenMode" class="input-box">
+                  <option value="flow" selected>Continuous Flow vs. Stirred Batch</option>
+                  <option value="photo">Solar Photocatalytic Degradation</option>
+                </select>
+              </div>
+              <div id="emGreenFlowBox">
+                <div class="field-group">
+                  <label for="emGreenSolvent">Solvent Medium</label>
+                  <select id="emGreenSolvent" class="input-box">
+                    <option value="dcm">DCM / DMF (Hazardous)</option>
+                    <option value="methf">2-MeTHF (Bio-Derived)</option>
+                    <option value="water" selected>Water / Ethanol (Green)</option>
+                  </select>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Catalyst Recovery (%)</span><input type="number" id="emGreenRecNum" class="num-inline" min="0" max="98" step="2" value="90"></div>
+                  <input type="range" id="emGreenRec" min="0" max="98" step="2" value="90">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Flow Rate (×)</span><input type="number" id="emGreenFlowRateNum" class="num-inline" min="0.5" max="3.0" step="0.1" value="1.5"></div>
+                  <input type="range" id="emGreenFlowRate" min="0.5" max="3.0" step="0.1" value="1.5">
+                </div>
+              </div>
+              <div id="emGreenPhotoBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="emGreenLight">Light Source</label>
+                    <select id="emGreenLight" class="input-box">
+                      <option value="uv" selected>UV (365 nm)</option>
+                      <option value="vis">Visible (&gt;420 nm)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="emGreenCat">Photocatalyst</label>
+                    <select id="emGreenCat" class="input-box">
+                      <option value="tio2" selected>TiO₂ (3.2 eV)</option>
+                      <option value="ntio2">N-TiO₂ (2.5 eV)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Dye Load (%)</span><input type="number" id="emGreenPollNum" class="num-inline" min="20" max="100" step="5" value="75"></div>
+                  <input type="range" id="emGreenPoll" min="20" max="100" step="5" value="75">
+                </div>
+              </div>
+            </div>            
+            <div class="result-banner" id="emReadout"></div>
+          </div>
         </aside>
       </div>
     </div>
@@ -11345,6 +11530,9 @@
     if (rChr) rChr.innerHTML = UI_ICONS.play + " Run Elution";
     const rKin = document.getElementById("runKinAnimBtn");
     if (rKin) rKin.innerHTML = UI_ICONS.play + " Animate Decay";
+    const emResetBtn = document.getElementById("emResetSimBtn");
+    if (emResetBtn) emResetBtn.innerHTML = UI_ICONS.rotate + " Reset";
+    if (typeof syncEmPlayBtn === "function") syncEmPlayBtn();
     ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn"].forEach(function(id) {
       const btn = document.getElementById(id);
       if (btn) btn.innerHTML = UI_ICONS.close;
@@ -12007,7 +12195,11 @@ let autoUnlocked = false;
         }
       }, 20);
     } else if (viewId === "labs") {
-      setTimeout(function() { resizeLabCanvas(); renderActiveVLab(); }, 20);
+      setTimeout(function() {
+        resizeLabCanvas();
+        if (vlabState.active === "emerging" && vlabState.animPlaying) startEmLoop();
+        else renderActiveVLab();
+      }, 20);
     }
   }
 
@@ -28324,6 +28516,11 @@ function exportStructurePng(transparentArg) {
     clickSolver: null,
     ghost: null,
     ghostCandidate: null,
+    emSub: "compchem",
+    rafId: null,
+    animPlaying: true,
+    lastFrameMs: 0,
+    lastDomSyncMs: 0,
     challengeAction: null
   };
 
@@ -28337,6 +28534,11 @@ function exportStructurePng(transparentArg) {
     if (chromBtn) chromBtn.innerHTML = UI_ICONS.play + " Run Elution";
     const kinBtn = document.getElementById("runKinAnimBtn");
     if (kinBtn) kinBtn.innerHTML = UI_ICONS.play + " Animate Decay";
+    if (vlabState.rafId) {
+      cancelAnimationFrame(vlabState.rafId);
+      vlabState.rafId = null;
+    }
+    vlabState.lastFrameMs = 0;
   }
 
   function bindRangeAndNumber(rangeId, numId, onChangeFn) {
@@ -28376,7 +28578,7 @@ function exportStructurePng(transparentArg) {
   function resizeLabCanvas() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const parent = canvas.parentElement;
     const cs = parent ? getComputedStyle(parent) : null;
     const hPad = cs ? (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) : 0;
@@ -28432,7 +28634,8 @@ function exportStructurePng(transparentArg) {
     analytical: "Analytical",
     physinorg: "Physical & Inorganic",
     biomolecules: "Biomolecules",
-    envsoil: "Environmental & Soils"
+    envsoil: "Environmental & Soils",
+    emerging: "Emerging"  
   };
 
   const VLAB_META_MAP = {
@@ -28456,6 +28659,12 @@ function exportStructurePng(transparentArg) {
       ocean:    { hub: "envsoil", short: "Ocean CO₂",        full: "Ocean CO₂ & Acidification" },
       leaching: { hub: "envsoil", short: "Soil & Phyto",     full: "Soil Leaching & Phytoremediation" },
       smog:     { hub: "envsoil", short: "Smog & O₃",        full: "Photochemical Smog & O₃" }
+    },
+    emerging: {
+      compchem: { hub: "emerging", short: "Computational",   full: "Computational Chemistry" },
+      nano:     { hub: "emerging", short: "Nanochemistry",   full: "Materials & Nanochemistry" },
+      chembio:  { hub: "emerging", short: "Chemical Biology",full: "Chemical Biology" },
+      greenchem:{ hub: "emerging", short: "Green Chemistry", full: "Green Chemistry" }
     }
   };
 
@@ -28488,7 +28697,24 @@ function exportStructurePng(transparentArg) {
       }
     }
 
-    const activeSub = labId === "biomolecules" ? vlabState.bioSub : (labId === "envchem" ? vlabState.envSub : null);
+    else if (labId === "emerging") {
+      const targetEm = subId || vlabState.emSub || "compchem";
+      vlabState.emSub = targetEm;
+      ["compchem", "nano", "chembio", "greenchem"].forEach(function(id) {
+        const p = document.getElementById("emPanel-" + id);
+        if (p) p.style.display = id === targetEm ? "block" : "none";
+      });
+      const emHead = document.getElementById("emSidebarHeading");
+      if (emHead && VLAB_META_MAP.emerging[targetEm]) {
+        emHead.textContent = VLAB_META_MAP.emerging[targetEm].full;
+      }
+      resetEmSimulation();
+    }
+
+    const activeSub = labId === "biomolecules"
+      ? vlabState.bioSub
+      : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null));
+    
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
 
@@ -28508,10 +28734,21 @@ function exportStructurePng(transparentArg) {
       item.classList.toggle("active", matchLab && matchSub);
     });
 
-    ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
+    ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation", "emerging"].forEach(function(id) {
       const ctrl = document.getElementById("vlabControls-" + id);
       if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
     });
+
+    const isViz = labId === "emerging";
+    const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
+    if (pinGroup) pinGroup.style.display = isViz ? "none" : "";
+    const expSel = document.getElementById("vlabExportFormatSelect");
+    const csvOpt = expSel?.querySelector('option[value="csv"]');
+    if (csvOpt) {
+      csvOpt.disabled = isViz;
+      csvOpt.hidden = isViz;
+    }
+    if (expSel && isViz) expSel.value = "png";
 
     vlabState.hoverPt = null;
     vlabState.hoverSolver = null;
@@ -28528,7 +28765,13 @@ function exportStructurePng(transparentArg) {
       burBox.style.display = showStage ? "flex" : "none";
     }
     resizeLabCanvas();
-    renderActiveVLab();
+    if (labId === "emerging") {
+      syncEmPlayBtn();
+      if (vlabState.animPlaying) startEmLoop();
+      else renderActiveVLab();
+    } else {
+      renderActiveVLab();
+    }
     if (typeof window.refreshAllScrollCues === "function") {
       requestAnimationFrame(window.refreshAllScrollCues);
     }
@@ -28608,7 +28851,7 @@ function exportStructurePng(transparentArg) {
   function renderActiveVLab() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = parseFloat(canvas.dataset.cssW) || canvas.clientWidth || 600;
     const H = parseFloat(canvas.dataset.cssH) || canvas.clientHeight || 330;
 
@@ -28637,6 +28880,7 @@ function exportStructurePng(transparentArg) {
     else if (vlabState.active === "electrochem") renderElectrochemLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "phase") renderPhaseLab(ctx, W, H, textColor, gridColor);
     else if (vlabState.active === "speciation") renderSpeciationLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "emerging") renderEmergingLab(ctx, W, H, textColor, gridColor);
     if (vlabState.hoverPt && typeof vlabState.hoverSolver === "function") {
       const hoverInfo = vlabState.hoverSolver(vlabState.hoverPt.x, vlabState.hoverPt.y);
       if (hoverInfo) drawLabHoverTooltip(ctx, W, hoverInfo.padL || 52, hoverInfo.padR || 24, hoverInfo.padT || 28, hoverInfo.padB || 38, H, hoverInfo);
@@ -28869,12 +29113,41 @@ function exportStructurePng(transparentArg) {
       methylorange:    { min: 3.1, max: 4.4,  fill: "rgba(249, 115, 22, 0.12)", name: "Methyl Orange" }
     };
     const band = indBands[indicator] || indBands.phenolphthalein;
-    const phJumpLo = computeTitrationPH(acidType, ca, va, cb, Math.max(0, vEq - 0.5));
-    const phJumpHi = computeTitrationPH(acidType, ca, va, cb, vEq + 0.5);
+    const dvJump = Math.max(0.05, Math.min(0.5, vEq * 0.02));
+    const phJumpLo = computeTitrationPH(acidType, ca, va, cb, Math.max(0, vEq - dvJump));
+    const phJumpHi = computeTitrationPH(acidType, ca, va, cb, vEq + dvJump);
     const sharpEndpoint = band.min >= phJumpLo - 0.4 && band.max <= phJumpHi + 0.4;
-    const epBadge = sharpEndpoint
-      ? '<span class="lab-status-pill ok">Sharp Endpoint ✓</span>'
-      : '<span class="lab-status-pill warn">Poor Indicator Fit ⚠</span>';
+
+    const labsVisible = document.getElementById("view-labs")?.classList.contains("active");
+    if (vlabState.lastTitCheck && labsVisible) {
+      const prev = vlabState.lastTitCheck;
+      if (prev.acidType !== acidType || prev.indicator !== indicator || prev.sharpEndpoint !== sharpEndpoint) {
+        showPhotonToast(band.name + ": " + (sharpEndpoint ? "Sharp Endpoint ✓" : "Poor Fit ⚠"), !sharpEndpoint);
+      }
+    }
+    vlabState.lastTitCheck = { acidType: acidType, indicator: indicator, sharpEndpoint: sharpEndpoint };
+
+    let stageLabel = "Pre-Equivalence";
+    let stageCls = "warn";
+    if (Math.abs(vb - vEq) <= Math.max(0.15, vEq * 0.01)) {
+      stageLabel = "At Equivalence ✓";
+      stageCls = "ok";
+    } else if (curPH >= band.min && curPH <= band.max) {
+      stageLabel = "Endpoint Color Change";
+      stageCls = "ok";
+    } else if (vb <= 0.001) {
+      stageLabel = "Initial Analyte";
+    } else if (vb < vEq) {
+      if (acidType !== "strong" && Math.abs(vb - vEq / 2) <= Math.max(0.4, vEq * 0.05)) {
+        stageLabel = "Half-Equivalence (pH ≈ pKₐ)";
+        stageCls = "ok";
+      } else if (acidType !== "strong") {
+        stageLabel = "Buffer Region";
+      }
+    } else {
+      stageLabel = "Excess Base (Past Eq.)";
+    }
+    const epBadge = '<span class="lab-status-pill ' + stageCls + '">' + stageLabel + "</span>";
 
     document.getElementById("titReadout").innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
@@ -28884,7 +29157,7 @@ function exportStructurePng(transparentArg) {
         '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + '</div><div class="res-metric-sub">Analyte V<sub>a</sub> = ' + va.toFixed(0) + " mL</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + ' mL</div><div class="res-metric-sub">pH ' + eqPH.toFixed(2) + " at eq.</div></div>" +
       "</div>";
-
+    
     const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
     if (acidType === "strong") {
       const remPct = Math.max(0, ((ca * va - cb * vb) / (ca * va)) * 100);
@@ -32570,6 +32843,1514 @@ function exportStructurePng(transparentArg) {
       };
     };
   }
+
+const emSimState = {
+    t: 0,
+    phase: 0,
+    nanoDots: [],
+    flowParts: [],
+    photoDyes: [],
+    photoPhotons: [],
+    photoBubbles: [],
+    batchWaste: 0.25,
+    flowWaste: 0.08,
+    cbTargets: [],
+    cbProbes: [],
+    cbRos: [],
+    cbHealth: 100,
+    cbPairs: [],
+    cbShreds: [],
+    cbDegraded: 0,
+    ccAtoms: [],
+    ccBonds: [],
+    ccAngles: [],
+    ccEpot: 0,
+    ccFrms: 0,
+    ccTinst: 300,
+    ccHBonds: 0,
+    ccClashes: 0
+  };
+
+  function syncEmPlayBtn() {
+    const btn = document.getElementById("emPlayPauseBtn");
+    if (!btn) return;
+    btn.innerHTML = vlabState.animPlaying
+      ? (UI_ICONS.pause + " Pause")
+      : (UI_ICONS.play + " Play");
+  }
+
+  function resetEmSimulation() {
+    emSimState.t = 0;
+    emSimState.phase = 0;
+    emSimState.batchWaste = 0.22;
+    emSimState.flowWaste = 0.06;
+    vlabState.lastFrameMs = 0;
+    vlabState.lastDomSyncMs = 0;
+
+    emSimState.nanoDots = [];
+    for (let i = 0; i < 15; i++) {
+      const ang = (i * 2.39996) % (Math.PI * 2);
+      const spd = 0.14 + (i % 4) * 0.04;
+      emSimState.nanoDots.push({
+        x: 0.14 + ((i * 0.29) % 0.72),
+        y: 0.18 + ((i * 0.37) % 0.66),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        cluster: i % 3
+      });
+    }
+
+    emSimState.flowParts = [];
+    for (let i = 0; i < 24; i++) {
+      emSimState.flowParts.push({
+        s: (i / 24),
+        lane: i % 2,
+        isCat: i % 6 === 0,
+        ang: (i * 0.9) % (Math.PI * 2),
+        rad: 0.2 + (i % 4) * 0.18
+      });
+    }
+
+    emSimState.photoDyes = [];
+    for (let i = 0; i < 16; i++) {
+      emSimState.photoDyes.push({
+        x: 0.1 + ((i * 0.23) % 0.8),
+        y: 0.18 + ((i * 0.31) % 0.56),
+        vx: ((i % 2 === 0 ? 1 : -1) * (0.08 + (i % 3) * 0.03)),
+        vy: ((i % 3 === 0 ? 1 : -1) * 0.05),
+        fade: 1.0
+      });
+    }
+
+    emSimState.photoPhotons = [];
+    for (let i = 0; i < 8; i++) {
+      emSimState.photoPhotons.push({
+        x: 0.14 + i * 0.105,
+        y: (i * 0.19) % 0.85,
+        speed: 0.42 + (i % 3) * 0.06
+      });
+    }
+
+    emSimState.photoBubbles = [];
+    for (let i = 0; i < 12; i++) {
+      emSimState.photoBubbles.push({
+        x: 0.14 + ((i * 0.17) % 0.72),
+        y: 0.76 - (i * 0.05),
+        vy: 0.14 + (i % 3) * 0.04,
+        kind: i % 2 === 0 ? "rad" : "gas",
+        life: (i * 0.13) % 1
+      });
+    }
+    emSimState.cbHealth = 100;
+    emSimState.cbDegraded = 0;
+
+    emSimState.cbTargets = [];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i * 2.1) % (Math.PI * 2);
+      emSimState.cbTargets.push({
+        x: 0.14 + ((i * 0.23) % 0.72),
+        y: 0.18 + ((i * 0.37) % 0.64),
+        vx: Math.cos(ang) * 0.09,
+        vy: Math.sin(ang) * 0.09,
+        labeled: false,
+        glow: 0
+      });
+    }
+
+    emSimState.cbProbes = [];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i * 1.7 + 0.8) % (Math.PI * 2);
+      emSimState.cbProbes.push({
+        x: 0.12 + ((i * 0.31) % 0.76),
+        y: 0.16 + ((i * 0.29) % 0.68),
+        vx: Math.cos(ang) * 0.15,
+        vy: Math.sin(ang) * 0.15
+      });
+    }
+
+    emSimState.cbRos = [];
+    for (let i = 0; i < 10; i++) {
+      emSimState.cbRos.push({
+        x: 0.18 + ((i * 0.19) % 0.64),
+        y: 0.20 + ((i * 0.27) % 0.60),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.22),
+        vy: ((i % 3 === 0 ? 1 : -1) * 0.18),
+        life: (i * 0.1) % 1
+      });
+    }
+
+    emSimState.cbPairs = [];
+    for (let i = 0; i < 5; i++) {
+      emSimState.cbPairs.push({
+        x: 0.14 + (i * 0.09),
+        y: 0.20 + ((i * 0.17) % 0.58),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.06),
+        vy: ((i % 3 === 0 ? 1 : -1) * 0.05),
+        ubProgress: (i * 0.2) % 1
+      });
+    }
+
+    emSimState.cbShreds = [];
+    for (let i = 0; i < 12; i++) {
+      emSimState.cbShreds.push({
+        x: 0.82,
+        y: 0.50,
+        vx: 0.06 + (i % 3) * 0.03,
+        vy: ((i % 2 === 0 ? 1 : -1) * (0.08 + (i % 4) * 0.03)),
+        life: (i * 0.08) % 1
+      });
+    }
+    initEmCompChem();
+  }
+
+  function stepEmNano(dt) {
+    const mode = document.getElementById("emNanoMode")?.value || "qd";
+    const agg = mode === "lspr" && document.getElementById("emNanoState")?.value === "aggregated";
+    const centers = [[0.28, 0.36], [0.68, 0.42], [0.46, 0.72]];
+
+    emSimState.nanoDots.forEach(function(p, idx) {
+      if (agg) {
+        const c = centers[p.cluster];
+        const offA = idx * 1.45 + emSimState.t * 0.25;
+        const tx = c[0] + Math.cos(offA) * 0.042;
+        const ty = c[1] + Math.sin(offA) * 0.042;
+        p.x += (tx - p.x) * Math.min(1, dt * 3.5);
+        p.y += (ty - p.y) * Math.min(1, dt * 3.5);
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.x < 0.08) { p.x = 0.08; p.vx = Math.abs(p.vx); }
+        if (p.x > 0.92) { p.x = 0.92; p.vx = -Math.abs(p.vx); }
+        if (p.y < 0.12) { p.y = 0.12; p.vy = Math.abs(p.vy); }
+        if (p.y > 0.88) { p.y = 0.88; p.vy = -Math.abs(p.vy); }
+      }
+    });
+  }
+
+  function stepEmGreen(dt) {
+    const gMode = document.getElementById("emGreenMode")?.value || "flow";
+    if (gMode === "flow") {
+      const rate = parseFloat(document.getElementById("emGreenFlowRateNum")?.value) || 1.5;
+      const rec = (parseFloat(document.getElementById("emGreenRecNum")?.value) || 90) / 100;
+      const solv = document.getElementById("emGreenSolvent")?.value || "water";
+      const solvPenalty = solv === "dcm" ? 1.45 : (solv === "methf" ? 1.0 : 0.72);
+      emSimState.flowParts.forEach(function(p) {
+        p.s = (p.s + dt * 0.18 * rate) % 1;
+        p.ang = (p.ang + dt * (1.8 + rate * 1.1)) % (Math.PI * 2);
+      });
+      emSimState.batchWaste = Math.min(0.96, 0.42 * solvPenalty + (1 - rec) * 0.28 + 0.04 * Math.sin(emSimState.t));
+      emSimState.flowWaste = Math.min(0.65, 0.11 * solvPenalty + (1 - rec) * 0.24);
+      return;
+    }
+
+    const light = document.getElementById("emGreenLight")?.value || "uv";
+    const cat = document.getElementById("emGreenCat")?.value || "tio2";
+    const ePh = light === "uv" ? 3.40 : 2.70;
+    const eGap = cat === "tio2" ? 3.20 : 2.50;
+    const active = ePh >= eGap;
+    const pollLoad = Math.max(0.2, (parseFloat(document.getElementById("emGreenPollNum")?.value) || 75) / 100);
+
+    emSimState.photoPhotons.forEach(function(ph) {
+      ph.y += ph.speed * dt;
+      if (ph.y > (active ? 0.78 : 0.92)) ph.y = 0.05;
+    });
+
+    emSimState.photoDyes.forEach(function(d, idx) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.x < 0.08) { d.x = 0.08; d.vx = Math.abs(d.vx); }
+      if (d.x > 0.92) { d.x = 0.92; d.vx = -Math.abs(d.vx); }
+      if (d.y < 0.16) { d.y = 0.16; d.vy = Math.abs(d.vy); }
+      if (d.y > 0.73) { d.y = 0.73; d.vy = -Math.abs(d.vy); }
+
+      if (active) {
+        d.fade -= dt * (0.22 / pollLoad);
+        if (d.fade <= 0.05) {
+          d.fade = 1.0;
+          d.x = 0.1 + ((idx * 0.29 + emSimState.t) % 0.8);
+          d.y = 0.18;
+        }
+      } else {
+        d.fade = Math.min(1.0, d.fade + dt * 0.45);
+      }
+    });
+
+    emSimState.photoBubbles.forEach(function(b) {
+      if (active) {
+        b.life += dt * 0.55;
+        if (b.life >= 1) b.life = 0;
+      }
+    });
+  }
+
+  function stepEmChemBio(dt) {
+    const cbMode = document.getElementById("emCbMode")?.value || "click";
+    if (cbMode === "click") {
+      const clickType = document.getElementById("emCbClickType")?.value || "cuaac";
+      const env = document.getElementById("emCbEnv")?.value || "livecell";
+      const probePct = Math.max(20, parseFloat(document.getElementById("emCbProbeNum")?.value) || 70);
+      const nActiveProbes = Math.max(2, Math.round((probePct / 100) * emSimState.cbProbes.length));
+
+      emSimState.cbProbes.forEach(function(p) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.x < 0.08) { p.x = 0.08; p.vx = Math.abs(p.vx); }
+        if (p.x > 0.92) { p.x = 0.92; p.vx = -Math.abs(p.vx); }
+        if (p.y < 0.14) { p.y = 0.14; p.vy = Math.abs(p.vy); }
+        if (p.y > 0.86) { p.y = 0.86; p.vy = -Math.abs(p.vy); }
+      });
+
+      emSimState.cbTargets.forEach(function(t) {
+        t.x += t.vx * dt;
+        t.y += t.vy * dt;
+        if (t.x < 0.10) { t.x = 0.10; t.vx = Math.abs(t.vx); }
+        if (t.x > 0.90) { t.x = 0.90; t.vx = -Math.abs(t.vx); }
+        if (t.y < 0.16) { t.y = 0.16; t.vy = Math.abs(t.vy); }
+        if (t.y > 0.84) { t.y = 0.84; t.vy = -Math.abs(t.vy); }
+
+        if (!t.labeled) {
+          for (let j = 0; j < nActiveProbes; j++) {
+            const pr = emSimState.cbProbes[j];
+            if (Math.hypot(t.x - pr.x, t.y - pr.y) < 0.068) {
+              t.labeled = true;
+              t.glow = 1.0;
+              break;
+            }
+          }
+        } else {
+          t.glow = Math.max(0.55, t.glow - dt * 0.25);
+        }
+      });
+
+      if (clickType === "cuaac" && env === "livecell") {
+        emSimState.cbHealth = Math.max(22, emSimState.cbHealth - dt * 11.0);
+        emSimState.cbRos.forEach(function(r) {
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          if (r.x < 0.08 || r.x > 0.92) r.vx *= -1;
+          if (r.y < 0.14 || r.y > 0.86) r.vy *= -1;
+          r.life = (r.life + dt * 1.4) % 1;
+        });
+      } else {
+        emSimState.cbHealth = Math.min(100, emSimState.cbHealth + dt * 22.0);
+      }
+      return;
+    }
+
+    const dose = Math.max(5, Math.min(100, parseFloat(document.getElementById("emCbDoseNum")?.value) || 25));
+    const linker = document.getElementById("emCbLinker")?.value || "opt";
+    const u = dose / 25;
+    const bell = Math.pow((2 * u) / (1 + u * u), 2);
+    const ternaryEff = bell * (linker === "opt" ? 0.96 : 0.28);
+    const nTernary = Math.round(ternaryEff * emSimState.cbPairs.length);
+
+    emSimState.cbPairs.forEach(function(pr, idx) {
+      if (idx < nTernary) {
+        pr.ubProgress += dt * (0.28 + 0.22 * ternaryEff);
+        if (pr.ubProgress >= 1.0) {
+          pr.ubProgress = 0;
+          pr.x = 0.14 + ((idx * 0.08) % 0.28);
+          pr.y = 0.20 + ((idx * 0.19) % 0.56);
+          emSimState.cbDegraded += 1;
+        }
+      } else {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        if (pr.x < 0.10) { pr.x = 0.10; pr.vx = Math.abs(pr.vx); }
+        if (pr.x > 0.56) { pr.x = 0.56; pr.vx = -Math.abs(pr.vx); }
+        if (pr.y < 0.18) { pr.y = 0.18; pr.vy = Math.abs(pr.vy); }
+        if (pr.y > 0.80) { pr.y = 0.80; pr.vy = -Math.abs(pr.vy); }
+      }
+    });
+
+    emSimState.cbShreds.forEach(function(sh) {
+      if (nTernary > 0) {
+        sh.life += dt * 0.85;
+        if (sh.life >= 1) sh.life = 0;
+      }
+    });
+  }
+
+  function initEmCompChem(forceStrain) {
+    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
+    const mode = document.getElementById("emCompMode")?.value || "opt";
+    const strained = typeof forceStrain === "boolean" ? forceStrain : (mode === "opt");
+
+    emSimState.ccAtoms = [];
+    emSimState.ccBonds = [];
+    emSimState.ccAngles = [];
+
+    if (sys === "water_cluster") {
+      const centers = strained
+        ? [[0.36, 0.36], [0.58, 0.38], [0.38, 0.60], [0.60, 0.62]]
+        : [[0.28, 0.30], [0.70, 0.30], [0.30, 0.70], [0.72, 0.70]];
+      const rOH = 0.068;
+      const rHH = 2 * rOH * Math.sin((104.5 * Math.PI) / 360);
+
+      centers.forEach(function(c, mIdx) {
+        const base = emSimState.ccAtoms.length;
+        const rot = mIdx * 1.1 + (strained ? 0.45 : 0);
+        const h1Ang = rot + (strained ? 0.35 : 0.91);
+        const h2Ang = rot - (strained ? 0.35 : 0.91);
+        const l1 = strained ? rOH * (mIdx % 2 === 0 ? 1.32 : 0.76) : rOH;
+        const l2 = strained ? rOH * (mIdx % 2 === 0 ? 0.78 : 1.28) : rOH;
+
+        emSimState.ccAtoms.push({ el: "O", mol: mIdx, q: -0.82, x: c[0], y: c[1], vx: (mIdx % 2 === 0 ? 0.08 : -0.08), vy: (mIdx < 2 ? 0.07 : -0.07), fx: 0, fy: 0 });
+        emSimState.ccAtoms.push({ el: "H", mol: mIdx, q: 0.41, x: c[0] + l1 * Math.cos(h1Ang), y: c[1] + l1 * Math.sin(h1Ang), vx: -0.05, vy: 0.06, fx: 0, fy: 0 });
+        emSimState.ccAtoms.push({ el: "H", mol: mIdx, q: 0.41, x: c[0] + l2 * Math.cos(h2Ang), y: c[1] + l2 * Math.sin(h2Ang), vx: 0.06, vy: -0.05, fx: 0, fy: 0 });
+
+        emSimState.ccBonds.push({ a: base, b: base + 1, r0: rOH, k: 220 });
+        emSimState.ccBonds.push({ a: base, b: base + 2, r0: rOH, k: 220 });
+        emSimState.ccAngles.push({ a: base + 1, b: base + 2, r0: rHH, k: 110 });
+      });
+    } else {
+      const rCC = 0.115;
+      const r13 = 2 * rCC * Math.sin((111 * Math.PI) / 360);
+      const pts = strained
+        ? [[0.44, 0.36], [0.35, 0.48], [0.42, 0.62], [0.56, 0.62], [0.63, 0.48], [0.52, 0.36]]
+        : [[0.20, 0.54], [0.32, 0.44], [0.44, 0.54], [0.56, 0.44], [0.68, 0.54], [0.80, 0.44]];
+      const elems = ["Br", "C", "C", "C", "C", "Cl"];
+      pts.forEach(function(p, idx) {
+        emSimState.ccAtoms.push({
+          el: elems[idx], mol: 0, q: idx === 0 || idx === 5 ? -0.25 : 0.1,
+          x: p[0], y: p[1], vx: (idx % 2 === 0 ? 0.06 : -0.06), vy: (idx % 3 === 0 ? 0.05 : -0.05), fx: 0, fy: 0
+        });
+      });
+      for (let i = 0; i < 5; i++) emSimState.ccBonds.push({ a: i, b: i + 1, r0: rCC, k: 200 });
+      for (let i = 0; i < 4; i++) emSimState.ccAngles.push({ a: i, b: i + 2, r0: r13, k: 90 });
+    }
+    stepEmCompChem(0);
+  }
+
+  function stepEmCompChem(dt) {
+    if (!emSimState.ccAtoms.length) initEmCompChem();
+    const atoms = emSimState.ccAtoms;
+    const bonds = emSimState.ccBonds;
+    const angles = emSimState.ccAngles;
+    const mode = document.getElementById("emCompMode")?.value || "opt";
+    const solv = document.getElementById("emCompSolv")?.value || "vacuum";
+    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
+    const targetT = Math.max(50, Math.min(600, parseFloat(document.getElementById("emCompTempNum")?.value) || 300));
+    const elecScale = solv === "water" ? 0.42 : 1.0;
+
+    const substeps = dt > 0 ? 3 : 1;
+    const dtSub = dt / substeps;
+    let ePot = 0, fSqSum = 0, hBonds = 0, clashes = 0;
+
+    for (let s = 0; s < substeps; s++) {
+      ePot = 0; hBonds = 0; clashes = 0;
+      atoms.forEach(function(a) { a.fx = 0; a.fy = 0; });
+
+      bonds.forEach(function(b) {
+        const a1 = atoms[b.a], a2 = atoms[b.b];
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const d = Math.hypot(dx, dy) || 1e-4;
+        const diff = d - b.r0;
+        ePot += 0.5 * b.k * diff * diff;
+        const f = b.k * diff / d;
+        a1.fx += dx * f; a1.fy += dy * f;
+        a2.fx -= dx * f; a2.fy -= dy * f;
+      });
+
+      angles.forEach(function(ang) {
+        const a1 = atoms[ang.a], a2 = atoms[ang.b];
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const d = Math.hypot(dx, dy) || 1e-4;
+        const diff = d - ang.r0;
+        ePot += 0.5 * ang.k * diff * diff;
+        const f = ang.k * diff / d;
+        a1.fx += dx * f; a1.fy += dy * f;
+        a2.fx -= dx * f; a2.fy -= dy * f;
+      });
+
+      for (let i = 0; i < atoms.length; i++) {
+        for (let j = i + 1; j < atoms.length; j++) {
+          const a1 = atoms[i], a2 = atoms[j];
+          if (sys === "water_cluster" && a1.mol === a2.mol) continue;
+          if (sys === "strained_chain" && Math.abs(i - j) <= 2) continue;
+
+          const dx = a2.x - a1.x, dy = a2.y - a1.y;
+          const d = Math.hypot(dx, dy) || 1e-4;
+          const isOHPair = sys === "water_cluster" && a1.el !== a2.el;
+          const sigma = isOHPair ? 0.105 : (a1.el === "H" && a2.el === "H" ? 0.095 : 0.165);
+
+          if (d < sigma) {
+            clashes++;
+            const push = 85 * (sigma - d);
+            ePot += 42.5 * Math.pow(sigma - d, 2);
+            const fx = (dx / d) * push, fy = (dy / d) * push;
+            a1.fx -= fx; a1.fy -= fy;
+            a2.fx += fx; a2.fy += fy;
+          } else if (isOHPair && d < 0.21) {
+            hBonds++;
+            const pull = 12 * elecScale * (0.21 - d);
+            ePot -= 4.5 * elecScale * (0.21 - d);
+            const fx = (dx / d) * pull, fy = (dy / d) * pull;
+            a1.fx += fx; a1.fy += fy;
+            a2.fx -= fx; a2.fy -= fy;
+          } else if (sys === "water_cluster" && a1.el === "O" && a2.el === "O" && d < 0.26) {
+            const rep = 4.5 * elecScale * (0.26 - d);
+            const fx = (dx / d) * rep, fy = (dy / d) * rep;
+            a1.fx -= fx; a1.fy -= fy;
+            a2.fx += fx; a2.fy += fy;
+          }
+        }
+      }
+
+      if (dt > 0) {
+        if (mode === "opt") {
+          atoms.forEach(function(a) {
+            const fMag = Math.hypot(a.fx, a.fy);
+            const stepX = fMag > 30 ? (a.fx / fMag) * 30 : a.fx;
+            const stepY = fMag > 30 ? (a.fy / fMag) * 30 : a.fy;
+            a.x = Math.max(0.08, Math.min(0.92, a.x + Math.max(-0.006, Math.min(0.006, stepX * 0.0018))));
+            a.y = Math.max(0.08, Math.min(0.92, a.y + Math.max(-0.006, Math.min(0.006, stepY * 0.0018))));
+            a.vx = 0; a.vy = 0;
+          });
+        } else {
+          let vSq = 0;
+          atoms.forEach(function(a) {
+            const m = a.el === "H" ? 0.35 : 1.0;
+            a.vx = (a.vx + (a.fx / m) * dtSub * 0.032) * 0.995;
+            a.vy = (a.vy + (a.fy / m) * dtSub * 0.032) * 0.995;
+            a.x += a.vx * dtSub;
+            a.y += a.vy * dtSub;
+            if (a.x < 0.08) { a.x = 0.08; a.vx = Math.abs(a.vx); }
+            if (a.x > 0.92) { a.x = 0.92; a.vx = -Math.abs(a.vx); }
+            if (a.y < 0.08) { a.y = 0.08; a.vy = Math.abs(a.vy); }
+            if (a.y > 0.92) { a.y = 0.92; a.vy = -Math.abs(a.vy); }
+            vSq += m * (a.vx * a.vx + a.vy * a.vy);
+          });
+          const instT = Math.max(10, (vSq / atoms.length) * 18000);
+          emSimState.ccTinst = instT;
+          const lam = Math.sqrt(1 + 0.12 * (targetT / instT - 1));
+          atoms.forEach(function(a) { a.vx *= lam; a.vy *= lam; });
+        }
+      }
+    }
+
+    fSqSum = 0;
+    atoms.forEach(function(a) { fSqSum += a.fx * a.fx + a.fy * a.fy; });
+    emSimState.ccEpot = ePot * 42;
+    emSimState.ccFrms = Math.sqrt(fSqSum / Math.max(1, atoms.length));
+    emSimState.ccHBonds = hBonds;
+    emSimState.ccClashes = clashes;
+  }
+  
+  function stepEmSimulation(dt) {
+    emSimState.t += dt;
+    emSimState.phase = (emSimState.phase + dt * 1.4) % (Math.PI * 2);
+    if (vlabState.emSub === "nano") stepEmNano(dt);
+    else if (vlabState.emSub === "greenchem") stepEmGreen(dt);
+    else if (vlabState.emSub === "chembio") stepEmChemBio(dt);
+    else if (vlabState.emSub === "compchem") stepEmCompChem(dt);
+  }
+
+  function startEmLoop() {
+    if (vlabState.rafId) return;
+    vlabState.lastFrameMs = performance.now();
+    function tick(now) {
+      const labsActive = document.getElementById("view-labs")?.classList.contains("active");
+      if (!labsActive || vlabState.active !== "emerging" || !vlabState.animPlaying || document.hidden) {
+        vlabState.rafId = null;
+        return;
+      }
+      const dt = Math.min(0.04, Math.max(0, (now - vlabState.lastFrameMs) / 1000));
+      vlabState.lastFrameMs = now;
+      stepEmSimulation(dt);
+      renderActiveVLab();
+      vlabState.rafId = requestAnimationFrame(tick);
+    }
+    vlabState.rafId = requestAnimationFrame(tick);
+  }
+
+  function emWavelengthColor(nm) {
+    const t = Math.max(0, Math.min(1, (nm - 440) / (650 - 440)));
+    const hue = Math.round(252 * (1 - t));
+    return "hsl(" + hue + ", 90%, 54%)";
+  }
+
+  function renderEmNano(ctx, W, H, textColor, gridColor) {
+    const mode = document.getElementById("emNanoMode")?.value || "qd";
+    const isNarrow = W < 460;
+    const now = performance.now();
+
+    if (mode === "qd") {
+      const radius = Math.max(1.4, Math.min(6.0, parseFloat(document.getElementById("emNanoRadiusNum")?.value) || 2.3));
+      const shell = document.getElementById("emNanoShell")?.value || "zns";
+      const eg = 1.74 + 1.85 / (radius * radius);
+      const lambdaEm = 1239.84 / eg;
+      const emCol = emWavelengthColor(lambdaEm);
+      const qy = shell === "zns" ? 84 : 22;
+
+      if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const badge = shell === "zns"
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Passivated (QY ~84%)</span>"
+          : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Surface Traps (QY ~22%)</span>";
+        document.getElementById("emReadout").innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">CdSe Quantum Dot</span>' + badge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Bandgap E<sub>g</sub></div><div class="res-metric-val">' + eg.toFixed(2) + ' eV</div><div class="res-metric-sub">Bulk CdSe = 1.74 eV</div></div>' +
+            '<div class="res-metric"><div class="res-metric-label">Emission λ<sub>em</sub></div><div class="res-metric-val">' + lambdaEm.toFixed(0) + ' nm</div><div class="res-metric-sub">Radius = ' + radius.toFixed(1) + " nm</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Brus Confinement:</strong> E<sub>g</sub>(R) ≈ E<sub>bulk</sub> + ℏ²π²/(2μR²)</span>" +
+          '<span class="mono">λ<sub>em</sub> = ' + lambdaEm.toFixed(0) + " nm (QY " + qy + "%)</span>"
+        );
+      }
+
+      setLabChallenge(
+        "Shrink the core radius to <strong>1.5 nm</strong> for blue quantum-confined emission, then grow to <strong>4.5 nm</strong> to watch the bandgap narrow and shift red.",
+        "Try!",
+        function() {
+          document.getElementById("emNanoMode").value = "qd";
+          document.getElementById("emNanoQdBox").style.display = "block";
+          document.getElementById("emNanoLsprBox").style.display = "none";
+          document.getElementById("emNanoRadius").value = "1.5";
+          document.getElementById("emNanoRadiusNum").value = "1.5";
+          document.getElementById("emNanoShell").value = "zns";
+          vlabState.lastDomSyncMs = 0;
+          renderActiveVLab();
+        }
+      );
+
+      document.getElementById("labConceptTitle").innerHTML = "Quantum Confinement in Semiconductor Nanocrystals";
+      document.getElementById("labConceptText").innerHTML =
+        "Below the exciton Bohr radius, squeezing electrons into a smaller core widens the E<sub>g</sub> bandgap and blueshifts fluorescence; a ZnS shell eliminates surface traps.";
+
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.45, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.52, y: 30, w: W * 0.44, h: H - 56 };
+
+      ctx.fillStyle = textColor;
+      ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("UV-Excited Colloidal Vial (365 nm)", s1.x, s1.y - 8);
+      ctx.fillText("Confinement Bandgap (Eg = " + eg.toFixed(2) + " eV)", s2.x, s2.y - 8);
+
+      const glowAlpha = shell === "zns" ? 0.24 : 0.08;
+      ctx.fillStyle = emCol.replace("54%)", "54%, " + glowAlpha + ")").replace("hsl(", "hsla(");
+      ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+
+      const uvBeamY = s1.y + s1.h * 0.3;
+      ctx.save();
+      ctx.strokeStyle = "rgba(139, 92, 246, 0.55)";
+      ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(s1.x - 10, uvBeamY); ctx.lineTo(s1.x + s1.w + 4, uvBeamY); ctx.stroke();
+      ctx.restore();
+
+      const dotR = 3.5 + radius * 1.4;
+      emSimState.nanoDots.forEach(function(d, idx) {
+        const dx = s1.x + d.x * s1.w;
+        const dy = s1.y + d.y * s1.h;
+        const trapDim = shell === "bare" && (idx % 3 === 0);
+        if (!trapDim) {
+          ctx.fillStyle = emCol.replace("54%)", "58%, 0.35)").replace("hsl(", "hsla(");
+          ctx.beginPath(); ctx.arc(dx, dy, dotR + 5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = trapDim ? "#64748b" : emCol;
+        ctx.beginPath(); ctx.arc(dx, dy, dotR, 0, Math.PI * 2); ctx.fill();
+        if (shell === "zns") {
+          ctx.strokeStyle = ptState.darkMode ? "#f8fafc" : "#0f172a";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      });
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+      const gapNorm = Math.max(0.22, Math.min(0.72, (eg - 1.5) / 2.2));
+      const bandH = s2.h * (1 - gapNorm) * 0.42;
+      const cbBottom = s2.y + bandH + 12;
+      const vbTop = s2.y + s2.h - bandH - 12;
+
+      ctx.fillStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.25)" : "rgba(37, 99, 235, 0.16)";
+      ctx.fillRect(s2.x + 18, s2.y + 12, s2.w - 36, bandH);
+      ctx.strokeStyle = "#2563eb";
+      ctx.strokeRect(s2.x + 18, s2.y + 12, s2.w - 36, bandH);
+
+      ctx.fillStyle = ptState.darkMode ? "rgba(248, 113, 113, 0.25)" : "rgba(123, 17, 19, 0.14)";
+      ctx.fillRect(s2.x + 18, vbTop, s2.w - 36, bandH);
+      ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+      ctx.strokeRect(s2.x + 18, vbTop, s2.w - 36, bandH);
+
+      ctx.fillStyle = textColor;
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Conduction Band (e⁻)", s2.x + s2.w / 2, s2.y + 12 + bandH / 2 + 3);
+      ctx.fillText("Valence Band (h⁺)", s2.x + s2.w / 2, vbTop + bandH / 2 + 3);
+
+      const cycle = (emSimState.t * 0.85) % 1;
+      const midX = s2.x + s2.w / 2;
+      const exX = midX - 28;
+      const emX = midX + 28;
+
+      ctx.strokeStyle = "#8b5cf6";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(exX, vbTop); ctx.lineTo(exX, cbBottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(exX - 4, cbBottom + 7); ctx.lineTo(exX, cbBottom); ctx.lineTo(exX + 4, cbBottom + 7); ctx.stroke();
+
+      ctx.strokeStyle = emCol;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(emX, cbBottom); ctx.lineTo(emX, vbTop); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(emX - 4, vbTop - 7); ctx.lineTo(emX, vbTop); ctx.lineTo(emX + 4, vbTop - 7); ctx.stroke();
+
+      const eY = cycle < 0.45 ? (vbTop - (cycle / 0.45) * (vbTop - cbBottom)) : (cbBottom + ((cycle - 0.45) / 0.55) * (vbTop - cbBottom));
+      const eX = cycle < 0.45 ? exX : emX;
+      ctx.fillStyle = cycle < 0.45 ? "#8b5cf6" : emCol;
+      ctx.beginPath(); ctx.arc(eX, eY, 4.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = textColor;
+      ctx.font = "700 10px JetBrains Mono, monospace";
+      ctx.fillText(lambdaEm.toFixed(0) + " nm", emX + 28, (cbBottom + vbTop) / 2 + 3);
+      ctx.textAlign = "left";
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: emCol, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["CdSe R = " + radius.toFixed(1) + " nm (" + (shell === "zns" ? "ZnS shell" : "Bare") + ")", "Emission = " + lambdaEm.toFixed(0) + " nm • QY ≈ " + qy + "%"] };
+        }
+        if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
+          return { x: midX, y: (cbBottom + vbTop) / 2, dotColor: emCol, padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["Bandgap Eg = " + eg.toFixed(2) + " eV", "ΔE(confinement) = +" + (eg - 1.74).toFixed(2) + " eV"] };
+        }
+        return null;
+      };
+      return;
+    }
+
+    const diam = Math.max(15, Math.min(90, parseFloat(document.getElementById("emNanoDiamNum")?.value) || 20));
+    const state = document.getElementById("emNanoState")?.value || "dispersed";
+    const isAgg = state === "aggregated";
+    const lsprNm = isAgg ? (635 + 0.35 * (diam - 15)) : (518 + 0.42 * (diam - 15));
+    const solColor = isAgg
+      ? "rgba(37, 99, 235, 0.34)"
+      : (diam < 55 ? "rgba(220, 38, 38, 0.30)" : "rgba(162, 28, 175, 0.32)");
+    const solLabel = isAgg ? "Deep Blue (Coupled)" : (diam < 55 ? "Ruby Red" : "Purple-Violet");
+
+    if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const badge = isAgg
+        ? '<span class="lab-status-pill warn">Coupled Aggregates (Redshift)</span>'
+        : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Dispersed Colloid</span>";
+      document.getElementById("emReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">AuNP Colloid</span>' + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">LSPR Peak λ<sub>max</sub></div><div class="res-metric-val">' + lsprNm.toFixed(0) + ' nm</div><div class="res-metric-sub">Diameter = ' + diam.toFixed(0) + " nm</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Observed Color</div><div class="res-metric-val" style="font-size:0.84rem;">' + solLabel + '</div><div class="res-metric-sub">' + (isAgg ? "Δλ ≈ +115 nm shift" : "Citrate repulsion") + "</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>LSPR Sensor:</strong> Interparticle spacing &lt; d → plasmon coupling redshifts λ<sub>max</sub></span>" +
+        '<span class="mono">λ<sub>LSPR</sub> = ' + lsprNm.toFixed(0) + " nm (" + solLabel + ")</span>"
+      );
+    }
+
+    setLabChallenge(
+      "Trigger salt-induced aggregation on <strong>20 nm AuNPs</strong> to observe plasmonic coupling shift the colloidal solution from ruby red to blue.",
+      "Try!",
+      function() {
+        document.getElementById("emNanoMode").value = "lspr";
+        document.getElementById("emNanoQdBox").style.display = "none";
+        document.getElementById("emNanoLsprBox").style.display = "block";
+        document.getElementById("emNanoDiam").value = "20";
+        document.getElementById("emNanoDiamNum").value = "20";
+        document.getElementById("emNanoState").value = "aggregated";
+        vlabState.lastDomSyncMs = 0;
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Localized Surface Plasmon Resonance (LSPR) in Gold Colloids";
+    document.getElementById("labConceptText").textContent =
+      "Incoming light drives collective oscillation of conduction electrons; electrolyte-induced aggregation couples neighboring dipoles and redshifts absorption from green to red, turning the solution blue.";
+
+    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.45, h: H - 56 };
+    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.52, y: 30, w: W * 0.44, h: H - 56 };
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Colloidal Solution (" + solLabel + ")", s1.x, s1.y - 8);
+    ctx.fillText("Electron Cloud Oscillation (LSPR)", s2.x, s2.y - 8);
+
+    ctx.fillStyle = solColor;
+    ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+
+    const auR = 3.2 + (diam / 90) * 6.5;
+    emSimState.nanoDots.forEach(function(d) {
+      const dx = s1.x + d.x * s1.w;
+      const dy = s1.y + d.y * s1.h;
+      if (!isAgg) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(dx, dy, auR + 4, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(dx, dy, auR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+    const ocx = s2.x + s2.w / 2, ocy = s2.y + s2.h / 2;
+    const coreR = Math.min(s2.w, s2.h) * 0.22;
+    const osc = Math.sin(emSimState.t * (isAgg ? 3.5 : 6.0));
+    const shiftX = osc * coreR * 0.34;
+
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.6)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = s2.x + 12; px <= s2.x + s2.w - 12; px += 4) {
+      const wy = ocy + Math.sin((px - s2.x) * 0.08 - emSimState.t * 5) * 14;
+      if (px === s2.x + 12) ctx.moveTo(px, wy); else ctx.lineTo(px, wy);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = isAgg ? "rgba(37, 99, 235, 0.34)" : "rgba(56, 189, 248, 0.36)";
+    ctx.beginPath(); ctx.arc(ocx + shiftX, ocy, coreR * 1.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath(); ctx.arc(ocx, ocy, coreR * 0.85, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("+", ocx, ocy + 3.5);
+    ctx.fillStyle = "#2563eb";
+    ctx.fillText("e⁻ cloud", ocx + shiftX, ocy - coreR - 10);
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10px JetBrains Mono, monospace";
+    ctx.fillText("λₘₐₓ = " + lsprNm.toFixed(0) + " nm", ocx, s2.y + s2.h - 12);
+    ctx.textAlign = "left";
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+        return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#f59e0b", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["AuNP d = " + diam.toFixed(0) + " nm (" + state + ")", "Color: " + solLabel] };
+      }
+      if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
+        return { x: ocx, y: ocy, dotColor: "#2563eb", padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["LSPR Peak = " + lsprNm.toFixed(0) + " nm", isAgg ? "Coupled multipole mode" : "Dipolar surface plasmon"] };
+      }
+      return null;
+    };
+  }
+
+  function renderEmGreen(ctx, W, H, textColor, gridColor) {
+    const gMode = document.getElementById("emGreenMode")?.value || "flow";
+    const isNarrow = W < 460;
+    const now = performance.now();
+
+    if (gMode === "flow") {
+      const solv = document.getElementById("emGreenSolvent")?.value || "water";
+      const rec = Math.round(parseFloat(document.getElementById("emGreenRecNum")?.value) || 90);
+      const rate = parseFloat(document.getElementById("emGreenFlowRateNum")?.value) || 1.5;
+      const solvMeta = {
+        dcm:   { label: "DCM / DMF", badge: '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Hazardous Solvent</span>", col: "#ef4444" },
+        methf: { label: "2-MeTHF",   badge: '<span class="lab-status-pill warn">Bio-Derived Solvent</span>', col: "#f59e0b" },
+        water: { label: "H₂O / EtOH",badge: '<span class="lab-status-pill ok">' + UI_ICONS.check + " Green Medium</span>", col: "#16a34a" }
+      }[solv];
+
+      if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const wasteSaved = Math.max(0, Math.round(((emSimState.batchWaste - emSimState.flowWaste) / Math.max(0.01, emSimState.batchWaste)) * 100));
+        document.getElementById("emReadout").innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Solvent Class</span>' + solvMeta.badge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Waste Reduction</div><div class="res-metric-val">−' + wasteSaved + '%</div><div class="res-metric-sub">Flow vs. Batch drum</div></div>' +
+            '<div class="res-metric"><div class="res-metric-label">Heat Transfer</div><div class="res-metric-val" style="font-size:0.84rem;">Uniform ✓</div><div class="res-metric-sub">Cat. recycle: ' + rec + "%</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>Process Intensification:</strong> Microflow S/V ≈ 200× Batch • " + solvMeta.label + "</span>" +
+          '<span class="mono">Flow ' + rate.toFixed(1) + "× • Cat. Loop " + rec + "%</span>"
+        );
+      }
+
+      setLabChallenge(
+        "Switch from hazardous <strong>DCM / DMF</strong> with 0% recovery to <strong>Water / Ethanol</strong> with <strong>94% Catalyst Recycle</strong> to compare waste-drum buildup.",
+        "Try!",
+        function() {
+          document.getElementById("emGreenMode").value = "flow";
+          document.getElementById("emGreenFlowBox").style.display = "block";
+          document.getElementById("emGreenPhotoBox").style.display = "none";
+          document.getElementById("emGreenSolvent").value = "water";
+          document.getElementById("emGreenRec").value = "94";
+          document.getElementById("emGreenRecNum").value = "94";
+          vlabState.lastDomSyncMs = 0;
+          renderActiveVLab();
+        }
+      );
+
+      document.getElementById("labConceptTitle").textContent = "Continuous-Flow Microreactor vs. Stirred Batch";
+      document.getElementById("labConceptText").textContent =
+        "High surface-to-volume microchannels eliminate batch thermal hot spots, while inline catalyst recycling and greener solvents cut process mass intensity.";
+
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.42, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.48, y: 30, w: W * 0.48, h: H - 56 };
+
+      ctx.fillStyle = textColor;
+      ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Stirred Batch Flask (Hot-Spot)", s1.x, s1.y - 8);
+      ctx.fillText("Continuous Microflow + Recycle", s2.x, s2.y - 8);
+
+      const tankX = s1.x + 12, tankY = s1.y + 18, tankW = s1.w * 0.56, tankH = s1.h - 32;
+      const hotGrad = ctx.createRadialGradient(tankX + tankW / 2, tankY + tankH * 0.55, 4, tankX + tankW / 2, tankY + tankH * 0.55, tankW * 0.65);
+      hotGrad.addColorStop(0, "rgba(239, 68, 68, 0.42)");
+      hotGrad.addColorStop(1, solv === "dcm" ? "rgba(239, 68, 68, 0.14)" : "rgba(245, 158, 11, 0.10)");
+      ctx.fillStyle = hotGrad;
+      ctx.fillRect(tankX, tankY, tankW, tankH);
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(tankX, tankY, tankW, tankH);
+
+      const impX = tankX + tankW / 2, impY = tankY + tankH * 0.6;
+      const bladeW = 18 * Math.cos(emSimState.t * 5);
+      ctx.strokeStyle = textColor;
+      ctx.beginPath(); ctx.moveTo(impX, tankY - 8); ctx.lineTo(impX, impY);
+      ctx.moveTo(impX - bladeW, impY); ctx.lineTo(impX + bladeW, impY); ctx.stroke();
+
+      emSimState.flowParts.slice(0, 10).forEach(function(p) {
+        const px = impX + Math.cos(p.ang) * (tankW * 0.36 * p.rad);
+        const py = impY + Math.sin(p.ang) * (tankH * 0.28 * p.rad);
+        ctx.fillStyle = p.isCat ? "#f59e0b" : solvMeta.col;
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const drumX = tankX + tankW + 14, drumW = Math.max(26, s1.w - tankW - 34), drumH = tankH * 0.72, drumY = tankY + tankH - drumH;
+      ctx.strokeStyle = textColor; ctx.strokeRect(drumX, drumY, drumW, drumH);
+      const bFillH = drumH * emSimState.batchWaste;
+      ctx.fillStyle = solvMeta.col;
+      ctx.fillRect(drumX + 2, drumY + drumH - bFillH, drumW - 4, bFillH);
+      ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
+      ctx.fillText("Waste", drumX, drumY - 5);
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+      const chL = s2.x + 18, chR = s2.x + s2.w - 64;
+      const y1 = s2.y + s2.h * 0.24, y2 = s2.y + s2.h * 0.50, y3 = s2.y + s2.h * 0.76;
+
+      ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
+      ctx.fillRect(chL - 6, y1 - 12, (chR - chL) + 12, (y3 - y1) + 24);
+
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(chL, y1); ctx.lineTo(chR, y1); ctx.lineTo(chR, y2); ctx.lineTo(chL, y2); ctx.lineTo(chL, y3); ctx.lineTo(chR, y3);
+      ctx.stroke();
+
+      ctx.strokeStyle = ptState.darkMode ? "#1e293b" : "#f1f5f9";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      if (rec > 5) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(chR, y3); ctx.lineTo(chR + 12, y3); ctx.lineTo(chR + 12, y1 - 16); ctx.lineTo(chL, y1 - 16); ctx.lineTo(chL, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function flowPtXY(s) {
+        if (s < 0.30) return [chL + (s / 0.30) * (chR - chL), y1];
+        if (s < 0.36) return [chR, y1 + ((s - 0.30) / 0.06) * (y2 - y1)];
+        if (s < 0.66) return [chR - ((s - 0.36) / 0.30) * (chR - chL), y2];
+        if (s < 0.72) return [chL, y2 + ((s - 0.66) / 0.06) * (y3 - y2)];
+        return [chL + ((s - 0.72) / 0.28) * (chR - chL), y3];
+      }
+
+      emSimState.flowParts.forEach(function(p) {
+        const xy = flowPtXY(p.s);
+        ctx.fillStyle = p.isCat && rec > 5 ? "#f59e0b" : (p.s < 0.35 ? (p.lane === 0 ? "#2563eb" : "#d97706") : "#16a34a");
+        ctx.beginPath(); ctx.arc(xy[0], xy[1], 3.8, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const fDrumX = chR + 20, fDrumW = Math.max(24, s2.x + s2.w - fDrumX - 10), fDrumH = s2.h * 0.56, fDrumY = s2.y + s2.h - fDrumH - 12;
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.6; ctx.strokeRect(fDrumX, fDrumY, fDrumW, fDrumH);
+      const fFillH = fDrumH * emSimState.flowWaste;
+      ctx.fillStyle = solvMeta.col;
+      ctx.fillRect(fDrumX + 2, fDrumY + fDrumH - fFillH, fDrumW - 4, fFillH);
+      ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
+      ctx.fillText("Waste", fDrumX, fDrumY - 5);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+          return { x: impX, y: impY, dotColor: "#ef4444", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Batch Reactor (" + solvMeta.label + ")", "Poor S/V heat dissipation • Waste ~" + Math.round(emSimState.batchWaste * 100) + "%"] };
+        }
+        if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
+          return { x: (chL + chR) / 2, y: y2, dotColor: "#16a34a", padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["Microflow Channel (" + rate.toFixed(1) + "×)", "Catalyst recycle " + rec + "% • Waste ~" + Math.round(emSimState.flowWaste * 100) + "%"] };
+        }
+        return null;
+      };
+      return;
+    }
+
+    const light = document.getElementById("emGreenLight")?.value || "uv";
+    const cat = document.getElementById("emGreenCat")?.value || "tio2";
+    const ePh = light === "uv" ? 3.40 : 2.70;
+    const eGap = cat === "tio2" ? 3.20 : 2.50;
+    const active = ePh >= eGap;
+
+    if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      let fadedSum = 0;
+      emSimState.photoDyes.forEach(function(d) { fadedSum += (1 - d.fade); });
+      const clrPct = Math.round((fadedSum / emSimState.photoDyes.length) * 100);
+      const badge = active
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Active (•OH Mineralization)</span>"
+        : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Inactive (E_hν &lt; E_g)</span>";
+      document.getElementById("emReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Photocatalysis</span>' + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Photon vs. Bandgap</div><div class="res-metric-val">' + ePh.toFixed(2) + " / " + eGap.toFixed(2) + ' eV</div><div class="res-metric-sub">' + (active ? "e⁻/h⁺ pairs excited" : "Photons pass through") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Dye Mineralized</div><div class="res-metric-val">' + (active ? clrPct : 0) + '%</div><div class="res-metric-sub">' + (active ? "CO₂ + H₂O formed" : "Requires UV or N-TiO₂") + "</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>Semiconductor:</strong> " + (cat === "tio2" ? "TiO₂" : "N-TiO₂") + " + hν → e⁻ + h⁺ → •OH radicals</span>" +
+        '<span class="mono">E(hν) = ' + ePh.toFixed(2) + " eV vs E<sub>g</sub> = " + eGap.toFixed(2) + " eV</span>"
+      );
+    }
+
+    setLabChallenge(
+      "Switch pristine <strong>TiO₂ (3.2 eV)</strong> from UV to <strong>Visible Light</strong> to see degradation stop, then enable <strong>N-TiO₂ (2.5 eV)</strong> to restore solar activity.",
+      "Try!",
+      function() {
+        document.getElementById("emGreenMode").value = "photo";
+        document.getElementById("emGreenFlowBox").style.display = "none";
+        document.getElementById("emGreenPhotoBox").style.display = "block";
+        document.getElementById("emGreenLight").value = "vis";
+        document.getElementById("emGreenCat").value = "tio2";
+        vlabState.lastDomSyncMs = 0;
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Solar Photocatalytic Dye Mineralization";
+    document.getElementById("labConceptText").textContent =
+      "Photons with E(hν) ≥ E(bandgap) excite electron–hole pairs in the catalyst bed, generating hydroxyl radicals (•OH) that mineralize organic dyes into CO₂ and H₂O.";
+
+    const rx = 24, ry = 30, rw = W - 48, rh = H - 56;
+    const bedY = ry + rh * 0.76;
+
+    ctx.fillStyle = active ? "rgba(56, 189, 248, 0.14)" : "rgba(37, 99, 235, 0.24)";
+    ctx.fillRect(rx, ry + rh * 0.14, rw, bedY - (ry + rh * 0.14));
+
+    ctx.fillStyle = cat === "ntio2" ? (ptState.darkMode ? "#78350f" : "#fde68a") : (ptState.darkMode ? "#334155" : "#e2e8f0");
+    ctx.fillRect(rx, bedY, rw, ry + rh - bedY);
+
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText((cat === "ntio2" ? "N-Doped TiO₂ Bed (Eg = 2.5 eV)" : "Pristine TiO₂ Bed (Eg = 3.2 eV)"), rx + 10, bedY + 18);
+
+    const phCol = light === "uv" ? "#8b5cf6" : "#eab308";
+    emSimState.photoPhotons.forEach(function(ph) {
+      const px = rx + ph.x * rw;
+      const py = ry + ph.y * rh;
+      ctx.strokeStyle = phCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k <= 14; k++) {
+        const yy = py - k;
+        const xx = px + Math.sin(k * 0.9) * 3.5;
+        if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    });
+
+    emSimState.photoDyes.forEach(function(d) {
+      const dx = rx + d.x * rw;
+      const dy = ry + d.y * rh;
+      ctx.fillStyle = "rgba(37, 99, 235, " + d.fade.toFixed(2) + ")";
+      ctx.beginPath(); ctx.arc(dx, dy, 6.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    if (active) {
+      emSimState.photoBubbles.forEach(function(b) {
+        const bx = rx + b.x * rw;
+        const by = bedY - b.life * (bedY - ry - 18);
+        ctx.fillStyle = b.kind === "rad" ? "rgba(245, 158, 11, " + (1 - b.life).toFixed(2) + ")" : "rgba(226, 232, 240, " + (1 - b.life).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(bx, by, b.kind === "rad" ? 3.2 : 4.2, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < rx || px > rx + rw || py < ry || py > ry + rh) return null;
+      return {
+        x: rx + rw * 0.5, y: bedY, dotColor: phCol, padL: rx, padR: W - (rx + rw), padT: ry, padB: H - (ry + rh),
+        lines: ["Light: " + ePh.toFixed(2) + " eV • Catalyst Eg: " + eGap.toFixed(2) + " eV", active ? "e⁻/h⁺ excited → •OH radicals active" : "Blocked: Photon energy < Bandgap"]
+      };
+    };
+  }
+
+  function renderEmChemBio(ctx, W, H, textColor, gridColor) {
+    const cbMode = document.getElementById("emCbMode")?.value || "click";
+    const isNarrow = W < 460;
+    const now = performance.now();
+
+    if (cbMode === "click") {
+      const clickType = document.getElementById("emCbClickType")?.value || "cuaac";
+      const env = document.getElementById("emCbEnv")?.value || "livecell";
+      const probePct = Math.max(20, parseFloat(document.getElementById("emCbProbeNum")?.value) || 70);
+      const nActiveProbes = Math.max(2, Math.round((probePct / 100) * emSimState.cbProbes.length));
+      const labeledCnt = emSimState.cbTargets.filter(function(t) { return t.labeled; }).length;
+      const labeledPct = Math.round((labeledCnt / emSimState.cbTargets.length) * 100);
+      const toxic = clickType === "cuaac" && env === "livecell";
+
+      if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const badge = toxic
+          ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Cu(I) ROS Cytotoxicity</span>"
+          : '<span class="lab-status-pill ok">' + UI_ICONS.check + (clickType === "spaac" ? " Biocompatible (Cu-Free)" : " Clean In Vitro Labeling") + "</span>";
+        document.getElementById("emReadout").innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Click Status</span>' + badge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Targets Labeled</div><div class="res-metric-val">' + labeledPct + '%</div><div class="res-metric-sub">' + labeledCnt + " / " + emSimState.cbTargets.length + " triazoles</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + (env === "livecell" ? "Cell Viability" : "Medium") + '</div><div class="res-metric-val">' + (env === "livecell" ? Math.round(emSimState.cbHealth) + "%" : "Buffer") + '</div><div class="res-metric-sub">' + (clickType === "spaac" ? "Ring-strained DBCO" : "Cu⁺ catalyzed") + "</div></div>" +
+          "</div>";
+        setLabDynamicEq(
+          "<span><strong>" + (clickType === "spaac" ? "SPAAC:" : "CuAAC:") + "</strong> R–N<sub>3</sub> + " + (clickType === "spaac" ? "DBCO–Dye → Triazole (No Cu⁺)" : "Alkyne–Dye + Cu⁺ → Triazole") + "</span>" +
+          '<span class="mono">' + labeledPct + "% labeled" + (env === "livecell" ? " • Viability " + Math.round(emSimState.cbHealth) + "%" : "") + "</span>"
+        );
+      }
+
+      setLabChallenge(
+        "Run <strong>CuAAC</strong> inside <strong>Live Cell Cytoplasm</strong> to watch Cu⁺ trigger oxidative ROS damage, then switch to copper-free <strong>SPAAC (DBCO)</strong>.",
+        "Try!",
+        function() {
+          document.getElementById("emCbMode").value = "click";
+          document.getElementById("emCbClickBox").style.display = "block";
+          document.getElementById("emCbProtacBox").style.display = "none";
+          document.getElementById("emCbClickType").value = "spaac";
+          document.getElementById("emCbEnv").value = "livecell";
+          resetEmSimulation();
+          renderActiveVLab();
+        }
+      );
+
+      document.getElementById("labConceptTitle").textContent = "Bioorthogonal Click Chemistry (CuAAC vs. SPAAC)";
+      document.getElementById("labConceptText").textContent =
+        "Azide-tagged biomolecules react selectively with alkynes to light up fluorescent triazoles; strain-promoted DBCO eliminates cytotoxic Cu(I) catalysts in living cells.";
+
+      const bx = 24, by = 30, bw = W - 48, bh = H - 56;
+      ctx.fillStyle = toxic
+        ? "rgba(239, 68, 68, " + (0.08 + (100 - emSimState.cbHealth) * 0.0022).toFixed(2) + ")"
+        : (env === "livecell" ? "rgba(16, 185, 129, 0.08)" : "rgba(59, 130, 246, 0.06)");
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, env === "livecell" ? 28 : 8);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+
+      ctx.strokeStyle = toxic ? "#ef4444" : (env === "livecell" ? "#10b981" : textColor);
+      ctx.lineWidth = env === "livecell" ? 2.4 : 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText(env === "livecell" ? "Live Cell Membrane (Azide –N₃ Biomolecules)" : "Cell-Free Buffer Vessel", bx + 12, by - 8);
+
+      if (clickType === "cuaac") {
+        for (let c = 0; c < 6; c++) {
+          const cx = bx + (0.15 + 0.7 * ((Math.sin(emSimState.t * 0.9 + c * 1.7) + 1) / 2)) * bw;
+          const cy = by + (0.18 + 0.64 * ((Math.cos(emSimState.t * 1.1 + c * 2.1) + 1) / 2)) * bh;
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "700 8px Inter, sans-serif";
+          ctx.fillText("Cu⁺", cx + 6, cy + 3);
+        }
+      }
+
+      if (toxic) {
+        emSimState.cbRos.forEach(function(r) {
+          const rx = bx + r.x * bw, ry = by + r.y * bh;
+          ctx.fillStyle = "rgba(239, 68, 68, " + (1 - r.life * 0.5).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(rx, ry, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "700 8px Inter, sans-serif";
+          ctx.fillText("ROS", rx + 5, ry + 3);
+        });
+      }
+
+      for (let j = 0; j < nActiveProbes; j++) {
+        const pr = emSimState.cbProbes[j];
+        const px = bx + pr.x * bw, py = by + pr.y * bh;
+        ctx.strokeStyle = clickType === "spaac" ? "#16a34a" : "#2563eb";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (clickType === "spaac") ctx.arc(px, py, 6, 0, Math.PI * 2);
+        else { ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py); }
+        ctx.stroke();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath(); ctx.arc(px + 7, py, 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      emSimState.cbTargets.forEach(function(t) {
+        const tx = bx + t.x * bw, ty = by + t.y * bh;
+        if (t.labeled) {
+          ctx.fillStyle = "rgba(74, 222, 128, " + (0.38 * t.glow).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(tx, ty, 15, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = t.labeled ? "#16a34a" : (ptState.darkMode ? "#60a5fa" : "#1d4ed8");
+        ctx.beginPath(); ctx.arc(tx, ty, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 8px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(t.labeled ? "★" : "N₃", tx, ty + 3);
+        ctx.textAlign = "left";
+      });
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        return {
+          x: bx + bw * 0.5, y: by + bh * 0.5, dotColor: toxic ? "#ef4444" : "#16a34a", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh),
+          lines: [labeledCnt + "/" + emSimState.cbTargets.length + " targets clicked (" + clickType.toUpperCase() + ")", toxic ? "Cu(I) generating ROS — viability " + Math.round(emSimState.cbHealth) + "%" : "Zero ROS toxicity"]
+        };
+      };
+      return;
+    }
+
+    const dose = Math.max(5, Math.min(100, parseFloat(document.getElementById("emCbDoseNum")?.value) || 25));
+    const linker = document.getElementById("emCbLinker")?.value || "opt";
+    const u = dose / 25;
+    const bell = Math.pow((2 * u) / (1 + u * u), 2);
+    const ternaryPct = Math.round(bell * (linker === "opt" ? 96 : 28));
+    const nTernary = Math.round((ternaryPct / 100) * emSimState.cbPairs.length);
+    const isHook = dose > 55 && linker === "opt";
+
+    if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const badge = linker === "poor"
+        ? '<span class="lab-status-pill warn">Poor Linker Fit (α &lt; 1)</span>'
+        : (isHook
+          ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Hook Effect (Binary Saturation)</span>"
+          : (ternaryPct >= 65
+            ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Optimal Ternary Complex</span>"
+            : '<span class="lab-status-pill warn">Sub-Threshold Dose</span>'));
+      document.getElementById("emReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Degradation State</span>' + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Ternary Complex</div><div class="res-metric-val">' + ternaryPct + '%</div><div class="res-metric-sub">Dose = ' + dose + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">POI Degraded</div><div class="res-metric-val">' + emSimState.cbDegraded + '</div><div class="res-metric-sub">' + (isHook ? "Binary traps block E3" : "26S Proteasome active") + "</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>Ternary Bridge:</strong> POI + PROTAC + E3 ⇌ [POI–PROTAC–E3] → Ub → 26S</span>" +
+        '<span class="mono">Ternary ' + ternaryPct + "% • Degraded " + emSimState.cbDegraded + "</span>"
+      );
+    }
+
+    setLabChallenge(
+      "Push PROTAC dose to <strong>95%</strong> to trigger the <strong>Hook Effect</strong> (excess PROTAC caps POI and E3 separately), then drop back to <strong>25%</strong> to restore degradation.",
+      "Try!",
+      function() {
+        document.getElementById("emCbMode").value = "protac";
+        document.getElementById("emCbClickBox").style.display = "none";
+        document.getElementById("emCbProtacBox").style.display = "block";
+        document.getElementById("emCbDose").value = "95";
+        document.getElementById("emCbDoseNum").value = "95";
+        document.getElementById("emCbLinker").value = "opt";
+        vlabState.lastDomSyncMs = 0;
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "PROTAC Targeted Protein Degradation & The Hook Effect";
+    document.getElementById("labConceptText").textContent =
+      "Bifunctional PROTACs recruit an E3 ligase to ubiquitinate a target protein for 26S proteasome destruction; excess dose saturates both binding pockets into inactive binary complexes.";
+
+    const arena = isNarrow ? { x: 20, y: 26, w: W - 40, h: H * 0.56 } : { x: 20, y: 30, w: W * 0.66, h: H - 56 };
+    const protBox = isNarrow ? { x: 20, y: arena.y + arena.h + 24, w: W - 40, h: H * 0.28 } : { x: arena.x + arena.w + 18, y: 30, w: W - (arena.x + arena.w + 38), h: H - 56 };
+
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(arena.x, arena.y, arena.w, arena.h);
+    ctx.strokeRect(protBox.x, protBox.y, protBox.w, protBox.h);
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText(isHook ? "Cytoplasm (Hook Effect: Binary Saturation)" : "Cytoplasm (POI + PROTAC + E3)", arena.x, arena.y - 8);
+    ctx.fillText("26S Proteasome", protBox.x, protBox.y - 8);
+
+    const pCx = protBox.x + protBox.w / 2, pCy = protBox.y + protBox.h / 2;
+    const pRad = Math.min(protBox.w, protBox.h) * 0.30;
+    ctx.save();
+    ctx.translate(pCx, pCy);
+    ctx.rotate(emSimState.t * (nTernary > 0 ? 1.8 : 0.3));
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 6;
+    ctx.setLineDash([8, 5]);
+    ctx.beginPath(); ctx.arc(0, 0, pRad, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    if (nTernary > 0) {
+      emSimState.cbShreds.forEach(function(sh, idx) {
+        const sx = pCx + (idx % 2 === 0 ? 1 : -1) * sh.life * pRad * 1.1;
+        const sy = pCy + (sh.vy * 4) * sh.life * pRad;
+        ctx.fillStyle = "rgba(96, 165, 250, " + (1 - sh.life).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(sx, sy, 2.8, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawDumbbell(x, y) {
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.stroke();
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(x - 8, y, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 8, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    emSimState.cbPairs.forEach(function(pr, idx) {
+      if (idx < nTernary) {
+        const prog = pr.ubProgress;
+        const startX = arena.x + pr.x * arena.w;
+        const startY = arena.y + pr.y * arena.h;
+        const tx = startX + (pCx - startX) * prog;
+        const ty = startY + (pCy - startY) * prog;
+        const scale = Math.max(0.3, 1 - Math.max(0, prog - 0.72) * 2.5);
+
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(-14, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#7c3aed";
+        ctx.beginPath(); ctx.arc(14, 0, 9, 0, Math.PI * 2); ctx.fill();
+        drawDumbbell(0, 0);
+
+        const nUb = Math.min(3, Math.floor(prog * 4));
+        for (let uIdx = 0; uIdx < nUb; uIdx++) {
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath(); ctx.arc(-14, -13 - uIdx * 7, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        const px = arena.x + pr.x * arena.w;
+        const py = arena.y + pr.y * arena.h;
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(px - 18, py, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#7c3aed";
+        ctx.beginPath(); ctx.arc(px + 22, py + 12, 8.5, 0, Math.PI * 2); ctx.fill();
+        if (isHook) {
+          drawDumbbell(px - 7, py);
+          drawDumbbell(px + 11, py + 12);
+        }
+      }
+    });
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px >= arena.x && px <= arena.x + arena.w && py >= arena.y && py <= arena.y + arena.h) {
+        return {
+          x: arena.x + arena.w * 0.5, y: arena.y + arena.h * 0.5, dotColor: isHook ? "#ef4444" : "#16a34a", padL: arena.x, padR: W - (arena.x + arena.w), padT: arena.y, padB: H - (arena.y + arena.h),
+          lines: ["PROTAC Dose: " + dose + "% • Ternary: " + ternaryPct + "%", isHook ? "Hook Effect: Binary complexes block E3 bridging" : "Optimal bridging recruits E3 & Ubiquitin"]
+        };
+      }
+      if (px >= protBox.x && px <= protBox.x + protBox.w && py >= protBox.y && py <= protBox.y + protBox.h) {
+        return {
+          x: pCx, y: pCy, dotColor: "#d97706", padL: protBox.x, padR: W - (protBox.x + protBox.w), padT: protBox.y, padB: H - (protBox.y + protBox.h),
+          lines: ["26S Proteasome", "Total Degraded: " + emSimState.cbDegraded + " target proteins"]
+        };
+      }
+      return null;
+    };
+  }
+
+  function renderEmCompChem(ctx, W, H, textColor, gridColor) {
+    if (!emSimState.ccAtoms.length) initEmCompChem();
+    const mode = document.getElementById("emCompMode")?.value || "opt";
+    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
+    const solv = document.getElementById("emCompSolv")?.value || "vacuum";
+    const targetT = Math.max(50, Math.min(600, parseFloat(document.getElementById("emCompTempNum")?.value) || 300));
+    const isNarrow = W < 460;
+    const now = performance.now();
+    const converged = mode === "opt" && emSimState.ccFrms < 0.25 && emSimState.ccClashes === 0;
+
+    if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const badge = mode === "opt"
+        ? (converged
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Converged (Min. Energy)</span>"
+          : '<span class="lab-status-pill warn">Relaxing Forces (||F|| = ' + emSimState.ccFrms.toFixed(2) + ")</span>")
+        : '<span class="lab-status-pill ok">' + UI_ICONS.check + " MD Running (" + Math.round(emSimState.ccTinst) + " K)</span>";
+
+      document.getElementById("emReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Force Field</span>' + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Potential Energy</div><div class="res-metric-val">' + emSimState.ccEpot.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">' + (solv === "water" ? "Implicit ε = 78.4" : "Vacuum ε = 1.0") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (sys === "water_cluster" ? "H-Bonds / Clashes" : "RMS Force / Clashes") + '</div><div class="res-metric-val">' + (sys === "water_cluster" ? (emSimState.ccHBonds + " / " + emSimState.ccClashes) : (emSimState.ccFrms.toFixed(2) + " / " + emSimState.ccClashes)) + '</div><div class="res-metric-sub">' + (mode === "md" ? "Target T = " + targetT + " K" : "Gradient ||F||") + "</div></div>" +
+        "</div>";
+
+      setLabDynamicEq(
+        "<span><strong>Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>LJ</sub> + E<sub>elec</sub></span>" +
+        '<span class="mono">||F|| = ' + emSimState.ccFrms.toFixed(2) + " • E<sub>pot</sub> = " + emSimState.ccEpot.toFixed(1) + " kJ/mol</span>"
+      );
+    }
+
+    setLabChallenge(
+      "Click <strong>Apply Steric Strain</strong> in <strong>Geometry Optimization</strong> to watch red gradient vectors relax the structure, then switch to <strong>MD</strong> at <strong>550 K</strong>.",
+      "Try!",
+      function() {
+        document.getElementById("emCompMode").value = "opt";
+        document.getElementById("emCompTempBox").style.display = "none";
+        document.getElementById("emCompSys").value = "strained_chain";
+        initEmCompChem(true);
+        vlabState.lastDomSyncMs = 0;
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Force-Field Geometry Optimization & Molecular Dynamics";
+    document.getElementById("labConceptText").textContent =
+      "Geometry optimization follows negative energy gradients (red arrows) down to a local minimum, whereas MD integrates Newton's equations under thermal kinetic energy.";
+
+    const boxSize = isNarrow ? Math.min(W - 40, H * 0.54) : Math.min(W * 0.54, H - 56);
+    const box = { x: isNarrow ? (W - boxSize) / 2 : 20, y: 28, w: boxSize, h: boxSize };
+    const gauge = isNarrow
+      ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: H - (box.y + box.h + 36) }
+      : { x: box.x + box.w + 22, y: 28, w: W - (box.x + box.w + 42), h: boxSize };
+
+    ctx.fillStyle = solv === "water" ? "rgba(56, 189, 248, 0.08)" : "rgba(148, 163, 184, 0.05)";
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText(mode === "opt" ? "Energy Minimization Box" : "MD Simulation Cell (" + targetT + " K)", box.x, box.y - 8);
+    ctx.fillText("Convergence & Energy Gauges", gauge.x, gauge.y - 8);
+
+    const atoms = emSimState.ccAtoms;
+    const toBx = function(nx) { return box.x + nx * box.w; };
+    const toBy = function(ny) { return box.y + ny * box.h; };
+
+    if (sys === "water_cluster") {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#06b6d4";
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < atoms.length; i++) {
+        for (let j = i + 1; j < atoms.length; j++) {
+          const a1 = atoms[i], a2 = atoms[j];
+          if (a1.mol !== a2.mol && a1.el !== a2.el) {
+            const d = Math.hypot(a2.x - a1.x, a2.y - a1.y);
+            if (d >= 0.105 && d < 0.21) {
+              ctx.beginPath(); ctx.moveTo(toBx(a1.x), toBy(a1.y)); ctx.lineTo(toBx(a2.x), toBy(a2.y)); ctx.stroke();
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 2.6;
+    emSimState.ccBonds.forEach(function(b) {
+      const a1 = atoms[b.a], a2 = atoms[b.b];
+      ctx.beginPath(); ctx.moveTo(toBx(a1.x), toBy(a1.y)); ctx.lineTo(toBx(a2.x), toBy(a2.y)); ctx.stroke();
+    });
+
+    const elCol = { O: "#dc2626", H: "#e2e8f0", C: ptState.darkMode ? "#38bdf8" : "#1e293b", Br: "#991b1b", Cl: "#16a34a" };
+    atoms.forEach(function(a) {
+      const ax = toBx(a.x), ay = toBy(a.y);
+      const r = a.el === "H" ? 6.5 : 10;
+
+      if (mode === "opt") {
+        const fMag = Math.hypot(a.fx, a.fy);
+        if (fMag > 0.2) {
+          const len = Math.min(28, fMag * 2.2);
+          const tx = ax + (a.fx / fMag) * len, ty = ay + (a.fy / fMag) * len;
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = elCol[a.el] || "#64748b";
+      ctx.beginPath(); ctx.arc(ax, ay, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ptState.darkMode ? "#0f172a" : "#334155";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = a.el === "H" ? "#0f172a" : "#ffffff";
+      ctx.font = "700 8.5px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(a.el, ax, ay + 3);
+      ctx.textAlign = "left";
+    });
+
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(gauge.x, gauge.y, gauge.w, gauge.h);
+
+    const bars = [
+      { label: "Potential Energy", val: Math.max(0, Math.min(1, (emSimState.ccEpot + 20) / 140)), text: emSimState.ccEpot.toFixed(1) + " kJ/mol", col: "#2563eb" },
+      { label: mode === "opt" ? "RMS Force ||F||" : "Instantaneous Temp", val: mode === "opt" ? Math.min(1, emSimState.ccFrms / 10) : Math.min(1, emSimState.ccTinst / 600), text: mode === "opt" ? emSimState.ccFrms.toFixed(2) : (Math.round(emSimState.ccTinst) + " K"), col: converged ? "#16a34a" : "#ef4444" },
+      { label: sys === "water_cluster" ? "H-Bond Network" : "Steric Clashes", val: sys === "water_cluster" ? Math.min(1, emSimState.ccHBonds / 6) : Math.min(1, emSimState.ccClashes / 4), text: sys === "water_cluster" ? (emSimState.ccHBonds + " active") : (emSimState.ccClashes + " clashes"), col: sys === "water_cluster" ? "#06b6d4" : "#f59e0b" }
+    ];
+
+    const rowH = Math.min(48, (gauge.h - 16) / 3);
+    bars.forEach(function(b, idx) {
+      const by = gauge.y + 14 + idx * rowH;
+      const bw = gauge.w - 28;
+      ctx.fillStyle = textColor;
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillText(b.label + ": " + b.text, gauge.x + 14, by);
+      ctx.fillStyle = gridColor;
+      ctx.fillRect(gauge.x + 14, by + 6, bw, 9);
+      ctx.fillStyle = b.col;
+      ctx.fillRect(gauge.x + 14, by + 6, Math.max(4, bw * b.val), 9);
+    });
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return null;
+      let best = null, bestD = 22;
+      atoms.forEach(function(a) {
+        const d = Math.hypot(px - toBx(a.x), py - toBy(a.y));
+        if (d < bestD) { bestD = d; best = a; }
+      });
+      if (!best) return null;
+      const fMag = Math.hypot(best.fx, best.fy);
+      return {
+        x: toBx(best.x), y: toBy(best.y), dotColor: "#ef4444", padL: box.x, padR: W - (box.x + box.w), padT: box.y, padB: H - (box.y + box.h),
+        lines: ["Atom: " + best.el + " (q = " + best.q + ")", "Force ||F|| = " + fMag.toFixed(2)]
+      };
+    };
+  }
+
+  function renderEmergingLab(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.emSub || "compchem";
+    if (sub === "nano") { renderEmNano(ctx, W, H, textColor, gridColor); return; }
+    if (sub === "greenchem") { renderEmGreen(ctx, W, H, textColor, gridColor); return; }
+    if (sub === "chembio") { renderEmChemBio(ctx, W, H, textColor, gridColor); return; }
+    renderEmCompChem(ctx, W, H, textColor, gridColor);
+  }
   
   function setupVirtualLabs() {
     const vlabTabsEl = document.getElementById("vlabTabs");
@@ -33530,6 +35311,85 @@ function exportStructurePng(transparentArg) {
       activateLabSubtab("buffer");
       const calcBtn = document.getElementById("calcBufferBtn");
       if (calcBtn) calcBtn.click();
+    });
+    onEl("emPlayPauseBtn", "click", function() {
+      vlabState.animPlaying = !vlabState.animPlaying;
+      vlabState.lastDomSyncMs = 0;
+      syncEmPlayBtn();
+      if (vlabState.animPlaying && vlabState.active === "emerging") startEmLoop();
+      else {
+        if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
+        renderActiveVLab();
+      }
+    });
+
+    onEl("emResetSimBtn", "click", function() {
+      resetEmSimulation();
+      if (vlabState.active === "emerging") renderActiveVLab();
+    });
+
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden) {
+        if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
+      } else if (vlabState.active === "emerging" && vlabState.animPlaying && document.getElementById("view-labs")?.classList.contains("active")) {
+        startEmLoop();
+      }
+    });
+    function onEmParamChange() {
+      vlabState.lastDomSyncMs = 0;
+      renderActiveVLab();
+    }
+
+    onEl("emNanoMode", "change", function() {
+      const isQd = document.getElementById("emNanoMode").value === "qd";
+      document.getElementById("emNanoQdBox").style.display = isQd ? "block" : "none";
+      document.getElementById("emNanoLsprBox").style.display = isQd ? "none" : "block";
+      onEmParamChange();
+    });
+    bindRangeAndNumber("emNanoRadius", "emNanoRadiusNum", onEmParamChange);
+    bindRangeAndNumber("emNanoDiam", "emNanoDiamNum", onEmParamChange);
+    onEl("emNanoShell", "change", onEmParamChange);
+    onEl("emNanoState", "change", onEmParamChange);
+
+    onEl("emGreenMode", "change", function() {
+      const isFlow = document.getElementById("emGreenMode").value === "flow";
+      document.getElementById("emGreenFlowBox").style.display = isFlow ? "block" : "none";
+      document.getElementById("emGreenPhotoBox").style.display = isFlow ? "none" : "block";
+      onEmParamChange();
+    });
+    bindRangeAndNumber("emGreenRec", "emGreenRecNum", onEmParamChange);
+    bindRangeAndNumber("emGreenFlowRate", "emGreenFlowRateNum", onEmParamChange);
+    bindRangeAndNumber("emGreenPoll", "emGreenPollNum", onEmParamChange);
+    ["emGreenSolvent", "emGreenLight", "emGreenCat"].forEach(function(id) {
+      onEl(id, "change", onEmParamChange);
+    });
+    onEl("emCbMode", "change", function() {
+      const isClick = document.getElementById("emCbMode").value === "click";
+      document.getElementById("emCbClickBox").style.display = isClick ? "block" : "none";
+      document.getElementById("emCbProtacBox").style.display = isClick ? "none" : "block";
+      resetEmSimulation();
+      onEmParamChange();
+    });
+    onEl("emCbClickType", "change", function() { resetEmSimulation(); onEmParamChange(); });
+    onEl("emCbEnv", "change", function() { resetEmSimulation(); onEmParamChange(); });
+    bindRangeAndNumber("emCbProbe", "emCbProbeNum", onEmParamChange);
+    bindRangeAndNumber("emCbDose", "emCbDoseNum", onEmParamChange);
+    onEl("emCbLinker", "change", onEmParamChange);
+    onEl("emCompMode", "change", function() {
+      const isMd = document.getElementById("emCompMode").value === "md";
+      document.getElementById("emCompTempBox").style.display = isMd ? "block" : "none";
+      initEmCompChem(!isMd);
+      onEmParamChange();
+    });
+    onEl("emCompSys", "change", function() {
+      initEmCompChem();
+      onEmParamChange();
+    });
+    onEl("emCompSolv", "change", onEmParamChange);
+    bindRangeAndNumber("emCompTemp", "emCompTempNum", onEmParamChange);
+    onEl("emCompDistortBtn", "click", function() {
+      initEmCompChem(true);
+      onEmParamChange();
     });
   }
 
