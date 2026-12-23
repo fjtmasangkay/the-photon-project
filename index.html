@@ -10048,8 +10048,8 @@
               </div>
 
               <div class="org-tool-group" title="Compare against baseline">
-                <button type="button" class="tool-chip" id="vlabPinBtn" title="Pin current curve as a dashed baseline">
-                  <span id="vlabPinIcon"></span> <span id="vlabPinLabel">Pin</span>
+                <button type="button" class="tool-chip" id="vlabPinBtn" title="Pin baseline curve" aria-label="Pin baseline curve" style="padding:0 7px;">
+                  <span id="vlabPinIcon"></span>
                 </button>
               </div>
 
@@ -28664,13 +28664,15 @@ function exportStructurePng(transparentArg) {
 
   function syncVlabPinBtn() {
     const btn = document.getElementById("vlabPinBtn");
-    const lbl = document.getElementById("vlabPinLabel");
     const pinned = Boolean(vlabState.ghost);
     if (btn) {
       btn.classList.toggle("pin-active", pinned);
-      btn.title = pinned ? ("Clear pinned baseline: " + (vlabState.ghost.label || "Baseline")) : "Pin current curve as a dashed baseline";
+      const tip = pinned
+        ? ("Pinned: " + (vlabState.ghost.label || "Baseline") + " (click to unpin)")
+        : "Pin baseline curve";
+      btn.title = tip;
+      btn.setAttribute("aria-label", tip);
     }
-    if (lbl) lbl.textContent = pinned ? "Pinned ✕" : "Pin";
   }
 
   function setLabDynamicEq(htmlStr) {
@@ -28700,7 +28702,9 @@ function exportStructurePng(transparentArg) {
     if (txt) txt.innerHTML = promptHtml;
     if (btn) {
       btn.style.display = btnLabel && onAction ? "inline-flex" : "none";
-      btn.textContent = btnLabel || "";
+      btn.textContent = (btnLabel && onAction) ? "Try!" : "";
+      btn.title = btnLabel || "";
+      btn.setAttribute("aria-label", btnLabel || "Try challenge");
     }
   }
 
