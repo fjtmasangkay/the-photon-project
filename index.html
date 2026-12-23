@@ -31597,10 +31597,20 @@ function exportStructurePng(transparentArg) {
       ctx.textAlign = "left";
       drawLabAxesTitles(ctx, W, H, pL, pR, t1, H - (t2 + h1), "Time (s)", "", textColor);
       vlabState.hoverSolver = function(px, py) {
-        if (px < pL || px > pL + pW || py < t1 || py > t1 + h1) return null;
+        if (px < pL || px > pL + pW) return null;
         const ht = Math.max(0, Math.min(maxT, ((px - pL) / pW) * maxT));
         const hc = concAt(ht);
-        return { x: toX1(ht), y: toY1(hc), dotColor: "#7b1113", padL: pL, padR: pR, padT: t1, padB: H - (t1 + h1), lines: ["t = " + ht.toFixed(1) + " s", "[A] = " + hc.toFixed(3) + " M (" + ((hc / a0) * 100).toFixed(0) + "%)"] };
+        if (py >= t1 && py <= t1 + h1) {
+          return { x: toX1(ht), y: toY1(hc), dotColor: "#7b1113", padL: pL, padR: pR, padT: t1, padB: H - (t1 + h1), lines: ["t = " + ht.toFixed(1) + " s", "[A] = " + hc.toFixed(3) + " M (" + ((hc / a0) * 100).toFixed(0) + "%)"] };
+        }
+        if (py >= t2 && py <= t2 + h1) {
+          const cSafe = Math.max(1e-4, hc);
+          const lv = order === 0 ? cSafe : (order === 1 ? Math.log(cSafe) : 1 / cSafe);
+          const ly = t2 + h1 - ((lv - minV) / spanV) * h1;
+          const lbl = order === 0 ? "[A]" : (order === 1 ? "ln[A]" : "1/[A]");
+          return { x: pL + (ht / maxT) * pW, y: ly, dotColor: "#1b5e20", padL: pL, padR: pR, padT: t2, padB: H - (t2 + h1), lines: ["t = " + ht.toFixed(1) + " s", lbl + " = " + lv.toFixed(3)] };
+        }
+        return null;
       };
       vlabState.clickSolver = function(px, py) {
         if (px >= pL && px <= pL + pW && py >= t1 && py <= t1 + h1) {
@@ -32274,7 +32284,7 @@ function exportStructurePng(transparentArg) {
         document.getElementById("phCustomRow").style.display = "none";
         document.getElementById("phTempC").value = "-40";
         document.getElementById("phTempCNum").value = "-40";
-        document.getElementById("phPressAtm").value = "1.0";
+        document.getElementById("phPressAtm").value = "0";
         document.getElementById("phPressAtmNum").value = "1.00";
         renderActiveVLab();
       }
@@ -32641,6 +32651,9 @@ function exportStructurePng(transparentArg) {
       if (fmt === "png") {
         const c = document.getElementById("labCanvas");
         if (!c) return;
+        const prevZ = vlabState.zoom, prevPX = vlabState.panX, prevPY = vlabState.panY, prevH = vlabState.hoverPt;
+        vlabState.zoom = 1.0; vlabState.panX = 0; vlabState.panY = 0; vlabState.hoverPt = null;
+        renderActiveVLab();
         const out = document.createElement("canvas");
         out.width = c.width;
         out.height = c.height;
@@ -32648,6 +32661,8 @@ function exportStructurePng(transparentArg) {
         octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
         octx.fillRect(0, 0, out.width, out.height);
         octx.drawImage(c, 0, 0);
+        vlabState.zoom = prevZ; vlabState.panX = prevPX; vlabState.panY = prevPY; vlabState.hoverPt = prevH;
+        renderActiveVLab();
         const a = document.createElement("a");
         a.download = "photon-vlab-" + vlabState.active + ".png";
         a.href = out.toDataURL("image/png");
@@ -32747,8 +32762,24 @@ function exportStructurePng(transparentArg) {
               rows.push(km + "," + p.doVal.toFixed(3) + "," + p.bodVal.toFixed(3));
             }
           } else {
-            rows.push("Watershed_Mode,Summary");
-            rows.push([wsMode, '"' + (document.getElementById("envReadout").textContent || "").replace(/\s+/g, " ").trim() + '"'].join(","));
+            if (wsMode === "metal") {
+              const ion = document.getElementById("envMetalIon").value;
+              const c0 = Math.max(1, parseFloat(document.getElementById("envMetalInit").value) || 25);
+              const meta = { Pb: { mw: 207.2, pksp: 19.8, amph: true }, Cu: { mw: 63.55, pksp: 19.3, amph: false }, Cd: { mw: 112.41, pksp: 14.4, amph: false } }[ion];
+              rows.push("pH,Dissolved_" + ion + "_mgL");
+              for (let pv = 5.0; pv <= 11.51; pv += 0.25) {
+                const oh = Math.pow(10, pv - 14);
+                let mMol = Math.pow(10, -meta.pksp) / (oh * oh);
+                if (meta.amph && pv > 9.8) mMol += 1e-6 * Math.pow(10, pv - 9.8);
+                rows.push(pv.toFixed(2) + "," + Math.min(c0, mMol * meta.mw * 1000).toExponential(3));
+              }
+            } else {
+              const natAlk = parseFloat(document.getElementById("envWatershedAlk").value) || 65;
+              const alkMg = natAlk + (parseFloat(document.getElementById("envLimeRemed").value) || 0);
+              const fPh = function(a, ld) { const net = a / 50.043 - ld; return net > 0.05 ? Math.min(8.3, 6.45 + 0.9 * Math.log10(net / 0.1 + 1)) : (net > -0.05 ? 5.8 + (net + 0.05) * 6 : Math.max(3.2, -Math.log10(Math.max(1e-5, -net * 1e-3)))); };
+              rows.push("Acid_Load_meqL,Buffered_pH,Granite_Unbuffered_pH");
+              for (let ld = 0; ld <= 4.01; ld += 0.2) rows.push(ld.toFixed(2) + "," + fPh(alkMg, ld).toFixed(2) + "," + fPh(10, ld).toFixed(2));
+            }
           }
         } else if (vlabState.envSub === "ocean") {
           const sst = parseFloat(document.getElementById("envSst").value) || 20;
@@ -32759,8 +32790,20 @@ function exportStructurePng(transparentArg) {
             rows.push([c, st.ph.toFixed(3), st.omega.toFixed(3), st.co3.toFixed(1)].join(","));
           }
         } else if (vlabState.envSub === "leaching") {
-          rows.push("Contaminant,pH,Eh_mV,Summary");
-          rows.push([document.getElementById("envSoilMetal").value, document.getElementById("envSoilPhNum").value, document.getElementById("envSoilEhNum").value, '"' + (document.getElementById("envReadout").textContent || "").replace(/\s+/g, " ").trim() + '"'].join(","));
+          const metal = document.getElementById("envSoilMetal").value;
+          const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
+          const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
+          const eh = parseFloat(document.getElementById("envSoilEhNum").value) || 380;
+          const sorp = (cec * 0.45 + som * 5.0) / 18;
+          rows.push("Soil_pH,Mobile_" + metal + "_Pct");
+          for (let pv = 4.0; pv <= 8.51; pv += 0.25) {
+            let mp = 0;
+            if (metal === "Pb") mp = Math.max(1, Math.min(95, (72 * Math.exp(-(pv - 4.0) * 0.85)) / sorp));
+            else if (metal === "Cd") mp = Math.max(2, Math.min(98, (92 * Math.exp(-(pv - 4.0) * 0.55)) / Math.sqrt(sorp)));
+            else if (metal === "Cr") { const f6 = 1 / (1 + Math.exp(-(eh - 320) / 60)); mp = Math.max(2, Math.min(96, f6 * (55 + (pv - 4) * 8) / Math.sqrt(sorp) + (1 - f6) * 5)); }
+            else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mp = Math.max(4, Math.min(96, (25 + (pv - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
+            rows.push(pv.toFixed(2) + "," + mp.toFixed(2));
+          }
         } else {
           const sm = computeEnvSmogDiurnal();
           rows.push("Hour,NO_ppb,NO2_ppb,O3_ppb");
@@ -32801,8 +32844,17 @@ function exportStructurePng(transparentArg) {
         rows.push([d.anKey, d.catKey, d.e0Cell.toFixed(3), d.eCell.toFixed(4), d.dGkJ.toFixed(2), d.log10K.toFixed(2)].join(","));
       } else if (vlabState.active === "phase") {
         const sub = getPhaseParams();
-        rows.push("Substance,Tm_C,Tb_C,Tc_C,Pc_atm,Current_T_C,Current_P_atm");
-        rows.push([sub.name, sub.tm, sub.tb, sub.tc, sub.pc, document.getElementById("phTempCNum").value, document.getElementById("phPressAtmNum").value].join(","));
+        const R = 8.3144626, ttk = sub.tt + 273.15;
+        rows.push("Boundary,Temp_C,Vapor_Pressure_atm");
+        const minT = Math.min(-120, sub.tt - 50);
+        for (let s = 0; s <= 10; s++) {
+          const tv = minT + ((sub.tt - minT) / 10) * s;
+          rows.push("Sublimation," + tv.toFixed(1) + "," + (sub.pt * Math.exp((-sub.hsub * 1000 / R) * (1 / (tv + 273.15) - 1 / ttk))).toExponential(3));
+        }
+        for (let s = 0; s <= 20; s++) {
+          const tv = sub.tt + ((sub.tc - sub.tt) / 20) * s;
+          rows.push("Vaporization," + tv.toFixed(1) + "," + Math.min(sub.pc, sub.pt * Math.exp((-sub.hvap * 1000 / R) * (1 / (tv + 273.15) - 1 / ttk))).toExponential(3));
+        }
       } else if (vlabState.active === "speciation") {
         const type = document.getElementById("spType").value, p1 = parseFloat(document.getElementById("spPka1").value) || 4.2, p2 = parseFloat(document.getElementById("spPka2").value) || 4.95, lp = parseFloat(document.getElementById("spLogP").value) || 1.87;
         rows.push("pH,a0,a1,a2,logD");
@@ -32863,9 +32915,10 @@ function exportStructurePng(transparentArg) {
         if (Math.hypot(e.clientX - vlabState.dragStart.rawX, e.clientY - vlabState.dragStart.rawY) > 4) {
           vlabState.didDrag = true;
         }
-        if (vlabState.zoom > 0.95) {
+        if (vlabState.zoom > 1.0) {
           vlabState.panX = e.clientX - vlabState.dragStart.x;
           vlabState.panY = e.clientY - vlabState.dragStart.y;
+          clampVLabPan();
           renderActiveVLab();
         }
       });
@@ -32880,7 +32933,8 @@ function exportStructurePng(transparentArg) {
             e.touches[0].clientY - e.touches[1].clientY
           );
         } else if (e.touches.length === 1) {
-          vlabState.dragStart = { x: e.touches[0].clientX - vlabState.panX, y: e.touches[0].clientY - vlabState.panY };
+          vlabState.didDrag = false;
+          vlabState.dragStart = { x: e.touches[0].clientX - vlabState.panX, y: e.touches[0].clientY - vlabState.panY, rawX: e.touches[0].clientX, rawY: e.touches[0].clientY };
           if (typeof vlabState.hoverSolver === "function") {
             vlabState.hoverPt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
             renderActiveVLab();
@@ -32898,10 +32952,12 @@ function exportStructurePng(transparentArg) {
           const scaleFactor = newDist / vlabState.pinchDist;
           vlabState.pinchDist = newDist;
           setVLabZoom(vlabState.zoom * scaleFactor);
-        } else if (e.touches.length === 1 && vlabState.dragStart && vlabState.zoom > 0.95) {
+        } else if (e.touches.length === 1 && vlabState.dragStart && vlabState.zoom > 1.0) {
           e.preventDefault();
+          vlabState.didDrag = true;
           vlabState.panX = e.touches[0].clientX - vlabState.dragStart.x;
           vlabState.panY = e.touches[0].clientY - vlabState.dragStart.y;
+          clampVLabPan();
           renderActiveVLab();
         }
       }, { passive: false });
@@ -33271,8 +33327,15 @@ function exportStructurePng(transparentArg) {
       const curPh = computeTitrationPH(acidType, ca, va, cb, vb);
       const presetMap = { acetic: "acetate", formic: "custom", ammonium: "ammonium" };
       const bp = document.getElementById("bufPreset");
-      if (bp) bp.value = presetMap[acidType] || "custom";
+      if (bp) {
+        bp.value = presetMap[acidType] || "custom";
+        bp.dispatchEvent(new Event("change"));
+      }
       document.getElementById("bufPka").value = pkaMap[acidType] || "4.76";
+      if (acidType === "formic") {
+        document.getElementById("bufMwHA").value = "46.03";
+        document.getElementById("bufMwA").value = "68.01";
+      }
       document.getElementById("bufPh").value = curPh.toFixed(2);
       switchView("labassist");
       activateLabSubtab("buffer");
@@ -33281,10 +33344,11 @@ function exportStructurePng(transparentArg) {
     });
 
     onEl("beerToUnitBtn", "click", function() {
-      const text = document.getElementById("beerReadout").textContent || "";
-      const m = text.match(/([\d.]+)\s*(µM|mg\/L|mM)/);
+      const valEl = document.querySelector("#beerReadout .res-metric-val");
+      const text = valEl ? valEl.textContent : "";
+      const m = text.match(/(-?[\d.]+)\s*(µM|mg\/L|mM)/);
       const unitMap = { "µM": "µM (µmol/L)", "mg/L": "ppm (mg/L)", "mM": "mM (mmol/L)" };
-      if (m) {
+      if (m && parseFloat(m[1]) >= 0) {
         document.getElementById("unitCategory").value = "concentration";
         document.getElementById("unitCategory").dispatchEvent(new Event("change"));
         document.getElementById("unitVal").value = m[1];
@@ -33334,14 +33398,33 @@ function exportStructurePng(transparentArg) {
     ["ecAnConc", "ecCatConc", "ecTempK"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
 
     bindRangeAndNumber("phTempC", "phTempCNum", renderActiveVLab);
-    bindRangeAndNumber("phPressAtm", "phPressAtmNum", renderActiveVLab);
+    (function bindLogPressureSlider() {
+      const r = document.getElementById("phPressAtm");
+      const n = document.getElementById("phPressAtmNum");
+      if (!r || !n) return;
+      r.addEventListener("input", function() {
+        const val = Math.pow(10, parseFloat(r.value));
+        n.value = val < 0.1 ? val.toFixed(3) : (val < 10 ? val.toFixed(2) : val.toFixed(1));
+        renderActiveVLab();
+      });
+      n.addEventListener("input", function() {
+        const val = parseFloat(n.value);
+        if (val > 0) {
+          r.value = Math.max(-3, Math.min(2.398, Math.log10(val))).toFixed(3);
+          renderActiveVLab();
+        }
+      });
+    })();
     onEl("phPreset", "change", function() {
       document.getElementById("phCustomRow").style.display = document.getElementById("phPreset").value === "custom" ? "block" : "none";
       renderActiveVLab();
     });
     ["phTmIn", "phTbIn", "phHvapIn"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
     onEl("phImportCmpBtn", "click", function() {
-      if (!sharedCmpData) return;
+      if (!sharedCmpData) {
+        showPhotonToast("Search a compound in LabAssist → Compound Finder first", true);
+        return;
+      }
       const mpMatch = String(sharedCmpData.mp || "").match(/-?\d+(?:\.\d+)?/);
       const bpMatch = String(sharedCmpData.bp || "").match(/-?\d+(?:\.\d+)?/);
       document.getElementById("phPreset").value = "custom";
@@ -33382,7 +33465,10 @@ function exportStructurePng(transparentArg) {
     ["spPka1", "spPka2", "spLogP", "spOrgRatio", "spWashN"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
 
     onEl("spImportDrawnBtn", "click", function() {
-      if (!molState.atoms.length) return;
+      if (!molState.atoms.length) {
+        showPhotonToast("Draw a molecule in Structure Builder first", true);
+        return;
+      }
       const adj = {}, atomMap = {}, bondSum = {};
       molState.atoms.forEach(function(a) { atomMap[a.id] = a; adj[a.id] = []; bondSum[a.id] = 0; });
       molState.bonds.forEach(function(b) {
@@ -33927,8 +34013,16 @@ function exportStructurePng(transparentArg) {
 
     if (document.getElementById("view-labs")?.classList.contains("active")) {
       if (/^[1-9]$/.test(e.key)) {
-        const tabs = document.querySelectorAll("#vlabTabs .subtab-dropdown-item[data-vlab]");
-        const target = tabs[parseInt(e.key, 10) - 1];
+        const allItems = Array.from(document.querySelectorAll("#vlabTabs .subtab-dropdown-item[data-vlab]"));
+        const uniqueLabs = [];
+        const seenLabs = new Set();
+        allItems.forEach(function(el) {
+          if (!seenLabs.has(el.dataset.vlab)) {
+            seenLabs.add(el.dataset.vlab);
+            uniqueLabs.push(el);
+          }
+        });
+        const target = uniqueLabs[parseInt(e.key, 10) - 1];     
         if (target) {
           e.preventDefault();
           activateVLab(target.dataset.vlab, target.dataset.vlabSub || null);
