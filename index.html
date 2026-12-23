@@ -29989,16 +29989,43 @@ function exportStructurePng(transparentArg) {
     const targetPH = targetMap[crop] || 6.2;
     const basePH = Math.max(3.5, Math.min(7.0, parseFloat(document.getElementById("soilInitPhNum")?.value) || 4.65));
     const maxLime = Math.max(10, Math.ceil(lime / 2) * 2);
-    const soilPH = Math.min(7.8, basePH + (lime * 10.5) / cec);
+    const soilPhAt = function(l) { return Math.min(7.8, basePH + (l * 10.5) / cec); };
+    const soilPH = soilPhAt(lime);
     const baseSat = Math.min(100, Math.round(28 + ((soilPH - 4.5) / 2.8) * 72));
     const reqLime = Math.max(0, ((targetPH - basePH) * cec) / 10.5);
     const fertRec = crop === "rice" ? "90-30-30 kg NPK/ha" : (crop === "corn" ? "120-60-60 kg NPK/ha" : "30-60-60 kg NPK/ha");
 
+    const phBadge = Math.abs(soilPH - targetPH) <= 0.3
+      ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Optimal Crop pH</span>"
+      : (soilPH < targetPH - 0.3
+        ? '<span class="lab-status-pill warn">Acidic — Needs Lime</span>'
+        : '<span class="lab-status-pill warn">Over-Limed (&gt; Target)</span>');
+
     document.getElementById("soilReadout").innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Liming Status</span>' + phBadge +
+      "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + '</div><div class="res-metric-sub">' + baseSat + "% Base Sat.</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + ' t/ha</div><div class="res-metric-sub">' + fertRec + "</div></div>" +
       "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>Neutralization:</strong> 2 Soil–H<sup>+</sup> + CaCO<sub>3</sub> → Soil–Ca<sup>2+</sup> + H<sub>2</sub>O + CO<sub>2</sub>↑</span>" +
+      '<span class="mono">CEC = ' + cec + " cmol(+)/kg • Req: " + reqLime.toFixed(2) + " t/ha</span>"
+    );
+
+    setLabChallenge(
+      "Pin <strong>Sandy Loam (CEC 8)</strong>, then switch to <strong>Volcanic Clay (CEC 32)</strong> with Legumes to see how higher CEC buffers acidity and increases lime requirement.",
+      "Load Volcanic Clay + Legumes",
+      function() {
+        document.getElementById("soilTexture").value = "32";
+        document.getElementById("soilCrop").value = "legume";
+        document.getElementById("soilInitPh").value = "4.65";
+        document.getElementById("soilInitPhNum").value = "4.65";
+        renderActiveVLab();
+      }
+    );
 
     const nAvail = Math.round(Math.max(25, Math.min(100, 100 - Math.abs(soilPH - 6.5) * 32)));
     const pAvail = Math.round(Math.max(15, Math.min(100, 100 - Math.abs(soilPH - 6.5) * 42)));
@@ -30016,55 +30043,85 @@ function exportStructurePng(transparentArg) {
 
     document.getElementById("labConceptTitle").textContent = "Soil Cation Exchange Capacity (CEC) & Liming";
     document.getElementById("labConceptText").textContent =
-      "Higher CEC soils hold more reserve acidity (exchangeable H⁺ and Al³⁺), requiring higher CaCO₃ rates to reach optimal pH (6.0–6.5) where N, P, and K availability peaks.";
+      "Higher CEC soils hold more reserve acidity (exchangeable H⁺ and Al³⁺). The green band marks the optimal pH window (±0.3 around target). Click anywhere on the curve to apply that CaCO₃ rate.";
 
-    const padL = 52, padR = 24, padT = 16, padB = 38;
+    const padL = 52, padR = 24, padT = 28, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
+    const toX = function(l) { return padL + (l / maxLime) * plotW; };
+    const toY = function(p) { return padT + plotH - ((p - 4) / 4) * plotH; };
+
+    // Shaded optimal crop pH band
+    ctx.fillStyle = "rgba(22, 163, 74, 0.09)";
+    ctx.fillRect(padL, toY(Math.min(8, targetPH + 0.3)), plotW, toY(Math.max(4, targetPH - 0.3)) - toY(Math.min(8, targetPH + 0.3)));
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
     ctx.font = "600 10.5px Inter, sans-serif";
     ctx.textAlign = "right";
     for (let p = 4; p <= 8; p += 0.5) {
-      const y = padT + plotH - ((p - 4) / 4) * plotH;
+      const y = toY(p);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
       ctx.fillText(p.toFixed(1), padL - 7, y + 3.5);
     }
     ctx.textAlign = "center";
     const limeStep = maxLime > 12 ? 4 : 2;
     for (let l = 0; l <= maxLime; l += limeStep) {
-      const x = padL + (l / maxLime) * plotW;
+      const x = toX(l);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       ctx.fillText(String(l), x, padT + plotH + 15);
     }
     ctx.textAlign = "left";
     drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Applied CaCO₃ (t/ha)", "Soil pH", textColor);
-    
-    const targY = padT + plotH - ((targetPH - 4) / 4) * plotH;
+
+    const targY = toY(targetPH);
     ctx.save();
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = "#d97706";
     ctx.beginPath(); ctx.moveTo(padL, targY); ctx.lineTo(padL + plotW, targY); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = "#d97706";
-    ctx.fillText("Target pH " + targetPH.toFixed(1), padL + 6, targY - 5);
 
+    drawLabGhostCurve(ctx, toX, toY);
+    const soilPts = [];
     ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.lineWidth = 2.8;
     ctx.beginPath();
     for (let l = 0; l <= maxLime; l += 0.25) {
-      const pVal = Math.min(7.8, basePH + (l * 10.5) / cec);
-      const x = padL + (l / maxLime) * plotW;
-      const y = padT + plotH - ((pVal - 4) / 4) * plotH;
+      const pVal = soilPhAt(l);
+      soilPts.push({ x: l, y: pVal });
+      const x = toX(l), y = toY(pVal);
       if (l === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    vlabState.ghostCandidate = { lab: "soil", label: "Baseline CEC " + cec, points: soilPts };
 
-    const sx = padL + (Math.min(maxLime, lime) / maxLime) * plotW;
-    const sy = padT + plotH - ((soilPH - 4) / 4) * plotH;
+    const sx = toX(Math.min(maxLime, lime));
+    const sy = toY(soilPH);
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#7b1113";
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("— Soil pH (CEC " + cec + ")", padL + 4, 14);
+    ctx.fillStyle = "#d97706"; ctx.fillText("--- Target pH " + targetPH.toFixed(1), padL + 126, 14);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const hl = Math.max(0, Math.min(maxLime, ((px - padL) / plotW) * maxLime));
+      const hp = soilPhAt(hl);
+      const hbs = Math.min(100, Math.round(28 + ((hp - 4.5) / 2.8) * 72));
+      return {
+        x: toX(hl), y: toY(hp), dotColor: "#1b5e20", padL: padL, padR: padR, padT: padT, padB: padB,
+        lines: ["Lime = " + hl.toFixed(2) + " t/ha • pH = " + hp.toFixed(2), "Est. Base Saturation = " + hbs + "%"]
+      };
+    };
+    vlabState.clickSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+      const hl = Math.max(0, Math.min(20, ((px - padL) / plotW) * maxLime));
+      document.getElementById("soilLime").value = hl.toFixed(1);
+      document.getElementById("soilLimeNum").value = hl.toFixed(1);
+      renderActiveVLab();
+    };
   }
+  
   function computeEnvDoSagParams() {
     const bodRaw = Math.max(2, parseFloat(document.getElementById("envBodNum").value) || 28);
     const removalPct = Math.max(0, Math.min(95, parseFloat(document.getElementById("envBodRemovalNum").value) || 0));
@@ -30165,58 +30222,95 @@ function exportStructurePng(transparentArg) {
 
       if (wsMode === "dosag") {
         const d = computeEnvDoSagParams();
-        const status = d.minDo >= 6 ? "Healthy (≥6)" : (d.minDo >= 4 ? "Stressed (4–6)" : "Hypoxic Risk (<4)");
+        const statusBadge = d.minDo >= 6
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Healthy (DO ≥ 6 mg/L)</span>"
+          : (d.minDo >= 4
+            ? '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Stressed (4–6 mg/L)</span>"
+            : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Hypoxic (&lt; 4 mg/L)</span>");
+        const critDeficit = d.doSat - d.minDo;
+
         out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Stream Health</span>' + statusBadge +
+          "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">at x<sub>c</sub> = ' + d.critKm.toFixed(1) + " km • " + status + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L₀ = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">x<sub>c</sub> = ' + d.critKm.toFixed(1) + " km • D<sub>c</sub> = " + critDeficit.toFixed(2) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L<sub>0</sub> = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
           "</div>";
+
+        setLabDynamicEq(
+          "<span><strong>Streeter–Phelps:</strong> D(t) = [k<sub>1</sub>L<sub>0</sub>/(k<sub>2</sub>−k<sub>1</sub>)](e<sup>−k₁t</sup> − e<sup>−k₂t</sup>) + D<sub>0</sub>e<sup>−k₂t</sup></span>" +
+          '<span class="mono">k₁=' + d.k1.toFixed(2) + " d⁻¹ • k₂=" + d.k2.toFixed(2) + " d⁻¹</span>"
+        );
+
+        setLabChallenge(
+          "Pin an untreated discharge (<strong>0% BOD Removal</strong>), then raise <strong>Treatment BOD Removal %</strong> until the river stays strictly out of hypoxia (DO<sub>min</sub> ≥ 6.0 mg/L).",
+          "Load Raw Discharge",
+          function() {
+            document.getElementById("envBod").value = "35";
+            document.getElementById("envBodNum").value = "35";
+            document.getElementById("envBodRemoval").value = "0";
+            document.getElementById("envBodRemovalNum").value = "0";
+            renderActiveVLab();
+          }
+        );
+
         conceptTitle.innerHTML = "Eutrophication &amp; Streeter–Phelps DO Sag Curve";
         conceptText.innerHTML =
-          "Excess NO<sub>3</sub><sup>−</sup>/PO<sub>4</sub><sup>3−</sup> runoff stimulates algal blooms whose decay adds ultimate BOD (L<sub>0</sub>). Raising wastewater BOD removal or stream rapids (k<sub>2</sub>) lifts the critical sag minimum (DO<sub>min</sub>) out of the hypoxic zone (&lt;4 mg/L).";
+          "Excess NO<sub>3</sub><sup>−</sup>/PO<sub>4</sub><sup>3−</sup> runoff stimulates algal blooms whose decay adds ultimate BOD (L<sub>0</sub>). Hover along the stream to inspect DO, BOD, and travel time at every kilometer.";
 
         const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
         const maxY = Math.max(12, Math.ceil(d.doSat + 2));
+        const toX = function(km) { return padL + (km / d.maxKm) * plotW; };
+        const toY = function(v) { return padT + plotH - (v / maxY) * plotH; };
+
+        const yHyp = toY(4.0);
         ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
-        const yHyp = padT + plotH - (4.0 / maxY) * plotH;
         ctx.fillRect(padL, yHyp, plotW, padT + plotH - yHyp);
+        const ySafe = toY(6.0);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.06)";
+        ctx.fillRect(padL, padT, plotW, ySafe - padT);
 
         ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
         ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
-          const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
+          const v = (maxY / 4) * i, y = toY(v);
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
           ctx.fillText(v.toFixed(0), padL - 7, y + 3.5);
         }
         ctx.textAlign = "center";
         for (let km = 0; km <= d.maxKm; km += 20) {
-          const x = padL + (km / d.maxKm) * plotW;
+          const x = toX(km);
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
           ctx.fillText(String(km), x, padT + plotH + 15);
         }
         ctx.textAlign = "left";
         drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Downstream Distance (km)", "Concentration (mg/L)", textColor);
 
-        const ySat = padT + plotH - (d.doSat / maxY) * plotH;
+        const ySat = toY(d.doSat);
         ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#16a34a";
         ctx.beginPath(); ctx.moveTo(padL, ySat); ctx.lineTo(padL + plotW, ySat); ctx.stroke();
         ctx.restore();
 
+        drawLabGhostCurve(ctx, toX, toY);
+        const doPts = [];
         ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let x = 0; x <= d.maxKm; x += 1) {
-          const pt = d.doAtKm(x), px = padL + (x / d.maxKm) * plotW, py = padT + plotH - (pt.doVal / maxY) * plotH;
-          if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          const pt = d.doAtKm(x);
+          doPts.push({ x: x, y: pt.doVal });
+          if (x === 0) ctx.moveTo(toX(x), toY(pt.doVal)); else ctx.lineTo(toX(x), toY(pt.doVal));
         }
         ctx.stroke();
+        vlabState.ghostCandidate = { lab: "envchem", label: "Baseline DO", points: doPts };
 
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.0; ctx.beginPath();
         for (let x = 0; x <= d.maxKm; x += 1) {
-          const pt = d.doAtKm(x), px = padL + (x / d.maxKm) * plotW, py = padT + plotH - (Math.min(maxY, pt.bodVal) / maxY) * plotH;
-          if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          const pt = d.doAtKm(x), py = toY(Math.min(maxY, pt.bodVal));
+          if (x === 0) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py);
         }
         ctx.stroke(); ctx.restore();
 
-        const cx = padL + (d.critKm / d.maxKm) * plotW, cy = padT + plotH - (d.minDo / maxY) * plotH;
+        const cx = toX(d.critKm), cy = toY(d.minDo);
         ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#dc2626";
         ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
         ctx.restore();
@@ -30228,6 +30322,17 @@ function exportStructurePng(transparentArg) {
         ctx.fillStyle = "#d97706"; ctx.fillText("--- BOD", padL + 48, 14);
         ctx.fillStyle = "#16a34a"; ctx.fillText("··· DO(sat)", padL + 102, 14);
         ctx.fillStyle = "#dc2626"; ctx.fillText("Hypoxic (<4)", padL + 6, yHyp + 14);
+
+        const flow = Math.max(0.5, parseFloat(document.getElementById("envStreamFlow").value) || 2.0);
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hKm = Math.max(0, Math.min(d.maxKm, ((px - padL) / plotW) * d.maxKm));
+          const r = d.doAtKm(hKm);
+          return {
+            x: toX(hKm), y: toY(r.doVal), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["x = " + hKm.toFixed(1) + " km (t=" + (hKm / flow).toFixed(1) + " h)", "DO = " + r.doVal.toFixed(2) + " mg/L • BOD = " + r.bodVal.toFixed(1) + " mg/L"]
+          };
+        };
         return;
       }
 
@@ -30263,14 +30368,42 @@ function exportStructurePng(transparentArg) {
         const qe = dose > 0 ? ((afterPrecip - ce) / dose) : 0;
         const passMcl = ce <= meta.mcl;
 
+        const mBadge = passMcl
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Compliant (≤ MCL)</span>"
+          : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Exceeds MCL</span>";
+
         out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Treatment Target (' + ion + "²⁺)</span>" + mBadge +
+          "</div>" +
           '<div class="res-grid">' +
             '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + ' mg/L</div><div class="res-metric-sub">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">MCL / Uptake q<sub>e</sub></div><div class="res-metric-val" style="font-size:0.86rem;">' + (passMcl ? "Compliant ✓" : "Exceeds MCL") + '</div><div class="res-metric-sub">q<sub>e</sub> = ' + qe.toFixed(2) + " mg/g</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">MCL / Carbon q<sub>e</sub></div><div class="res-metric-val">' + meta.mcl + ' mg/L</div><div class="res-metric-sub">q<sub>e</sub> = ' + qe.toFixed(2) + " mg/g</div></div>" +
           "</div>";
+
+        setLabDynamicEq(
+          "<span><strong>Two-Stage:</strong> M<sup>2+</sup> + 2 OH<sup>−</sup> ⇌ M(OH)<sub>2</sub>(s)  |  q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)</span>" +
+          '<span class="mono">C<sub>e</sub> = ' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</span>"
+        );
+
+        setLabChallenge(
+          "Try treating <strong>25 mg/L Pb²⁺</strong> down to its <strong>0.015 mg/L</strong> MCL using pH alone—notice amphoteric redissolution above pH 10, then polish with <strong>Activated Carbon</strong>.",
+          "Load Pb²⁺ pH-Only Trap",
+          function() {
+            document.getElementById("envMetalIon").value = "Pb";
+            document.getElementById("envMetalView").value = "solubility";
+            document.getElementById("envMetalInit").value = "25";
+            document.getElementById("envMetalPh").value = "10.6";
+            document.getElementById("envMetalPhNum").value = "10.6";
+            document.getElementById("envCarbonDose").value = "0";
+            document.getElementById("envCarbonDoseNum").value = "0.0";
+            renderActiveVLab();
+          }
+        );
+
         conceptTitle.innerHTML = "Hydroxide Precipitation &amp; Activated Carbon Polishing";
         conceptText.innerHTML =
-          "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> begins redissolving as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Switch Plot View to inspect the Langmuir activated-carbon adsorption isotherm (q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)).";
+          "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> redissolves as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Hover or click the pH curve, or switch Plot View to inspect the Langmuir isotherm.";
 
         const padL = 56, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
         ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
@@ -30278,40 +30411,59 @@ function exportStructurePng(transparentArg) {
         if (view === "isotherm") {
           const maxCe = Math.max(5, Math.min(c0, Math.ceil(afterPrecip * 1.2 + 2)));
           const maxQ = meta.qm * 1.1;
+          const toIX = function(cv) { return padL + (cv / maxCe) * plotW; };
+          const toIY = function(qv) { return padT + plotH - (qv / maxQ) * plotH; };
+
           ctx.textAlign = "right";
           for (let i = 0; i <= 4; i++) {
-            const qv = (maxQ / 4) * i, y = padT + plotH - (qv / maxQ) * plotH;
+            const qv = (maxQ / 4) * i, y = toIY(qv);
             ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
             ctx.fillText(qv.toFixed(0), padL - 7, y + 3.5);
           }
           ctx.textAlign = "center";
           for (let i = 0; i <= 4; i++) {
-            const cv = (maxCe / 4) * i, x = padL + (cv / maxCe) * plotW;
+            const cv = (maxCe / 4) * i, x = toIX(cv);
             ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
             ctx.fillText(cv.toFixed(1), x, padT + plotH + 15);
           }
           ctx.textAlign = "left";
           drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Equilibrium Conc. Cₑ (mg/L)", "Carbon Uptake qₑ (mg/g)", textColor);
 
+          drawLabGhostCurve(ctx, toIX, toIY);
+          const isoPts = [];
           ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
           for (let i = 0; i <= 50; i++) {
             const cv = (maxCe / 50) * i, qv = (meta.qm * meta.kl * cv) / (1 + meta.kl * cv);
-            const x = padL + (cv / maxCe) * plotW, y = padT + plotH - (qv / maxQ) * plotH;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            isoPts.push({ x: cv, y: qv });
+            if (i === 0) ctx.moveTo(toIX(cv), toIY(qv)); else ctx.lineTo(toIX(cv), toIY(qv));
           }
           ctx.stroke();
+          vlabState.ghostCandidate = { lab: "envchem", label: "Baseline Isotherm", points: isoPts };
+
           const curCe = Math.min(maxCe, ce), curQ = (meta.qm * meta.kl * curCe) / (1 + meta.kl * curCe);
           ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
-          ctx.beginPath(); ctx.arc(padL + (curCe / maxCe) * plotW, padT + plotH - (curQ / maxQ) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(toIX(curCe), toIY(curQ), 6, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#2563eb"; ctx.fillText("— Langmuir Isotherm (qₘₐₓ = " + meta.qm + " mg/g)", padL + 4, 14);
+
+          vlabState.hoverSolver = function(px, py) {
+            if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+            const hc = Math.max(0, Math.min(maxCe, ((px - padL) / plotW) * maxCe));
+            const hq = (meta.qm * meta.kl * hc) / (1 + meta.kl * hc);
+            return { x: toIX(hc), y: toIY(hq), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB, lines: ["Cₑ = " + hc.toFixed(2) + " mg/L", "qₑ = " + hq.toFixed(2) + " mg/g"] };
+          };
           return;
         }
 
         const minLog = -4, maxLog = 2;
+        const toPX = function(p) { return padL + ((p - 5) / 6.5) * plotW; };
         const toY = function(mgL) {
           const lv = Math.max(minLog, Math.min(maxLog, Math.log10(Math.max(1e-5, mgL))));
           return padT + plotH - ((lv - minLog) / (maxLog - minLog)) * plotH;
         };
+        const yMcl = toY(meta.mcl);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
+        ctx.fillRect(padL, yMcl, plotW, padT + plotH - yMcl);
+
         ctx.textAlign = "right";
         for (let lv = minLog; lv <= maxLog; lv += 2) {
           const y = toY(Math.pow(10, lv));
@@ -30320,32 +30472,52 @@ function exportStructurePng(transparentArg) {
         }
         ctx.textAlign = "center";
         for (let p = 5; p <= 11; p += 1) {
-          const x = padL + ((p - 5) / 6.5) * plotW;
+          const x = toPX(p);
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
           ctx.fillText(String(p), x, padT + plotH + 15);
         }
         ctx.textAlign = "left";
         drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Treatment pH", "Dissolved Metal (mg/L)", textColor);
 
-        const yMcl = toY(meta.mcl);
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#16a34a";
         ctx.beginPath(); ctx.moveTo(padL, yMcl); ctx.lineTo(padL + plotW, yMcl); ctx.stroke();
         ctx.restore();
 
+        drawLabGhostCurve(ctx, toPX, toY);
+        const solPts = [];
         ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 65; i++) {
-          const pv = 5 + (6.5 / 65) * i, x = padL + (i / 65) * plotW, y = toY(dissAtPh(pv));
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          const pv = 5 + (6.5 / 65) * i, dv = dissAtPh(pv);
+          solPts.push({ x: pv, y: dv });
+          if (i === 0) ctx.moveTo(toPX(pv), toY(dv)); else ctx.lineTo(toPX(pv), toY(dv));
         }
         ctx.stroke();
+        vlabState.ghostCandidate = { lab: "envchem", label: ion + " Solubility", points: solPts };
 
-        const cx = padL + ((ph - 5) / 6.5) * plotW;
+        const cx = toPX(ph);
         ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(cx, toY(afterPrecip), 5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(cx, toY(ce), 6, 0, Math.PI * 2); ctx.fill();
         ctx.font = "600 10px Inter, sans-serif";
         ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Precip.", padL + 4, 14);
         ctx.fillStyle = "#2563eb"; ctx.fillText("● +Carbon", padL + 66, 14);
         ctx.fillStyle = "#16a34a"; ctx.fillText("--- MCL (" + meta.mcl + ")", padL + 132, 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hp = Math.max(5.0, Math.min(11.5, 5.0 + ((px - padL) / plotW) * 6.5));
+          const hd = dissAtPh(hp);
+          return {
+            x: toPX(hp), y: toY(hd), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["pH = " + hp.toFixed(2), "Dissolved " + ion + "²⁺ = " + (hd < 0.01 ? hd.toExponential(2) : hd.toFixed(2)) + " mg/L"]
+          };
+        };
+        vlabState.clickSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+          const hp = Math.max(5.0, Math.min(11.5, 5.0 + ((px - padL) / plotW) * 6.5));
+          document.getElementById("envMetalPh").value = hp.toFixed(1);
+          document.getElementById("envMetalPhNum").value = hp.toFixed(1);
+          renderActiveVLab();
+        };
         return;
       }
 
@@ -30365,30 +30537,59 @@ function exportStructurePng(transparentArg) {
       const unbufPh = lakePhAt(10, loadMeq);
       const capMeq = alkMg / 50.043;
 
+      const arBadge = curPh >= 6.0
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Buffered (pH ≥ 6.0)</span>"
+        : (curPh >= 5.5
+          ? '<span class="lab-status-pill warn">Alkalinity Exhausted ⚠</span>'
+          : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Acidified (&lt; 5.5)</span>");
+
       out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Watershed Status</span>' + arBadge +
+        "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + '</div><div class="res-metric-sub">' + (curPh >= 6.0 ? "Safe (≥6.0)" : "Acidified (&lt;6.0)") + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Unbuffered Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + capMeq.toFixed(2) + " meq/L</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + capMeq.toFixed(2) + " meq/L</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Granite Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Total Alk: ' + alkMg + " mg/L</div></div>" +
         "</div>";
+
+      setLabDynamicEq(
+        "<span><strong>Neutralization:</strong> HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> → H<sub>2</sub>O + CO<sub>2</sub>↑</span>" +
+        '<span class="mono">Remaining Cap: ' + Math.max(0, capMeq - loadMeq).toFixed(2) + " meq/L</span>"
+      );
+
+      setLabChallenge(
+        "Load a vulnerable <strong>Granite Basin (12 mg/L)</strong> under 1.0 meq/L acid rain, then add enough <strong>Liming Dose (CaCO₃)</strong> to restore lake pH above 6.5.",
+        "Load Acidified Granite Lake",
+        function() {
+          document.getElementById("envWatershedAlk").value = "12";
+          document.getElementById("envLimeRemed").value = "0";
+          document.getElementById("envAcidLoad").value = "1.00";
+          document.getElementById("envAcidLoadNum").value = "1.00";
+          renderActiveVLab();
+        }
+      );
+
       conceptTitle.innerHTML = "Acid Rain Neutralization &amp; Carbonate Alkalinity";
       conceptText.innerHTML =
-        "Limestone watersheds neutralize H<sub>2</sub>SO<sub>4</sub>/HNO<sub>3</sub> inputs via HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> until total alkalinity is exhausted (vertical breakpoint), after which lake pH drops into the fish-stress zone (&lt;5.5).";
+        "Limestone watersheds buffer H<sub>2</sub>SO<sub>4</sub>/HNO<sub>3</sub> inputs until total alkalinity is exhausted (amber dashed breakpoint), after which pH drops into the shaded stress zone (&lt;5.5). Click the plot to adjust acid rain load.";
 
       const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
-      const yStress = padT + plotH - ((5.5 - 3) / 5.5) * plotH;
+      const toX = function(ld) { return padL + (ld / 4) * plotW; };
+      const toY = function(p) { return padT + plotH - ((p - 3) / 5.5) * plotH; };
+      const yStress = toY(5.5);
       ctx.fillStyle = "rgba(220, 38, 38, 0.07)";
       ctx.fillRect(padL, yStress, plotW, padT + plotH - yStress);
 
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
       ctx.textAlign = "right";
       for (let p = 3; p <= 8; p += 1) {
-        const y = padT + plotH - ((p - 3) / 5.5) * plotH;
+        const y = toY(p);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
         ctx.fillText(String(p), padL - 7, y + 3.5);
       }
       ctx.textAlign = "center";
       for (let a = 0; a <= 4; a += 1) {
-        const x = padL + (a / 4) * plotW;
+        const x = toX(a);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(a.toFixed(1), x, padT + plotH + 15);
       }
@@ -30396,28 +30597,50 @@ function exportStructurePng(transparentArg) {
       drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Cumulative Acid Rain Load (meq H⁺/L)", "Lake pH", textColor);
 
       if (capMeq <= 4.0) {
-        const xCap = padL + (capMeq / 4) * plotW;
+        const xCap = toX(capMeq);
         ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#d97706";
         ctx.beginPath(); ctx.moveTo(xCap, padT); ctx.lineTo(xCap, padT + plotH); ctx.stroke();
         ctx.restore();
       }
+      drawLabGhostCurve(ctx, toX, toY);
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.0; ctx.beginPath();
       for (let i = 0; i <= 60; i++) {
-        const ld = (4 / 60) * i, x = padL + (ld / 4) * plotW, y = padT + plotH - ((lakePhAt(10, ld) - 3) / 5.5) * plotH;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const ld = (4 / 60) * i;
+        if (i === 0) ctx.moveTo(toX(ld), toY(lakePhAt(10, ld))); else ctx.lineTo(toX(ld), toY(lakePhAt(10, ld)));
       }
       ctx.stroke(); ctx.restore();
+      const bufPts = [];
       ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let i = 0; i <= 60; i++) {
-        const ld = (4 / 60) * i, x = padL + (ld / 4) * plotW, y = padT + plotH - ((lakePhAt(alkMg, ld) - 3) / 5.5) * plotH;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const ld = (4 / 60) * i, pv = lakePhAt(alkMg, ld);
+        bufPts.push({ x: ld, y: pv });
+        if (i === 0) ctx.moveTo(toX(ld), toY(pv)); else ctx.lineTo(toX(ld), toY(pv));
       }
       ctx.stroke();
+      vlabState.ghostCandidate = { lab: "envchem", label: "Baseline Buffering", points: bufPts };
+
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
-      ctx.beginPath(); ctx.arc(padL + (Math.min(4, loadMeq) / 4) * plotW, padT + plotH - ((curPh - 3) / 5.5) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(toX(Math.min(4, loadMeq)), toY(curPh), 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 4, 14);
       ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 78, 14);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const hl = Math.max(0, Math.min(4, ((px - padL) / plotW) * 4));
+        const hp = lakePhAt(alkMg, hl), hu = lakePhAt(10, hl);
+        return {
+          x: toX(hl), y: toY(hp), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: ["Acid Load = " + hl.toFixed(2) + " meq/L", "Buffered pH = " + hp.toFixed(2) + " (Granite " + hu.toFixed(2) + ")"]
+        };
+      };
+      vlabState.clickSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+        const hl = Math.max(0, Math.min(4, ((px - padL) / plotW) * 4));
+        document.getElementById("envAcidLoad").value = hl.toFixed(2);
+        document.getElementById("envAcidLoadNum").value = hl.toFixed(2);
+        renderActiveVLab();
+      };
       return;
     }
 
@@ -30432,30 +30655,58 @@ function exportStructurePng(transparentArg) {
       const sst = Math.max(0, Math.min(32, parseFloat(document.getElementById("envSst").value) || 20));
       const sal = Math.max(25, Math.min(38, parseFloat(document.getElementById("envSalinity").value) || 35));
       const st = computeEnvOceanState(pco2, sst, sal);
-      const omegaStatus = st.omega < 1.0 ? "Dissolution (Ω &lt; 1)" : (st.omega < 3.0 ? "Coral Stress (Ω &lt; 3)" : "Healthy (Ω ≥ 3)");
+      const omegaBadge = st.omega < 1.0
+        ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Shell Dissolution (Ω &lt; 1)</span>"
+        : (st.omega < 3.0
+          ? '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Calcifier Stress (1 ≤ Ω &lt; 3)</span>"
+          : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Healthy Reef (Ω ≥ 3)</span>");
 
+      const dic = Math.max(1, st.co2Aq + st.hco3 + st.co3);
       out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Calcifier Health</span>' + omegaBadge +
+        "</div>" +
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + '</div><div class="res-metric-sub">[CO<sub>3</sub><sup>2−</sup>] = ' + st.co3.toFixed(0) + " µmol/kg</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + '</div><div class="res-metric-sub">' + omegaStatus + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + '</div><div class="res-metric-sub">CO₂*: ' + ((st.co2Aq / dic) * 100).toFixed(1) + "% • CO₃²⁻: " + ((st.co3 / dic) * 100).toFixed(1) + "%</div></div>" +
         "</div>";
+
+      setLabDynamicEq(
+        "<span><strong>Le Chatelier:</strong> CO<sub>2</sub>(aq) + H<sub>2</sub>O + CO<sub>3</sub><sup>2−</sup> ⇌ 2 HCO<sub>3</sub><sup>−</sup></span>" +
+        '<span class="mono">HCO₃⁻ ' + ((st.hco3 / dic) * 100).toFixed(1) + "% • CO₃²⁻ " + ((st.co3 / dic) * 100).toFixed(1) + "%</span>"
+      );
+
+      setLabChallenge(
+        "Pin a warm tropical ocean (<strong>25 °C</strong>), then drop SST to <strong>2 °C</strong> (polar ocean) at 800 ppm pCO₂—cold water absorbs more CO₂, pushing Ω<sub>arag</sub> near or below the dissolution threshold!",
+        "Load Polar Ocean (2 °C, 800 ppm)",
+        function() {
+          document.getElementById("envOceanView").value = "omega";
+          document.getElementById("envSst").value = "2.0";
+          document.getElementById("envPco2").value = "800";
+          document.getElementById("envPco2Num").value = "800";
+          renderActiveVLab();
+        }
+      );
+
       conceptTitle.innerHTML = "Atmospheric CO<sub>2</sub> &amp; Ocean Acidification";
       conceptText.innerHTML =
-        "Dissolving atmospheric CO<sub>2</sub> raises [H<sup>+</sup>] (lowering pH) and shifts carbonate equilibrium away from CO<sub>3</sub><sup>2−</sup> toward HCO<sub>3</sub><sup>−</sup>. Toggle Plot View to inspect the Bjerrum carbonate speciation diagram across pH.";
+        "Dissolving CO<sub>2</sub> lowers seawater pH and consumes CO<sub>3</sub><sup>2−</sup> ions needed for aragonite shells. Hover to inspect exact (pCO₂, Ω, pH), or click anywhere on the Ω–pCO₂ plot to jump to that atmospheric level.";
 
-      const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 54, padR = view === "bjerrum" ? 20 : 50, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
 
       if (view === "bjerrum") {
+        const toX = function(p) { return padL + ((p - 4) / 8) * plotW; };
+        const toY = function(f) { return padT + plotH - f * plotH; };
         ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
-          const y = padT + plotH - (i / 4) * plotH;
+          const y = toY(i / 4);
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
           ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
         }
         ctx.textAlign = "center";
         for (let p = 4; p <= 12; p += 2) {
-          const x = padL + ((p - 4) / 8) * plotW;
+          const x = toX(p);
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
           ctx.fillText(String(p), x, padT + plotH + 15);
         }
@@ -30467,16 +30718,18 @@ function exportStructurePng(transparentArg) {
           for (let i = 0; i <= 80; i++) {
             const pv = 4 + (8 / 80) * i, h = Math.pow(10, -pv), den = h * h + h * st.k1 + st.k1 * st.k2;
             const frac = idxFn(h, den);
-            const x = padL + (i / 80) * plotW, y = padT + plotH - frac * plotH;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            if (i === 0) ctx.moveTo(toX(pv), toY(frac)); else ctx.lineTo(toX(pv), toY(frac));
           }
           ctx.stroke();
         };
+        drawLabGhostCurve(ctx, toX, toY);
         drawBj(function(h, d) { return (h * h) / d; }, "#d97706");
         drawBj(function(h, d) { return (h * st.k1) / d; }, "#2563eb");
-        drawBj(function(h, d) { return (st.k1 * st.k2) / d; }, "#16a34a");
+        const co3Pts = [];
+        drawBj(function(h, d) { const f = (st.k1 * st.k2) / d; co3Pts.push({ x: 4 + (co3Pts.length / 80) * 8, y: f }); return f; }, "#16a34a");
+        vlabState.ghostCandidate = { lab: "envchem", label: "Baseline CO₃²⁻", points: co3Pts };
 
-        const xCur = padL + ((st.ph - 4) / 8) * plotW;
+        const xCur = toX(st.ph);
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#dc2626";
         ctx.beginPath(); ctx.moveTo(xCur, padT); ctx.lineTo(xCur, padT + plotH); ctx.stroke();
         ctx.restore();
@@ -30485,52 +30738,91 @@ function exportStructurePng(transparentArg) {
         ctx.fillStyle = "#2563eb"; ctx.fillText("— HCO₃⁻", padL + 54, 14);
         ctx.fillStyle = "#16a34a"; ctx.fillText("— CO₃²⁻", padL + 114, 14);
         ctx.fillStyle = "#dc2626"; ctx.fillText("Current pH", padL + 172, 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hp = Math.max(4, Math.min(12, 4 + ((px - padL) / plotW) * 8));
+          const h = Math.pow(10, -hp), den = h * h + h * st.k1 + st.k1 * st.k2;
+          const f0 = (h * h) / den, f1 = (h * st.k1) / den, f2 = (st.k1 * st.k2) / den;
+          return {
+            x: toX(hp), y: toY(f1), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["pH = " + hp.toFixed(2), "CO₂*=" + (f0 * 100).toFixed(1) + "% HCO₃⁻=" + (f1 * 100).toFixed(1) + "% CO₃²⁻=" + (f2 * 100).toFixed(1) + "%"]
+          };
+        };
         return;
       }
 
       const minC = 180, maxC = 1000;
-      ctx.fillStyle = "rgba(220, 38, 38, 0.08)";
-      const yDiss = padT + plotH - (1.0 / 6.0) * plotH;
-      ctx.fillRect(padL, yDiss, plotW, padT + plotH - yDiss);
+      const toX = function(c) { return padL + ((c - minC) / (maxC - minC)) * plotW; };
+      const toY = function(om) { return padT + plotH - (Math.min(6, Math.max(0, om)) / 6) * plotH; };
+
+      // Ecological Danger Zones: Stress (1..3) and Dissolution (<1)
+      const y3 = toY(3.0), y1 = toY(1.0);
+      ctx.fillStyle = "rgba(217, 119, 6, 0.06)";
+      ctx.fillRect(padL, y3, plotW, y1 - y3);
+      ctx.fillStyle = "rgba(220, 38, 38, 0.09)";
+      ctx.fillRect(padL, y1, plotW, padT + plotH - y1);
 
       ctx.textAlign = "right";
       for (let om = 0; om <= 6; om += 1) {
-        const y = padT + plotH - (om / 6) * plotH;
+        const y = toY(om);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
         ctx.fillText(String(om), padL - 7, y + 3.5);
       }
       ctx.textAlign = "center";
       for (let c = 200; c <= 1000; c += 200) {
-        const x = padL + ((c - minC) / (maxC - minC)) * plotW;
+        const x = toX(c);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(String(c), x, padT + plotH + 15);
       }
       ctx.textAlign = "left";
       drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Atmospheric pCO₂ (ppm)", "Aragonite Saturation State (Ω)", textColor);
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 7.4, 8.4, "Surface pH", ptState.darkMode ? "#f87171" : "#7b1113", 5);
 
+      drawLabGhostCurve(ctx, toX, toY);
+      const omPts = [];
       ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let i = 0; i <= 50; i++) {
         const c = minC + ((maxC - minC) / 50) * i, val = computeEnvOceanState(c, sst, sal);
-        const x = padL + (i / 50) * plotW, y = padT + plotH - (Math.min(6, val.omega) / 6) * plotH;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        omPts.push({ x: c, y: Math.min(6, val.omega) });
+        if (i === 0) ctx.moveTo(toX(c), toY(val.omega)); else ctx.lineTo(toX(c), toY(val.omega));
       }
       ctx.stroke();
+      vlabState.ghostCandidate = { lab: "envchem", label: "Baseline Ω", points: omPts };
 
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.0; ctx.beginPath();
       for (let i = 0; i <= 50; i++) {
         const c = minC + ((maxC - minC) / 50) * i, val = computeEnvOceanState(c, sst, sal);
-        const x = padL + (i / 50) * plotW, y = padT + plotH - ((val.ph - 7.4) / 1.0) * plotH;
+        const x = toX(c), y = padT + plotH - ((val.ph - 7.4) / 1.0) * plotH;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke(); ctx.restore();
 
-      const curX = padL + ((Math.min(maxC, pco2) - minC) / (maxC - minC)) * plotW;
+      const curX = toX(Math.min(maxC, pco2));
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
-      ctx.beginPath(); ctx.arc(curX, padT + plotH - (Math.min(6, st.omega) / 6) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(curX, toY(st.omega), 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 4, 14);
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- pH (7.4–8.4)", padL + 74, 14);
-      ctx.fillStyle = "#dc2626"; ctx.fillText("Dissolution (Ω<1)", padL + 6, yDiss + 13);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- Surface pH", padL + 74, 14);
+      ctx.fillStyle = "#dc2626"; ctx.fillText("Dissolution (Ω<1)", padL + 6, y1 + 13);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const hc = Math.max(minC, Math.min(maxC, minC + ((px - padL) / plotW) * (maxC - minC)));
+        const hv = computeEnvOceanState(hc, sst, sal);
+        const lbl = hv.omega < 1 ? "Dissolution" : (hv.omega < 3 ? "Stress" : "Healthy");
+        return {
+          x: toX(hc), y: toY(hv.omega), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: ["pCO₂ = " + hc.toFixed(0) + " ppm • pH = " + hv.ph.toFixed(3), "Ω(arag) = " + hv.omega.toFixed(2) + " (" + lbl + ")"]
+        };
+      };
+      vlabState.clickSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+        const hc = Math.round(Math.max(180, Math.min(1000, minC + ((px - padL) / plotW) * (maxC - minC))));
+        document.getElementById("envPco2").value = String(hc);
+        document.getElementById("envPco2Num").value = String(hc);
+        renderActiveVLab();
+      };
       return;
     }
 
@@ -30564,16 +30856,44 @@ function exportStructurePng(transparentArg) {
       const mobPct = mobilePctAt(ph, eh);
       const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
       const remPhyto = 100 * Math.exp(-kPhyto * yrs);
-      const riskTag = mobPct > 40 ? "High Leaching Risk" : (mobPct > 15 ? "Moderate Mobility" : "Immobilized");
+      const riskBadge = mobPct > 40
+        ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " High Leaching Risk</span>"
+        : (mobPct > 15
+          ? '<span class="lab-status-pill warn">Moderate Mobility</span>'
+          : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Immobilized (&lt;15%)</span>");
 
       out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Contaminant Fate (' + metal + ")</span>" + riskBadge +
+        "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">' + riskTag + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">Sorbed: ' + (100 - mobPct).toFixed(1) + "%</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Extracted: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
         "</div>";
+
+      const soilEq = (metal === "Cr" || metal === "As")
+        ? "Oxide–OH<sub>2</sub><sup>+</sup> + Oxyanion ⇌ Surface Complex (Desorbs at high pH)"
+        : "Soil–CEC<sup>−</sup> + M<sup>2+</sup> ⇌ Soil–M (Immobilized at high pH / SOM)";
+      setLabDynamicEq(
+        "<span><strong>Sorption:</strong> " + soilEq + "</span>" +
+        '<span class="mono">k<sub>phyto</sub> = ' + kPhyto.toFixed(2) + " yr⁻¹</span>"
+      );
+
+      setLabChallenge(
+        "Pin <strong>Pb²⁺</strong> across pH 4–8.5, then switch to <strong>As(V)/As(III)</strong>: notice how liming immobilizes Pb²⁺ yet <em>increases</em> Arsenic oxyanion desorption!",
+        "Load Arsenic Desorption Test",
+        function() {
+          document.getElementById("envSoilMetal").value = "As";
+          document.getElementById("envSoilView").value = "ph";
+          document.getElementById("envSoilPh").value = "7.6";
+          document.getElementById("envSoilPhNum").value = "7.6";
+          renderActiveVLab();
+        }
+      );
+
       conceptTitle.innerHTML = "Soil Metal Mobility, Redox (E<sub>h</sub>–pH) &amp; Phytoremediation";
       conceptText.innerHTML =
-        "Cationic Pb<sup>2+</sup> and Cd<sup>2+</sup> immobilize as pH, CEC, and SOM rise. By contrast, oxyanions like AsO<sub>4</sub><sup>3−</sup>/CrO<sub>4</sub><sup>2−</sup> desorb at higher pH, while reducing E<sub>h</sub> converts toxic mobile Cr(VI) into insoluble Cr(III) yet mobilizes As(III).";
+        "Cationic Pb<sup>2+</sup> and Cd<sup>2+</sup> immobilize as pH, CEC, and SOM rise, whereas oxyanions desorb at alkaline pH. Reducing E<sub>h</sub> converts toxic mobile Cr(VI) into insoluble Cr(III) yet mobilizes As(III). Hover or click to inspect/adjust.";
 
       const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
@@ -30586,59 +30906,95 @@ function exportStructurePng(transparentArg) {
 
       if (view === "decay") {
         const maxYr = Math.max(10, yrs);
+        const toX = function(yr) { return padL + (yr / maxYr) * plotW; };
+        const toY = function(pct) { return padT + plotH - (pct / 100) * plotH; };
         ctx.textAlign = "center";
         for (let yr = 0; yr <= maxYr; yr += 2) {
-          const x = padL + (yr / maxYr) * plotW;
+          const x = toX(yr);
           ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
           ctx.fillText(String(yr), x, padT + plotH + 15);
         }
         ctx.textAlign = "left";
         drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Growing Seasons (yr)", "Soil Metal Remaining (%)", textColor);
 
+        drawLabGhostCurve(ctx, toX, toY);
+        const decPts = [];
         ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
         for (let i = 0; i <= 50; i++) {
           const yr = (maxYr / 50) * i, rem = 100 * Math.exp(-kPhyto * yr);
-          const x = padL + (yr / maxYr) * plotW, y = padT + plotH - (rem / 100) * plotH;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          decPts.push({ x: yr, y: rem });
+          if (i === 0) ctx.moveTo(toX(yr), toY(rem)); else ctx.lineTo(toX(yr), toY(rem));
         }
         ctx.stroke();
+        vlabState.ghostCandidate = { lab: "envchem", label: "Baseline Phyto", points: decPts };
+
         ctx.fillStyle = "#d97706";
-        ctx.beginPath(); ctx.arc(padL + (yrs / maxYr) * plotW, padT + plotH - (remPhyto / 100) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(toX(yrs), toY(remPhyto), 6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
         ctx.fillText("— Remaining Metal (k = " + kPhyto.toFixed(2) + " yr⁻¹)", padL + 4, 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hy = Math.max(0, Math.min(maxYr, ((px - padL) / plotW) * maxYr));
+          const hr = 100 * Math.exp(-kPhyto * hy);
+          return { x: toX(hy), y: toY(hr), dotColor: "#1b5e20", padL: padL, padR: padR, padT: padT, padB: padB, lines: ["Year " + hy.toFixed(1), "Remaining: " + hr.toFixed(1) + "% (" + (100 - hr).toFixed(1) + "% extracted)"] };
+        };
         return;
       }
 
+      const toX = function(p) { return padL + ((p - 4.0) / 4.5) * plotW; };
+      const toY = function(pct) { return padT + plotH - (pct / 100) * plotH; };
       ctx.textAlign = "center";
       for (let p = 4; p <= 8; p += 1) {
-        const x = padL + ((p - 4) / 4.5) * plotW;
+        const x = toX(p);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(String(p), x, padT + plotH + 15);
       }
       ctx.textAlign = "left";
       drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Soil pH", "Mobile / Remaining (%)", textColor);
 
+      drawLabGhostCurve(ctx, toX, toY);
+      const mobPts = [];
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let i = 0; i <= 45; i++) {
-        const pv = 4.0 + (4.5 / 45) * i, x = padL + (i / 45) * plotW, y = padT + plotH - (mobilePctAt(pv, eh) / 100) * plotH;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const pv = 4.0 + (4.5 / 45) * i, mp = mobilePctAt(pv, eh);
+        mobPts.push({ x: pv, y: mp });
+        if (i === 0) ctx.moveTo(toX(pv), toY(mp)); else ctx.lineTo(toX(pv), toY(mp));
       }
       ctx.stroke();
+      vlabState.ghostCandidate = { lab: "envchem", label: metal + " Mobility", points: mobPts };
 
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.2; ctx.beginPath();
       for (let i = 0; i <= 45; i++) {
         const pv = 4.0 + (4.5 / 45) * i, mp = mobilePctAt(pv, eh);
         const rem = 100 * Math.exp(-(0.08 + 0.28 * (mp / 100)) * phytoMult * yrs);
-        const x = padL + (i / 45) * plotW, y = padT + plotH - (rem / 100) * plotH;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0) ctx.moveTo(toX(pv), toY(rem)); else ctx.lineTo(toX(pv), toY(rem));
       }
       ctx.stroke(); ctx.restore();
 
-      const curX = padL + ((ph - 4.0) / 4.5) * plotW;
-      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(curX, padT + plotH - (mobPct / 100) * plotH, 6, 0, Math.PI * 2); ctx.fill();
+      const curX = toX(ph);
+      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(curX, toY(mobPct), 6, 0, Math.PI * 2); ctx.fill();
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Mobile %", padL + 4, 14);
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- Remaining (" + yrs + "y)", padL + 84, 14);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const hp = Math.max(4.0, Math.min(8.5, 4.0 + ((px - padL) / plotW) * 4.5));
+        const hm = mobilePctAt(hp, eh);
+        const hrem = 100 * Math.exp(-(0.08 + 0.28 * (hm / 100)) * phytoMult * yrs);
+        return {
+          x: toX(hp), y: toY(hm), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: ["Soil pH = " + hp.toFixed(2) + " • Mobile = " + hm.toFixed(1) + "%", "After " + yrs + "y Phyto = " + hrem.toFixed(1) + "% left"]
+        };
+      };
+      vlabState.clickSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+        const hp = Math.max(4.0, Math.min(8.5, 4.0 + ((px - padL) / plotW) * 4.5));
+        document.getElementById("envSoilPh").value = hp.toFixed(1);
+        document.getElementById("envSoilPhNum").value = hp.toFixed(1);
+        renderActiveVLab();
+      };
       return;
     }
 
@@ -30649,45 +31005,78 @@ function exportStructurePng(transparentArg) {
       if (sp) sp.textContent = "Rate Law & Arrhenius";
     }
     const sm = computeEnvSmogDiurnal();
-    const o3Warn = sm.peakO3 > 70 ? "Exceeds 70 ppb NAAQS" : "Within 70 ppb Limit";
+    const o3Badge = sm.peakO3 > 70
+      ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Exceeds 70 ppb NAAQS</span>"
+      : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Within 70 ppb Limit</span>";
 
     out.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Air Quality (' + sm.regime + ")</span>" + o3Badge +
+      "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">' + o3Warn + " (~" + Math.floor(sm.peakHr) + ":00)</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">' + sm.regime + (sm.isWeekend ? " • Weekend" : "") + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">Peak ~' + Math.floor(sm.peakHr) + ":00" + (sm.isWeekend ? " • Weekend" : "") + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">Eff. NO<sub>x</sub> = ' + sm.noxEff.toFixed(0) + " ppb/d</div></div>" +
       "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>Leighton + VOC:</strong> NO<sub>2</sub> + hν → NO + O  |  O + O<sub>2</sub> → O<sub>3</sub>  |  RO<sub>2</sub>• + NO → NO<sub>2</sub></span>" +
+      '<span class="mono">' + sm.regime + " (Ratio " + sm.ratio.toFixed(1) + ")</span>"
+    );
+
+    setLabChallenge(
+      "Test the <strong>Weekend Ozone Paradox</strong>: load a VOC-limited weekday (NOₓ=120, VOC=260), pin the O₃ curve, then check <strong>Weekend Effect (−40% NOₓ)</strong> and see peak O₃ rise!",
+      "Load VOC-Limited City",
+      function() {
+        document.getElementById("envNox").value = "120";
+        document.getElementById("envNoxNum").value = "120";
+        document.getElementById("envVoc").value = "260";
+        document.getElementById("envVocNum").value = "260";
+        document.getElementById("envSmogWeekend").checked = false;
+        renderActiveVLab();
+      }
+    );
+
     conceptTitle.innerHTML = "Photochemical Smog &amp; Diurnal Tropospheric O<sub>3</sub>";
     conceptText.innerHTML =
-      "Morning traffic emits NO and VOCs; peroxy radicals (RO<sub>2</sub>•) oxidize NO → NO<sub>2</sub> without consuming O<sub>3</sub>, driving midday NO<sub>2</sub> photolysis to peak afternoon O<sub>3</sub>. Toggle the Weekend Effect (−40% NO<sub>x</sub>) to observe how VOC-limited cities can temporarily spike O<sub>3</sub> when NO<sub>x</sub> drops.";
+      "Morning rush-hour NO peaks first, then peroxy radicals (RO<sub>2</sub>•) convert NO → NO<sub>2</sub> to drive afternoon O<sub>3</sub> above the shaded 70 ppb standard. Hover any hour to inspect diurnal mixing ratios.";
 
     const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
     const maxY = Math.max(120, Math.ceil(sm.peakO3 / 40) * 40 + 20);
+    const toX = function(h) { return padL + (h / 24) * plotW; };
+    const toY = function(v) { return padT + plotH - (Math.min(maxY, v) / maxY) * plotH; };
+
+    const y70 = toY(70);
+    ctx.fillStyle = "rgba(220, 38, 38, 0.06)";
+    ctx.fillRect(padL, padT, plotW, y70 - padT);
+
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
-      const v = (maxY / 4) * i, y = padT + plotH - (v / maxY) * plotH;
+      const v = (maxY / 4) * i, y = toY(v);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
       ctx.fillText(v.toFixed(0), padL - 7, y + 3.5);
     }
     ctx.textAlign = "center";
     [0, 6, 12, 18, 24].forEach(function(h) {
-      const x = padL + (h / 24) * plotW;
+      const x = toX(h);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       ctx.fillText(String(h).padStart(2, "0") + ":00", x, padT + plotH + 15);
     });
     ctx.textAlign = "left";
     drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Local Time of Day (h)", "Mixing Ratio (ppb)", textColor);
 
-    const y70 = padT + plotH - (70 / maxY) * plotH;
     ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
     ctx.beginPath(); ctx.moveTo(padL, y70); ctx.lineTo(padL + plotW, y70); ctx.stroke();
     ctx.restore();
 
+    drawLabGhostCurve(ctx, toX, toY);
+    const o3Pts = sm.series.map(function(pt) { return { x: pt.h, y: pt.o3 }; });
+    vlabState.ghostCandidate = { lab: "envchem", label: "Baseline O₃", points: o3Pts };
+
     function plotDiurnal(key, col) {
       ctx.strokeStyle = col; ctx.lineWidth = 2.3; ctx.beginPath();
       sm.series.forEach(function(pt, idx) {
-        const x = padL + (pt.h / 24) * plotW, y = padT + plotH - (Math.min(maxY, pt[key]) / maxY) * plotH;
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (idx === 0) ctx.moveTo(toX(pt.h), toY(pt[key])); else ctx.lineTo(toX(pt.h), toY(pt[key]));
       });
       ctx.stroke();
     }
@@ -30700,6 +31089,18 @@ function exportStructurePng(transparentArg) {
     ctx.fillStyle = "#2563eb"; ctx.fillText("— NO₂", padL + 46, 14);
     ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— O₃", padL + 94, 14);
     ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 138, 14);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const hh = Math.max(0, Math.min(24, ((px - padL) / plotW) * 24));
+      let best = sm.series[0], minD = Infinity;
+      sm.series.forEach(function(pt) { const d = Math.abs(pt.h - hh); if (d < minD) { minD = d; best = pt; } });
+      const hrStr = String(Math.floor(best.h)).padStart(2, "0") + ":" + (best.h % 1 >= 0.5 ? "30" : "00");
+      return {
+        x: toX(best.h), y: toY(best.o3), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+        lines: [hrStr + " • O₃ = " + best.o3.toFixed(1) + " ppb", "NO = " + best.no.toFixed(1) + " • NO₂ = " + best.no2.toFixed(1) + " ppb"]
+      };
+    };
   }
   
   const CHROM_COMPOUNDS = {
@@ -32663,6 +33064,8 @@ function exportStructurePng(transparentArg) {
       document.getElementById("envWsDosagBox").style.display = m === "dosag" ? "block" : "none";
       document.getElementById("envWsMetalBox").style.display = m === "metal" ? "block" : "none";
       document.getElementById("envWsAcidBox").style.display = m === "acidrain" ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
       renderActiveVLab();
     });
 
@@ -32688,9 +33091,15 @@ function exportStructurePng(transparentArg) {
 
     ["envStreamTemp", "envStreamFlow", "envReaerFactor", "envMetalIon", "envMetalView", "envMetalInit", "envWatershedAlk", "envLimeRemed", "envOceanView", "envSst", "envSalinity", "envSoilMetal", "envSoilCec", "envPhytoPlant", "envSoilView", "envSoilSom", "envPhytoYears", "envUvLevel", "envInversion", "envSmogTemp", "envSmogWeekend"].forEach(function(id) {
       const el = document.getElementById(id);
-      if (el) el.addEventListener(el.tagName === "SELECT" || (el.tagName === "INPUT" && el.type === "checkbox") ? "change" : "input", renderActiveVLab);
+      if (el) el.addEventListener(el.tagName === "SELECT" || (el.tagName === "INPUT" && el.type === "checkbox") ? "change" : "input", function() {
+        if (id === "envMetalView" || id === "envOceanView" || id === "envSoilView") {
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+        }
+        renderActiveVLab();
+      });
     });
-
+    
     onEl("envContextLinkerBtn", "click", function() {
       if (vlabState.envSub === "watershed") {
         switchView("labassist");
