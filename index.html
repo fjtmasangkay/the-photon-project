@@ -3883,7 +3883,7 @@
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 8px;
+    padding: 2px;
     position: relative;
     overflow: hidden;
   }
@@ -5396,7 +5396,25 @@
         <button type="button" class="subtab-btn" data-subtab="stoichiometry">Stoichiometry &amp; Yield</button>
         <button type="button" class="subtab-btn" data-subtab="dilution">Dilution &amp; Prep</button>
         <button type="button" class="subtab-btn" data-subtab="buffer">Buffer Prep</button>
-        <button type="button" class="subtab-btn" data-subtab="orgchem">OrgChem</button>
+        <div class="subtab-dropdown-wrap" id="orgChemSubtabWrap">
+          <button type="button" class="subtab-btn" id="orgChemSubtabBtn" aria-haspopup="true" aria-expanded="false">
+            <span id="orgChemTabLabel">OrgChem</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="orgChemSubtabMenu" role="menu">
+            <button type="button" class="subtab-dropdown-item active" data-orgchem-domain="mech" role="menuitem">
+              <span>Reaction Predictor</span><span style="font-size:0.68rem;opacity:0.75;">Mechanisms</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-orgchem-domain="cip" role="menuitem">
+              <span>CIP Priority</span><span style="font-size:0.68rem;opacity:0.75;">R/S &amp; E/Z</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-orgchem-domain="fischer" role="menuitem">
+              <span>Fischer &amp; Haworth</span><span style="font-size:0.68rem;opacity:0.75;">Sugars</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-orgchem-domain="chair" role="menuitem">
+              <span>Chair &amp; Newman</span><span style="font-size:0.68rem;opacity:0.75;">Conformers</span>
+            </button>
+          </div>
+        </div>
         
         <div class="subtab-dropdown-wrap" id="techSubtabWrap">
           <button type="button" class="subtab-btn" id="techSubtabBtn" aria-haspopup="true" aria-expanded="false">
@@ -9791,17 +9809,88 @@
   <section id="view-labs" class="view-section">
     <div class="container">
       <div class="subtab-bar" id="vlabTabs">
-        <button type="button" class="subtab-btn active" data-vlab="titration">Titration Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="beer">UV-Vis Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="chrom">Chromatography Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="kinetics">Chemical Kinetics Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="cft">Crystal Field &amp; Coordination</button>
-        <button type="button" class="subtab-btn" data-vlab="electrochem">Electrochemistry</button>
-        <button type="button" class="subtab-btn" data-vlab="phase">Phase Diagram</button>
-        <button type="button" class="subtab-btn" data-vlab="speciation">Speciation &amp; Extraction</button>
-        <button type="button" class="subtab-btn" data-vlab="biomolecules">Biomolecules Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="soil">Soil Chemistry Lab</button>
-        <button type="button" class="subtab-btn" data-vlab="envchem">Environmental Chem</button>
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-analytical">
+          <button type="button" class="subtab-btn active" id="vlabHubBtn-analytical" data-vlab-hub="analytical" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-analytical">Analytical: Titration</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-analytical" role="menu">
+            <button type="button" class="subtab-dropdown-item active" data-vlab="titration" role="menuitem">
+              <span>Titration</span><span style="font-size:0.68rem;opacity:0.75;">Acid–Base</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="beer" role="menuitem">
+              <span>UV-Vis</span><span style="font-size:0.68rem;opacity:0.75;">Calibration</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="chrom" role="menuitem">
+              <span>Chromatography</span><span style="font-size:0.68rem;opacity:0.75;">TLC &amp; Column</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="speciation" role="menuitem">
+              <span>Speciation &amp; Extraction</span><span style="font-size:0.68rem;opacity:0.75;">pH α / log D</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-physinorg">
+          <button type="button" class="subtab-btn" id="vlabHubBtn-physinorg" data-vlab-hub="physinorg" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-physinorg">Physical &amp; Inorganic</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-physinorg" role="menu">
+            <button type="button" class="subtab-dropdown-item" data-vlab="kinetics" role="menuitem">
+              <span>Reaction Kinetics</span><span style="font-size:0.68rem;opacity:0.75;">Rate &amp; Eₐ</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="phase" role="menuitem">
+              <span>Phase Diagram</span><span style="font-size:0.68rem;opacity:0.75;">P–T Curves</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="electrochem" role="menuitem">
+              <span>Electrochemistry</span><span style="font-size:0.68rem;opacity:0.75;">Nernst Cell</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="cft" role="menuitem">
+              <span>Crystal Field (CFT)</span><span style="font-size:0.68rem;opacity:0.75;">d-Orbitals</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-biomolecules">
+          <button type="button" class="subtab-btn" id="vlabHubBtn-biomolecules" data-vlab-hub="biomolecules" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-biomolecules">Biomolecules</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-biomolecules" role="menu">
+            <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="carbs" role="menuitem">
+              <span>Carbohydrates</span><span style="font-size:0.68rem;opacity:0.75;">DNS &amp; [α]D</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="lipids" role="menuitem">
+              <span>Lipids</span><span style="font-size:0.68rem;opacity:0.75;">Bilayer Tₘ</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="enzymes" role="menuitem">
+              <span>Proteins &amp; Enzymes</span><span style="font-size:0.68rem;opacity:0.75;">Kinetics</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="nucleic" role="menuitem">
+              <span>Nucleic Acids</span><span style="font-size:0.68rem;opacity:0.75;">DNA Tₘ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-envsoil">
+          <button type="button" class="subtab-btn" id="vlabHubBtn-envsoil" data-vlab-hub="envsoil" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-envsoil">Env &amp; Soil</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-envsoil" role="menu">
+            <button type="button" class="subtab-dropdown-item" data-vlab="soil" role="menuitem">
+              <span>Soil Fertility &amp; Liming</span><span style="font-size:0.68rem;opacity:0.75;">CEC &amp; NPK</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="watershed" role="menuitem">
+              <span>Watershed &amp; Remediation</span><span style="font-size:0.68rem;opacity:0.75;">DO / Metals</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="ocean" role="menuitem">
+              <span>Ocean CO₂ &amp; Acidification</span><span style="font-size:0.68rem;opacity:0.75;">Ω(arag)</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="leaching" role="menuitem">
+              <span>Soil Leaching &amp; Phyto</span><span style="font-size:0.68rem;opacity:0.75;">Eₕ–pH</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="smog" role="menuitem">
+              <span>Photochemical Smog &amp; O₃</span><span style="font-size:0.68rem;opacity:0.75;">NOₓ / VOC</span>
+            </button>
+          </div>
+        </div>
       </div>
       
       <div class="lab-grid">
@@ -9949,7 +10038,7 @@
 
           <!-- Lab 2B: Biomolecules Lab (4 Toggleable Sub-Labs) -->
           <div id="vlabControls-biomolecules" style="display:none;">
-            <h4 style="margin-bottom:8px;font-size:0.95rem;">Biomolecules Lab</h4>
+            <h4 id="bioSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Carbohydrates</h4>
             <div class="tech-domain-pills" id="bioSubPills" style="margin-bottom:12px;">
               <button type="button" class="chip-btn active" data-bio-sub="carbs">Carbohydrates</button>
               <button type="button" class="chip-btn" data-bio-sub="lipids">Lipids</button>
@@ -10150,7 +10239,7 @@
 
           <!-- Lab 3B: Environmental Chemistry Lab (4 Toggleable Sub-Labs) -->
           <div id="vlabControls-envchem" style="display:none;">
-            <h4 style="margin-bottom:8px;font-size:0.95rem;">Environmental Chemistry</h4>
+            <h4 id="envSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Watershed &amp; Remediation</h4>
             <div class="tech-domain-pills" id="envSubPills" style="margin-bottom:12px;">
               <button type="button" class="chip-btn active" data-env-sub="watershed">Watershed</button>
               <button type="button" class="chip-btn" data-env-sub="ocean">Ocean CO₂</button>
@@ -10163,9 +10252,9 @@
               <div class="field-group">
                 <label for="envWsMode">Watershed Module</label>
                 <select id="envWsMode" class="input-box">
-                  <option value="dosag" selected>B: Eutrophication &amp; DO Sag</option>
-                  <option value="metal">C: Heavy Metal Precip. &amp; Carbon</option>
-                  <option value="acidrain">A: Acid Rain &amp; CaCO₃ Buffering</option>
+                  <option value="dosag" selected>Eutrophication &amp; DO Sag</option>
+                  <option value="metal">Heavy Metal Precip. &amp; Carbon</option>
+                  <option value="acidrain">Acid Rain &amp; CaCO₃ Buffering</option>
                 </select>
               </div>
 
@@ -11051,14 +11140,14 @@
     const swapBtn = document.getElementById("swapUnitsBtn");
     if (swapBtn) swapBtn.innerHTML = UI_ICONS.swap;
 
-    ["#techSubtabBtn", "#otherSubtabBtn", "[data-drawer-target]", "#molExtBtn"].forEach(function(sel) {
+    ["#orgChemSubtabBtn", "#techSubtabBtn", "#otherSubtabBtn", "#vlabTabs .subtab-btn", "[data-drawer-target]", "#molExtBtn"].forEach(function(sel) {
       document.querySelectorAll(sel).forEach(function(el) {
         if (el.innerHTML.indexOf("▾") !== -1) {
           el.innerHTML = el.innerHTML.replace(/\s*▾/g, " " + UI_ICONS.chevronDown);
         }
       });
     });
-
+    
     const molFileBtn = document.getElementById("molImportFileBtn");
     if (molFileBtn) molFileBtn.innerHTML = UI_ICONS.upload + " File";
     const mol3dImport = document.getElementById("mol3dImportBtn");
@@ -11843,7 +11932,7 @@ let autoUnlocked = false;
     if (!row) return;
     const shuffled = QUICK_SUGGESTIONS_POOL.slice().sort(function() { return Math.random() - 0.5; }).slice(0, 5);
     row.innerHTML = '<span>Try:</span>' + shuffled.map(function(s, i) {
-      return '<button type="button" class="chip-btn" data-qs-idx="' + i + '">' + s.label + "</button>";
+      return '<button type="button" class="chip-btn" data-qs-idx="' + i + '"><span>' + s.label + "</span></button>";
     }).join("") + '<button type="button" class="chip-btn" id="refreshQuickBtn" title="Shuffle suggestions" aria-label="Shuffle suggestions" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>';
     onEl("refreshQuickBtn", "click", renderQuickSuggestions);
 
@@ -13808,12 +13897,24 @@ let autoUnlocked = false;
     chair: "Chair Conformation & Newman Projection"
   };
 
+  const ORGCHEM_SHORT_META = {
+    mech: "Reaction Predictor",
+    cip: "CIP Priority",
+    fischer: "Fischer & Haworth",
+    chair: "Chair & Newman"
+  };
+
   function activateOrgChemDomain(domain) {
     if (!ORGCHEM_DOMAIN_META[domain]) domain = "mech";
     activeOrgChemDomain = domain;
     const heading = document.getElementById("orgChemDomainHeading");
     if (heading) heading.textContent = ORGCHEM_DOMAIN_META[domain];
+    const lbl = document.getElementById("orgChemTabLabel");
+    if (lbl) lbl.textContent = "OrgChem: " + (ORGCHEM_SHORT_META[domain] || ORGCHEM_DOMAIN_META[domain]);
 
+    document.querySelectorAll("#orgChemSubtabMenu [data-orgchem-domain]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.orgchemDomain === domain);
+    });
     document.querySelectorAll("#orgChemDomainPills [data-orgchem-domain]").forEach(function(b) {
       b.classList.toggle("active", b.dataset.orgchemDomain === domain);
     });
@@ -13821,7 +13922,7 @@ let autoUnlocked = false;
       sec.classList.toggle("active", sec.id === "orgchem-domain-" + domain);
     });
   }
-
+  
   function activateLabSubtab(subtabId, subDomain) {
     if (subtabId === "balancer" || subtabId === "yield") subtabId = "stoichiometry";
     if (subtabId === "proximate") { subtabId = "technical"; subDomain = subDomain || "foods"; }
@@ -13847,7 +13948,8 @@ let autoUnlocked = false;
       const matchesDirect = b.dataset.subtab === subtabId;
       const matchesTech = subtabId === "technical" && b.id === "techSubtabBtn";
       const matchesOther = subtabId === "othercalc" && b.id === "otherSubtabBtn";
-      b.classList.toggle("active", matchesDirect || matchesTech || matchesOther);
+      const matchesOrgChem = subtabId === "orgchem" && b.id === "orgChemSubtabBtn";
+      b.classList.toggle("active", matchesDirect || matchesTech || matchesOther || matchesOrgChem);
     });
     document.querySelectorAll("#view-labassist .tool-panel").forEach(function(p) {
       p.classList.toggle("active", p.id === "subtab-" + subtabId);
@@ -14419,21 +14521,30 @@ let autoUnlocked = false;
     const otherBtn = document.getElementById("otherSubtabBtn");
     const otherMenu = document.getElementById("otherSubtabMenu");
     const otherWrap = document.getElementById("otherSubtabWrap");
+    const orgChemBtn = document.getElementById("orgChemSubtabBtn");
+    const orgChemMenu = document.getElementById("orgChemSubtabMenu");
+    const orgChemWrap = document.getElementById("orgChemSubtabWrap");
 
     function closeAllSubtabMenus() {
       if (techMenu) techMenu.classList.remove("open");
       if (techBtn) techBtn.setAttribute("aria-expanded", "false");
       if (otherMenu) otherMenu.classList.remove("open");
       if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+      if (orgChemMenu) orgChemMenu.classList.remove("open");
+      if (orgChemBtn) orgChemBtn.setAttribute("aria-expanded", "false");
     }
-
+    
     function syncLabSubtabsMenuState() {
       const labSub = document.getElementById("labSubtabs");
       if (!labSub) return;
-      const open = Boolean((techMenu && techMenu.classList.contains("open")) || (otherMenu && otherMenu.classList.contains("open")));
+      const open = Boolean(
+        (techMenu && techMenu.classList.contains("open")) ||
+        (otherMenu && otherMenu.classList.contains("open")) ||
+        (orgChemMenu && orgChemMenu.classList.contains("open"))
+      );
       labSub.classList.toggle("menu-open", open);
     }
-
+    
     function positionSubtabMenu(btn, menu) {
       if (!btn || !menu) return;
       if (window.matchMedia("(max-width: 640px)").matches) {
@@ -14462,12 +14573,32 @@ let autoUnlocked = false;
       if (techItem) {
         activateLabSubtab("technical", techItem.dataset.techDomain);
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
         return;
       }
       const otherItem = e.target.closest("#otherSubtabMenu [data-other-domain]");
       if (otherItem) {
         activateLabSubtab("othercalc", otherItem.dataset.otherDomain);
         closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
+        return;
+      }
+      const orgItem = e.target.closest("#orgChemSubtabMenu [data-orgchem-domain]");
+      if (orgItem) {
+        activateLabSubtab("orgchem", orgItem.dataset.orgchemDomain);
+        closeAllSubtabMenus();
+        syncLabSubtabsMenuState();
+        return;
+      }
+      if (e.target.closest("#orgChemSubtabBtn")) {
+        const willOpen = orgChemMenu && !orgChemMenu.classList.contains("open");
+        closeAllSubtabMenus();
+        if (orgChemMenu && willOpen) {
+          positionSubtabMenu(orgChemBtn, orgChemMenu);
+          orgChemMenu.classList.add("open");
+        }
+        if (orgChemBtn) orgChemBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        syncLabSubtabsMenuState();
         return;
       }
       if (e.target.closest("#techSubtabBtn")) {
@@ -14530,7 +14661,8 @@ let autoUnlocked = false;
     document.addEventListener("click", function(e) {
       const inTech = techWrap && techWrap.contains(e.target);
       const inOther = otherWrap && otherWrap.contains(e.target);
-      if (!inTech && !inOther) {
+      const inOrg = orgChemWrap && orgChemWrap.contains(e.target);
+      if (!inTech && !inOther && !inOrg) {
         closeAllSubtabMenus();
         syncLabSubtabsMenuState();
       }
@@ -20356,9 +20488,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (!node) return;
       qEl.innerHTML = node.q;
       optEl.innerHTML = node.opts.map(function(o, idx) {
-        return '<button type="button" class="chip-btn inorg-pg-opt" data-idx="' + idx + '">' + o[0] + "</button>";
+        return '<button type="button" class="chip-btn inorg-pg-opt" data-idx="' + idx + '"><span>' + o[0] + "</span></button>";
       }).join("");
-
+      
       optEl.querySelectorAll(".inorg-pg-opt").forEach(function(btn) {
         btn.addEventListener("click", function() {
           const target = node.opts[parseInt(btn.dataset.idx, 10)][1];
@@ -20397,7 +20529,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           ["Fe(Cp)₂ (D<sub>5d</sub>)", "D5d"], ["CO₂ (D<sub>∞h</sub>)", "Dinfh"], ["Allene (D<sub>2d</sub>)", "D2d"], ["C₆₀ (I<sub>h</sub>)", "Ih"]
         ];
         chips.innerHTML = quick.map(function(q) {
-          return '<button type="button" class="chip-btn inorg-pg-chip" data-pg="' + q[1] + '">' + q[0] + "</button>";
+          return '<button type="button" class="chip-btn inorg-pg-chip" data-pg="' + q[1] + '"><span>' + q[0] + "</span></button>";
         }).join("");
         chips.querySelectorAll(".inorg-pg-chip").forEach(function(b) {
           b.addEventListener("click", function() {
@@ -20598,10 +20730,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
     const MECH_PRESETS = {
       aliphatic: [
-        { label: "S<sub>N</sub>2 Primary", set: { mechSub: "1", mechLg: "good", mechNuc: "strong_weakbase", mechSolv: "aprotic", mechHeat: "0" } },
+        { label: "<span>S<sub>N</sub>2 Primary</span>", set: { mechSub: "1", mechLg: "good", mechNuc: "strong_weakbase", mechSolv: "aprotic", mechHeat: "0" } },
         { label: "E2 Hofmann", set: { mechSub: "2", mechLg: "good", mechNuc: "bulky_base", mechSolv: "protic", mechHeat: "1" } },
-        { label: "S<sub>N</sub>1 / E1", set: { mechSub: "3", mechLg: "good", mechNuc: "weak", mechSolv: "protic", mechHeat: "0" } },
-        { label: "E1<sub>cb</sub> (Aldol)", set: { mechSub: "ewg_beta", mechLg: "poor", mechNuc: "strong_base", mechSolv: "protic", mechHeat: "1" } }
+        { label: "<span>S<sub>N</sub>1 / E1</span>", set: { mechSub: "3", mechLg: "good", mechNuc: "weak", mechSolv: "protic", mechHeat: "0" } },
+        { label: "<span>E1<sub>cb</sub> (Aldol)</span>", set: { mechSub: "ewg_beta", mechLg: "poor", mechNuc: "strong_base", mechSolv: "protic", mechHeat: "1" } }
       ],
       alcohol_redox: [
         { label: "1° ROH + PCC", set: { redoxSub: "alc1", redoxReag: "pcc" } },
@@ -20617,7 +20749,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       ],
       aromatic: [
         { label: "EAS Nitration", set: { aromSub: "act_mod", aromReag: "eas_no2" } },
-        { label: "S<sub>N</sub>Ar (o/p EWG)", set: { aromSub: "deact_strong", aromReag: "snar_nuc", aromLg: "f", aromPos: "op" } },
+        { label: "<span>S<sub>N</sub>Ar (o/p EWG)</span>", set: { aromSub: "deact_strong", aromReag: "snar_nuc", aromLg: "f", aromPos: "op" } },
         { label: "Benzylic Oxid.", set: { aromSub: "act_weak", aromReag: "side_kmno4" } }
       ],
       carbonyl: [
@@ -28077,9 +28209,12 @@ function exportStructurePng(transparentArg) {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.parentElement.getBoundingClientRect();
-    const cssW = rect.width > 0 ? rect.width : (canvas.clientWidth || 600);
-    const cssH = rect.height > 0 ? rect.height : (canvas.clientHeight || 330);
+    const parent = canvas.parentElement;
+    const cs = parent ? getComputedStyle(parent) : null;
+    const hPad = cs ? (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) : 0;
+    const vPad = cs ? (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) : 0;
+    const cssW = parent && parent.clientWidth > 0 ? Math.max(1, parent.clientWidth - hPad) : (canvas.clientWidth || 600);
+    const cssH = parent && parent.clientHeight > 0 ? Math.max(1, parent.clientHeight - vPad) : (canvas.clientHeight || 330);
 
     canvas.dataset.cssW = String(cssW);
     canvas.dataset.cssH = String(cssH);
@@ -28113,28 +28248,97 @@ function exportStructurePng(transparentArg) {
     renderActiveVLab();
   }
   
-  function activateVLab(labId) {
-  stopAllVLabAnimations();
-  resetVLabViewport();
-  vlabState.active = labId;
+  const VLAB_HUB_DEFAULTS = {
+    analytical: "Analytical",
+    physinorg: "Physical & Inorganic",
+    biomolecules: "Biomolecules",
+    envsoil: "Env & Soil"
+  };
 
-  document.querySelectorAll("#vlabTabs .subtab-btn").forEach(function(b) {
-    b.classList.toggle("active", b.dataset.vlab === labId);
-  });
+  const VLAB_META_MAP = {
+    titration:  { hub: "analytical",   short: "Titration" },
+    beer:       { hub: "analytical",   short: "UV-Vis" },
+    chrom:      { hub: "analytical",   short: "Chromatography" },
+    speciation: { hub: "analytical",   short: "Speciation" },
+    kinetics:   { hub: "physinorg",    short: "Kinetics" },
+    phase:      { hub: "physinorg",    short: "Phase Diagram" },
+    electrochem:{ hub: "physinorg",    short: "Electrochemistry" },
+    cft:        { hub: "physinorg",    short: "Crystal Field" },
+    soil:       { hub: "envsoil",      short: "Soil Fertility" },
+    biomolecules: {
+      carbs:   { hub: "biomolecules", short: "Carbohydrates" },
+      lipids:  { hub: "biomolecules", short: "Lipids" },
+      enzymes: { hub: "biomolecules", short: "Proteins & Enzymes" },
+      nucleic: { hub: "biomolecules", short: "Nucleic Acids" }
+    },
+    envchem: {
+      watershed:{ hub: "envsoil", short: "Watershed",        full: "Watershed & Remediation" },
+      ocean:    { hub: "envsoil", short: "Ocean CO₂",        full: "Ocean CO₂ & Acidification" },
+      leaching: { hub: "envsoil", short: "Soil & Phyto",     full: "Soil Leaching & Phytoremediation" },
+      smog:     { hub: "envsoil", short: "Smog & O₃",        full: "Photochemical Smog & O₃" }
+    }
+  };
 
-  ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
-    const ctrl = document.getElementById("vlabControls-" + id);
-    if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
-  });
+  function activateVLab(labId, subId) {
+    stopAllVLabAnimations();
+    resetVLabViewport();
+    vlabState.active = labId;
 
-  const burBox = document.getElementById("buretteVisualBox");
-  if (burBox) burBox.style.display = labId === "titration" ? "flex" : "none";
-  resizeLabCanvas();
-  renderActiveVLab();
-  if (typeof window.refreshAllScrollCues === "function") {
-    requestAnimationFrame(window.refreshAllScrollCues);
+    if (labId === "biomolecules") {
+      const targetBio = subId || vlabState.bioSub || "carbs";
+      vlabState.bioSub = targetBio;
+      ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
+        const p = document.getElementById("bioPanel-" + id);
+        if (p) p.style.display = id === targetBio ? "block" : "none";
+      });
+      const bioHead = document.getElementById("bioSidebarHeading");
+      if (bioHead && VLAB_META_MAP.biomolecules[targetBio]) {
+        bioHead.textContent = VLAB_META_MAP.biomolecules[targetBio].short;
+      }
+    } else if (labId === "envchem") {
+      const targetEnv = subId || vlabState.envSub || "watershed";
+      vlabState.envSub = targetEnv;
+      ["watershed", "ocean", "leaching", "smog"].forEach(function(id) {
+        const p = document.getElementById("envPanel-" + id);
+        if (p) p.style.display = id === targetEnv ? "block" : "none";
+      });
+      const envHead = document.getElementById("envSidebarHeading");
+      if (envHead && VLAB_META_MAP.envchem[targetEnv]) {
+        envHead.textContent = VLAB_META_MAP.envchem[targetEnv].full;
+      }
+    }
+
+    const activeSub = labId === "biomolecules" ? vlabState.bioSub : (labId === "envchem" ? vlabState.envSub : null);
+    const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
+    const activeHub = meta ? meta.hub : "analytical";
+
+    Object.keys(VLAB_HUB_DEFAULTS).forEach(function(hubKey) {
+      const btn = document.getElementById("vlabHubBtn-" + hubKey);
+      const lbl = document.getElementById("vlabHubLabel-" + hubKey);
+      const isAct = hubKey === activeHub;
+      if (btn) btn.classList.toggle("active", isAct);
+      if (lbl) lbl.textContent = isAct && meta ? (VLAB_HUB_DEFAULTS[hubKey] + ": " + meta.short) : VLAB_HUB_DEFAULTS[hubKey];
+    });
+
+    document.querySelectorAll("#vlabTabs .subtab-dropdown-item").forEach(function(item) {
+      const matchLab = item.dataset.vlab === labId;
+      const matchSub = !item.dataset.vlabSub || item.dataset.vlabSub === activeSub;
+      item.classList.toggle("active", matchLab && matchSub);
+    });
+
+    ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation"].forEach(function(id) {
+      const ctrl = document.getElementById("vlabControls-" + id);
+      if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
+    });
+
+    const burBox = document.getElementById("buretteVisualBox");
+    if (burBox) burBox.style.display = labId === "titration" ? "flex" : "none";
+    resizeLabCanvas();
+    renderActiveVLab();
+    if (typeof window.refreshAllScrollCues === "function") {
+      requestAnimationFrame(window.refreshAllScrollCues);
+    }
   }
-}
   
   function computeTitrationPH(acidType, ca, va, cb, vb) {
     const kw = 1e-14;
@@ -28286,7 +28490,7 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").innerHTML =
       "Around the half-equivalence point (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pK<sub>a</sub>. At equivalence, conjugate base hydrolysis shifts pH above 7.0 for weak acids. Toggle ΔpH/ΔV to locate the inflection peak directly.";
     
-    const padL = 54, padR = 20, padT = 30, padB = 40;
+    const padL = 52, padR = 24, padT = showDeriv ? 28 : 16, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
 
     ctx.strokeStyle = gridColor;
@@ -29032,7 +29236,7 @@ function exportStructurePng(transparentArg) {
     document.getElementById("labConceptText").textContent =
       "Higher CEC soils hold more reserve acidity (exchangeable H⁺ and Al³⁺), requiring higher CaCO₃ rates to reach optimal pH (6.0–6.5) where N, P, and K availability peaks.";
 
-    const padL = 54, padR = 24, padT = 26, padB = 40;
+    const padL = 52, padR = 24, padT = 16, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
 
     ctx.strokeStyle = gridColor;
@@ -30684,11 +30888,64 @@ function exportStructurePng(transparentArg) {
   }
   
   function setupVirtualLabs() {
-    onEl("vlabTabs", "click", function(e) {
-      const btn = e.target.closest(".subtab-btn");
-      if (btn) activateVLab(btn.dataset.vlab);
-    });
-
+    const vlabTabsEl = document.getElementById("vlabTabs");
+    function closeAllVlabMenus() {
+      if (!vlabTabsEl) return;
+      vlabTabsEl.querySelectorAll(".subtab-dropdown-menu").forEach(function(m) { m.classList.remove("open"); });
+      vlabTabsEl.querySelectorAll("[data-vlab-hub]").forEach(function(b) { b.setAttribute("aria-expanded", "false"); });
+      vlabTabsEl.classList.remove("menu-open");
+    }
+    function positionVlabMenu(btn, menu) {
+      if (!btn || !menu) return;
+      if (window.matchMedia("(max-width: 640px)").matches) {
+        const rect = btn.getBoundingClientRect();
+        const menuW = 225;
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12));
+        menu.style.position = "fixed";
+        menu.style.top = Math.round(rect.bottom + 6) + "px";
+        menu.style.left = Math.round(left) + "px";
+        menu.style.right = "auto";
+        menu.style.zIndex = "90";
+      } else {
+        menu.style.position = "";
+        menu.style.top = "";
+        menu.style.left = "";
+        menu.style.right = "";
+        menu.style.zIndex = "";
+      }
+    }
+    if (vlabTabsEl) {
+      vlabTabsEl.addEventListener("scroll", closeAllVlabMenus, { passive: true });
+      window.addEventListener("resize", closeAllVlabMenus);
+      vlabTabsEl.addEventListener("click", function(e) {
+        const item = e.target.closest(".subtab-dropdown-item[data-vlab]");
+        if (item) {
+          closeAllVlabMenus();
+          activateVLab(item.dataset.vlab, item.dataset.vlabSub || null);
+          return;
+        }
+        const hubBtn = e.target.closest("[data-vlab-hub]");
+        if (hubBtn) {
+          const hubKey = hubBtn.dataset.vlabHub;
+          const menu = document.getElementById("vlabHubMenu-" + hubKey);
+          const willOpen = menu && !menu.classList.contains("open");
+          closeAllVlabMenus();
+          if (menu && willOpen) {
+            positionVlabMenu(hubBtn, menu);
+            menu.classList.add("open");
+            hubBtn.setAttribute("aria-expanded", "true");
+            vlabTabsEl.classList.add("menu-open");
+          }
+        }
+      });
+      document.addEventListener("click", function(e) {
+        if (!vlabTabsEl.contains(e.target)) closeAllVlabMenus();
+      });
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") closeAllVlabMenus();
+      });
+    }
+    
     const labCanvas = document.getElementById("labCanvas");
     onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.05); });
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.05); });
@@ -31057,20 +31314,6 @@ function exportStructurePng(transparentArg) {
     onEl("beerConcUnit", "change", renderActiveVLab);
     onEl("beerUnkAbsNum", "input", renderActiveVLab);
     onEl("beerDilFactor", "input", renderActiveVLab);
-    onEl("bioSubPills", "click", function(e) {
-      const btn = e.target.closest("[data-bio-sub]");
-      if (!btn) return;
-      vlabState.bioSub = btn.dataset.bioSub;
-      document.querySelectorAll("#bioSubPills [data-bio-sub]").forEach(function(b) {
-        b.classList.toggle("active", b === btn);
-      });
-      ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
-        const p = document.getElementById("bioPanel-" + id);
-        if (p) p.style.display = id === vlabState.bioSub ? "block" : "none";
-      });
-      renderActiveVLab();
-    });
-
     onEl("bioCarbMode", "change", function() {
       const isMut = document.getElementById("bioCarbMode").value === "mutarotation";
       document.getElementById("bioCarbDnsBox").style.display = isMut ? "none" : "block";
@@ -31132,20 +31375,6 @@ function exportStructurePng(transparentArg) {
     onEl("soilTexture", "change", renderActiveVLab);
     onEl("soilCrop", "change", renderActiveVLab);
     bindRangeAndNumber("soilInitPh", "soilInitPhNum", renderActiveVLab);
-    onEl("envSubPills", "click", function(e) {
-      const btn = e.target.closest("[data-env-sub]");
-      if (!btn) return;
-      vlabState.envSub = btn.dataset.envSub;
-      document.querySelectorAll("#envSubPills [data-env-sub]").forEach(function(b) {
-        b.classList.toggle("active", b === btn);
-      });
-      ["watershed", "ocean", "leaching", "smog"].forEach(function(id) {
-        const p = document.getElementById("envPanel-" + id);
-        if (p) p.style.display = id === vlabState.envSub ? "block" : "none";
-      });
-      renderActiveVLab();
-    });
-
     onEl("envWsMode", "change", function() {
       const m = document.getElementById("envWsMode").value;
       document.getElementById("envWsDosagBox").style.display = m === "dosag" ? "block" : "none";
@@ -31925,11 +32154,11 @@ function exportStructurePng(transparentArg) {
 
     if (document.getElementById("view-labs")?.classList.contains("active")) {
       if (/^[1-9]$/.test(e.key)) {
-        const tabs = document.querySelectorAll("#vlabTabs .subtab-btn");
+        const tabs = document.querySelectorAll("#vlabTabs .subtab-dropdown-item[data-vlab]");
         const target = tabs[parseInt(e.key, 10) - 1];
         if (target) {
           e.preventDefault();
-          activateVLab(target.dataset.vlab);
+          activateVLab(target.dataset.vlab, target.dataset.vlabSub || null);
         }
         return;
       }
