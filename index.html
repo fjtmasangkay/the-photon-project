@@ -2811,6 +2811,13 @@
     display: flex;
   }
 
+  .subtab-bar .subtab-dropdown-menu {
+    min-width: 282px;
+    max-width: calc(100vw - 24px);
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
   .subtab-dropdown-item {
     background: transparent;
     border: none;
@@ -2824,9 +2831,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
   }
 
+  .subtab-dropdown-item > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .subtab-dropdown-item > span:last-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+    text-align: right;
+  }
+  
   .subtab-dropdown-item:hover {
     background: var(--bg-tertiary);
   }
@@ -4634,6 +4654,7 @@
     }
 
     #vlabTabs .subtab-btn,
+    #vlabTabs .subtab-dropdown-wrap,
     .tech-domain-pills .chip-btn {
       white-space: nowrap;
       flex-shrink: 0;
@@ -9871,7 +9892,7 @@
 
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-envsoil">
           <button type="button" class="subtab-btn" id="vlabHubBtn-envsoil" data-vlab-hub="envsoil" aria-haspopup="true" aria-expanded="false">
-            <span id="vlabHubLabel-envsoil">Env &amp; Soil</span> ▾
+            <span id="vlabHubLabel-envsoil">Environmental &amp; Soils</span> ▾
           </button>
           <div class="subtab-dropdown-menu" id="vlabHubMenu-envsoil" role="menu">
             <button type="button" class="subtab-dropdown-item" data-vlab="soil" role="menuitem">
@@ -14549,7 +14570,7 @@ let autoUnlocked = false;
       if (!btn || !menu) return;
       if (window.matchMedia("(max-width: 640px)").matches) {
         const rect = btn.getBoundingClientRect();
-        const menuW = 225;
+        const menuW = Math.min(window.innerWidth - 24, Math.max(282, menu.offsetWidth || 282));
         const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12));
         menu.style.position = "fixed";
         menu.style.top = Math.round(rect.bottom + 6) + "px";
@@ -14594,8 +14615,8 @@ let autoUnlocked = false;
         const willOpen = orgChemMenu && !orgChemMenu.classList.contains("open");
         closeAllSubtabMenus();
         if (orgChemMenu && willOpen) {
-          positionSubtabMenu(orgChemBtn, orgChemMenu);
           orgChemMenu.classList.add("open");
+          positionSubtabMenu(orgChemBtn, orgChemMenu);
         }
         if (orgChemBtn) orgChemBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
         syncLabSubtabsMenuState();
@@ -14605,8 +14626,8 @@ let autoUnlocked = false;
         const willOpen = techMenu && !techMenu.classList.contains("open");
         closeAllSubtabMenus();
         if (techMenu && willOpen) {
-          positionSubtabMenu(techBtn, techMenu);
           techMenu.classList.add("open");
+          positionSubtabMenu(techBtn, techMenu);
         }
         if (techBtn) techBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
         syncLabSubtabsMenuState();
@@ -14616,8 +14637,8 @@ let autoUnlocked = false;
         const willOpen = otherMenu && !otherMenu.classList.contains("open");
         closeAllSubtabMenus();
         if (otherMenu && willOpen) {
-          positionSubtabMenu(otherBtn, otherMenu);
           otherMenu.classList.add("open");
+          positionSubtabMenu(otherBtn, otherMenu);
         }
         if (otherBtn) otherBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
         syncLabSubtabsMenuState();
@@ -28252,7 +28273,7 @@ function exportStructurePng(transparentArg) {
     analytical: "Analytical",
     physinorg: "Physical & Inorganic",
     biomolecules: "Biomolecules",
-    envsoil: "Env & Soil"
+    envsoil: "Environmental & Soils"
   };
 
   const VLAB_META_MAP = {
@@ -30899,7 +30920,7 @@ function exportStructurePng(transparentArg) {
       if (!btn || !menu) return;
       if (window.matchMedia("(max-width: 640px)").matches) {
         const rect = btn.getBoundingClientRect();
-        const menuW = 225;
+        const menuW = Math.min(window.innerWidth - 24, Math.max(282, menu.offsetWidth || 282));
         const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12));
         menu.style.position = "fixed";
         menu.style.top = Math.round(rect.bottom + 6) + "px";
@@ -30931,8 +30952,8 @@ function exportStructurePng(transparentArg) {
           const willOpen = menu && !menu.classList.contains("open");
           closeAllVlabMenus();
           if (menu && willOpen) {
-            positionVlabMenu(hubBtn, menu);
             menu.classList.add("open");
+            positionVlabMenu(hubBtn, menu);
             hubBtn.setAttribute("aria-expanded", "true");
             vlabTabsEl.classList.add("menu-open");
           }
