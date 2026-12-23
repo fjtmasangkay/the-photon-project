@@ -34540,13 +34540,18 @@ const emSimState = {
     carbT: 0,
     carbSugars: [],
     carbEnzs: [],
-    lipids: [],
+    carbMuts: [],
+    lipidsTop: [],
+    lipidsBot: [],
+    lipWaters: [],
+    lipProbes: [],
     enzMols: [],
     enzSubs: [],
     enzInhs: [],
     enzProds: [],
     naTemp: 55,
-    naDir: 1
+    naDir: 1,
+    naAutoSweep: true
   };
 
   function initBioViz() {
@@ -34555,50 +34560,85 @@ const emSimState = {
     bioVizState.carbT = 0;
 
     bioVizState.carbSugars = [];
-    for (let i = 0; i < 10; i++) {
-      const ang = (i * 2.1) % (Math.PI * 2);
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * 2.15) % (Math.PI * 2);
       bioVizState.carbSugars.push({
-        x: 0.14 + ((i * 0.23) % 0.72),
-        y: 0.18 + ((i * 0.31) % 0.64),
-        vx: Math.cos(ang) * 0.08,
-        vy: Math.sin(ang) * 0.08,
-        cleaved: false
-      });
-    }
-    bioVizState.carbEnzs = [];
-    for (let i = 0; i < 4; i++) {
-      const ang = (i * 1.6 + 0.5) % (Math.PI * 2);
-      bioVizState.carbEnzs.push({
-        x: 0.2 + i * 0.18,
-        y: 0.25 + ((i * 0.27) % 0.5),
-        vx: Math.cos(ang) * 0.14,
-        vy: Math.sin(ang) * 0.14
+        x: 0.14 + ((i * 0.25) % 0.72),
+        y: 0.18 + ((i * 0.31) % 0.56),
+        vx: Math.cos(ang) * 0.075,
+        vy: Math.sin(ang) * 0.075,
+        cleaved: false,
+        flash: 0
       });
     }
 
-    bioVizState.lipids = [];
+    bioVizState.carbEnzs = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * 1.65 + 0.4) % (Math.PI * 2);
+      bioVizState.carbEnzs.push({
+        x: 0.16 + ((i * 0.19) % 0.68),
+        y: 0.22 + ((i * 0.29) % 0.54),
+        vx: Math.cos(ang) * 0.15,
+        vy: Math.sin(ang) * 0.15
+      });
+    }
+
+    const initAnomer = document.getElementById("bioMutAnomer")?.value || "alpha";
+    bioVizState.carbMuts = [];
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * 2.0 + 0.3) % (Math.PI * 2);
+      bioVizState.carbMuts.push({
+        x: 0.12 + ((i * 0.23) % 0.76),
+        y: 0.18 + ((i * 0.27) % 0.58),
+        vx: Math.cos(ang) * 0.09,
+        vy: Math.sin(ang) * 0.09,
+        form: initAnomer,
+        openTimer: 0
+      });
+    }
+
+    bioVizState.lipidsTop = [];
+    bioVizState.lipidsBot = [];
     for (let i = 0; i < 12; i++) {
-      bioVizState.lipids.push({
-        phase: i * 0.65,
-        jx: 0,
-        jy: 0
+      bioVizState.lipidsTop.push({ xFrac: (i + 0.5) / 12, phase: i * 0.62, dir: 1 });
+      bioVizState.lipidsBot.push({ xFrac: (i + 0.5) / 12, phase: i * 0.78 + 1.1, dir: -1 });
+    }
+    bioVizState.lipWaters = [];
+    for (let i = 0; i < 12; i++) {
+      const isTop = i < 6;
+      bioVizState.lipWaters.push({
+        x: 0.08 + ((i * 0.17) % 0.84),
+        y: isTop ? (0.06 + (i % 3) * 0.04) : (0.84 + (i % 3) * 0.04),
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.09),
+        vy: ((i % 3 === 0 ? 1 : -1) * 0.05),
+        top: isTop
+      });
+    }
+    bioVizState.lipProbes = [];
+    for (let i = 0; i < 4; i++) {
+      bioVizState.lipProbes.push({
+        x: 0.18 + i * 0.21,
+        y: i % 2 === 0 ? 0.10 : 0.90,
+        vx: ((i % 2 === 0 ? 1 : -1) * 0.06),
+        vy: (i % 2 === 0 ? 0.16 : -0.16)
       });
     }
 
     bioVizState.enzMols = [
-      { x: 0.28, y: 0.32, state: "free", timer: 0, rState: 0 },
-      { x: 0.68, y: 0.34, state: "free", timer: 0, rState: 0 },
-      { x: 0.32, y: 0.68, state: "free", timer: 0, rState: 0 },
-      { x: 0.68, y: 0.68, state: "free", timer: 0, rState: 0 }
+      { x: 0.28, y: 0.30, vx: 0.03, vy: 0.02, state: "free", timer: 0, rState: 0, flash: 0 },
+      { x: 0.68, y: 0.32, vx: -0.03, vy: 0.025, state: "free", timer: 0, rState: 0, flash: 0 },
+      { x: 0.30, y: 0.66, vx: 0.025, vy: -0.03, state: "free", timer: 0, rState: 0, flash: 0 },
+      { x: 0.68, y: 0.66, vx: -0.025, vy: -0.025, state: "free", timer: 0, rState: 0, flash: 0 }
     ];
     bioVizState.enzSubs = [];
     for (let i = 0; i < 14; i++) {
       const ang = (i * 1.9) % (Math.PI * 2);
       bioVizState.enzSubs.push({
         x: 0.1 + ((i * 0.29) % 0.8),
-        y: 0.14 + ((i * 0.37) % 0.72),
-        vx: Math.cos(ang) * 0.15,
-        vy: Math.sin(ang) * 0.15
+        y: 0.14 + ((i * 0.37) % 0.68),
+        vx: Math.cos(ang) * 0.17,
+        vy: Math.sin(ang) * 0.17,
+        dockedTo: -1
       });
     }
     bioVizState.enzInhs = [];
@@ -34606,17 +34646,20 @@ const emSimState = {
       const ang = (i * 2.4 + 0.7) % (Math.PI * 2);
       bioVizState.enzInhs.push({
         x: 0.14 + ((i * 0.21) % 0.72),
-        y: 0.16 + ((i * 0.33) % 0.68),
-        vx: Math.cos(ang) * 0.13,
-        vy: Math.sin(ang) * 0.13
+        y: 0.16 + ((i * 0.33) % 0.64),
+        vx: Math.cos(ang) * 0.15,
+        vy: Math.sin(ang) * 0.15,
+        dockedTo: -1
       });
     }
     bioVizState.enzProds = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       bioVizState.enzProds.push({ x: 0.5, y: 0.5, vx: 0.1, vy: -0.1, life: 0 });
     }
+
     bioVizState.naTemp = 50;
     bioVizState.naDir = 1;
+    bioVizState.naAutoSweep = true;
   }
 
   function stepBioViz(dt) {
@@ -34625,30 +34668,83 @@ const emSimState = {
 
     if (sub === "carbs") {
       const p = getBioCarbParams();
-      const maxCycle = p.mode === "mutarotation" ? Math.max(2, Math.min(120, p.tHalf * 4.5)) : 40;
-      const rateScale = p.mode === "mutarotation" ? (maxCycle / 9) : 3.2;
-      bioVizState.carbT += dt * rateScale;
-      if (bioVizState.carbT > maxCycle) {
-        bioVizState.carbT = 0;
-        bioVizState.carbSugars.forEach(function(s) { s.cleaved = false; });
-      }
-      const prog = 1 - Math.exp(-p.kCur * bioVizState.carbT);
-      const targetCleaved = Math.round(prog * bioVizState.carbSugars.length);
+      const tScale = 0.65 + ((p.tempC - 15) / 40) * 1.15;
 
-      bioVizState.carbEnzs.forEach(function(e) {
-        e.x += e.vx * dt; e.y += e.vy * dt;
-        if (e.x < 0.10) { e.x = 0.10; e.vx = Math.abs(e.vx); }
-        if (e.x > 0.90) { e.x = 0.90; e.vx = -Math.abs(e.vx); }
+      if (p.mode === "mutarotation") {
+        const maxCycle = Math.max(2, Math.min(120, p.tHalf * 4.5));
+        bioVizState.carbT += dt * (maxCycle / 9);
+        if (bioVizState.carbT > maxCycle) {
+          const resetAn = document.getElementById("bioMutAnomer")?.value || "alpha";
+          bioVizState.carbT = 0;
+          bioVizState.carbMuts.forEach(function(m) { m.form = resetAn; m.openTimer = 0; });
+        }
+
+        const flipRate = Math.min(2.6, 0.22 + p.kCur * 3.8);
+        bioVizState.carbMuts.forEach(function(m, idx) {
+          m.x += m.vx * tScale * dt;
+          m.y += m.vy * tScale * dt;
+          if (m.x < 0.10) { m.x = 0.10; m.vx = Math.abs(m.vx); }
+          if (m.x > 0.90) { m.x = 0.90; m.vx = -Math.abs(m.vx); }
+          if (m.y < 0.14) { m.y = 0.14; m.vy = Math.abs(m.vy); }
+          if (m.y > 0.78) { m.y = 0.78; m.vy = -Math.abs(m.vy); }
+
+          if (m.form === "open") {
+            m.openTimer -= dt;
+            if (m.openTimer <= 0) {
+              const chooseBeta = ((idx * 37 + Math.round(emSimState.t * 100)) % 100) < 64;
+              m.form = chooseBeta ? "beta" : "alpha";
+            }
+          } else {
+            const pOpen = dt * flipRate * (m.form === "alpha" ? 1.18 : 0.66);
+            if (((Math.sin(emSimState.t * 13.7 + idx * 4.1) + 1) * 0.5) < pOpen * 1.6) {
+              m.form = "open";
+              m.openTimer = 0.42;
+            }
+          }
+        });
+        return;
+      }
+
+      const dose = Math.max(0.5, parseFloat(document.getElementById("bioCarbEnzDose")?.value) || 2.0);
+      const nEnz = Math.max(2, Math.min(8, Math.round(dose * 0.85)));
+      bioVizState.carbT += dt * 3.2;
+      if (bioVizState.carbT > 40) {
+        bioVizState.carbT = 0;
+        bioVizState.carbSugars.forEach(function(s) { s.cleaved = false; s.flash = 0; });
+      }
+      const maxCleaved = Math.round((1 - Math.exp(-p.kCur * bioVizState.carbT)) * bioVizState.carbSugars.length);
+      let curCleaved = bioVizState.carbSugars.filter(function(s) { return s.cleaved; }).length;
+
+      for (let i = 0; i < nEnz; i++) {
+        const e = bioVizState.carbEnzs[i];
+        e.x += e.vx * tScale * dt;
+        e.y += e.vy * tScale * dt;
+        if (e.x < 0.08) { e.x = 0.08; e.vx = Math.abs(e.vx); }
+        if (e.x > 0.92) { e.x = 0.92; e.vx = -Math.abs(e.vx); }
         if (e.y < 0.14) { e.y = 0.14; e.vy = Math.abs(e.vy); }
-        if (e.y > 0.86) { e.y = 0.86; e.vy = -Math.abs(e.vy); }
-      });
-      bioVizState.carbSugars.forEach(function(s, idx) {
-        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (e.y > 0.78) { e.y = 0.78; e.vy = -Math.abs(e.vy); }
+      }
+
+      bioVizState.carbSugars.forEach(function(s) {
+        s.x += s.vx * tScale * dt;
+        s.y += s.vy * tScale * dt;
         if (s.x < 0.10) { s.x = 0.10; s.vx = Math.abs(s.vx); }
         if (s.x > 0.90) { s.x = 0.90; s.vx = -Math.abs(s.vx); }
         if (s.y < 0.16) { s.y = 0.16; s.vy = Math.abs(s.vy); }
-        if (s.y > 0.84) { s.y = 0.84; s.vy = -Math.abs(s.vy); }
-        if (idx < targetCleaved) s.cleaved = true;
+        if (s.y > 0.78) { s.y = 0.78; s.vy = -Math.abs(s.vy); }
+        if (s.flash > 0) s.flash = Math.max(0, s.flash - dt * 1.8);
+
+        if (!s.cleaved && curCleaved <= maxCleaved) {
+          for (let i = 0; i < nEnz; i++) {
+            const e = bioVizState.carbEnzs[i];
+            if (Math.hypot(s.x - e.x, s.y - e.y) < 0.085) {
+              s.cleaved = true;
+              s.flash = 1.0;
+              curCleaved++;
+              break;
+            }
+          }
+        }
       });
       return;
     }
@@ -34661,12 +34757,44 @@ const emSimState = {
       const baseTm = ({ 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 }[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
       const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
       const fCur = 1 / (1 + Math.exp((dHvH / 8.3144626) * (1 / (tCur + 273.15) - 1 / (baseTm + 273.15))));
-      const wiggle = (0.2 + fCur * 1.4) * (1 - chol * 0.011);
+      const wiggle = (0.18 + fCur * 1.35) * (1 - chol * 0.011);
+      const latSpd = (0.004 + fCur * 0.09) * (1 - chol * 0.012);
 
-      bioVizState.lipids.forEach(function(lp) {
-        lp.phase += dt * (1.2 + wiggle * 3.8);
-        lp.jx = Math.sin(lp.phase) * 0.012 * wiggle;
-        lp.jy = Math.cos(lp.phase * 1.3) * 0.018 * wiggle;
+      bioVizState.lipidsTop.forEach(function(lp) {
+        lp.phase += dt * (1.1 + wiggle * 4.2);
+        lp.xFrac = (lp.xFrac + lp.dir * latSpd * dt + 1) % 1;
+      });
+      bioVizState.lipidsBot.forEach(function(lp) {
+        lp.phase += dt * (1.1 + wiggle * 4.2);
+        lp.xFrac = (lp.xFrac + lp.dir * latSpd * dt + 1) % 1;
+      });
+      bioVizState.lipWaters.forEach(function(w) {
+        w.x += w.vx * (0.6 + fCur) * dt;
+        w.y += w.vy * (0.6 + fCur) * dt;
+        if (w.x < 0.06) { w.x = 0.06; w.vx = Math.abs(w.vx); }
+        if (w.x > 0.94) { w.x = 0.94; w.vx = -Math.abs(w.vx); }
+        if (w.top) {
+          if (w.y < 0.05) { w.y = 0.05; w.vy = Math.abs(w.vy); }
+          if (w.y > 0.19) { w.y = 0.19; w.vy = -Math.abs(w.vy); }
+        } else {
+          if (w.y < 0.81) { w.y = 0.81; w.vy = Math.abs(w.vy); }
+          if (w.y > 0.95) { w.y = 0.95; w.vy = -Math.abs(w.vy); }
+        }
+      });
+      bioVizState.lipProbes.forEach(function(pr) {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * (0.4 + fCur * 0.8) * dt;
+        if (pr.x < 0.08) { pr.x = 0.08; pr.vx = Math.abs(pr.vx); }
+        if (pr.x > 0.92) { pr.x = 0.92; pr.vx = -Math.abs(pr.vx); }
+        if (fCur > 0.55) {
+          if (pr.y < 0.06) { pr.y = 0.06; pr.vy = Math.abs(pr.vy); }
+          if (pr.y > 0.94) { pr.y = 0.94; pr.vy = -Math.abs(pr.vy); }
+        } else {
+          if (pr.y > 0.20 && pr.y < 0.50) { pr.y = 0.20; pr.vy = -Math.abs(pr.vy); }
+          else if (pr.y < 0.80 && pr.y >= 0.50) { pr.y = 0.80; pr.vy = Math.abs(pr.vy); }
+          if (pr.y < 0.06) { pr.y = 0.06; pr.vy = Math.abs(pr.vy); }
+          if (pr.y > 0.94) { pr.y = 0.94; pr.vy = -Math.abs(pr.vy); }
+        }
       });
       return;
     }
@@ -34677,67 +34805,169 @@ const emSimState = {
       const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
       const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
       const nH = Math.max(0.3, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
-      let a = 1, ap = 1;
-      if (inhType === "comp") a = 1 + inhRatio;
-      else if (inhType === "uncomp") ap = 1 + inhRatio;
-      else if (inhType === "noncomp") { a = 1 + inhRatio; ap = 1 + inhRatio; }
-      else if (inhType === "mixed") { a = 1 + inhRatio; ap = 1 + 0.45 * inhRatio; }
-
-      const relRate = (vmax / ap) / (100 * (1 + km * (a / ap) * 0.25));
+      const isHill = Math.abs(nH - 1.0) > 0.05;
       const nInhActive = inhType === "none" ? 0 : Math.min(10, Math.round(inhRatio * 2));
+      const turnRate = 0.55 + (vmax / 100) * 0.9;
 
+      bioVizState.enzMols.forEach(function(e) {
+        e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.x < 0.16) { e.x = 0.16; e.vx = Math.abs(e.vx); }
+        if (e.x > 0.84) { e.x = 0.84; e.vx = -Math.abs(e.vx); }
+        if (e.y < 0.22) { e.y = 0.22; e.vy = Math.abs(e.vy); }
+        if (e.y > 0.72) { e.y = 0.72; e.vy = -Math.abs(e.vy); }
+        if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 2.2);
+
+        if (e.state === "es") {
+          e.timer += dt * turnRate;
+          if (isHill) e.rState = Math.min(1, e.rState + dt * 2.4);
+          if (e.timer >= 1.0) {
+            e.timer = 0;
+            e.state = "free";
+            e.flash = 1.0;
+            bioVizState.enzSubs.forEach(function(s) {
+              if (s.dockedTo === bioVizState.enzMols.indexOf(e)) {
+                s.dockedTo = -1;
+                s.x = Math.max(0.10, e.x - 0.12);
+              }
+            });
+            for (let p = 0; p < bioVizState.enzProds.length; p++) {
+              const pr = bioVizState.enzProds[p];
+              if (pr.life <= 0) {
+                pr.x = e.x + 0.05; pr.y = e.y; pr.life = 1.0;
+                pr.vx = 0.14; pr.vy = (p % 2 === 0 ? -0.09 : 0.09);
+                break;
+              }
+            }
+          }
+        } else if (e.state === "inh_comp" || e.state === "inh_uncomp" || e.state === "inh_allo") {
+          e.timer += dt * 0.65;
+          if (e.timer >= 1.0) {
+            e.timer = 0;
+            const myIdx = bioVizState.enzMols.indexOf(e);
+            bioVizState.enzInhs.forEach(function(inh) {
+              if (inh.dockedTo === myIdx) { inh.dockedTo = -1; inh.x = Math.max(0.08, e.x - 0.11); }
+            });
+            bioVizState.enzSubs.forEach(function(s) {
+              if (s.dockedTo === myIdx) { s.dockedTo = -1; s.x = Math.min(0.90, e.x + 0.11); }
+            });
+            e.state = "free";
+          }
+        } else {
+          if (isHill) e.rState = Math.max(0, e.rState - dt * 1.2);
+        }
+      });
+
+      const kmCaptureR = Math.max(0.045, 0.092 - (km / 15) * 0.036);
       bioVizState.enzSubs.forEach(function(s) {
+        if (s.dockedTo >= 0) {
+          const host = bioVizState.enzMols[s.dockedTo];
+          s.x = host.x + 0.032; s.y = host.y;
+          return;
+        }
         s.x += s.vx * dt; s.y += s.vy * dt;
         if (s.x < 0.08) { s.x = 0.08; s.vx = Math.abs(s.vx); }
         if (s.x > 0.92) { s.x = 0.92; s.vx = -Math.abs(s.vx); }
         if (s.y < 0.12) { s.y = 0.12; s.vy = Math.abs(s.vy); }
-        if (s.y > 0.88) { s.y = 0.88; s.vy = -Math.abs(s.vy); }
+        if (s.y > 0.78) { s.y = 0.78; s.vy = -Math.abs(s.vy); }
+
+        for (let eIdx = 0; eIdx < bioVizState.enzMols.length; eIdx++) {
+          const e = bioVizState.enzMols[eIdx];
+          if (e.state === "free") {
+            const capR = kmCaptureR * (isHill ? (nH > 1 ? 0.85 + 0.55 * e.rState : 1.15 - 0.35 * e.rState) : 1.0);
+            if (Math.hypot(s.x - (e.x + 0.035), s.y - e.y) < capR) {
+              e.state = "es"; e.timer = 0; s.dockedTo = eIdx;
+              break;
+            }
+          }
+        }
       });
 
       for (let i = 0; i < nInhActive; i++) {
         const inh = bioVizState.enzInhs[i];
+        if (inh.dockedTo >= 0) {
+          const host = bioVizState.enzMols[inh.dockedTo];
+          if (host.state === "inh_comp") { inh.x = host.x + 0.032; inh.y = host.y; }
+          else if (host.state === "inh_uncomp") { inh.x = host.x + 0.056; inh.y = host.y; }
+          else { inh.x = host.x - 0.048; inh.y = host.y; }
+          continue;
+        }
         inh.x += inh.vx * dt; inh.y += inh.vy * dt;
         if (inh.x < 0.08) { inh.x = 0.08; inh.vx = Math.abs(inh.vx); }
         if (inh.x > 0.92) { inh.x = 0.92; inh.vx = -Math.abs(inh.vx); }
         if (inh.y < 0.12) { inh.y = 0.12; inh.vy = Math.abs(inh.vy); }
-        if (inh.y > 0.88) { inh.y = 0.88; inh.vy = -Math.abs(inh.vy); }
-      }
+        if (inh.y > 0.78) { inh.y = 0.78; inh.vy = -Math.abs(inh.vy); }
 
-      bioVizState.enzMols.forEach(function(e, idx) {
-        e.timer += dt * (0.45 + relRate * 1.4);
-        const inhBlocked = inhType !== "none" && inhRatio > 0.25 && ((idx + (inhType === "uncomp" ? 1 : 0)) % Math.max(1, Math.round(4 / Math.min(4, inhRatio))) === 0);
-        if (inhBlocked) {
-          e.state = inhType === "comp" ? "inh_comp" : (inhType === "uncomp" ? "inh_uncomp" : "inh_allo");
-        } else if (e.timer >= 1.0) {
-          e.timer = 0;
-          e.state = e.state === "free" ? "es" : "free";
-          if (e.state === "free") {
-            const p = bioVizState.enzProds[idx % bioVizState.enzProds.length];
-            p.x = e.x + 0.04; p.y = e.y; p.life = 1.0;
-            p.vx = 0.12 + (idx % 2) * 0.05; p.vy = (idx < 2 ? -0.1 : 0.1);
+        for (let eIdx = 0; eIdx < bioVizState.enzMols.length; eIdx++) {
+          const e = bioVizState.enzMols[eIdx];
+          if (inhType === "comp" && e.state === "free" && Math.hypot(inh.x - (e.x + 0.035), inh.y - e.y) < 0.075) {
+            e.state = "inh_comp"; e.timer = 0; inh.dockedTo = eIdx; break;
+          } else if (inhType === "uncomp" && e.state === "es" && Math.hypot(inh.x - (e.x + 0.045), inh.y - e.y) < 0.085) {
+            e.state = "inh_uncomp"; e.timer = 0; inh.dockedTo = eIdx; break;
+          } else if ((inhType === "noncomp" || inhType === "mixed") && e.state === "free" && Math.hypot(inh.x - (e.x - 0.045), inh.y - e.y) < 0.080) {
+            e.state = "inh_allo"; e.timer = 0; inh.dockedTo = eIdx; break;
           }
         }
-        e.rState = nH > 1.05 ? Math.min(1, e.rState + dt * 0.8) : 0;
-      });
+      }
 
       bioVizState.enzProds.forEach(function(p) {
         if (p.life > 0) {
           p.x += p.vx * dt; p.y += p.vy * dt;
-          p.life = Math.max(0, p.life - dt * 0.85);
+          p.life = Math.max(0, p.life - dt * 0.9);
         }
       });
       return;
     }
 
-    const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
-    const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
-    const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
-    const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
-    const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
-    const minScan = Math.max(20, tm - 22), maxScan = Math.min(105, tm + 18);
-    bioVizState.naTemp += bioVizState.naDir * dt * 8.5;
-    if (bioVizState.naTemp >= maxScan) { bioVizState.naTemp = maxScan; bioVizState.naDir = -1; }
-    if (bioVizState.naTemp <= minScan) { bioVizState.naTemp = minScan; bioVizState.naDir = 1; }
+    if (bioVizState.naAutoSweep) {
+      const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
+      const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
+      const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
+      const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
+      const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+      const minScan = Math.max(20, tm - 22), maxScan = Math.min(105, tm + 18);
+      bioVizState.naTemp += bioVizState.naDir * dt * 7.5;
+      if (bioVizState.naTemp >= maxScan) { bioVizState.naTemp = maxScan; bioVizState.naDir = -1; }
+      if (bioVizState.naTemp <= minScan) { bioVizState.naTemp = minScan; bioVizState.naDir = 1; }
+    }
+  }
+
+  function drawHaworthRing(ctx, x, y, r, strokeCol, fillCol) {
+    ctx.strokeStyle = strokeCol;
+    ctx.fillStyle = fillCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      const vx = x + Math.cos(a) * r, vy = y + Math.sin(a) * r;
+      if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawLegendStrip(ctx, x, y, w, items, textColor) {
+    ctx.save();
+    ctx.font = "600 9px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let cx = x + 6;
+    items.forEach(function(it) {
+      const labelW = ctx.measureText(it.label).width;
+      if (cx + 18 + labelW > x + w - 4) return;
+      ctx.fillStyle = it.color;
+      if (it.shape === "sq") ctx.fillRect(cx, y - 3.5, 7, 7);
+      else if (it.shape === "line") {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + 10, y); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(cx + 3.5, y, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = textColor;
+      ctx.fillText(it.label, cx + (it.shape === "line" ? 13 : 10), y + 0.5);
+      cx += (it.shape === "line" ? 22 : 19) + labelW;
+    });
+    ctx.restore();
   }
 
   function renderBioViz(ctx, W, H, textColor, gridColor) {
@@ -34759,17 +34989,18 @@ const emSimState = {
       }
 
       if (p.mode === "mutarotation") {
-        const anomer = document.getElementById("bioMutAnomer").value;
         const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
-        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
-        const curSpec = 52.7 + (alpha0 - 52.7) * Math.exp(-p.kCur * bioVizState.carbT);
-        const alphaFrac = Math.max(0.05, Math.min(0.95, (curSpec - 18.7) / (112.2 - 18.7)));
+        const alphaCnt = bioVizState.carbMuts.filter(function(m) { return m.form === "alpha"; }).length;
+        const betaCnt = bioVizState.carbMuts.filter(function(m) { return m.form === "beta"; }).length;
+        const closedCnt = Math.max(1, alphaCnt + betaCnt);
+        const alphaFrac = alphaCnt / closedCnt;
+        const curSpec = alphaFrac * 112.2 + (1 - alphaFrac) * 18.7;
 
         if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
           vlabState.lastDomSyncMs = now;
           const catBadge = p.ph < 4.5
             ? '<span class="lab-status-pill warn">Acid-Catalyzed</span>'
-            : (p.ph > 7.5 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Base-Catalyzed</span>" : '<span class="lab-status-pill ok">Neutral Equilibrium (~36% α : 64% β)</span>');
+            : (p.ph > 7.5 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Base-Catalyzed</span>" : '<span class="lab-status-pill ok">Neutral (~36% α : 64% β)</span>');
           out.innerHTML =
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
               '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
@@ -34779,56 +35010,70 @@ const emSimState = {
               '<div class="res-metric"><div class="res-metric-label">Live [α]<sub>D</sub></div><div class="res-metric-val">+' + curSpec.toFixed(1) + '°</div><div class="res-metric-sub">' + Math.round(alphaFrac * 100) + "% α : " + Math.round((1 - alphaFrac) * 100) + "% β</div></div>" +
             "</div>";
           setLabDynamicEq(
-            "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ β-D-Glc (+18.7°)</span>" +
+            "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ Open ⇌ β-D-Glc (+18.7°)</span>" +
             '<span class="mono">[α]<sub>eq</sub> = +52.7° (k<sub>obs</sub> = ' + p.kCur.toFixed(4) + " min⁻¹)</span>"
           );
         }
 
-        conceptTitle.innerHTML = "Glucose Mutarotation &amp; Optical Rotation";
+        conceptTitle.innerHTML = "Haworth Ring-Opening Mutarotation &amp; Polarimetry";
         conceptText.innerHTML =
-          "Cyclic α- and β-D-glucose interconvert through the open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
+          "Axial (down) C1–OH α-D-glucose and equatorial (up) β-D-glucose interconvert via the transient open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.50 } : { x: 20, y: 30, w: W * 0.50, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.44 } : { x: W * 0.56, y: 30, w: W * 0.40, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.52 } : { x: 20, y: 30, w: W * 0.52, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.42 } : { x: W * 0.58, y: 30, w: W * 0.38, h: H - 56 };
 
         ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-        ctx.fillText("Anomer Interconversion (α ⇌ Open ⇌ β)", s1.x, s1.y - 8);
-        ctx.fillText("Polarimeter Dial (" + (curSpec * conc).toFixed(2) + "° obs.)", s2.x, s2.y - 8);
+        ctx.fillText("Haworth Ring-Flipping (pH " + p.ph.toFixed(1) + ")", s1.x, s1.y - 8);
+        ctx.fillText("Polarimeter (" + (curSpec * conc).toFixed(2) + "° obs.)", s2.x, s2.y - 8);
 
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
         ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-        const nAlpha = Math.round(alphaFrac * bioVizState.carbSugars.length);
-        bioVizState.carbSugars.forEach(function(s, idx) {
-          const px = s1.x + s.x * s1.w, py = s1.y + s.y * s1.h;
-          const isAlpha = idx < nAlpha;
-          ctx.strokeStyle = isAlpha ? "#dc2626" : "#2563eb";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let k = 0; k < 6; k++) {
-            const a = (k * Math.PI) / 3;
-            const vx = px + Math.cos(a) * 9, vy = py + Math.sin(a) * 9;
-            if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+        bioVizState.carbMuts.forEach(function(m) {
+          const px = s1.x + m.x * s1.w, py = s1.y + m.y * s1.h;
+          if (m.form === "open") {
+            ctx.save();
+            ctx.setLineDash([3, 2]);
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(px - 10, py + 2); ctx.lineTo(px + 10, py - 2); ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = "#f59e0b"; ctx.font = "700 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("−CHO", px, py - 6);
+            ctx.textAlign = "left";
+          } else {
+            const isAlpha = m.form === "alpha";
+            const col = isAlpha ? "#dc2626" : "#2563eb";
+            drawHaworthRing(ctx, px, py, 9, col, isAlpha ? "rgba(220,38,38,0.12)" : "rgba(37,99,235,0.12)");
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(px + 4.5, py - 7.8, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(px + 9, py); ctx.lineTo(px + 12, isAlpha ? py + 8 : py - 8); ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(px + 12, isAlpha ? py + 8 : py - 8, 2.8, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.closePath(); ctx.stroke();
-          ctx.fillStyle = isAlpha ? "#dc2626" : "#2563eb";
-          ctx.beginPath(); ctx.arc(px + 9, isAlpha ? py + 6 : py - 6, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = textColor; ctx.font = "700 8px Inter, sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(isAlpha ? "α" : "β", px, py + 3);
         });
-        ctx.textAlign = "left";
 
-        const dcx = s2.x + s2.w / 2, dcy = s2.y + s2.h * 0.56;
-        const dr = Math.min(s2.w, s2.h) * 0.34;
-        ctx.strokeStyle = gridColor; ctx.lineWidth = 3;
+        drawLegendStrip(ctx, s1.x, s1.y + s1.h - 10, s1.w, [
+          { color: "#dc2626", label: "α (OH down)" },
+          { color: "#2563eb", label: "β (OH up)" },
+          { color: "#f59e0b", shape: "line", label: "Open −CHO" }
+        ], textColor);
+
+        const dcx = s2.x + s2.w / 2, dcy = s2.y + s2.h * 0.62;
+        const dr = Math.min(s2.w, s2.h) * 0.36;
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(dcx, dcy, dr, Math.PI, 0); ctx.stroke();
-        const eqAng = Math.PI + (52.7 / 120) * Math.PI;
-        ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(dcx + Math.cos(eqAng) * (dr - 6), dcy + Math.sin(eqAng) * (dr - 6)); ctx.lineTo(dcx + Math.cos(eqAng) * (dr + 6), dcy + Math.sin(eqAng) * (dr + 6)); ctx.stroke();
+        [ [112.2, "#dc2626", "α"], [52.7, "#16a34a", "Eq"], [18.7, "#2563eb", "β"] ].forEach(function(mk) {
+          const a = Math.PI + (mk[0] / 120) * Math.PI;
+          ctx.strokeStyle = mk[1]; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(dcx + Math.cos(a) * (dr - 5), dcy + Math.sin(a) * (dr - 5)); ctx.lineTo(dcx + Math.cos(a) * (dr + 5), dcy + Math.sin(a) * (dr + 5)); ctx.stroke();
+          ctx.fillStyle = mk[1]; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 13), dcy + Math.sin(a) * (dr + 13) + 3);
+        });
 
         const curAng = Math.PI + (curSpec / 120) * Math.PI;
-        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.8;
+        ctx.strokeStyle = textColor; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.lineTo(dcx + Math.cos(curAng) * (dr - 4), dcy + Math.sin(curAng) * (dr - 4)); ctx.stroke();
         ctx.fillStyle = textColor; ctx.beginPath(); ctx.arc(dcx, dcy, 4.5, 0, Math.PI * 2); ctx.fill();
         ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
@@ -34837,7 +35082,7 @@ const emSimState = {
 
         vlabState.hoverSolver = function(px, py) {
           if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-            return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["t = " + bioVizState.carbT.toFixed(1) + " min (pH " + p.ph.toFixed(1) + ")", Math.round(alphaFrac * 100) + "% α-D-Glc : " + Math.round((1 - alphaFrac) * 100) + "% β-D-Glc"] };
+            return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["pH " + p.ph.toFixed(1) + " • T = " + p.tempC + " °C", alphaCnt + " α : " + betaCnt + " β • [α] = +" + curSpec.toFixed(1) + "°"] };
           }
           return null;
         };
@@ -34845,8 +35090,11 @@ const emSimState = {
       }
 
       const subKey = document.getElementById("bioCarbSubstrate").value;
+      const dose = Math.max(0.5, parseFloat(document.getElementById("bioCarbEnzDose")?.value) || 2.0);
+      const nEnz = Math.max(2, Math.min(8, Math.round(dose * 0.85)));
       const a0 = subKey === "sucrose" ? 0.000 : 0.085;
-      const prog = 1 - Math.exp(-p.kCur * bioVizState.carbT);
+      const cleavedCnt = bioVizState.carbSugars.filter(function(s) { return s.cleaved; }).length;
+      const prog = cleavedCnt / bioVizState.carbSugars.length;
       const curAbs = a0 + (1.42 - a0) * prog;
 
       if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
@@ -34859,67 +35107,102 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">DNS Hydrolysis</span>' + baseBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Live A<sub>540</sub></div><div class="res-metric-val">' + curAbs.toFixed(3) + '</div><div class="res-metric-sub">t = ' + bioVizState.carbT.toFixed(1) + " min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Live A<sub>540</sub></div><div class="res-metric-val">' + curAbs.toFixed(3) + '</div><div class="res-metric-sub">' + nEnz + " active enzyme units</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Hydrolyzed</div><div class="res-metric-val">' + Math.round(prog * 100) + '%</div><div class="res-metric-sub">E<sub>a</sub> = ' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Hydrolysis:</strong> " + (subKey === "sucrose" ? "Sucrose + H₂O → Glc + Fru" : "Starch + n H₂O → Maltose + Glc") + "</span>" +
-          '<span class="mono">A<sub>540</sub> = ' + curAbs.toFixed(3) + " • k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹</span>"
+          '<span class="mono">A<sub>540</sub> = ' + curAbs.toFixed(3) + " • T = " + p.tempC + " °C</span>"
         );
       }
 
-      conceptTitle.innerHTML = "Enzymatic Hydrolysis &amp; DNS Colorimetric Assay";
+      conceptTitle.innerHTML = "Enzymatic Collision Hydrolysis &amp; DNS Assay";
       conceptText.innerHTML =
-        "Cleaving glycosidic bonds exposes free reducing aldehyde ends that reduce yellow 3,5-dinitrosalicylic acid (DNS) into brick-red 3-amino-5-nitrosalicylic acid.";
+        "Starch amylose chains carry an exposed reducing end at t = 0, whereas sucrose must first collide with invertase to expose reducing glucose and fructose.";
 
-      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.54 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
-      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.40 } : { x: W * 0.65, y: 30, w: W * 0.31, h: H - 56 };
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.54 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.40 } : { x: W * 0.66, y: 30, w: W * 0.30, h: H - 56 };
 
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText(subKey === "sucrose" ? "Sucrose + Invertase Cleavage" : "Starch + α-Amylase Cleavage", s1.x, s1.y - 8);
-      ctx.fillText("DNS Assay (A₅₄₀)", s2.x, s2.y - 8);
+      ctx.fillText((subKey === "sucrose" ? "Sucrose + Invertase" : "Amylose Starch + α-Amylase") + " (" + dose.toFixed(1) + " U/mL)", s1.x, s1.y - 8);
+      ctx.fillText("DNS Heat Assay (A₅₄₀)", s2.x, s2.y - 8);
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
       ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
-      bioVizState.carbEnzs.forEach(function(e) {
+      for (let i = 0; i < nEnz; i++) {
+        const e = bioVizState.carbEnzs[i];
         const ex = s1.x + e.x * s1.w, ey = s1.y + e.y * s1.h;
         ctx.fillStyle = "#f59e0b";
-        ctx.beginPath(); ctx.arc(ex, ey, 9, 0.35, Math.PI * 2 - 0.35); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
-      });
+        ctx.beginPath(); ctx.arc(ex, ey, 9, 0.38, Math.PI * 2 - 0.38); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+      }
 
       bioVizState.carbSugars.forEach(function(s) {
         const sx = s1.x + s.x * s1.w, sy = s1.y + s.y * s1.h;
+        if (s.flash > 0) {
+          ctx.fillStyle = "rgba(249, 115, 22, " + (0.45 * s.flash).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(sx, sy, 18, 0, Math.PI * 2); ctx.fill();
+        }
         if (s.cleaved) {
-          ctx.fillStyle = "#dc2626";
-          ctx.beginPath(); ctx.arc(sx - 9, sy - 2, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#f97316";
-          ctx.beginPath(); ctx.arc(sx + 9, sy + 2, 5.5, 0, Math.PI * 2); ctx.fill();
-        } else {
+          if (subKey === "sucrose") {
+            drawHaworthRing(ctx, sx - 9, sy - 2, 5.5, "#dc2626", "rgba(220,38,38,0.28)");
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+              if (k === 0) ctx.moveTo(sx + 9 + Math.cos(a) * 5.5, sy + 2 + Math.sin(a) * 5.5);
+              else ctx.lineTo(sx + 9 + Math.cos(a) * 5.5, sy + 2 + Math.sin(a) * 5.5);
+            }
+            ctx.closePath(); ctx.fill();
+          } else {
+            drawHaworthRing(ctx, sx - 8, sy, 5.2, "#dc2626", "rgba(220,38,38,0.26)");
+            drawHaworthRing(ctx, sx + 8, sy, 5.2, "#f97316", "rgba(249,115,22,0.26)");
+          }
+        } else if (subKey === "sucrose") {
           ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy); ctx.stroke();
-          ctx.fillStyle = "#2563eb";
-          ctx.beginPath(); ctx.arc(sx - 7, sy, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = subKey === "sucrose" ? "#16a34a" : "#38bdf8";
-          ctx.beginPath(); ctx.arc(sx + 7, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sx - 4, sy); ctx.lineTo(sx + 4, sy); ctx.stroke();
+          drawHaworthRing(ctx, sx - 7, sy, 5.5, "#2563eb", "rgba(37,99,235,0.2)");
+          ctx.fillStyle = "rgba(22,163,74,0.25)"; ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+            if (k === 0) ctx.moveTo(sx + 7 + Math.cos(a) * 5.5, sy + Math.sin(a) * 5.5);
+            else ctx.lineTo(sx + 7 + Math.cos(a) * 5.5, sy + Math.sin(a) * 5.5);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else {
+          for (let u = 0; u < 4; u++) {
+            const ux = sx + (u - 1.5) * 10;
+            const uy = sy + (u % 2 === 0 ? -2.5 : 2.5);
+            const isEnd = u === 3;
+            drawHaworthRing(ctx, ux, uy, 4.8, isEnd ? "#f97316" : "#2563eb", isEnd ? "rgba(249,115,22,0.35)" : "rgba(37,99,235,0.2)");
+          }
         }
       });
 
-      const tubeW = Math.min(54, s2.w * 0.45), tubeH = s2.h * 0.72;
-      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 16;
+      drawLegendStrip(ctx, s1.x, s1.y + s1.h - 10, s1.w, [
+        { color: "#f59e0b", label: "Enzyme" },
+        { color: "#2563eb", label: subKey === "sucrose" ? "Sucrose" : "Amylose" },
+        { color: "#dc2626", label: "Reducing Sugar" }
+      ], textColor);
+
+      const tubeW = Math.min(54, s2.w * 0.44), tubeH = s2.h * 0.68;
+      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 12;
       const redMix = Math.min(1, curAbs / 1.45);
       const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
-      ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.85)";
+      ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
       ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
       ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
       ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 16);
+      ctx.fillStyle = "#ef4444"; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 12);
+      ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace";
+      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 24);
       ctx.textAlign = "left";
 
       vlabState.hoverSolver = function(px, py) {
         if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#dc2626", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["t = " + bioVizState.carbT.toFixed(1) + " min • " + Math.round(prog * 100) + "% cleaved", "DNS A₅₄₀ = " + curAbs.toFixed(3)] };
+          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#dc2626", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [cleavedCnt + "/" + bioVizState.carbSugars.length + " cleaved • " + nEnz + " enzymes", "DNS A₅₄₀ = " + curAbs.toFixed(3) + " (" + p.tempC + " °C)"] };
         }
         return null;
       };
@@ -34934,6 +35217,7 @@ const emSimState = {
       const tm = ({ 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 }[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
       const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
       const fCur = 1 / (1 + Math.exp((dHvH / 8.3144626) * (1 / (tCur + 273.15) - 1 / (tm + 273.15))));
+      const thicknessNm = (2.8 + (chain - 12) * 0.18) * (1 - fCur * 0.18 - db * 0.05);
 
       if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
         vlabState.lastDomSyncMs = now;
@@ -34946,18 +35230,18 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">C' + chain + ":" + db + " • Chol " + chol + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">Thickness ≈ ' + thicknessNm.toFixed(2) + " nm</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + '</div><div class="res-metric-sub">' + (fCur * 100).toFixed(0) + "% fluid</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Cooperativity:</strong> f<sub>fluid</sub> = [1 + exp((ΔH<sub>vH</sub>/R)(1/T − 1/T<sub>m</sub>))]<sup>−1</sup></span>" +
-          '<span class="mono">T = ' + tCur.toFixed(0) + "°C vs T<sub>m</sub> = " + tm.toFixed(1) + "°C</span>"
+          '<span class="mono">Thickness ≈ ' + thicknessNm.toFixed(2) + " nm • T<sub>m</sub> = " + tm.toFixed(1) + "°C</span>"
         );
       }
 
-      conceptTitle.innerHTML = "Phospholipid Bilayer Packing, Kinks &amp; Cholesterol";
+      conceptTitle.innerHTML = "Bilayer Lateral Diffusion, cis-Kinks &amp; Permeability";
       conceptText.innerHTML =
-        "Cis-double bonds introduce steric kinks that prevent tight crystal packing, while intercalated cholesterol buffers fluidity across temperature shifts.";
+        "Cis-alkene kinks expand lateral spacing and thin the membrane, cholesterol buffers tail motion, and fluid Lₐ bilayers allow neutral solutes to permeate.";
 
       const bx = 24, by = 32, bw = W - 48, bh = H - 60;
       ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
@@ -34966,47 +35250,88 @@ const emSimState = {
       ctx.strokeRect(bx, by, bw, bh);
 
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText("Phospholipid Bilayer Cross-Section (C" + chain + ":" + db + ", " + chol + "% Cholesterol)", bx, by - 10);
+      ctx.fillText("Bilayer Cross-Section (~" + thicknessNm.toFixed(1) + " nm • C" + chain + ":" + db + ")", bx, by - 10);
 
-      const nLip = bioVizState.lipids.length;
-      const tailLen = Math.min(bh * 0.28, 22 + (chain - 12) * 3.8);
-      const midY = by + bh / 2;
-      const gapY = 8 + fCur * 12;
-      const nChol = Math.round((chol / 45) * 6);
-
-      bioVizState.lipids.forEach(function(lp, idx) {
-        const cx = bx + 26 + (idx / (nLip - 1)) * (bw - 52) + lp.jx * bw;
-        const headTopY = midY - gapY / 2 - tailLen + lp.jy * bh;
-        const headBotY = midY + gapY / 2 + tailLen - lp.jy * bh;
-
-        [ [headTopY, 1], [headBotY, -1] ].forEach(function(pair) {
-          const hy = pair[0], dir = pair[1];
-          ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
-          [-4.5, 4.5].forEach(function(off, tIdx) {
-            ctx.beginPath();
-            ctx.moveTo(cx + off, hy);
-            const kink = (db > 0 && tIdx === 1) ? (db * 6.5) : 0;
-            const wag = Math.sin(lp.phase + tIdx) * (2 + fCur * 6);
-            ctx.lineTo(cx + off + kink * 0.6 + wag * 0.5, hy + dir * tailLen * 0.5);
-            ctx.lineTo(cx + off + kink + wag, hy + dir * tailLen);
-            ctx.stroke();
-          });
-          ctx.fillStyle = "#2563eb";
-          ctx.beginPath(); ctx.arc(cx, hy, 7.5, 0, Math.PI * 2); ctx.fill();
-        });
-
-        if (idx < nChol * 2 && idx % 2 === 0 && idx < nLip - 1) {
-          const chX = cx + (bw - 52) / (nLip - 1) * 0.5;
-          ctx.fillStyle = "#eab308";
-          ctx.fillRect(chX - 3.5, headTopY + 8, 7, tailLen * 0.65);
-          ctx.fillRect(chX - 3.5, headBotY - 8 - tailLen * 0.65, 7, tailLen * 0.65);
-        }
+      bioVizState.lipWaters.forEach(function(w) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+        ctx.beginPath(); ctx.arc(bx + w.x * bw, by + w.y * bh, 2.8, 0, Math.PI * 2); ctx.fill();
       });
+
+      const tailLen = Math.min(bh * 0.30, (22 + (chain - 12) * 3.5) * (1 - fCur * 0.16 - db * 0.05));
+      const midY = by + bh / 2;
+      const gapY = 6 + fCur * 10;
+      const nChol = Math.round((chol / 45) * 6);
+      const padEdge = 24;
+      const spanW = bw - padEdge * 2;
+
+      function drawLeaflet(list, isTop) {
+        const dir = isTop ? 1 : -1;
+        list.forEach(function(lp, idx) {
+          const cx = bx + padEdge + lp.xFrac * spanW;
+          const hy = isTop ? (midY - gapY / 2 - tailLen) : (midY + gapY / 2 + tailLen);
+
+          [-4.2, 4.2].forEach(function(off, tIdx) {
+            const x0 = cx + off, y0 = hy;
+            const wag1 = Math.sin(lp.phase + tIdx) * (1.2 + fCur * 4.5);
+            const wag2 = Math.cos(lp.phase * 1.2 + tIdx) * (1.8 + fCur * 6.0);
+            const kink1 = (db >= 1 && tIdx === 1) ? 7.5 : 0;
+            const kink2 = (db >= 2 && tIdx === 1) ? 13.5 : kink1;
+
+            const x1 = x0 + wag1 * 0.4, y1 = y0 + dir * tailLen * 0.33;
+            const x2 = x0 + kink1 + wag1 * 0.7, y2 = y0 + dir * tailLen * 0.66;
+            const x3 = x0 + kink2 + wag2, y3 = y0 + dir * tailLen;
+
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+            if (db >= 1 && tIdx === 1) {
+              ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            } else {
+              ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            }
+
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
+            ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+          });
+
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.arc(cx, hy, 7.0, 0, Math.PI * 2); ctx.fill();
+
+          if (idx < nChol) {
+            const chX = cx + 11;
+            const chY = isTop ? (hy + 10) : (hy - 10 - tailLen * 0.56);
+            ctx.fillStyle = "#eab308";
+            for (let r = 0; r < 4; r++) {
+              ctx.fillRect(chX - 3, chY + r * (tailLen * 0.13), 6, tailLen * 0.11);
+            }
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath(); ctx.arc(chX, isTop ? chY : chY + tailLen * 0.56, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      }
+
+      drawLeaflet(bioVizState.lipidsTop, true);
+      drawLeaflet(bioVizState.lipidsBot, false);
+
+      bioVizState.lipProbes.forEach(function(pr) {
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath(); ctx.arc(bx + pr.x * bw, by + pr.y * bh, 4.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+        { color: "#2563eb", label: "Head" },
+        { color: "#dc2626", shape: "line", label: "cis C=C" },
+        { color: "#eab308", shape: "sq", label: "Cholesterol" },
+        { color: "#38bdf8", label: "H₂O" },
+        { color: "#16a34a", label: "Solute" }
+      ], textColor);
 
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        const lbl = chol >= 32 ? "Liquid-Ordered (Lo)" : (fCur < 0.15 ? "Rigid Gel (Lβ)" : (fCur > 0.85 ? "Fluid (Lα)" : "Phase Coexistence"));
-        return { x: bx + bw / 2, y: midY, dotColor: "#f59e0b", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: [lbl + " at " + tCur.toFixed(0) + " °C", (fCur * 100).toFixed(0) + "% fluid • Tm = " + tm.toFixed(1) + " °C"] };
+        const lbl = chol >= 32 ? "Liquid-Ordered (Lₒ)" : (fCur < 0.15 ? "Rigid Gel (Lᵦ)" : (fCur > 0.85 ? "Fluid (Lₐ)" : "Phase Coexistence"));
+        return { x: bx + bw / 2, y: midY, dotColor: "#f59e0b", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: [lbl + " at " + tCur.toFixed(0) + " °C (Thickness " + thicknessNm.toFixed(2) + " nm)", (fCur * 100).toFixed(0) + "% fluid • " + (fCur > 0.55 ? "Permeable to solutes" : "Tight gel barrier")] };
       };
       return;
     }
@@ -35017,6 +35342,7 @@ const emSimState = {
       const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
       const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
       const nH = Math.max(0.3, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
+      const isHill = Math.abs(nH - 1.0) > 0.05;
       let a = 1, ap = 1;
       if (inhType === "comp") a = 1 + inhRatio;
       else if (inhType === "uncomp") ap = 1 + inhRatio;
@@ -35027,7 +35353,7 @@ const emSimState = {
         vlabState.lastDomSyncMs = now;
         const vmaxApp = vmax / ap, kmApp = km * Math.pow(a / ap, 1 / nH);
         const enzBadge = inhType === "none"
-          ? (Math.abs(nH - 1.0) > 0.05 ? '<span class="lab-status-pill warn">Allosteric Hill (n<sub>H</sub>=' + nH.toFixed(1) + ")</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Uninhibited</span>")
+          ? (isHill ? '<span class="lab-status-pill warn">Allosteric Hill (n<sub>H</sub>=' + nH.toFixed(1) + ")</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Uninhibited</span>")
           : '<span class="lab-status-pill warn">' + ({ comp: "Competitive", uncomp: "Uncompetitive", noncomp: "Non-Competitive", mixed: "Mixed" }[inhType]) + " Inhibition</span>";
         out.innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
@@ -35037,8 +35363,8 @@ const emSimState = {
             '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + ' µM/min</div><div class="res-metric-sub">Base: ' + vmax.toFixed(1) + " µM/min</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub></div><div class="res-metric-val">' + kmApp.toFixed(2) + ' mM</div><div class="res-metric-sub">α=' + a.toFixed(2) + ", α'=" + ap.toFixed(2) + "</div></div>" +
           "</div>";
-        const sTerm = Math.abs(nH - 1.0) > 0.05 ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
-        const kTerm = Math.abs(nH - 1.0) > 0.05 ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
+        const sTerm = isHill ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
+        const kTerm = isHill ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
         const apP = Math.abs(ap - 1.0) > 0.01 ? (ap.toFixed(2) + "·") : "";
         const aP = Math.abs(a - 1.0) > 0.01 ? (a.toFixed(2) + "·") : "";
         setLabDynamicEq(
@@ -35047,49 +35373,47 @@ const emSimState = {
         );
       }
 
-      conceptTitle.textContent = "Active-Site & Allosteric Enzyme Catalysis";
+      conceptTitle.textContent = "Collision-Driven Active-Site & Allosteric Kinetics";
       conceptText.textContent =
-        "Substrates (blue) bind the active site to release products (green); competitive inhibitors block empty pockets, while uncompetitive/allosteric inhibitors bind ES or distort the site.";
+        "Substrates dock into active sites to yield green products; competitive inhibitors compete directly, uncompetitive lock ES, and allosteric inhibitors distort the pocket.";
 
       const bx = 24, by = 30, bw = W - 48, bh = H - 56;
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
       ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText("Catalytic Reaction Box (S = Blue • I = Red • P = Green)", bx, by - 8);
+      ctx.fillText(isHill ? "Cooperative Allosteric Dimers (T ⇌ R State)" : "Enzyme–Substrate–Inhibitor Binding Arena", bx, by - 8);
+
+      bioVizState.enzMols.forEach(function(e) {
+        const ex = bx + e.x * bw, ey = by + e.y * bh;
+        if (e.flash > 0) {
+          ctx.fillStyle = "rgba(34, 197, 94, " + (0.38 * e.flash).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(ex, ey, 30, 0, Math.PI * 2); ctx.fill();
+        }
+        const pinch = e.state === "inh_allo" ? 0.14 : (isHill ? (nH > 1 ? 0.28 + 0.26 * e.rState : 0.45 - 0.18 * e.rState) : 0.46);
+        const bodyCol = e.state === "es" ? "#16a34a" : (e.state === "inh_comp" || e.state === "inh_uncomp" || e.state === "inh_allo" ? "#b91c1c" : (ptState.darkMode ? "#475569" : "#94a3b8"));
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath(); ctx.arc(ex, ey, 21, pinch, Math.PI * 2 - pinch); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+
+        if (isHill) {
+          ctx.fillStyle = e.rState > 0.4 ? "#2563eb" : (ptState.darkMode ? "#334155" : "#cbd5e1");
+          ctx.beginPath(); ctx.arc(ex - 16, ey + 15, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(e.rState > 0.4 ? "R" : "T", ex - 16, ey + 18);
+          ctx.textAlign = "left";
+        }
+      });
 
       bioVizState.enzSubs.forEach(function(s) {
         ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(bx + s.x * bw, by + s.y * bh, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + s.x * bw, by + s.y * bh, 5.2, 0, Math.PI * 2); ctx.fill();
       });
 
       const nInhActive = inhType === "none" ? 0 : Math.min(10, Math.round(inhRatio * 2));
       for (let i = 0; i < nInhActive; i++) {
         const inh = bioVizState.enzInhs[i];
         ctx.fillStyle = "#dc2626";
-        ctx.fillRect(bx + inh.x * bw - 4, by + inh.y * bh - 4, 8, 8);
+        ctx.fillRect(bx + inh.x * bw - 4.5, by + inh.y * bh - 4.5, 9, 9);
       }
-
-      bioVizState.enzMols.forEach(function(e) {
-        const ex = bx + e.x * bw, ey = by + e.y * bh;
-        const pinch = e.state === "inh_allo" ? 0.12 : 0.45;
-        ctx.fillStyle = e.state === "es" ? "#16a34a" : (ptState.darkMode ? "#475569" : "#94a3b8");
-        ctx.beginPath(); ctx.arc(ex, ey, 22, pinch, Math.PI * 2 - pinch); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
-
-        if (e.state === "es" || e.state === "inh_uncomp") {
-          ctx.fillStyle = "#2563eb";
-          ctx.beginPath(); ctx.arc(ex + 13, ey, 5.5, 0, Math.PI * 2); ctx.fill();
-        }
-        if (e.state === "inh_comp") {
-          ctx.fillStyle = "#dc2626";
-          ctx.fillRect(ex + 8, ey - 5, 10, 10);
-        } else if (e.state === "inh_uncomp") {
-          ctx.fillStyle = "#dc2626";
-          ctx.fillRect(ex + 18, ey - 5, 9, 10);
-        } else if (e.state === "inh_allo") {
-          ctx.fillStyle = "#dc2626";
-          ctx.fillRect(ex - 25, ey - 5, 9, 10);
-        }
-      });
 
       bioVizState.enzProds.forEach(function(p) {
         if (p.life > 0) {
@@ -35098,9 +35422,18 @@ const emSimState = {
         }
       });
 
+      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+        { color: "#94a3b8", label: "Free E" },
+        { color: "#16a34a", label: "ES / P" },
+        { color: "#2563eb", label: "Substrate (S)" },
+        { color: "#dc2626", shape: "sq", label: "Inhibitor (I)" }
+      ], textColor);
+
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: bx + bw / 2, y: by + bh / 2, dotColor: "#16a34a", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Mode: " + inhType + " ([I]/Ki = " + inhRatio.toFixed(1) + ")", "Hill nH = " + nH.toFixed(1)] };
+        const esCnt = bioVizState.enzMols.filter(function(e) { return e.state === "es"; }).length;
+        const inhCnt = bioVizState.enzMols.filter(function(e) { return e.state.indexOf("inh_") === 0; }).length;
+        return { x: bx + bw / 2, y: by + bh / 2, dotColor: "#16a34a", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Active ES: " + esCnt + "/4 • Inhibited: " + inhCnt + "/4", "Km = " + km.toFixed(1) + " mM • Hill nH = " + nH.toFixed(1)] };
       };
       return;
     }
@@ -35120,15 +35453,15 @@ const emSimState = {
       const ratio = a260 / a280;
       const purityTag = ratio < 1.7 ? "Protein contam." : (ratio > 2.0 ? "RNA-rich" : "Pure dsDNA");
       const naBadge = ratio >= 1.75 && ratio <= 2.0
-        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Pure dsDNA</span>"
-        : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " " + purityTag + "</span>";
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Pure dsDNA (" + ratio.toFixed(2) + ")</span>"
+        : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " " + purityTag + " (" + ratio.toFixed(2) + ")</span>";
       out.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
           '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">Scan T = ' + bioVizState.naTemp.toFixed(1) + " °C</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Melted / Rel. A<sub>260</sub></div><div class="res-metric-val">' + Math.round(theta * 100) + '%</div><div class="res-metric-sub">A₂₆₀ = ' + (1 + 0.38 * theta).toFixed(2) + "×</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">Stage T = ' + bioVizState.naTemp.toFixed(1) + " °C</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Melted / Rel. A<sub>260</sub></div><div class="res-metric-val">' + Math.round(theta * 100) + '%</div><div class="res-metric-sub">A₂₆₀/A₂₈₀ = ' + ratio.toFixed(2) + "</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>T<sub>m</sub> =</strong> 81.5 + 16.6·log<sub>10</sub>[Na⁺] + 0.41(%GC) − 500/N − 0.63(%Form)</span>" +
@@ -35136,53 +35469,56 @@ const emSimState = {
       );
     }
 
-    conceptTitle.innerHTML = "dsDNA Base-Pair Melting &amp; Counterion Screening";
+    conceptTitle.innerHTML = "dsDNA Melting Bubbles, Na⁺ Screening &amp; A₂₆₀/A₂₈₀ Purity";
     conceptText.innerHTML =
-      "Triple-bonded G≡C pairs resist thermal unzipping more than A=T pairs, while Na⁺ ions shield phosphate repulsion and formamide disrupts base stacking.";
+      "AT-rich interior segments unzip first into local melting bubbles before triple-bonded G≡C clamps separate; click the thermal bar below the helix to hold any temperature.";
 
-    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.58 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
-    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.36 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
+    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.60 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
+    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.34 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
 
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
     ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText("DNA Duplex Unzipping (" + bioVizState.naTemp.toFixed(0) + " °C vs Tm " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
-    ctx.fillText("Hyperchromic UV", s2.x, s2.y - 8);
+    ctx.fillText("Double Helix (" + bioVizState.naTemp.toFixed(0) + " °C vs Tm " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
+    ctx.fillText("UV Purity (A₂₆₀/A₂₈₀)", s2.x, s2.y - 8);
 
-    const nPairs = 10;
-    const midY = s1.y + s1.h / 2;
+    const nPairs = 12;
+    const midY = s1.y + s1.h * 0.42;
     const nGC = Math.round((gc / 100) * nPairs);
+    const seqPattern = [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6];
+    const isGcIdx = new Set(seqPattern.slice(0, nGC));
     const nSalt = Math.min(8, Math.max(1, Math.round(Math.log10(saltMm) * 2.5)));
 
     const topPts = [], botPts = [];
     for (let i = 0; i < nPairs; i++) {
-      const px = s1.x + 28 + (i / (nPairs - 1)) * (s1.w - 56);
-      const distEnd = 1 - Math.abs(i - (nPairs - 1) / 2) / ((nPairs - 1) / 2);
-      const pairOpen = Math.max(0, Math.min(1, theta * 1.45 - (1 - distEnd) * 0.45));
-      const sep = 14 + pairOpen * (s1.h * 0.24);
+      const px = s1.x + 26 + (i / (nPairs - 1)) * (s1.w - 52);
+      const isGC = isGcIdx.has(i);
+      const localTm = isGC ? (tm + 6.5) : (tm - 6.5);
+      const pairOpen = 1 / (1 + Math.exp((dH / 8.3144626) * (1 / (bioVizState.naTemp + 273.15) - 1 / (localTm + 273.15))));
+      const twist = Math.sin(i * 0.72 + emSimState.t * 0.55) * (1 - pairOpen * 0.85);
+      const sep = 10 + Math.abs(twist) * 7 + pairOpen * (s1.h * 0.20);
       const ty = midY - sep, by = midY + sep;
       topPts.push([px, ty]); botPts.push([px, by]);
 
-      const isGC = i < nGC;
-      if (pairOpen < 0.35) {
+      if (pairOpen < 0.45) {
         ctx.strokeStyle = isGC ? "#16a34a" : "#f59e0b";
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         const nHb = isGC ? 3 : 2;
         for (let h = 0; h < nHb; h++) {
-          const hx = px + (h - (nHb - 1) / 2) * 3.2;
+          const hx = px + (h - (nHb - 1) / 2) * 3.0;
           ctx.beginPath(); ctx.moveTo(hx, ty + 6); ctx.lineTo(hx, by - 6); ctx.stroke();
         }
       }
 
       ctx.fillStyle = isGC ? "#2563eb" : "#dc2626";
-      ctx.fillRect(px - 4, ty, 8, 9);
+      ctx.fillRect(px - 3.8, ty, 7.6, 8);
       ctx.fillStyle = isGC ? "#16a34a" : "#f59e0b";
-      ctx.fillRect(px - 4, by - 9, 8, 9);
+      ctx.fillRect(px - 3.8, by - 8, 7.6, 8);
     }
 
-    ctx.strokeStyle = textColor; ctx.lineWidth = 3;
+    ctx.strokeStyle = textColor; ctx.lineWidth = 2.8;
     [topPts, botPts].forEach(function(pts) {
       ctx.beginPath();
       pts.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); });
@@ -35191,33 +35527,70 @@ const emSimState = {
 
     for (let k = 0; k < nSalt; k++) {
       const sx = s1.x + 24 + (k / Math.max(1, nSalt - 1)) * (s1.w - 48);
+      const syOff = Math.sin(emSimState.t * 2.2 + k) * 3;
       ctx.fillStyle = "#06b6d4";
-      ctx.beginPath(); ctx.arc(sx, midY - 26 - (k % 2) * 10, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, midY - 26 - (k % 2) * 8 + syOff, 3.8, 0, Math.PI * 2); ctx.fill();
     }
 
     if (form > 5) {
       const nForm = Math.round((form / 50) * 5);
       for (let k = 0; k < nForm; k++) {
-        const fx = s1.x + 40 + k * ((s1.w - 80) / Math.max(1, nForm));
+        const fx = s1.x + 38 + k * ((s1.w - 76) / Math.max(1, nForm));
         ctx.fillStyle = "#9333ea";
         ctx.fillRect(fx - 3, midY - 3, 6, 6);
       }
     }
 
-    const barH = s2.h * 0.68, barW = 24, barX = s2.x + s2.w / 2 - 12, barY = s2.y + 18;
-    ctx.strokeStyle = textColor; ctx.strokeRect(barX, barY, barW, barH);
-    const fillH = barH * (0.25 + 0.72 * theta);
+    const barSc = { x: s1.x + 24, y: s1.y + s1.h - 32, w: s1.w - 48, h: 7 };
+    ctx.fillStyle = gridColor;
+    ctx.fillRect(barSc.x, barSc.y, barSc.w, barSc.h);
+    const tmFrac = Math.max(0, Math.min(1, (tm - 20) / 85));
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(barSc.x + tmFrac * barSc.w - 1.5, barSc.y - 3, 3, barSc.h + 6);
+    const tFrac = Math.max(0, Math.min(1, (bioVizState.naTemp - 20) / 85));
     ctx.fillStyle = "#2563eb";
-    ctx.fillRect(barX + 2, barY + barH - fillH, barW - 4, fillH);
-    ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
-    ctx.fillText((1 + 0.38 * theta).toFixed(2) + "× A₂₆₀", s2.x + s2.w / 2, barY + barH + 16);
+    ctx.beginPath(); ctx.arc(barSc.x + tFrac * barSc.w, barSc.y + barSc.h / 2, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    drawLegendStrip(ctx, s1.x, s1.y + s1.h - 11, s1.w, [
+      { color: "#16a34a", label: "G≡C" },
+      { color: "#f59e0b", label: "A=T" },
+      { color: "#06b6d4", label: "Na⁺" },
+      { color: "#9333ea", shape: "sq", label: "Formamide" }
+    ], textColor);
+
+    const uvMax = Math.max(a260 * 1.4, a280, 1.5);
+    const uBarH = s2.h * 0.62, uBarW = 18, uTop = s2.y + 16;
+    const x260 = s2.x + s2.w * 0.34 - uBarW / 2, x280 = s2.x + s2.w * 0.66 - uBarW / 2;
+    const h260 = Math.min(uBarH, ((a260 * (1 + 0.38 * theta)) / uvMax) * uBarH);
+    const h280 = Math.min(uBarH, (a280 / uvMax) * uBarH);
+
+    ctx.strokeStyle = textColor;
+    ctx.strokeRect(x260, uTop, uBarW, uBarH);
+    ctx.strokeRect(x280, uTop, uBarW, uBarH);
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(x260 + 2, uTop + uBarH - h260, uBarW - 4, h260);
+    ctx.fillStyle = "#9333ea";
+    ctx.fillRect(x280 + 2, uTop + uBarH - h280, uBarW - 4, h280);
+
+    ctx.fillStyle = textColor; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText("260", x260 + uBarW / 2, uTop + uBarH + 11);
+    ctx.fillText("280", x280 + uBarW / 2, uTop + uBarH + 11);
+    ctx.fillText("Ratio " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 23);
     ctx.textAlign = "left";
 
     vlabState.hoverSolver = function(px, py) {
       if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-        return { x: s1.x + s1.w / 2, y: midY, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Tm " + tm.toFixed(1) + " °C)", Math.round(theta * 100) + "% denatured • " + gc + "% GC"] };
+        return { x: s1.x + s1.w / 2, y: midY, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Click bar to scrub)", Math.round(theta * 100) + "% melted • " + gc + "% GC"] };
       }
       return null;
+    };
+    vlabState.clickSolver = function(px, py) {
+      if (px >= barSc.x - 8 && px <= barSc.x + barSc.w + 8 && py >= barSc.y - 14 && py <= barSc.y + barSc.h + 14) {
+        const f = Math.max(0, Math.min(1, (px - barSc.x) / barSc.w));
+        bioVizState.naAutoSweep = false;
+        bioVizState.naTemp = 20 + f * 85;
+        renderActiveVLab();
+      }
     };
   }
 
