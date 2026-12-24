@@ -37359,9 +37359,12 @@ const emSimState = {
       { color: "#facc15", shape: "line", label: "hν UV" }
     ], textColor);
 
-    // Subtle interactive time-slider bar along bottom edge of canvas
-    const sliderX = bx + 38, sliderW = Math.max(80, bw - 76), sliderY = by + bh + 18;
+    // Subtle interactive time-slider bar + Auto-cycle pill along bottom edge of canvas
+    const sliderX = bx + 36, sliderW = Math.max(70, bw - 122), sliderY = by + bh + 18;
+    const autoBtnW = 46, autoBtnH = 16, autoBtnX = bx + bw - autoBtnW, autoBtnY = sliderY - 8;
+    const isAutoRunning = Boolean(envSoilVizState.smogAutoCycle && vlabState.animPlaying);
     const hrFrac = Math.max(0, Math.min(1, hr / 24));
+
     ctx.save();
     ctx.fillStyle = gridColor;
     ctx.beginPath();
@@ -37390,17 +37393,32 @@ const emSimState = {
     ctx.globalAlpha = 1;
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 9.5px JetBrains Mono, monospace";
+    ctx.font = "700 9px JetBrains Mono, monospace";
     ctx.textAlign = "right";
-    ctx.fillText("00:00", sliderX - 6, sliderY + 3);
+    ctx.fillText("00:00", sliderX - 5, sliderY + 3);
     ctx.textAlign = "left";
-    ctx.fillText("24:00", sliderX + sliderW + 6, sliderY + 3);
+    ctx.fillText("24:00", sliderX + sliderW + 5, sliderY + 3);
 
     const knobX = sliderX + hrFrac * sliderW;
     ctx.fillStyle = "#d97706";
     ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(knobX, sliderY, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Auto-cycle toggle pill
+    ctx.fillStyle = isAutoRunning ? "rgba(22, 163, 74, 0.16)" : "rgba(217, 119, 6, 0.18)";
+    ctx.strokeStyle = isAutoRunning ? "#16a34a" : "#d97706";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(autoBtnX, autoBtnY, autoBtnW, autoBtnH, 8);
+    else ctx.rect(autoBtnX, autoBtnY, autoBtnW, autoBtnH);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = isAutoRunning ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fbbf24" : "#b45309");
+    ctx.font = "700 8.5px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(isAutoRunning ? "Auto ✓" : "↻ Auto", autoBtnX + autoBtnW / 2, sliderY);
     ctx.restore();
 
     function smogHourFromPointer(px, py) {
@@ -37410,14 +37428,30 @@ const emSimState = {
       return Math.max(0, Math.min(23.9, ((px - bx) / bw) * 24));
     }
 
+    function isOnSmogAutoBtn(px, py) {
+      return px >= autoBtnX && px <= autoBtnX + autoBtnW && py >= autoBtnY - 3 && py <= autoBtnY + autoBtnH + 3;
+    }
+
     vlabState.hoverSolver = function(px, py) {
+      if (isOnSmogAutoBtn(px, py)) {
+        return {
+          x: autoBtnX + autoBtnW / 2,
+          y: sliderY,
+          noLine: true,
+          padL: bx,
+          padR: W - (bx + bw),
+          padT: by,
+          padB: H - (sliderY + 14),
+          lines: ["24h Auto-Cycle: " + (isAutoRunning ? "Running" : "Paused"), "Click to " + (isAutoRunning ? "hold current hour" : "resume 24h loop")]
+        };
+      }
       const onSlider = py >= sliderY - 12 && py <= sliderY + 18 && px >= sliderX - 10 && px <= sliderX + sliderW + 10;
       const onSky = px >= bx && px <= bx + bw && py >= by && py <= by + bh;
       if (!onSlider && !onSky) return null;
       return {
         x: onSlider ? knobX : px,
         y: onSlider ? sliderY : py,
-        dotColor: "#d97706",
+        noLine: true,
         padL: bx,
         padR: W - (bx + bw),
         padT: by,
@@ -37431,12 +37465,25 @@ const emSimState = {
       renderActiveVLab();
     }
     vlabState.clickSolver = function(px, py) {
+      if (isOnSmogAutoBtn(px, py)) {
+        if (isAutoRunning) {
+          envSoilVizState.smogAutoCycle = false;
+        } else {
+          envSoilVizState.smogAutoCycle = true;
+          vlabState.animPlaying = true;
+          syncEmPlayBtn();
+          startVLabLoop();
+        }
+        renderActiveVLab();
+        return;
+      }
       const onSlider = py >= sliderY - 12 && py <= sliderY + 18 && px >= sliderX - 10 && px <= sliderX + sliderW + 10;
       const onSky = px >= bx && px <= bx + bw && py >= by && py <= by + bh;
       if (onSlider || onSky) updateSmogHourFromPointer(px, py);
     };
     vlabState.dragSolver = function(px, py, isStart) {
       if (isStart) {
+        if (isOnSmogAutoBtn(px, py)) return false;
         const onSlider = py >= sliderY - 12 && py <= sliderY + 18 && px >= sliderX - 10 && px <= sliderX + sliderW + 10;
         const onSky = px >= bx && px <= bx + bw && py >= by && py <= by + bh;
         if (!onSlider && !onSky) return false;
@@ -38444,6 +38491,10 @@ const emSimState = {
           
     function toggleVLabPlayback() {
       vlabState.animPlaying = !vlabState.animPlaying;
+      if (vlabState.animPlaying) {
+        envSoilVizState.smogAutoCycle = true;
+        bioVizState.naAutoSweep = true;
+      }
       vlabState.lastDomSyncMs = 0;
       syncEmPlayBtn();
       if (isVLabAnimating()) startVLabLoop();
@@ -38452,7 +38503,7 @@ const emSimState = {
         renderActiveVLab();
       }
     }
-
+    
     onEl("emPlayPauseBtn", "click", toggleVLabPlayback);
     onEl("vlabVizPlayBtn", "click", toggleVLabPlayback);
 
