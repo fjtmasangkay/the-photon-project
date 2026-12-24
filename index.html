@@ -28966,6 +28966,7 @@ function exportStructurePng(transparentArg) {
     ctx.translate(-W / 2, -H / 2);
     vlabState.hoverSolver = null;
     vlabState.clickSolver = null;
+    vlabState.dragSolver = null;
     vlabState.ghostCandidate = null;
 
     if (vlabState.active === "emerging") renderEmergingLab(ctx, W, H, textColor, gridColor);
@@ -34948,7 +34949,7 @@ const emSimState = {
 
   function drawLegendStrip(ctx, x, y, w, items, textColor) {
     ctx.save();
-    ctx.font = "600 9px Inter, sans-serif";
+    ctx.font = "600 10px Inter, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     let cx = x + 6;
@@ -35038,7 +35039,7 @@ const emSimState = {
             ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
             ctx.beginPath(); ctx.moveTo(px - 10, py + 2); ctx.lineTo(px + 10, py - 2); ctx.stroke();
             ctx.restore();
-            ctx.fillStyle = "#f59e0b"; ctx.font = "700 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillStyle = "#f59e0b"; ctx.font = "700 9px Inter, sans-serif"; ctx.textAlign = "center";
             ctx.fillText("−CHO", px, py - 6);
             ctx.textAlign = "left";
           } else {
@@ -35068,16 +35069,16 @@ const emSimState = {
           const a = Math.PI + (mk[0] / 120) * Math.PI;
           ctx.strokeStyle = mk[1]; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.moveTo(dcx + Math.cos(a) * (dr - 5), dcy + Math.sin(a) * (dr - 5)); ctx.lineTo(dcx + Math.cos(a) * (dr + 5), dcy + Math.sin(a) * (dr + 5)); ctx.stroke();
-          ctx.fillStyle = mk[1]; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 13), dcy + Math.sin(a) * (dr + 13) + 3);
+          ctx.fillStyle = mk[1]; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 15), dcy + Math.sin(a) * (dr + 15) + 3);
         });
 
         const curAng = Math.PI + (curSpec / 120) * Math.PI;
         ctx.strokeStyle = textColor; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.lineTo(dcx + Math.cos(curAng) * (dr - 4), dcy + Math.sin(curAng) * (dr - 4)); ctx.stroke();
         ctx.fillStyle = textColor; ctx.beginPath(); ctx.arc(dcx, dcy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
-        ctx.fillText("+" + curSpec.toFixed(1) + "°", dcx, dcy + 18);
+        ctx.font = "700 12px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText("+" + curSpec.toFixed(1) + "°", dcx, dcy + 20);
         ctx.textAlign = "left";
 
         vlabState.hoverSolver = function(px, py) {
@@ -35186,18 +35187,18 @@ const emSimState = {
         { color: "#dc2626", label: "Reducing Sugar" }
       ], textColor);
 
-      const tubeW = Math.min(54, s2.w * 0.44), tubeH = s2.h * 0.68;
-      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 12;
+      const tubeW = Math.min(54, s2.w * 0.44), tubeH = s2.h * 0.60;
+      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 10;
       const redMix = Math.min(1, curAbs / 1.45);
       const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
       ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
       ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
       ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
       ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-      ctx.fillStyle = "#ef4444"; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 12);
-      ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace";
-      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 24);
+      ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
+      ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
+      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
       ctx.textAlign = "left";
 
       vlabState.hoverSolver = function(px, py) {
@@ -35397,7 +35398,7 @@ const emSimState = {
         if (isHill) {
           ctx.fillStyle = e.rState > 0.4 ? "#2563eb" : (ptState.darkMode ? "#334155" : "#cbd5e1");
           ctx.beginPath(); ctx.arc(ex - 16, ey + 15, 11, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
           ctx.fillText(e.rState > 0.4 ? "R" : "T", ex - 16, ey + 18);
           ctx.textAlign = "left";
         }
@@ -35485,7 +35486,7 @@ const emSimState = {
     ctx.fillText("UV Purity (A₂₆₀/A₂₈₀)", s2.x, s2.y - 8);
 
     const nPairs = 12;
-    const midY = s1.y + s1.h * 0.42;
+    const midY = s1.y + s1.h * 0.37;
     const nGC = Math.round((gc / 100) * nPairs);
     const seqPattern = [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6];
     const isGcIdx = new Set(seqPattern.slice(0, nGC));
@@ -35541,15 +35542,42 @@ const emSimState = {
       }
     }
 
-    const barSc = { x: s1.x + 24, y: s1.y + s1.h - 32, w: s1.w - 48, h: 7 };
-    ctx.fillStyle = gridColor;
-    ctx.fillRect(barSc.x, barSc.y, barSc.w, barSc.h);
+    const barSc = { x: s1.x + 42, y: s1.y + s1.h - 36, w: s1.w - 84, h: 8 };
     const tmFrac = Math.max(0, Math.min(1, (tm - 20) / 85));
-    ctx.fillStyle = "#d97706";
-    ctx.fillRect(barSc.x + tmFrac * barSc.w - 1.5, barSc.y - 3, 3, barSc.h + 6);
     const tFrac = Math.max(0, Math.min(1, (bioVizState.naTemp - 20) / 85));
-    ctx.fillStyle = "#2563eb";
-    ctx.beginPath(); ctx.arc(barSc.x + tFrac * barSc.w, barSc.y + barSc.h / 2, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = gridColor;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(barSc.x, barSc.y, barSc.w, barSc.h, 4);
+    else ctx.rect(barSc.x, barSc.y, barSc.w, barSc.h);
+    ctx.fill();
+
+    ctx.fillStyle = "#7b1113";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(barSc.x, barSc.y, Math.max(6, tFrac * barSc.w), barSc.h, 4);
+    else ctx.rect(barSc.x, barSc.y, Math.max(6, tFrac * barSc.w), barSc.h);
+    ctx.fill();
+
+    const tmX = barSc.x + tmFrac * barSc.w;
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(tmX - 1.5, barSc.y - 4, 3, barSc.h + 8);
+    ctx.font = "700 9.5px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Tₘ", tmX, barSc.y - 8);
+
+    const knobX = barSc.x + tFrac * barSc.w;
+    const knobY = barSc.y + barSc.h / 2;
+    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+    ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(knobX, knobY, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 9.5px JetBrains Mono, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("20°C", barSc.x - 6, knobY + 3);
+    ctx.textAlign = "left";
+    ctx.fillText("105°C", barSc.x + barSc.w + 6, knobY + 3);
 
     drawLegendStrip(ctx, s1.x, s1.y + s1.h - 11, s1.w, [
       { color: "#16a34a", label: "G≡C" },
@@ -35559,7 +35587,7 @@ const emSimState = {
     ], textColor);
 
     const uvMax = Math.max(a260 * 1.4, a280, 1.5);
-    const uBarH = s2.h * 0.62, uBarW = 18, uTop = s2.y + 16;
+    const uBarH = s2.h * 0.56, uBarW = 20, uTop = s2.y + 12;
     const x260 = s2.x + s2.w * 0.34 - uBarW / 2, x280 = s2.x + s2.w * 0.66 - uBarW / 2;
     const h260 = Math.min(uBarH, ((a260 * (1 + 0.38 * theta)) / uvMax) * uBarH);
     const h280 = Math.min(uBarH, (a280 / uvMax) * uBarH);
@@ -35572,28 +35600,39 @@ const emSimState = {
     ctx.fillStyle = "#9333ea";
     ctx.fillRect(x280 + 2, uTop + uBarH - h280, uBarW - 4, h280);
 
-    ctx.fillStyle = textColor; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
-    ctx.fillText("260", x260 + uBarW / 2, uTop + uBarH + 11);
-    ctx.fillText("280", x280 + uBarW / 2, uTop + uBarH + 11);
-    ctx.fillText("Ratio " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 23);
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText("260", x260 + uBarW / 2, uTop + uBarH + 14);
+    ctx.fillText("280", x280 + uBarW / 2, uTop + uBarH + 14);
+    ctx.font = "700 11px JetBrains Mono, monospace";
+    ctx.fillText("Ratio " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 29);
     ctx.textAlign = "left";
 
     vlabState.hoverSolver = function(px, py) {
       if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-        return { x: s1.x + s1.w / 2, y: midY, dotColor: "#2563eb", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Click bar to scrub)", Math.round(theta * 100) + "% melted • " + gc + "% GC"] };
+        return { x: knobX, y: knobY, dotColor: "#7b1113", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Drag slider to scrub)", Math.round(theta * 100) + "% melted • " + gc + "% GC"] };
       }
       return null;
     };
+    function updateNaTempFromPx(px) {
+      const f = Math.max(0, Math.min(1, (px - barSc.x) / barSc.w));
+      bioVizState.naAutoSweep = false;
+      bioVizState.naTemp = 20 + f * 85;
+      renderActiveVLab();
+    }
     vlabState.clickSolver = function(px, py) {
-      if (px >= barSc.x - 8 && px <= barSc.x + barSc.w + 8 && py >= barSc.y - 14 && py <= barSc.y + barSc.h + 14) {
-        const f = Math.max(0, Math.min(1, (px - barSc.x) / barSc.w));
-        bioVizState.naAutoSweep = false;
-        bioVizState.naTemp = 20 + f * 85;
-        renderActiveVLab();
+      if (px >= barSc.x - 10 && px <= barSc.x + barSc.w + 10 && py >= barSc.y - 16 && py <= barSc.y + barSc.h + 16) {
+        updateNaTempFromPx(px);
       }
     };
+    vlabState.dragSolver = function(px, py, isStart) {
+      if (isStart && !(px >= barSc.x - 10 && px <= barSc.x + barSc.w + 10 && py >= barSc.y - 16 && py <= barSc.y + barSc.h + 16)) {
+        return false;
+      }
+      updateNaTempFromPx(px);
+      return true;
+    };
   }
-
+  
   const envSoilVizState = {
     ready: false,
     lastKey: "",
@@ -36793,6 +36832,10 @@ const emSimState = {
       labCanvas.addEventListener("mousedown", function(e) {
         vlabState.didDrag = false;
         vlabState.dragStart = { x: e.clientX - vlabState.panX, y: e.clientY - vlabState.panY, rawX: e.clientX, rawY: e.clientY };
+        if (typeof vlabState.dragSolver === "function") {
+          const pt = toUntransformedPlotPt(e.clientX, e.clientY);
+          if (vlabState.dragSolver(pt.x, pt.y, true)) vlabState.activeDragSlider = true;
+        }
       });
       labCanvas.addEventListener("mousemove", function(e) {
         if (!vlabState.dragStart && typeof vlabState.hoverSolver === "function") {
@@ -36817,7 +36860,10 @@ const emSimState = {
         if (Math.hypot(e.clientX - vlabState.dragStart.rawX, e.clientY - vlabState.dragStart.rawY) > 4) {
           vlabState.didDrag = true;
         }
-        if (vlabState.zoom > 1.0) {
+        if (vlabState.activeDragSlider && typeof vlabState.dragSolver === "function") {
+          const pt = toUntransformedPlotPt(e.clientX, e.clientY);
+          vlabState.dragSolver(pt.x, pt.y, false);
+        } else if (vlabState.zoom > 1.0) {
           vlabState.panX = e.clientX - vlabState.dragStart.x;
           vlabState.panY = e.clientY - vlabState.dragStart.y;
           clampVLabPan();
@@ -36826,6 +36872,7 @@ const emSimState = {
       });
       window.addEventListener("mouseup", function() {
         vlabState.dragStart = null;
+        vlabState.activeDragSlider = false;
       });
 
       labCanvas.addEventListener("touchstart", function(e) {
@@ -36837,6 +36884,10 @@ const emSimState = {
         } else if (e.touches.length === 1) {
           vlabState.didDrag = false;
           vlabState.dragStart = { x: e.touches[0].clientX - vlabState.panX, y: e.touches[0].clientY - vlabState.panY, rawX: e.touches[0].clientX, rawY: e.touches[0].clientY };
+          if (typeof vlabState.dragSolver === "function") {
+            const pt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
+            if (vlabState.dragSolver(pt.x, pt.y, true)) vlabState.activeDragSlider = true;
+          }
           if (typeof vlabState.hoverSolver === "function") {
             vlabState.hoverPt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
             renderActiveVLab();
@@ -36854,6 +36905,11 @@ const emSimState = {
           const scaleFactor = newDist / vlabState.pinchDist;
           vlabState.pinchDist = newDist;
           setVLabZoom(vlabState.zoom * scaleFactor);
+        } else if (e.touches.length === 1 && vlabState.activeDragSlider && typeof vlabState.dragSolver === "function") {
+          e.preventDefault();
+          vlabState.didDrag = true;
+          const pt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
+          vlabState.dragSolver(pt.x, pt.y, false);
         } else if (e.touches.length === 1 && vlabState.dragStart && vlabState.zoom > 1.0) {
           e.preventDefault();
           vlabState.didDrag = true;
@@ -36867,6 +36923,7 @@ const emSimState = {
       labCanvas.addEventListener("touchend", function() {
         vlabState.dragStart = null;
         vlabState.pinchDist = null;
+        vlabState.activeDragSlider = false;
       });
     }
 
