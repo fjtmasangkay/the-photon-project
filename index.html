@@ -3931,6 +3931,17 @@
     gap: 4px;
   }
 
+  #labVisualTitle {
+    width: 100%;
+    text-align: center;
+  }
+
+  #labVisualTitle.burette-title-left {
+    text-align: left;
+    padding-left: 6px;
+    padding-right: 26px;
+  }
+
   .burette-mag-btn {
     position: absolute;
     top: 6px;
@@ -28955,6 +28966,8 @@ function exportStructurePng(transparentArg) {
     }
     const magBtnEl = document.getElementById("buretteMagBtn");
     const magPopEl = document.getElementById("buretteMagPopover");
+    const visTitleEl = document.getElementById("labVisualTitle");
+    if (visTitleEl) visTitleEl.classList.toggle("burette-title-left", labId === "titration");
     if (magBtnEl) {
       magBtnEl.classList.toggle("visible", labId === "titration");
       if (labId !== "titration") {
@@ -29024,20 +29037,20 @@ function exportStructurePng(transparentArg) {
     const pxPerMl = 22;
     const centerY = 58;
     const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
+    const ringCol = ptState.darkMode ? "rgba(148, 163, 184, 0.45)" : "rgba(148, 163, 184, 0.58)";
     const bgCol = ptState.darkMode ? "#0b1120" : "#f8fafc";
 
     const parts = [
-      "<defs><clipPath id=\"magClip\"><circle cx=\"58\" cy=\"58\" r=\"54\"/></clipPath></defs>",
+      '<defs><clipPath id="magClip"><circle cx="58" cy="58" r="54"/></clipPath></defs>',
       '<circle cx="58" cy="58" r="54" fill="' + bgCol + '"/>',
       '<g clip-path="url(#magClip)">'
     ];
 
     const topMl = Math.floor((clamped - 2.6) * 10) / 10;
     const botMl = Math.ceil((clamped + 2.6) * 10) / 10;
-    const liqY = centerY;
-    parts.push('<rect x="30" y="' + liqY + '" width="40" height="70" fill="rgba(56, 189, 248, 0.48)"/>');
-    parts.push('<path d="M30,' + (liqY - 4) + " Q50," + (liqY + 2) + " 70," + (liqY - 4) + ' L70,' + (liqY + 4) + ' L30,' + (liqY + 4) + ' Z" fill="rgba(56, 189, 248, 0.72)"/>');
-    parts.push('<rect x="30" y="0" width="40" height="116" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>');
+    parts.push('<path d="M30,' + (centerY - 4) + " Q50," + (centerY + 4) + " 70," + (centerY - 4) + ' L70,116 L30,116 Z" fill="rgba(56, 189, 248, 0.52)"/>');
+    parts.push('<path d="M30,' + (centerY - 4) + " Q50," + (centerY + 4) + " 70," + (centerY - 4) + '" fill="none" stroke="rgba(14, 165, 233, 0.92)" stroke-width="1.6"/>');
+    parts.push('<rect x="30" y="0" width="40" height="116" fill="none" stroke="' + strokeCol + '" stroke-width="1.8"/>');
 
     for (let m10 = Math.round(topMl * 10); m10 <= Math.round(botMl * 10); m10++) {
       const mVal = m10 / 10;
@@ -29045,30 +29058,32 @@ function exportStructurePng(transparentArg) {
       const y = centerY + (mVal - clamped) * pxPerMl;
       if (m10 % 10 === 0) {
         parts.push('<line x1="31" y1="' + y.toFixed(1) + '" x2="54" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.6"/>');
-        parts.push('<text x="74" y="' + (y + 3.5).toFixed(1) + '" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '">' + (m10 / 10) + "</text>");
+        parts.push('<text x="76" y="' + (y + 3.5).toFixed(1) + '" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '">' + (m10 / 10) + "</text>");
       } else if (m10 % 5 === 0) {
         parts.push('<line x1="31" y1="' + y.toFixed(1) + '" x2="46" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.2"/>');
       } else {
-        parts.push('<line x1="31" y1="' + y.toFixed(1) + '" x2="39" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.9" opacity="0.7"/>');
+        parts.push('<line x1="31" y1="' + y.toFixed(1) + '" x2="39" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.9" opacity="0.68"/>');
       }
     }
 
-    parts.push('<line x1="4" y1="' + centerY + '" x2="112" y2="' + centerY + '" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3,2"/>');
+    parts.push('<polygon points="18,' + (centerY - 4.5) + " 27," + centerY + " 18," + (centerY + 4.5) + '" fill="#dc2626"/>');
+    parts.push('<polygon points="81,' + (centerY - 4.5) + " 72," + centerY + " 81," + (centerY + 4.5) + '" fill="#dc2626"/>');
     parts.push("</g>");
-    parts.push('<circle cx="58" cy="58" r="54" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>');
+    parts.push('<circle cx="58" cy="58" r="54" fill="none" stroke="' + ringCol + '" stroke-width="1.6"/>');
     svg.innerHTML = parts.join("");
   }
 
   function renderBuretteGraphic(vb, ph, indicator, isDripping) {
     const svg = document.getElementById("buretteSvg");
     const phLabel = document.getElementById("buretteFlaskPh");
+    const visTitle = document.getElementById("labVisualTitle");
     if (!svg) return;
     if (phLabel) phLabel.textContent = "pH " + ph.toFixed(2);
+    if (visTitle) visTitle.classList.add("burette-title-left");
 
     const clamped = Math.max(0, Math.min(50, vb));
     const tubeTop = 14, scaleTop = 22, scaleH = 118;
     const liqY = scaleTop + (clamped / 50) * scaleH;
-    const liqH = Math.max(0, (scaleTop + scaleH + 8) - liqY);
     const flaskColor = getIndicatorHexColor(indicator, ph);
     const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
     const dp = vlabState.dripPhase || 0;
@@ -29089,7 +29104,7 @@ function exportStructurePng(transparentArg) {
     let dropsSvg = "";
     if (isDripping) {
       [dp, (dp + 0.5) % 1].forEach(function(phase) {
-        const dy = 179 + phase * 52;
+        const dy = 181 + phase * 50;
         dropsSvg += '<path d="M50,' + (dy - 4).toFixed(1) + " Q53.2," + (dy + 1).toFixed(1) + " 50," + (dy + 3.5).toFixed(1) + " Q46.8," + (dy + 1).toFixed(1) + ' 50,' + (dy - 4).toFixed(1) + ' Z" fill="#38bdf8"/>';
       });
       const rAmp = 4 + dp * 14;
@@ -29099,24 +29114,33 @@ function exportStructurePng(transparentArg) {
 
     const scCol = isDripping ? "#16a34a" : "#7b1113";
     const scPath = isDripping
-      ? '<rect x="46.5" y="148" width="7" height="20" rx="2.5" fill="' + scCol + '"/>'
-      : '<rect x="33" y="155" width="34" height="6.5" rx="2.5" fill="' + scCol + '"/>';
+      ? '<rect x="46.8" y="150.5" width="6.4" height="15" rx="2.2" fill="' + scCol + '"/>'
+      : '<rect x="38" y="155" width="24" height="6.2" rx="2.2" fill="' + scCol + '"/>';
+
+    const flaskTicks =
+      '<line x1="25" y1="244" x2="31.5" y2="244" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
+      '<line x1="29.5" y1="234" x2="38.5" y2="234" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>' +
+      '<text x="41" y="236.5" font-size="7" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '" opacity="0.78">50</text>' +
+      '<line x1="34" y1="224" x2="40" y2="224" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
+      '<line x1="38.5" y1="214" x2="46.5" y2="214" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>' +
+      '<text x="49" y="216.5" font-size="7" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '" opacity="0.78">100</text>';
 
     svg.innerHTML =
       '<rect x="38" y="' + tubeTop + '" width="24" height="134" rx="2.5" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>' +
-      '<rect x="40" y="' + liqY.toFixed(1) + '" width="20" height="' + liqH.toFixed(1) + '" fill="rgba(56, 189, 248, 0.52)"/>' +
-      '<path d="M40,' + (liqY - 2).toFixed(1) + " Q50," + (liqY + 2).toFixed(1) + " 60," + (liqY - 2).toFixed(1) + '" fill="none" stroke="rgba(14, 165, 233, 0.9)" stroke-width="1.5"/>' +
+      '<path d="M40,' + (liqY - 2).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 60," + (liqY - 2).toFixed(1) + ' L60,148 L40,148 Z" fill="rgba(56, 189, 248, 0.52)"/>' +
+      '<path d="M40,' + (liqY - 2).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 60," + (liqY - 2).toFixed(1) + '" fill="none" stroke="rgba(14, 165, 233, 0.9)" stroke-width="1.4"/>' +
       ticksSvg +
-      '<line x1="50" y1="148" x2="50" y2="177" stroke="' + strokeCol + '" stroke-width="3"/>' +
+      '<path d="M44,148 L56,148 L54,162 L51.7,178 L48.3,178 L46,162 Z" fill="rgba(56, 189, 248, 0.34)" stroke="' + strokeCol + '" stroke-width="1.6" stroke-linejoin="round"/>' +
       '<g id="buretteStopcockHit" style="cursor:pointer;">' +
-        '<rect x="28" y="146" width="44" height="24" fill="transparent"/>' +
+        '<rect x="30" y="146" width="40" height="24" fill="transparent"/>' +
         scPath +
-        '<circle cx="50" cy="158.2" r="3" fill="#ffffff" opacity="0.85"/>' +
-        '<text x="74" y="161" font-size="7.5" font-weight="800" fill="' + scCol + '">' + (isDripping ? "ON" : "OFF") + "</text>" +
+        '<circle cx="50" cy="158.1" r="2.6" fill="#ffffff" opacity="0.88"/>' +
+        '<text x="68" y="160.8" font-size="7.5" font-weight="800" fill="' + scCol + '">' + (isDripping ? "ON" : "OFF") + "</text>" +
       "</g>" +
       dropsSvg +
       '<path d="M42,188 L58,188 L58,202 L79,249 Q82,257 72,257 L28,257 Q18,257 21,249 L42,202 Z" fill="none" stroke="' + strokeCol + '" stroke-width="2"/>' +
       '<path d="M30,231 L70,231 L78,249 Q80,255 71,255 L29,255 Q20,255 22,249 Z" fill="' + flaskColor + '"/>' +
+      flaskTicks +
       '<line x1="36" y1="214" x2="29" y2="242" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round"/>';
 
     const magPop = document.getElementById("buretteMagPopover");
@@ -29124,7 +29148,7 @@ function exportStructurePng(transparentArg) {
       renderBuretteMeniscusLoupe(vb);
     }
   }
-
+  
   function renderActiveVLab() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
@@ -38217,21 +38241,48 @@ const emSimState = {
     const magBtnEl = document.getElementById("buretteMagBtn");
     const magPopEl = document.getElementById("buretteMagPopover");
     if (magBtnEl && magPopEl) {
+      let magHideTimer = null;
+      function closeBuretteMag() {
+        if (magHideTimer) { clearTimeout(magHideTimer); magHideTimer = null; }
+        magPopEl.classList.remove("open");
+        magBtnEl.classList.remove("active");
+        magBtnEl.setAttribute("aria-pressed", "false");
+        vlabState.magPinned = false;
+      }
+      function armBuretteMagHide() {
+        if (!magPopEl.classList.contains("open")) return;
+        if (magHideTimer) clearTimeout(magHideTimer);
+        magHideTimer = setTimeout(closeBuretteMag, 3000);
+      }
+
       magBtnEl.addEventListener("click", function(e) {
         e.stopPropagation();
-        const isOpen = magPopEl.classList.toggle("open");
-        magBtnEl.classList.toggle("active", isOpen);
-        magBtnEl.setAttribute("aria-pressed", String(isOpen));
-        vlabState.magPinned = isOpen;
-        if (isOpen) renderBuretteMeniscusLoupe(parseFloat(document.getElementById("titVolNum").value) || 0);
-      });
-      document.addEventListener("keydown", function(e) {
-        if (e.key === "Escape" && magPopEl.classList.contains("open")) {
-          magPopEl.classList.remove("open");
-          magBtnEl.classList.remove("active");
-          magBtnEl.setAttribute("aria-pressed", "false");
-          vlabState.magPinned = false;
+        if (magPopEl.classList.contains("open")) {
+          closeBuretteMag();
+        } else {
+          magPopEl.classList.add("open");
+          magBtnEl.classList.add("active");
+          magBtnEl.setAttribute("aria-pressed", "true");
+          vlabState.magPinned = true;
+          renderBuretteMeniscusLoupe(parseFloat(document.getElementById("titVolNum").value) || 0);
+          armBuretteMagHide();
         }
+      });
+
+      ["titVol", "titVolNum", "dripTitrationBtn", "realTitrationBtn", "resetTitrationBtn", "buretteSvg"].forEach(function(id) {
+        onEl(id, "input", armBuretteMagHide);
+        onEl(id, "click", armBuretteMagHide);
+        onEl(id, "mousemove", armBuretteMagHide);
+      });
+
+      document.addEventListener("click", function(e) {
+        if (!magPopEl.classList.contains("open")) return;
+        if (e.target.closest("#buretteMagBtn, #titVol, #titVolNum, #dripTitrationBtn, #realTitrationBtn, #resetTitrationBtn, #buretteStopcockHit")) return;
+        closeBuretteMag();
+      });
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && magPopEl.classList.contains("open")) closeBuretteMag();
       });
     }
 
