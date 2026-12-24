@@ -31134,8 +31134,11 @@ function exportStructurePng(transparentArg) {
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 4, 14);
       ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 78, 14);
+      ctx.save();
+      ctx.textAlign = "right";
       ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626";
-      ctx.fillText("Acid Stress Zone (pH < 5.5)", padL + 6, padT + plotH - 8);
+      ctx.fillText("Acid Stress Zone (pH < 5.5)", padL + plotW - 6, yStress + 13);
+      ctx.restore();
       if (capMeq <= 4.0) {
         ctx.fillStyle = "#d97706";
         ctx.fillText("Cap.", Math.min(padL + plotW - 26, toX(capMeq) + 4), padT + 13);
@@ -31320,7 +31323,7 @@ function exportStructurePng(transparentArg) {
       ctx.font = "600 10px Inter, sans-serif";
       ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 4, 14);
       ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- Surface pH", padL + 74, 14);
-      ctx.fillStyle = "#dc2626"; ctx.fillText("Dissolution (Ω < 1)", padL + 6, y1 + 13);
+      ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626"; ctx.fillText("Dissolution (Ω < 1)", padL + 6, y1 + 12);
       ctx.save();
       ctx.textAlign = "right";
       ctx.fillStyle = ptState.darkMode ? "#fbbf24" : "#b45309";
@@ -31617,7 +31620,7 @@ function exportStructurePng(transparentArg) {
     ctx.save();
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626";
     ctx.textAlign = "right";
-    ctx.fillText("Exceeds 70 ppb NAAQS", padL + plotW - 6, padT + 13);
+    ctx.fillText("Exceeds 70 ppb NAAQS", padL + plotW - 6, y70 - 6);
     ctx.restore();
 
     vlabState.hoverSolver = function(px, py) {
