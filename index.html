@@ -10635,7 +10635,7 @@
                   <input type="range" id="envBodRemoval" min="0" max="95" step="5" value="20">
                 </div>
                 <div class="slider-group">
-                  <div class="slider-header"><span>NO₃⁻ / PO₄³⁻ Runoff (×)</span><input type="number" id="envNutNum" class="num-inline" min="1.0" max="3.0" step="0.1" value="1.4"></div>
+                  <div class="slider-header"><span title="Scales ultimate algal BOD demand in Streeter–Phelps: L₀ = BOD(eff) × Runoff × 1.35. Higher nutrient runoff drives larger blooms whose die-off adds secondary BOD." style="cursor:help;border-bottom:1px dotted var(--text-muted);">NO₃⁻ / PO₄³⁻ Runoff (×)</span><input type="number" id="envNutNum" class="num-inline" min="1.0" max="3.0" step="0.1" value="1.4"></div>
                   <input type="range" id="envNut" min="1.0" max="3.0" step="0.1" value="1.4">
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
@@ -28742,6 +28742,7 @@ function exportStructurePng(transparentArg) {
       vlabState.rafId = null;
     }
     vlabState.lastFrameMs = 0;
+    if (typeof vlabState.armBuretteMagHide === "function") vlabState.armBuretteMagHide();
   }
 
   function bindRangeAndNumber(rangeId, numId, onChangeFn) {
@@ -30866,7 +30867,14 @@ function exportStructurePng(transparentArg) {
     const k1 = 0.25 * Math.pow(1.047, tc - 20);
     const k2 = (0.58 + 0.14 * flow) * reaerMult * Math.pow(1.024, tc - 20);
     const d0 = Math.max(0.2, doSat * 0.1);
-    const maxKm = 80;
+    let estCritKm = 40;
+    if (Math.abs(k2 - k1) >= 1e-4 && k1 * l0 > 0) {
+      const ratio = (k2 / k1) * (1 - (d0 * (k2 - k1)) / (k1 * l0));
+      if (ratio > 1) estCritKm = (Math.log(ratio) / (k2 - k1)) * flow * 24;
+    } else if (k1 * l0 > 0) {
+      estCritKm = Math.max(0, (1 / k1) - (d0 / (k1 * l0))) * flow * 24;
+    }
+    const maxKm = Math.max(80, Math.min(360, Math.ceil((Math.max(estCritKm, 40) * 2.15) / 20) * 20));
     const doAtKm = function(km) {
       const t = km / (flow * 24);
       const term1 = Math.abs(k2 - k1) < 1e-4
@@ -30876,7 +30884,8 @@ function exportStructurePng(transparentArg) {
       return { doVal: Math.max(0, doSat - deficit), bodVal: l0 * Math.exp(-k1 * t) };
     };
     let minDo = doSat, critKm = 0;
-    for (let x = 0; x <= maxKm; x += 0.5) {
+    const scanStep = maxKm / 160;
+    for (let x = 0; x <= maxKm; x += scanStep) {
       const res = doAtKm(x);
       if (res.doVal < minDo) { minDo = res.doVal; critKm = x; }
     }
@@ -36139,8 +36148,15 @@ const emSimState = {
         });
         envSoilVizState.riverFish.forEach(function(f) {
           const localDo = d.doAtKm(f.x * d.maxKm).doVal;
-          if (localDo < 4.0) f.dir = f.x * d.maxKm < d.critKm ? -1 : 1;
-          f.x += f.dir * 0.06 * dt;
+          const nextX = Math.max(0.05, Math.min(0.95, f.x + f.dir * 0.04));
+          const nextDo = d.doAtKm(nextX * d.maxKm).doVal;
+          if (localDo < 4.6) {
+            f.dir = f.x * d.maxKm < d.critKm ? -1 : 1;
+            f.x += f.dir * 0.095 * dt;
+          } else {
+            if (nextDo < 4.8) f.dir *= -1;
+            f.x += f.dir * 0.055 * dt;
+          }
           if (f.x < 0.06) { f.x = 0.06; f.dir = 1; }
           if (f.x > 0.94) { f.x = 0.94; f.dir = -1; }
         });
@@ -36508,11 +36524,22 @@ const emSimState = {
         ctx.fillRect(rx, bedY, rw, ry + rh - bedY);
 
         if (nut > 1.05) {
-          const bloomW = Math.min(rw * 0.65, rw * 0.22 * nut);
-          ctx.fillStyle = "rgba(22, 163, 74, 0.56)";
-          ctx.fillRect(rx + 28, surfY - 3, bloomW, 6);
+          const bloomStart = rx + rw * 0.09;
+          const bloomW = Math.min(rw * 0.46, rw * (0.14 + (nut - 1.0) * 0.16));
+          const algaeGrad = ctx.createLinearGradient(bloomStart, 0, bloomStart + bloomW, 0);
+          algaeGrad.addColorStop(0, "rgba(22, 163, 74, 0.65)");
+          algaeGrad.addColorStop(0.65, "rgba(101, 163, 13, 0.62)");
+          algaeGrad.addColorStop(1, "rgba(133, 77, 14, 0.58)");
+          ctx.fillStyle = algaeGrad;
+          ctx.fillRect(bloomStart, surfY - 3.5, bloomW, 7);
+          for (let dIdx = 0; dIdx < 6; dIdx++) {
+            const dx = bloomStart + bloomW * (0.58 + dIdx * 0.08);
+            const dropOff = ((emSimState.t * 22 + dIdx * 11) % 36);
+            ctx.fillStyle = "rgba(120, 53, 15, " + (0.68 - dropOff / 58).toFixed(2) + ")";
+            ctx.beginPath(); ctx.arc(dx, surfY + 6 + dropOff, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
         }
-
+        
         ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2; ctx.beginPath();
         const amp = reaer > 1.3 ? 5.2 : (reaer < 0.8 ? 1.2 : 2.8);
         for (let px = 0; px <= rw; px += 6) {
@@ -36565,15 +36592,19 @@ const emSimState = {
         });
 
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(rx, ry, rw, rh);
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-        ctx.fillText("River Profile (0 km Effluent → 80 km Downstream)", rx, ry - 8);
+        ctx.fillText("River Profile (0 km Effluent → " + d.maxKm + " km Downstream)", rx, ry - 8);
+        ctx.font = "700 9.5px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#dc2626";
+        ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", Math.max(rx + 46, Math.min(rx + rw - 46, critX)), surfY - 10);
+        ctx.textAlign = "left";
+        ctx.fillStyle = textColor;
         ctx.font = "600 9.5px JetBrains Mono, monospace";
         ctx.fillText("0 km", rx + 8, bedY + 13);
-        ctx.fillStyle = "#dc2626";
-        ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", Math.max(rx + 48, Math.min(rx + rw - 110, critX - 28)), bedY + 13);
-        ctx.fillStyle = textColor;
-        ctx.fillText("80 km", rx + rw - 38, bedY + 13);
-
+        ctx.textAlign = "right";
+        ctx.fillText(d.maxKm + " km", rx + rw - 8, bedY + 13);
+        ctx.textAlign = "left";
+        
         drawLegendPill(ctx, rx, ry + rh, rw, [
           { color: "#38bdf8", label: "O₂" },
           { color: "#b45309", label: "BOD" },
@@ -36758,32 +36789,65 @@ const emSimState = {
       ctx.fillStyle = lakePh >= 6.0 ? "rgba(37, 99, 235, 0.30)" : (lakePh >= 5.5 ? "rgba(234, 179, 8, 0.30)" : "rgba(220, 38, 38, 0.32)");
       ctx.fillRect(bx + bw * 0.30, lakeY, bw * 0.70, by + bh - lakeY);
 
-      ctx.fillStyle = natAlk >= 150 ? "#cbd5e1" : (natAlk >= 50 ? "#a16207" : "#64748b");
+      ctx.fillStyle = natAlk >= 150 ? (ptState.darkMode ? "#64748b" : "#cbd5e1") : (natAlk >= 50 ? (ptState.darkMode ? "#78350f" : "#a16207") : (ptState.darkMode ? "#334155" : "#475569"));
       ctx.beginPath();
       ctx.moveTo(bx, lakeY - 34); ctx.lineTo(bx + bw * 0.32, lakeY); ctx.lineTo(bx + bw * 0.44, by + bh); ctx.lineTo(bx, by + bh); ctx.closePath(); ctx.fill();
 
-      ctx.fillStyle = ptState.darkMode ? "rgba(100, 116, 139, 0.72)" : "rgba(148, 163, 184, 0.65)";
-      ctx.beginPath();
-      for (let c = 0; c <= 7; c++) {
-        const cx = bx + bw * (0.08 + c * 0.12);
-        const cy = by + 20 + (c % 2 === 0 ? 4 : -2);
-        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.save();
+      ctx.clip();
+      if (natAlk >= 150) {
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.36)"; ctx.lineWidth = 1.2;
+        for (let ly = lakeY - 18; ly < by + bh; ly += 14) {
+          ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw * 0.42, ly + 8); ctx.stroke();
+        }
+      } else if (natAlk >= 50) {
+        ctx.fillStyle = "rgba(120, 53, 15, 0.28)";
+        for (let p = 0; p < 16; p++) {
+          ctx.beginPath(); ctx.arc(bx + ((p * 29) % (bw * 0.34)), lakeY - 4 + ((p * 19) % (by + bh - lakeY + 4)), 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = "rgba(226, 232, 240, 0.28)";
+        for (let p = 0; p < 22; p++) {
+          ctx.fillRect(bx + ((p * 23) % (bw * 0.34)), lakeY - 8 + ((p * 17) % (by + bh - lakeY + 8)), 2.4, 2.4);
+        }
       }
+      ctx.restore();
+
+      const cloudCol = ptState.darkMode ? "rgba(71, 85, 105, 0.88)" : "rgba(100, 116, 139, 0.72)";
+      ctx.fillStyle = cloudCol;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + bw, by);
+      ctx.lineTo(bx + bw, by + 28);
+      const puffs = [[0.92, 34, 22], [0.80, 38, 28], [0.66, 36, 25], [0.51, 41, 31], [0.36, 35, 24], [0.22, 39, 29], [0.08, 34, 22]];
+      puffs.forEach(function(pf) {
+        ctx.arc(bx + bw * pf[0], by + pf[1] - 12, pf[2], 0, Math.PI, false);
+      });
+      ctx.lineTo(bx, by + 28);
+      ctx.closePath();
       ctx.fill();
 
       if (limeDose > 0) {
         ctx.fillStyle = "#f8fafc";
         ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.arc(bx + bw * 0.25, lakeY - 8, 10, Math.PI, 0); ctx.fill(); ctx.stroke();
+        const nLime = Math.min(12, Math.max(3, Math.round(limeDose / 16)));
+        for (let lIdx = 0; lIdx < nLime; lIdx++) {
+          const lx = bx + bw * (0.34 + ((lIdx * 0.13 + emSimState.t * 0.04) % 0.60));
+          const ly = lakeY + 12 + ((lIdx * 23) % Math.max(18, by + bh - lakeY - 28));
+          ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+          ctx.beginPath(); ctx.arc(lx, ly, 2.3, 0, Math.PI * 2); ctx.fill();
+        }
       }
       if (alkMg > 25) {
-        envSoilVizState.soilBubbles.slice(0, 9).forEach(function(b) {
-          const fx = bx + bw * 0.33 + b.x * (bw * 0.16);
-          const fy = lakeY + 8 - b.life * 30;
+        const nFizz = limeDose > 0 ? 12 : (natAlk >= 150 ? 10 : 6);
+        envSoilVizState.soilBubbles.slice(0, nFizz).forEach(function(b) {
+          const fx = bx + bw * (0.33 + b.x * 0.63);
+          const fy = lakeY + 12 - b.life * 26;
           ctx.fillStyle = "rgba(255, 255, 255, " + (1 - b.life).toFixed(2) + ")";
           ctx.strokeStyle = "rgba(100, 116, 139, " + ((1 - b.life) * 0.7).toFixed(2) + ")";
           ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(fx, fy, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
       }
 
@@ -38239,8 +38303,21 @@ const emSimState = {
       if (vlabState.active === "emerging") renderActiveVLab();
     });
 
-    onEl("buretteSvg", "click", function(e) {
-      if (vlabState.active === "titration" && e.target.closest("#buretteStopcockHit")) {
+    onEl("buretteSvg", "pointerdown", function(e) {
+      if (vlabState.active !== "titration") return;
+      const svg = document.getElementById("buretteSvg");
+      if (!svg) return;
+      const hitEl = e.target.closest && e.target.closest("#buretteStopcockHit");
+      let nearStopcock = Boolean(hitEl);
+      if (!nearStopcock) {
+        const rect = svg.getBoundingClientRect();
+        const svgY = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 280;
+        const svgX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+        nearStopcock = svgY >= 162 && svgY <= 190 && svgX >= 25 && svgX <= 82;
+      }
+      if (nearStopcock) {
+        e.preventDefault();
+        e.stopPropagation();
         document.getElementById("realTitrationBtn")?.click();
       }
     });
@@ -38258,9 +38335,14 @@ const emSimState = {
       }
       function armBuretteMagHide() {
         if (!magPopEl.classList.contains("open")) return;
-        if (magHideTimer) clearTimeout(magHideTimer);
-        magHideTimer = setTimeout(closeBuretteMag, 3000);
+        if (magHideTimer) { clearTimeout(magHideTimer); magHideTimer = null; }
+        if (vlabState.titTimer) return;
+        magHideTimer = setTimeout(function() {
+          if (vlabState.titTimer) { armBuretteMagHide(); return; }
+          closeBuretteMag();
+        }, 3000);
       }
+      vlabState.armBuretteMagHide = armBuretteMagHide;
 
       magBtnEl.addEventListener("click", function(e) {
         e.stopPropagation();
@@ -38284,7 +38366,7 @@ const emSimState = {
 
       document.addEventListener("click", function(e) {
         if (!magPopEl.classList.contains("open")) return;
-        if (e.target.closest("#buretteMagBtn, #titVol, #titVolNum, #dripTitrationBtn, #realTitrationBtn, #resetTitrationBtn, #buretteStopcockHit")) return;
+        if (e.target.closest("#buretteMagBtn, #titVol, #titVolNum, #dripTitrationBtn, #realTitrationBtn, #resetTitrationBtn, #buretteSvg")) return;
         closeBuretteMag();
       });
 
