@@ -34977,6 +34977,29 @@ const emSimState = {
     ctx.restore();
   }
 
+  function drawLegendPill(ctx, x, bottomY, maxW, items, textColor) {
+    ctx.save();
+    ctx.font = "600 9.5px Inter, sans-serif";
+    let totalW = 14;
+    items.forEach(function(it) {
+      totalW += (it.shape === "line" ? 20 : 17) + ctx.measureText(it.label).width;
+    });
+    const pillW = Math.min(maxW - 16, totalW);
+    const pillH = 18;
+    const px = x + 6;
+    const py = bottomY - pillH - 5;
+    ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.80)" : "rgba(255, 255, 255, 0.88)";
+    ctx.strokeStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.28)" : "rgba(100, 116, 139, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(px, py, pillW, pillH, 9);
+    else ctx.rect(px, py, pillW, pillH);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    drawLegendStrip(ctx, px + 2, py + pillH / 2, pillW - 4, items, textColor);
+  }
+
   function renderBioViz(ctx, W, H, textColor, gridColor) {
     const sub = vlabState.bioSub || "carbs";
     if (!bioVizState.ready || bioVizState.lastSub !== sub) initBioViz();
@@ -36056,13 +36079,18 @@ const emSimState = {
       const nGrains = Math.min(8, Math.max(2, Math.round(lime * 0.9)));
       for (let g = 0; g < nGrains; g++) {
         ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
         ctx.fillRect(bx + bw * 0.44 + g * 14, gndY - 3, 5, 4);
+        ctx.strokeRect(bx + bw * 0.44 + g * 14, gndY - 3, 5, 4);
       }
       envSoilVizState.soilBubbles.forEach(function(b) {
         const lx = bx + bw * 0.42 + b.x * (bw * 0.48);
         const ly = gndY + 8 - b.life * (gndY - by - 8);
         ctx.fillStyle = "rgba(226, 232, 240, " + (1 - b.life).toFixed(2) + ")";
-        ctx.beginPath(); ctx.arc(lx, ly, 3.0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(100, 116, 139, " + ((1 - b.life) * 0.5).toFixed(2) + ")";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(lx, ly, 3.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     }
 
@@ -36094,7 +36122,7 @@ const emSimState = {
     }
     ctx.textAlign = "left";
 
-    drawLegendStrip(ctx, bx, by + bh - 11, bw, [
+    drawLegendPill(ctx, bx, by + bh, bw, [
       { color: "#2563eb", label: "Ca²⁺" },
       { color: "#dc2626", label: "Al³⁺/H⁺" },
       { color: "#f8fafc", shape: "sq", label: "CaCO₃" },
@@ -36152,26 +36180,38 @@ const emSimState = {
           "Excess nutrient runoff drives surface algal mats and high BOD decay downstream until turbulent surface reaeration restores dissolved oxygen.";
 
         const rx = 20, ry = 30, rw = W - 40, rh = H - 54;
-        const surfY = ry + rh * 0.22, bedY = ry + rh * 0.74;
+        const surfY = ry + rh * 0.22, bedY = ry + rh * 0.80;
 
         ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
         ctx.fillRect(rx, ry, rw, surfY - ry);
 
-        const segs = 28;
-        for (let s = 0; s < segs; s++) {
-          const frac = (s + 0.5) / segs;
+        const grad = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+        const zoneRuns = [];
+        let curZone = null;
+        for (let s = 0; s <= 24; s++) {
+          const frac = s / 24;
           const localDo = d.doAtKm(frac * d.maxKm).doVal;
-          const sx = rx + (s / segs) * rw;
-          const sw = rw / segs + 1;
-          ctx.fillStyle = localDo < 4.0
-            ? "rgba(220, 38, 38, 0.28)"
+          const col = localDo < 4.0
+            ? "rgba(220, 38, 38, 0.26)"
             : (localDo < 6.0 ? "rgba(234, 179, 8, 0.22)" : "rgba(37, 99, 235, 0.22)");
-          ctx.fillRect(sx, surfY, sw, bedY - surfY);
+          grad.addColorStop(frac, col);
+          const zKey = localDo < 4.0 ? "Hypoxic (<4)" : (localDo < 6.0 ? "Stressed (4–6)" : "Healthy (≥6)");
+          if (!curZone || curZone.key !== zKey) {
+            curZone = { key: zKey, start: frac, end: frac, col: localDo < 4.0 ? "#b91c1c" : (localDo < 6.0 ? "#b45309" : "#1d4ed8") };
+            zoneRuns.push(curZone);
+          } else {
+            curZone.end = frac;
+          }
         }
+        ctx.fillStyle = grad;
+        ctx.fillRect(rx, surfY, rw, bedY - surfY);
+
+        ctx.fillStyle = ptState.darkMode ? "rgba(120, 113, 108, 0.34)" : "rgba(168, 162, 158, 0.28)";
+        ctx.fillRect(rx, bedY, rw, ry + rh - bedY);
 
         if (nut > 1.05) {
           const bloomW = Math.min(rw * 0.65, rw * 0.22 * nut);
-          ctx.fillStyle = "rgba(22, 163, 74, 0.52)";
+          ctx.fillStyle = "rgba(22, 163, 74, 0.56)";
           ctx.fillRect(rx + 28, surfY - 3, bloomW, 6);
         }
 
@@ -36188,6 +36228,17 @@ const emSimState = {
         ctx.beginPath(); ctx.moveTo(critX, surfY); ctx.lineTo(critX, bedY); ctx.stroke();
         ctx.restore();
 
+        ctx.font = "700 9px Inter, sans-serif";
+        ctx.textAlign = "center";
+        zoneRuns.forEach(function(z) {
+          const zw = (z.end - z.start) * rw;
+          if (zw >= 74) {
+            ctx.fillStyle = ptState.darkMode ? "#f8fafc" : z.col;
+            ctx.fillText(z.key, rx + ((z.start + z.end) / 2) * rw, surfY + 18);
+          }
+        });
+        ctx.textAlign = "left";
+
         ctx.fillStyle = ptState.darkMode ? "#475569" : "#64748b";
         ctx.fillRect(rx - 4, ry + 6, 22, 13);
         ctx.fillStyle = "rgba(180, 83, 9, 0.58)";
@@ -36195,7 +36246,7 @@ const emSimState = {
 
         envSoilVizState.riverParts.forEach(function(p) {
           const local = d.doAtKm(p.x * d.maxKm);
-          const px = rx + p.x * rw, py = surfY + p.y * (bedY - surfY);
+          const px = rx + p.x * rw, py = surfY + 20 + p.y * (bedY - surfY - 26);
           if (p.isO2) {
             const rO2 = 1.8 + (local.doVal / Math.max(1, d.doSat)) * 3.5;
             ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
@@ -36210,7 +36261,7 @@ const emSimState = {
         });
 
         envSoilVizState.riverFish.forEach(function(f) {
-          const fx = rx + f.x * rw, fy = surfY + f.y * (bedY - surfY);
+          const fx = rx + f.x * rw, fy = surfY + 22 + f.y * (bedY - surfY - 30);
           const localDo = d.doAtKm(f.x * d.maxKm).doVal;
           ctx.fillStyle = localDo < 4.0 ? "#94a3b8" : "#f59e0b";
           ctx.beginPath(); ctx.ellipse(fx, fy, 8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
@@ -36221,17 +36272,17 @@ const emSimState = {
           ctx.closePath(); ctx.fill();
         });
 
-        ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, rw, rh);
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(rx, ry, rw, rh);
         ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
         ctx.fillText("River Profile (0 km Effluent → 80 km Downstream)", rx, ry - 8);
         ctx.font = "600 9.5px JetBrains Mono, monospace";
-        ctx.fillText("0 km", rx + 6, bedY + 14);
+        ctx.fillText("0 km", rx + 8, bedY + 13);
         ctx.fillStyle = "#dc2626";
-        ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", Math.max(rx + 46, Math.min(rx + rw - 110, critX - 28)), bedY + 14);
+        ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", Math.max(rx + 48, Math.min(rx + rw - 110, critX - 28)), bedY + 13);
         ctx.fillStyle = textColor;
-        ctx.fillText("80 km", rx + rw - 38, bedY + 14);
+        ctx.fillText("80 km", rx + rw - 38, bedY + 13);
 
-        drawLegendStrip(ctx, rx, ry + rh - 11, rw, [
+        drawLegendPill(ctx, rx, ry + rh, rw, [
           { color: "#38bdf8", label: "O₂" },
           { color: "#b45309", label: "BOD" },
           { color: "#16a34a", shape: "line", label: "Algae" },
@@ -36288,7 +36339,7 @@ const emSimState = {
 
         conceptTitle.textContent = "Hydroxide Flocculation & Activated Carbon Polishing";
         conceptText.textContent =
-          "Alkaline pH precipitates metal hydroxides that settle out before granular activated carbon adsorbs trace dissolved ions below the MCL.";
+          "Alkaline pH precipitates metal hydroxides that settle out before water flows through the submerged granular activated carbon column.";
 
         const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.43, h: H - 56 };
         const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.46 } : { x: W * 0.53, y: 30, w: W * 0.43, h: H - 56 };
@@ -36297,45 +36348,51 @@ const emSimState = {
         ctx.fillText("pH " + ph.toFixed(1) + " Clarifier (" + (precipitates ? "Settling Flocs" : "Dissolved") + ")", s1.x, s1.y - 8);
         ctx.fillText("Activated Carbon Column (" + dose.toFixed(1) + " g/L)", s2.x, s2.y - 8);
 
+        const pipeY1 = s1.y + s1.h * 0.24;
         if (!isNarrow) {
-          ctx.strokeStyle = textColor; ctx.lineWidth = 2.4;
-          const pipeY = s1.y + s1.h * 0.30;
-          ctx.beginPath(); ctx.moveTo(s1.x + s1.w, pipeY); ctx.lineTo(s2.x, pipeY); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(s2.x - 7, pipeY - 4); ctx.lineTo(s2.x, pipeY); ctx.lineTo(s2.x - 7, pipeY + 4); ctx.stroke();
+          ctx.strokeStyle = gridColor; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(s1.x + s1.w, pipeY1); ctx.lineTo(s2.x, pipeY1); ctx.stroke();
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5;
+          ctx.save(); ctx.setLineDash([5, 5]); ctx.lineDashOffset = -emSimState.t * 24;
+          ctx.beginPath(); ctx.moveTo(s1.x + s1.w, pipeY1); ctx.lineTo(s2.x, pipeY1); ctx.stroke();
+          ctx.restore();
         }
 
-        ctx.fillStyle = precipitates ? "rgba(56, 189, 248, 0.10)" : "rgba(239, 68, 68, 0.16)";
-        ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
-        ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
-        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
-        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-
+        ctx.fillStyle = precipitates ? "rgba(56, 189, 248, 0.12)" : "rgba(239, 68, 68, 0.16)";
+        ctx.fillRect(s1.x, s1.y + 12, s1.w, s1.h - 12);
         if (precipitates) {
-          ctx.fillStyle = ion === "Cu" ? "#0284c7" : "#94a3b8";
-          ctx.fillRect(s1.x + 2, s1.y + s1.h * 0.76, s1.w - 4, s1.h * 0.16);
+          ctx.fillStyle = ion === "Cu" ? "rgba(2, 132, 199, 0.45)" : "rgba(100, 116, 139, 0.42)";
+          ctx.fillRect(s1.x + 1, s1.y + s1.h * 0.72, s1.w - 2, s1.h * 0.28 - 1);
         }
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+
         envSoilVizState.metalFlocs.forEach(function(m) {
           ctx.fillStyle = precipitates ? (ion === "Cu" ? "#38bdf8" : "#64748b") : "#ef4444";
-          ctx.beginPath(); ctx.arc(s1.x + m.x * s1.w, s1.y + m.y * (s1.h - 18), precipitates ? 5.0 : 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(s1.x + m.x * s1.w, s1.y + 14 + m.y * (s1.h - 24), precipitates ? 4.8 : 3.6, 0, Math.PI * 2); ctx.fill();
         });
 
-        const bedH = Math.min(s2.h * 0.50, (dose / 5.0) * s2.h * 0.50);
+        const bedH = Math.min(s2.h * 0.46, (dose / 5.0) * s2.h * 0.46);
         const bedTop = s2.y + s2.h * 0.24;
+        ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+        ctx.fillRect(s2.x, s2.y + 14, s2.w, bedTop - (s2.y + 14));
+        ctx.fillStyle = passMcl ? "rgba(22, 163, 74, 0.20)" : "rgba(239, 68, 68, 0.20)";
+        ctx.fillRect(s2.x + 1, bedTop + bedH, s2.w - 2, s2.y + s2.h - (bedTop + bedH) - 1);
         if (bedH > 3) {
           ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#334155";
-          ctx.fillRect(s2.x + 10, bedTop, s2.w - 20, bedH);
-          for (let g = 0; g < 12; g++) {
-            const gx = s2.x + 20 + ((g * 37) % Math.max(20, s2.w - 40));
-            const gy = bedTop + 6 + ((g * 19) % Math.max(8, bedH - 12));
+          ctx.fillRect(s2.x + 8, bedTop, s2.w - 16, bedH);
+          for (let g = 0; g < 14; g++) {
+            const gx = s2.x + 18 + ((g * 37) % Math.max(20, s2.w - 36));
+            const gy = bedTop + 5 + ((g * 19) % Math.max(8, bedH - 10));
             ctx.fillStyle = "#64748b";
-            ctx.beginPath(); ctx.arc(gx, gy, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(gx, gy, 3.0, 0, Math.PI * 2); ctx.fill();
           }
         }
-        ctx.fillStyle = passMcl ? "rgba(22, 163, 74, 0.22)" : "rgba(239, 68, 68, 0.22)";
-        ctx.fillRect(s2.x + 2, bedTop + bedH, s2.w - 4, s2.y + s2.h - (bedTop + bedH) - 18);
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
         envSoilVizState.gacIons.forEach(function(g) {
-          const gy = s2.y + 8 + g.y * (s2.h - 26);
+          const gy = s2.y + 16 + g.y * (s2.h - 24);
           const inEffluent = gy > bedTop + bedH;
           if (inEffluent && passMcl) return;
           ctx.fillStyle = inEffluent ? "#ef4444" : "#f59e0b";
@@ -36343,15 +36400,15 @@ const emSimState = {
         });
 
         ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
-        ctx.fillText(passMcl ? "Effluent ≤ MCL ✓" : "Breakthrough ⚠", s2.x + s2.w / 2, s2.y + s2.h - 22);
+        ctx.fillText(passMcl ? "Effluent ≤ MCL ✓" : "Breakthrough ⚠", s2.x + s2.w / 2, s2.y + s2.h - 27);
         ctx.textAlign = "left";
 
-        drawLegendStrip(ctx, s1.x, s1.y + s1.h - 9, s1.w, [
-          { color: "#ef4444", label: "Dissolved M²⁺" },
+        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, [
+          { color: "#ef4444", label: "M²⁺" },
           { color: "#64748b", label: "M(OH)₂ Floc" }
         ], textColor);
-        drawLegendStrip(ctx, s2.x, s2.y + s2.h - 9, s2.w, [
-          { color: "#334155", shape: "sq", label: "GAC Bed" },
+        drawLegendPill(ctx, s2.x, s2.y + s2.h, s2.w, [
+          { color: "#334155", shape: "sq", label: "GAC" },
           { color: "#f59e0b", label: "Adsorbing" }
         ], textColor);
 
@@ -36403,50 +36460,67 @@ const emSimState = {
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
       const lakeY = by + bh * 0.62;
 
-      ctx.fillStyle = ptState.darkMode ? "rgba(71, 85, 105, 0.55)" : "rgba(100, 116, 139, 0.35)";
-      for (let c = 0; c < 5; c++) {
-        ctx.beginPath(); ctx.arc(bx + bw * (0.16 + c * 0.17), by + 20, 22, 0, Math.PI * 2); ctx.fill();
-      }
+      ctx.fillStyle = "rgba(100, 116, 139, 0.06)";
+      ctx.fillRect(bx, by, bw, bh);
 
-      ctx.fillStyle = lakePh >= 6.0 ? "rgba(37, 99, 235, 0.32)" : (lakePh >= 5.5 ? "rgba(234, 179, 8, 0.32)" : "rgba(220, 38, 38, 0.34)");
-      ctx.fillRect(bx + bw * 0.34, lakeY, bw * 0.66, by + bh - lakeY - 18);
+      ctx.fillStyle = lakePh >= 6.0 ? "rgba(37, 99, 235, 0.30)" : (lakePh >= 5.5 ? "rgba(234, 179, 8, 0.30)" : "rgba(220, 38, 38, 0.32)");
+      ctx.fillRect(bx + bw * 0.30, lakeY, bw * 0.70, by + bh - lakeY);
 
       ctx.fillStyle = natAlk >= 150 ? "#cbd5e1" : (natAlk >= 50 ? "#a16207" : "#64748b");
       ctx.beginPath();
-      ctx.moveTo(bx, lakeY - 26); ctx.lineTo(bx + bw * 0.36, lakeY); ctx.lineTo(bx + bw * 0.36, by + bh - 18); ctx.lineTo(bx, by + bh - 18); ctx.closePath(); ctx.fill();
+      ctx.moveTo(bx, lakeY - 34); ctx.lineTo(bx + bw * 0.32, lakeY); ctx.lineTo(bx + bw * 0.44, by + bh); ctx.lineTo(bx, by + bh); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = ptState.darkMode ? "rgba(100, 116, 139, 0.72)" : "rgba(148, 163, 184, 0.65)";
+      ctx.beginPath();
+      for (let c = 0; c <= 7; c++) {
+        const cx = bx + bw * (0.08 + c * 0.12);
+        const cy = by + 20 + (c % 2 === 0 ? 4 : -2);
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      }
+      ctx.fill();
 
       if (limeDose > 0) {
         ctx.fillStyle = "#f8fafc";
-        ctx.beginPath(); ctx.arc(bx + bw * 0.28, lakeY - 8, 8, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(bx + bw * 0.25, lakeY - 8, 10, Math.PI, 0); ctx.fill(); ctx.stroke();
       }
       if (alkMg > 25) {
-        envSoilVizState.soilBubbles.slice(0, 8).forEach(function(b) {
-          const fx = bx + bw * 0.34 + b.x * (bw * 0.16);
-          const fy = lakeY + 6 - b.life * 28;
-          ctx.fillStyle = "rgba(226, 232, 240, " + (1 - b.life).toFixed(2) + ")";
-          ctx.beginPath(); ctx.arc(fx, fy, 3.0, 0, Math.PI * 2); ctx.fill();
+        envSoilVizState.soilBubbles.slice(0, 9).forEach(function(b) {
+          const fx = bx + bw * 0.33 + b.x * (bw * 0.16);
+          const fy = lakeY + 8 - b.life * 30;
+          ctx.fillStyle = "rgba(255, 255, 255, " + (1 - b.life).toFixed(2) + ")";
+          ctx.strokeStyle = "rgba(100, 116, 139, " + ((1 - b.life) * 0.7).toFixed(2) + ")";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
+      }
+
+      if (lakePh >= 5.8) {
+        ctx.fillStyle = "#f59e0b";
+        const fx = bx + bw * 0.72 + Math.sin(emSimState.t) * 18;
+        const fy = lakeY + (by + bh - lakeY) * 0.42;
+        ctx.beginPath(); ctx.ellipse(fx, fy, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
       }
 
       envSoilVizState.rainDrops.forEach(function(r) {
         ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.6;
-        const rx = bx + r.x * bw, ry = by + 18 + r.y * (bh - 36);
+        const rx = bx + r.x * bw, ry = by + 26 + r.y * (bh - 34);
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke();
       });
 
-      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
       ctx.fillText("Acid Rain (" + loadMeq.toFixed(2) + " meq H⁺/L) → Lake pH " + lakePh.toFixed(2), bx, by - 8);
 
-      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+      drawLegendPill(ctx, bx, by + bh, bw, [
         { color: "#ef4444", shape: "line", label: "H⁺ Rain" },
-        { color: "#e2e8f0", label: "CO₂ Fizz" },
+        { color: "#94a3b8", label: "CO₂ Fizz" },
         { color: lakePh >= 6.0 ? "#2563eb" : "#dc2626", shape: "sq", label: "Lake" }
       ], textColor);
 
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: bx + bw * 0.65, y: lakeY + 12, dotColor: lakePh >= 6.0 ? "#2563eb" : "#dc2626", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Lake pH = " + lakePh.toFixed(2), "Total Alkalinity = " + alkMg + " mg CaCO₃/L"] };
+        return { x: bx + bw * 0.65, y: lakeY + 18, dotColor: lakePh >= 6.0 ? "#2563eb" : "#dc2626", padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Lake pH = " + lakePh.toFixed(2), "Total Alkalinity = " + alkMg + " mg CaCO₃/L"] };
       };
       return;
     }
@@ -36480,13 +36554,15 @@ const emSimState = {
         "Dissolving atmospheric CO₂ lowers ocean pH and consumes CO₃²⁻ ions; reefs calcify vigorously at Ω ≥ 3 but shed dissolving Ca²⁺ below Ω = 1.";
 
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
-      const surfY = by + bh * 0.28, reefY = by + bh * 0.76;
+      const surfY = by + bh * 0.26, bedY = by + bh * 0.80;
 
       ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
       ctx.fillRect(bx, by, bw, surfY - by);
       const warmTint = sst > 24 ? "rgba(14, 165, 233, 0.26)" : "rgba(37, 99, 235, 0.22)";
       ctx.fillStyle = st.omega < 1.0 ? "rgba(234, 179, 8, 0.16)" : warmTint;
-      ctx.fillRect(bx, surfY, bw, by + bh - surfY - 18);
+      ctx.fillRect(bx, surfY, bw, bedY - surfY);
+      ctx.fillStyle = ptState.darkMode ? "rgba(120, 113, 108, 0.36)" : "rgba(214, 211, 209, 0.50)";
+      ctx.fillRect(bx, bedY, bw, by + bh - bedY);
 
       ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2; ctx.beginPath();
       for (let px = 0; px <= bw; px += 6) {
@@ -36494,6 +36570,14 @@ const emSimState = {
         if (px === 0) ctx.moveTo(bx + px, wy); else ctx.lineTo(bx + px, wy);
       }
       ctx.stroke();
+
+      const nFlux = Math.min(4, Math.max(1, Math.round(pco2 / 300)));
+      for (let f = 0; f < nFlux; f++) {
+        const fx = bx + bw * (0.20 + f * 0.20);
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.55)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(fx, surfY - 12); ctx.lineTo(fx, surfY + 12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(fx - 3.5, surfY + 7); ctx.lineTo(fx, surfY + 12); ctx.lineTo(fx + 3.5, surfY + 7); ctx.stroke();
+      }
 
       const nCo2 = Math.min(14, Math.max(3, Math.round((pco2 / 1000) * 14)));
       for (let i = 0; i < nCo2; i++) {
@@ -36510,38 +36594,41 @@ const emSimState = {
       });
 
       const coralCol = st.omega >= 3.0 ? "#f43f5e" : (st.omega >= 1.0 ? "#fda4af" : "#94a3b8");
-      const coralH = st.omega >= 3.0 ? 32 : (st.omega >= 1.0 ? 24 : 16);
+      const coralH = st.omega >= 3.0 ? 34 : (st.omega >= 1.0 ? 26 : 16);
       for (let r = 0; r < 5; r++) {
         const cx = bx + bw * (0.16 + r * 0.17);
-        ctx.strokeStyle = coralCol; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.strokeStyle = coralCol; ctx.lineWidth = 4.5; ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(cx, reefY + 12); ctx.lineTo(cx, reefY - coralH);
-        ctx.moveTo(cx, reefY - coralH * 0.4); ctx.lineTo(cx - 12, reefY - coralH * 0.82);
-        ctx.moveTo(cx, reefY - coralH * 0.4); ctx.lineTo(cx + 12, reefY - coralH * 0.82);
+        ctx.moveTo(cx, bedY); ctx.lineTo(cx, bedY - coralH);
+        ctx.moveTo(cx, bedY - coralH * 0.4); ctx.lineTo(cx - 11, bedY - coralH * 0.82);
+        ctx.moveTo(cx, bedY - coralH * 0.4); ctx.lineTo(cx + 11, bedY - coralH * 0.82);
         ctx.stroke();
 
+        const shX = cx + 19, shY = bedY - 4;
         ctx.fillStyle = st.omega < 1.0 ? "#94a3b8" : "#f8fafc";
-        ctx.beginPath(); ctx.arc(cx + 18, reefY + 6, 4.5, 0, Math.PI); ctx.fill();
+        ctx.strokeStyle = st.omega < 1.0 ? "#64748b" : "#cbd5e1";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(shX, shY, 6, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
 
       envSoilVizState.oceanSparks.forEach(function(sp) {
         const sx = bx + sp.x * bw;
         if (st.omega >= 2.2) {
-          const sy = reefY - 10 - (1 - sp.life) * 26;
+          const sy = bedY - 10 - (1 - sp.life) * 28;
           ctx.fillStyle = "rgba(255, 255, 255, " + (1 - Math.abs(sp.life - 0.5) * 2).toFixed(2) + ")";
           ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
         } else if (st.omega < 1.0) {
-          const sy = reefY - 8 - sp.life * 26;
+          const sy = bedY - 8 - sp.life * 28;
           ctx.fillStyle = "rgba(248, 113, 113, " + (1 - sp.life).toFixed(2) + ")";
           ctx.beginPath(); ctx.arc(sx, sy, 2.8, 0, Math.PI * 2); ctx.fill();
         }
       });
 
-      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
       ctx.fillText("Air–Sea Interface (pCO₂ = " + pco2 + " ppm • Ω(arag) = " + st.omega.toFixed(2) + ")", bx, by - 8);
 
-      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+      drawLegendPill(ctx, bx, by + bh, bw, [
         { color: "#64748b", label: "CO₂" },
         { color: "#16a34a", label: "CO₃²⁻" },
         { color: "#2563eb", label: "HCO₃⁻" },
@@ -36550,7 +36637,7 @@ const emSimState = {
 
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: bx + bw * 0.5, y: surfY + (reefY - surfY) * 0.5, dotColor: coralCol, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["pCO₂ = " + pco2 + " ppm • pH = " + st.ph.toFixed(3), "Ω(arag) = " + st.omega.toFixed(2) + " • [CO₃²⁻] = " + st.co3.toFixed(0) + " µmol/kg"] };
+        return { x: bx + bw * 0.5, y: surfY + (bedY - surfY) * 0.5, dotColor: coralCol, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["pCO₂ = " + pco2 + " ppm • pH = " + st.ph.toFixed(3), "Ω(arag) = " + st.omega.toFixed(2) + " • [CO₃²⁻] = " + st.co3.toFixed(0) + " µmol/kg"] };
       };
       return;
     }
@@ -36600,7 +36687,7 @@ const emSimState = {
       ctx.fillStyle = ptState.darkMode ? ("rgba(120, 53, 15, " + (somAlpha + 0.15).toFixed(2) + ")") : ("rgba(180, 83, 9, " + somAlpha.toFixed(2) + ")");
       ctx.fillRect(bx, gndY, bw, aqY - gndY);
       ctx.fillStyle = "rgba(37, 99, 235, 0.26)";
-      ctx.fillRect(bx, aqY, bw, by + bh - aqY - 18);
+      ctx.fillRect(bx, aqY, bw, by + bh - aqY);
 
       const stX = bx + bw * 0.24;
       ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3.2;
@@ -36632,7 +36719,7 @@ const emSimState = {
 
       envSoilVizState.leachIons.forEach(function(ion, idx) {
         const isMob = idx < nMob;
-        const ix = bx + ion.x * bw, iy = by + ion.y * (bh - 22);
+        const ix = bx + ion.x * bw, iy = by + ion.y * (bh - 16);
         if (!isMob) {
           ctx.fillStyle = ptState.darkMode ? "#78350f" : "#92400e";
           ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.fill();
@@ -36645,11 +36732,11 @@ const emSimState = {
         }
       });
 
-      ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
       ctx.fillText("Vadose Zone (" + speciesTxt + " • Mobile " + mobPct.toFixed(0) + "%)", bx, by - 8);
 
-      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+      drawLegendPill(ctx, bx, by + bh, bw, [
         { color: "#16a34a", label: "Bound (SOM/CEC)" },
         { color: mobCol, label: "Mobile / Xylem" },
         { color: "#2563eb", shape: "sq", label: "Aquifer" }
@@ -36697,6 +36784,9 @@ const emSimState = {
       ? ("rgba(56, 189, 248, " + (0.10 + daySun * 0.18).toFixed(2) + ")")
       : "rgba(15, 23, 42, 0.48)";
     ctx.fillRect(bx, by, bw, roadY - by);
+
+    ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.90)" : "rgba(71, 85, 105, 0.22)";
+    ctx.fillRect(bx, roadY, bw, by + bh - roadY);
 
     const o3Alpha = Math.min(0.45, (curPt.o3 / 150) * 0.42);
     ctx.fillStyle = "rgba(217, 119, 6, " + o3Alpha.toFixed(2) + ")";
@@ -36765,12 +36855,12 @@ const emSimState = {
       ctx.fillRect(gX + 26, gy, Math.min(52, (g[1] / 140) * 52), 7);
     });
 
-    ctx.strokeStyle = textColor; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+    ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
     const hrStr = String(Math.floor(hr)).padStart(2, "0") + ":" + (hr % 1 >= 0.5 ? "30" : "00");
     ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
     ctx.fillText("Diurnal Urban Airshed (" + hrStr + " • O₃ = " + curPt.o3.toFixed(0) + " ppb)", bx, by - 8);
 
-    drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+    drawLegendPill(ctx, bx, by + bh, bw, [
       { color: "#94a3b8", label: "NO" },
       { color: "#a855f7", label: "VOC" },
       { color: "#d97706", shape: "sq", label: "O₃ Haze" },
