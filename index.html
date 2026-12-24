@@ -30945,6 +30945,68 @@ function exportStructurePng(transparentArg) {
       precipitates: precipitates, passMcl: ce <= meta.mcl
     };
   }
+
+  function syncOceanChallenge() {
+    setLabChallenge(
+      "Pin a warm tropical ocean (<strong>25 °C</strong>), then drop SST to <strong>2 °C</strong> (polar ocean) at 800 ppm pCO₂—cold water absorbs more CO₂, pushing Ω<sub>arag</sub> near or below the dissolution threshold!",
+      "Load Polar Ocean (2 °C, 800 ppm)",
+      function() {
+        document.getElementById("envOceanView").value = "omega";
+        document.getElementById("envSst").value = "2.0";
+        document.getElementById("envPco2").value = "800";
+        document.getElementById("envPco2Num").value = "800";
+        renderActiveVLab();
+      }
+    );
+  }
+
+  function syncLeachingChallenge() {
+    setLabChallenge(
+      "Pin <strong>Pb²⁺</strong> across pH 4–8.5, then switch to <strong>As(V)/As(III)</strong>: notice how liming immobilizes Pb²⁺ yet <em>increases</em> Arsenic oxyanion desorption!",
+      "Load Arsenic Desorption Test",
+      function() {
+        document.getElementById("envSoilMetal").value = "As";
+        document.getElementById("envSoilView").value = "ph";
+        document.getElementById("envSoilPh").value = "7.6";
+        document.getElementById("envSoilPhNum").value = "7.6";
+        renderActiveVLab();
+      }
+    );
+  }
+
+  function computeEnvLeachingParams() {
+    const metal = document.getElementById("envSoilMetal")?.value || "Pb";
+    const cec = parseFloat(document.getElementById("envSoilCec")?.value) || 16;
+    const phytoMult = parseFloat(document.getElementById("envPhytoPlant")?.value) || 1.0;
+    const view = document.getElementById("envSoilView")?.value || "ph";
+    const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum")?.value) || 5.5));
+    const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum")?.value) || 380));
+    const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom")?.value) || 2.5);
+    const yrs = Math.max(1, parseInt(document.getElementById("envPhytoYears")?.value, 10) || 5);
+    const sorpPower = (cec * 0.45 + som * 5.0) / 18;
+    const mobilePctAt = function(pVal, ehVal) {
+      if (metal === "Pb") return Math.max(1, Math.min(95, (72 * Math.exp(-(pVal - 4.0) * 0.85)) / sorpPower));
+      if (metal === "Cd") return Math.max(2, Math.min(98, (92 * Math.exp(-(pVal - 4.0) * 0.55)) / Math.sqrt(sorpPower)));
+      if (metal === "Cr") {
+        const fracCr6 = 1 / (1 + Math.exp(-(ehVal - 320) / 60));
+        return Math.max(2, Math.min(96, fracCr6 * (55 + (pVal - 4) * 8) / Math.sqrt(sorpPower) + (1 - fracCr6) * 5));
+      }
+      const fracAs3 = 1 / (1 + Math.exp((ehVal - 120) / 65));
+      return Math.max(4, Math.min(96, (25 + (pVal - 4.0) * 9 + fracAs3 * 28) / Math.sqrt(sorpPower)));
+    };
+    const mobPct = mobilePctAt(ph, eh);
+    const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
+    const remPhyto = 100 * Math.exp(-kPhyto * yrs);
+    const speciesTxt = metal === "Cr"
+      ? (eh > 320 ? "Cr(VI) CrO₄²⁻" : "Cr(III) Fixed")
+      : (metal === "As" ? (eh < 120 ? "As(III)" : "As(V)") : (metal + "²⁺"));
+    const redoxTxt = eh > 300 ? "Oxic" : (eh >= 100 ? "Suboxic" : "Anoxic");
+    return {
+      metal: metal, cec: cec, phytoMult: phytoMult, view: view, ph: ph, eh: eh, som: som, yrs: yrs,
+      mobPct: mobPct, kPhyto: kPhyto, remPhyto: remPhyto, speciesTxt: speciesTxt, redoxTxt: redoxTxt,
+      mobilePctAt: mobilePctAt
+    };
+  }
   
   function computeEnvDoSagParams() {
     const bodRaw = Math.max(2, parseFloat(document.getElementById("envBodNum").value) || 28);
@@ -31690,30 +31752,10 @@ function exportStructurePng(transparentArg) {
         const sp = linkBtn.querySelector("span");
         if (sp) sp.textContent = "Soil & Fertilizer Assays";
       }
-      const metal = document.getElementById("envSoilMetal").value;
-      const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
-      const phytoMult = parseFloat(document.getElementById("envPhytoPlant").value) || 1.0;
-      const view = document.getElementById("envSoilView").value;
-      const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum").value) || 5.5));
-      const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum").value) || 380));
-      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
-      const yrs = Math.max(1, parseInt(document.getElementById("envPhytoYears").value, 10) || 5);
-
-      const mobilePctAt = function(pVal, ehVal) {
-        const sorpPower = (cec * 0.45 + som * 5.0) / 18;
-        if (metal === "Pb") return Math.max(1, Math.min(95, (72 * Math.exp(-(pVal - 4.0) * 0.85)) / sorpPower));
-        if (metal === "Cd") return Math.max(2, Math.min(98, (92 * Math.exp(-(pVal - 4.0) * 0.55)) / Math.sqrt(sorpPower)));
-        if (metal === "Cr") {
-          const fracCr6 = 1 / (1 + Math.exp(-(ehVal - 320) / 60));
-          return Math.max(2, Math.min(96, fracCr6 * (55 + (pVal - 4) * 8) / Math.sqrt(sorpPower) + (1 - fracCr6) * 5));
-        }
-        const fracAs3 = 1 / (1 + Math.exp((ehVal - 120) / 65));
-        return Math.max(4, Math.min(96, (25 + (pVal - 4.0) * 9 + fracAs3 * 28) / Math.sqrt(sorpPower)));
-      };
-
-      const mobPct = mobilePctAt(ph, eh);
-      const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
-      const remPhyto = 100 * Math.exp(-kPhyto * yrs);
+      const lSt = computeEnvLeachingParams();
+      const metal = lSt.metal, cec = lSt.cec, phytoMult = lSt.phytoMult, view = lSt.view;
+      const ph = lSt.ph, eh = lSt.eh, som = lSt.som, yrs = lSt.yrs;
+      const mobilePctAt = lSt.mobilePctAt, mobPct = lSt.mobPct, kPhyto = lSt.kPhyto, remPhyto = lSt.remPhyto;
       const riskBadge = mobPct > 40
         ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " High Leaching Risk</span>"
         : (mobPct > 15
@@ -36326,40 +36368,29 @@ const emSimState = {
     }
 
     if (sub === "leaching") {
-      const metal = document.getElementById("envSoilMetal")?.value || "Pb";
-      const cec = parseFloat(document.getElementById("envSoilCec")?.value) || 16;
-      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom")?.value) || 2.5);
-      const phytoMult = parseFloat(document.getElementById("envPhytoPlant")?.value) || 1.0;
-      const ph = parseFloat(document.getElementById("envSoilPhNum")?.value) || 5.5;
-      const eh = parseFloat(document.getElementById("envSoilEhNum")?.value) || 380;
-      const sorp = (cec * 0.45 + som * 5.0) / 18;
-      let mob = 30;
-      if (metal === "Pb") mob = Math.max(1, Math.min(95, (72 * Math.exp(-(ph - 4.0) * 0.85)) / sorp));
-      else if (metal === "Cd") mob = Math.max(2, Math.min(98, (92 * Math.exp(-(ph - 4.0) * 0.55)) / Math.sqrt(sorp)));
-      else if (metal === "Cr") { const f6 = 1 / (1 + Math.exp(-(eh - 320) / 60)); mob = Math.max(2, Math.min(96, f6 * (55 + (ph - 4) * 8) / Math.sqrt(sorp) + (1 - f6) * 5)); }
-      else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mob = Math.max(4, Math.min(96, (25 + (ph - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
-
-      const nMobile = Math.round((mob / 100) * envSoilVizState.leachIons.length);
+      const lSt = computeEnvLeachingParams();
+      const nMobile = Math.round((lSt.mobPct / 100) * envSoilVizState.leachIons.length);
+      const edtaBoost = lSt.phytoMult > 1.65 ? 1.25 : 1.0;
       envSoilVizState.rainDrops.forEach(function(r) {
         r.y += r.spd * 0.45 * dt;
         if (r.y > 0.78) r.y = 0.14;
       });
       envSoilVizState.leachIons.forEach(function(ion, idx) {
         if (idx < nMobile) {
-          ion.y += ion.vy * dt * (0.5 + mob / 65);
-          if (ion.y > 0.88) ion.y = 0.28;
+          ion.y += ion.vy * dt * (0.5 + lSt.mobPct / 65) * edtaBoost;
+          if (ion.y > 0.88) ion.y = 0.29;
         } else {
           ion.x += Math.sin(emSimState.t * 2 + idx) * 0.015 * dt;
-          if (ion.y > 0.68) ion.y = 0.34 + ((idx * 0.11) % 0.32);
+          if (ion.y > 0.67 || ion.y < 0.29) ion.y = 0.34 + ((idx * 0.11) % 0.31);
         }
       });
       envSoilVizState.xylemDots.forEach(function(xd) {
-        xd.life += dt * (0.28 * phytoMult);
+        xd.life += dt * (0.28 * lSt.phytoMult);
         if (xd.life >= 1) xd.life = 0;
       });
       return;
     }
-
+    
     if (envSoilVizState.smogAutoCycle) {
       envSoilVizState.smogHour = (envSoilVizState.smogHour + dt * 1.4) % 24;
     }
@@ -37063,7 +37094,7 @@ const emSimState = {
       const sal = Math.max(25, Math.min(38, parseFloat(document.getElementById("envSalinity").value) || 35));
       const st = computeEnvOceanState(pco2, sst, sal);
 
-      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      if (!vlabState.isRafRender || now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
         vlabState.lastDomSyncMs = now;
         const dic = Math.max(1, st.co2Aq + st.hco3 + st.co3);
         const omegaBadge = st.omega < 1.0 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Shell Dissolution (Ω &lt; 1)</span>" : (st.omega < 3.0 ? '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Calcifier Stress (1 ≤ Ω &lt; 3)</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Healthy Reef (Ω ≥ 3)</span>");
@@ -37079,11 +37110,12 @@ const emSimState = {
           "<span><strong>Le Chatelier:</strong> CO₂(aq) + H₂O + CO₃²⁻ ⇌ 2 HCO₃⁻</span>" +
           '<span class="mono">pH = ' + st.ph.toFixed(3) + " • Ω = " + st.omega.toFixed(2) + "</span>"
         );
+        syncOceanChallenge();
       }
 
       conceptTitle.innerHTML = "Air–Sea CO<sub>2</sub> Exchange &amp; Aragonite Coral Calcification";
       conceptText.innerHTML =
-        "Dissolving atmospheric CO₂ lowers ocean pH and consumes CO₃²⁻ ions; reefs calcify vigorously at Ω ≥ 3 but shed dissolving Ca²⁺ below Ω = 1.";
+        "Dissolving atmospheric CO₂ lowers ocean pH and consumes CO₃²⁻ ions; reefs calcify vigorously at Ω ≥ 3, stall in the 1–3 stress zone, and shed dissolving Ca²⁺ below Ω = 1.";
 
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
       const surfY = by + bh * 0.26, bedY = by + bh * 0.80;
@@ -37114,15 +37146,30 @@ const emSimState = {
       const nCo2 = Math.min(14, Math.max(3, Math.round((pco2 / 1000) * 14)));
       for (let i = 0; i < nCo2; i++) {
         const c = envSoilVizState.oceanCo2[i];
-        ctx.fillStyle = "#64748b";
-        ctx.beginPath(); ctx.arc(bx + c.x * bw, by + c.y * bh, 4, 0, Math.PI * 2); ctx.fill();
+        const cx = bx + c.x * bw, cy = by + c.y * bh;
+        const isDissolved = cy > surfY;
+        ctx.fillStyle = isDissolved ? "#94a3b8" : "#64748b";
+        ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI * 2); ctx.fill();
+        if (isDissolved) {
+          ctx.strokeStyle = "rgba(245, 158, 11, 0.80)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(cx, cy, 5.8, 0, Math.PI * 2); ctx.stroke();
+        }
       }
 
       const co3Frac = Math.max(0.05, Math.min(0.45, st.co3 / 360));
       const nCo3 = Math.round(co3Frac * envSoilVizState.oceanIons.length);
       envSoilVizState.oceanIons.forEach(function(ion, idx) {
-        ctx.fillStyle = idx < nCo3 ? "#16a34a" : "#2563eb";
-        ctx.beginPath(); ctx.arc(bx + ion.x * bw, by + ion.y * bh, 4.5, 0, Math.PI * 2); ctx.fill();
+        const ix = bx + ion.x * bw, iy = by + ion.y * bh;
+        if (idx < nCo3) {
+          ctx.fillStyle = "#16a34a";
+          ctx.beginPath(); ctx.arc(ix, iy, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "#06b6d4";
+          ctx.strokeStyle = "#0e7490";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(ix, iy, 4.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
       });
 
       const coralCol = st.omega >= 3.0 ? "#f43f5e" : (st.omega >= 1.0 ? "#fda4af" : "#94a3b8");
@@ -37146,58 +37193,63 @@ const emSimState = {
         });
       }
 
-      envSoilVizState.oceanSparks.forEach(function(sp) {
-        const sx = bx + sp.x * bw;
-        if (st.omega >= 2.2) {
+      const nCalcSparks = st.omega >= 3.0 ? envSoilVizState.oceanSparks.length : (st.omega >= 1.0 ? 3 : 0);
+      if (st.omega >= 1.0) {
+        envSoilVizState.oceanSparks.slice(0, nCalcSparks).forEach(function(sp) {
+          const sx = bx + sp.x * bw;
           const sy = bedY - 10 - (1 - sp.life) * 28;
-          ctx.fillStyle = "rgba(255, 255, 255, " + (1 - Math.abs(sp.life - 0.5) * 2).toFixed(2) + ")";
+          const op = (1 - Math.abs(sp.life - 0.5) * 2) * (st.omega >= 3.0 ? 1.0 : 0.45);
+          ctx.fillStyle = "rgba(255, 255, 255, " + op.toFixed(2) + ")";
           ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
-        } else if (st.omega < 1.0) {
+        });
+      } else {
+        envSoilVizState.oceanSparks.forEach(function(sp) {
+          const sx = bx + sp.x * bw;
           const sy = bedY - 8 - sp.life * 28;
           ctx.fillStyle = "rgba(248, 113, 113, " + (1 - sp.life).toFixed(2) + ")";
           ctx.beginPath(); ctx.arc(sx, sy, 2.8, 0, Math.PI * 2); ctx.fill();
-        }
-      });
+        });
+      }
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText("Air–Sea Interface (pCO₂ = " + pco2 + " ppm • Ω(arag) = " + st.omega.toFixed(2) + ")", bx, by - 8);
+      const oceanHeader = isNarrow
+        ? ("pCO₂ " + pco2 + " ppm • " + sst.toFixed(0) + "°C • Ω=" + st.omega.toFixed(2))
+        : ("Air–Sea CO₂ (pCO₂ " + pco2 + " ppm • " + sst.toFixed(1) + "°C • " + sal.toFixed(0) + " PSU • Ω=" + st.omega.toFixed(2) + ")");
+      ctx.fillText(oceanHeader, bx, by - 8);
 
+      const reefLbl = st.omega < 1.0 ? "Dissolving Reef" : (st.omega < 3.0 ? "Stressed Reef" : "Healthy Reef");
       const ocLegend = [
         { color: "#64748b", label: "CO₂" },
         { color: "#16a34a", label: "CO₃²⁻" },
-        { color: "#2563eb", label: "HCO₃⁻" },
-        { color: coralCol, label: st.omega < 1.0 ? "Dissolving Reef" : "Calcifying Reef" }
+        { color: "#06b6d4", stroke: "#0e7490", label: "HCO₃⁻" },
+        { color: coralCol, label: reefLbl }
       ];
-      if (st.omega >= 2.2) ocLegend.push({ color: "#ffffff", stroke: "#94a3b8", label: "CaCO₃" });
+      if (st.omega >= 3.0) ocLegend.push({ color: "#ffffff", stroke: "#94a3b8", label: "CaCO₃" });
+      else if (st.omega < 1.0) ocLegend.push({ color: "#f87171", label: "Dissolving Ca²⁺" });
       drawLegendPill(ctx, bx, by + bh, bw, ocLegend, textColor);
-      
+
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["pCO₂ = " + pco2 + " ppm • pH = " + st.ph.toFixed(3), "Ω(arag) = " + st.omega.toFixed(2) + " • [CO₃²⁻] = " + st.co3.toFixed(0) + " µmol/kg"] };
+        return {
+          x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh),
+          lines: [
+            "pCO₂ = " + pco2 + " ppm • " + sst.toFixed(1) + "°C • " + sal.toFixed(0) + " PSU",
+            "pH = " + st.ph.toFixed(3) + " • Ω(arag) = " + st.omega.toFixed(2) + " • [CO₃²⁻] = " + st.co3.toFixed(0)
+          ]
+        };
       };
       return;
     }
 
     if (sub === "leaching") {
-      const metal = document.getElementById("envSoilMetal").value;
-      const cec = parseFloat(document.getElementById("envSoilCec").value) || 16;
-      const phytoMult = parseFloat(document.getElementById("envPhytoPlant").value) || 1.0;
-      const ph = Math.max(4.0, Math.min(8.5, parseFloat(document.getElementById("envSoilPhNum").value) || 5.5));
-      const eh = Math.max(-200, Math.min(600, parseFloat(document.getElementById("envSoilEhNum").value) || 380));
-      const som = Math.max(0.5, parseFloat(document.getElementById("envSoilSom").value) || 2.5);
-      const yrs = Math.max(1, parseInt(document.getElementById("envPhytoYears").value, 10) || 5);
-      const sorp = (cec * 0.45 + som * 5.0) / 18;
-      let mobPct = 30;
-      if (metal === "Pb") mobPct = Math.max(1, Math.min(95, (72 * Math.exp(-(ph - 4.0) * 0.85)) / sorp));
-      else if (metal === "Cd") mobPct = Math.max(2, Math.min(98, (92 * Math.exp(-(ph - 4.0) * 0.55)) / Math.sqrt(sorp)));
-      else if (metal === "Cr") { const f6 = 1 / (1 + Math.exp(-(eh - 320) / 60)); mobPct = Math.max(2, Math.min(96, f6 * (55 + (ph - 4) * 8) / Math.sqrt(sorp) + (1 - f6) * 5)); }
-      else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mobPct = Math.max(4, Math.min(96, (25 + (ph - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
-      const kPhyto = (0.08 + 0.28 * (mobPct / 100)) * phytoMult;
-      const remPhyto = 100 * Math.exp(-kPhyto * yrs);
-      const speciesTxt = metal === "Cr" ? (eh > 320 ? "Cr(VI) CrO₄²⁻" : "Cr(III) Fixed") : (metal === "As" ? (eh < 120 ? "As(III)" : "As(V)") : (metal + "²⁺"));
+      const lSt = computeEnvLeachingParams();
+      const metal = lSt.metal, cec = lSt.cec, phytoMult = lSt.phytoMult;
+      const ph = lSt.ph, eh = lSt.eh, som = lSt.som, yrs = lSt.yrs;
+      const mobPct = lSt.mobPct, kPhyto = lSt.kPhyto, remPhyto = lSt.remPhyto;
+      const speciesTxt = lSt.speciesTxt, redoxTxt = lSt.redoxTxt;
 
-      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      if (!vlabState.isRafRender || now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
         vlabState.lastDomSyncMs = now;
         const riskBadge = mobPct > 40 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " High Leaching Risk</span>" : (mobPct > 15 ? '<span class="lab-status-pill warn">Moderate Mobility</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Immobilized (&lt;15%)</span>");
         out.innerHTML =
@@ -37209,41 +37261,69 @@ const emSimState = {
             '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Extracted: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
           "</div>";
         setLabDynamicEq(
-          "<span><strong>Vadose Fate:</strong> " + speciesTxt + " (pH " + ph.toFixed(1) + ", Eₕ " + eh + " mV)</span>" +
+          "<span><strong>Vadose Fate:</strong> " + speciesTxt + " (" + redoxTxt + " • pH " + ph.toFixed(1) + ", Eₕ " + eh + " mV)</span>" +
           '<span class="mono">Mobile ' + mobPct.toFixed(1) + "% • k<sub>phyto</sub> = " + kPhyto.toFixed(2) + " yr⁻¹</span>"
         );
+        syncLeachingChallenge();
       }
 
       conceptTitle.innerHTML = "Vadose Leaching, E<sub>h</sub>–pH Speciation &amp; Xylem Phytoremediation";
       conceptText.innerHTML =
-        "SOM/CEC pockets pin down immobile ions while hyperaccumulator roots draw mobile species up xylem vessels; unbound ions leach into the aquifer.";
+        "SOM/CEC pockets pin down immobile ions while hyperaccumulators draw mobile metals up xylem vessels; anoxic Eₕ &lt; +150 mV shifts Cr(VI)→Cr(III) and As(V)→As(III), and EDTA chelates mobilize soil ions.";
 
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
       const gndY = by + bh * 0.25, aqY = by + bh * 0.72;
       const somAlpha = Math.min(0.45, 0.10 + (som / 10) * 0.30);
       ctx.fillStyle = ptState.darkMode ? ("rgba(120, 53, 15, " + (somAlpha + 0.15).toFixed(2) + ")") : ("rgba(180, 83, 9, " + somAlpha.toFixed(2) + ")");
       ctx.fillRect(bx, gndY, bw, aqY - gndY);
+
+      // Suboxic / Anoxic waterlogged shading when Eh < +150 mV
+      if (eh < 150) {
+        const anoxicFrac = Math.min(1, (150 - eh) / 350);
+        const anoxY = gndY + (aqY - gndY) * (0.55 - anoxicFrac * 0.32);
+        ctx.fillStyle = "rgba(15, 118, 110, " + (0.12 + anoxicFrac * 0.22).toFixed(2) + ")";
+        ctx.fillRect(bx, anoxY, bw, aqY - anoxY);
+      }
+
       ctx.fillStyle = "rgba(37, 99, 235, 0.26)";
       ctx.fillRect(bx, aqY, bw, by + bh - aqY);
 
+      const isHyper = phytoMult > 1.2 && phytoMult < 1.65;
+      const isEdta = phytoMult >= 1.65;
       const stX = bx + bw * 0.24;
-      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX, by + 8); ctx.stroke();
-      [-1, 1].forEach(function(dir) {
+      const shootTopY = by + (isHyper ? 4 : 8);
+
+      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = isHyper ? 4.0 : 3.2;
+      ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX, shootTopY); ctx.stroke();
+
+      const leafPairs = isHyper ? [[-13, 15, 10], [13, 15, 10], [-10, 6, 8], [10, 6, 8]] : [[-12, 16, 9], [12, 16, 9]];
+      leafPairs.forEach(function(lf) {
         ctx.fillStyle = "#16a34a";
-        ctx.beginPath(); ctx.ellipse(stX + dir * 12, by + 16, 9, 4.5, dir * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(stX + lf[0], by + lf[1], lf[2], 4.5, (lf[0] < 0 ? -1 : 1) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        if (isHyper && mobPct > 12) {
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath(); ctx.arc(stX + lf[0], by + lf[1], 2.0, 0, Math.PI * 2); ctx.fill();
+        }
       });
 
-      ctx.strokeStyle = phytoMult > 1.5 ? "#a855f7" : "#f8fafc"; ctx.lineWidth = 2;
-      for (let r = -2; r <= 2; r++) {
-        ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX + r * 18, gndY + bh * 0.32); ctx.stroke();
-      }
+      const rootBranches = isHyper ? [-3, -2, -1, 0, 1, 2, 3] : [-2, -1, 0, 1, 2];
+      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = isHyper ? 2.2 : 1.9;
+      rootBranches.forEach(function(r) {
+        ctx.beginPath();
+        ctx.moveTo(stX, gndY);
+        ctx.lineTo(stX + r * (isHyper ? 15 : 18), gndY + bh * (isHyper ? 0.36 : 0.32));
+        ctx.stroke();
+      });
 
       const nMob = Math.round((mobPct / 100) * envSoilVizState.leachIons.length);
-      const mobCol = metal === "Cr" && eh > 320 ? "#eab308" : (metal === "As" ? "#a855f7" : "#ef4444");
+      const mobCol = metal === "Cr"
+        ? (eh > 320 ? "#eab308" : "#16a34a")
+        : (metal === "As" ? (eh < 120 ? "#a855f7" : "#ec4899") : "#ef4444");
 
       envSoilVizState.xylemDots.forEach(function(xd) {
-        const xy = gndY + 18 - xd.life * (gndY - by + 6);
+        const xy = gndY + 18 - xd.life * (gndY - shootTopY + 12);
         ctx.fillStyle = mobCol;
         ctx.beginPath(); ctx.arc(stX + (xd.lane === 0 ? -2 : 2), xy, 2.8, 0, Math.PI * 2); ctx.fill();
       });
@@ -37256,16 +37336,17 @@ const emSimState = {
 
       envSoilVizState.leachIons.forEach(function(ion, idx) {
         const isMob = idx < nMob;
-        const ix = bx + ion.x * bw, iy = by + ion.y * (bh - 16);
+        const safeY = isMob ? ion.y : Math.min(0.67, Math.max(0.29, ion.y));
+        const ix = bx + ion.x * bw, iy = by + safeY * (bh - 16);
         if (!isMob) {
           ctx.fillStyle = ptState.darkMode ? "#78350f" : "#92400e";
           ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = isMob ? mobCol : "#16a34a";
         ctx.beginPath(); ctx.arc(ix, iy, 4.0, 0, Math.PI * 2); ctx.fill();
-        if (isMob && phytoMult > 1.6) {
-          ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.stroke();
+        if (isMob && isEdta) {
+          ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(ix, iy, 6.6, 0, Math.PI * 2); ctx.stroke();
         }
       });
 
@@ -37275,7 +37356,10 @@ const emSimState = {
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText("Vadose Zone (" + speciesTxt + " • Mobile " + mobPct.toFixed(0) + "%)", bx, by - 8);
+      const leachHeader = isNarrow
+        ? (speciesTxt + " • " + redoxTxt + " • Mob. " + mobPct.toFixed(0) + "%")
+        : ("Vadose Zone (" + speciesTxt + " • " + redoxTxt + " Eₕ=" + eh + " mV • Mobile " + mobPct.toFixed(0) + "%)");
+      ctx.fillText(leachHeader, bx, by - 8);
 
       const leachLegend = [
         { color: "#16a34a", label: "Bound" },
@@ -37283,16 +37367,24 @@ const emSimState = {
         { color: "#38bdf8", shape: "line", label: "Rain" },
         { color: "#2563eb", shape: "sq", label: "Aquifer" }
       ];
-      if (phytoMult > 1.6) leachLegend.push({ color: "#ffffff", stroke: "#a855f7", label: "EDTA" });
+      if (isEdta) leachLegend.push({ color: "#ffffff", stroke: "#a855f7", label: "EDTA" });
+      else if (eh < 150) leachLegend.push({ color: "#0f766e", shape: "sq", label: "Anoxic" });
       drawLegendPill(ctx, bx, by + bh, bw, leachLegend, textColor);
 
+      const stratTxt = isEdta ? "EDTA Chelate" : (isHyper ? "Hyperaccumulator" : "Brassica (Std.)");
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: [speciesTxt + " • Mobility " + mobPct.toFixed(1) + "%", "Remaining after " + yrs + " yr: " + remPhyto.toFixed(1) + "%"] };
+        return {
+          x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh),
+          lines: [
+            speciesTxt + " (" + redoxTxt + ") • Mobility " + mobPct.toFixed(1) + "%",
+            stratTxt + " • " + remPhyto.toFixed(1) + "% left after " + yrs + " yr"
+          ]
+        };
       };
       return;
     }
-
+    
     const sm = computeEnvSmogDiurnal();
     if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
       vlabState.lastDomSyncMs = now;
