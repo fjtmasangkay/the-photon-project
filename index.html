@@ -34594,7 +34594,9 @@ const emSimState = {
         vx: Math.cos(ang) * 0.09,
         vy: Math.sin(ang) * 0.09,
         form: initAnomer,
-        openTimer: 0
+        openTimer: 0,
+        nextFlipIn: 0.45 + i * 0.28,
+        flipSeq: i
       });
     }
 
@@ -34674,13 +34676,7 @@ const emSimState = {
       if (p.mode === "mutarotation") {
         const maxCycle = Math.max(2, Math.min(120, p.tHalf * 4.5));
         bioVizState.carbT += dt * (maxCycle / 9);
-        if (bioVizState.carbT > maxCycle) {
-          const resetAn = document.getElementById("bioMutAnomer")?.value || "alpha";
-          bioVizState.carbT = 0;
-          bioVizState.carbMuts.forEach(function(m) { m.form = resetAn; m.openTimer = 0; });
-        }
-
-        const flipRate = Math.min(2.6, 0.22 + p.kCur * 3.8);
+        const flipRate = Math.min(2.4, 0.28 + p.kCur * 2.2);
         bioVizState.carbMuts.forEach(function(m, idx) {
           m.x += m.vx * tScale * dt;
           m.y += m.vy * tScale * dt;
@@ -34692,14 +34688,16 @@ const emSimState = {
           if (m.form === "open") {
             m.openTimer -= dt;
             if (m.openTimer <= 0) {
-              const chooseBeta = ((idx * 37 + Math.round(emSimState.t * 100)) % 100) < 64;
+              m.flipSeq = (m.flipSeq || 0) + 1;
+              const chooseBeta = ((m.flipSeq * 37 + idx * 19) % 100) < 64;
               m.form = chooseBeta ? "beta" : "alpha";
+              m.nextFlipIn = (m.form === "alpha" ? 1.7 : 3.0) + (idx % 4) * 0.45;
             }
           } else {
-            const pOpen = dt * flipRate * (m.form === "alpha" ? 1.18 : 0.66);
-            if (((Math.sin(emSimState.t * 13.7 + idx * 4.1) + 1) * 0.5) < pOpen * 1.6) {
+            m.nextFlipIn -= dt * flipRate;
+            if (m.nextFlipIn <= 0) {
               m.form = "open";
-              m.openTimer = 0.42;
+              m.openTimer = 0.28;
             }
           }
         });
@@ -35061,8 +35059,8 @@ const emSimState = {
           { color: "#f59e0b", shape: "line", label: "Open −CHO" }
         ], textColor);
 
-        const dcx = s2.x + s2.w / 2, dcy = s2.y + s2.h * 0.62;
-        const dr = Math.min(s2.w, s2.h) * 0.36;
+        const dr = Math.min(s2.w * 0.36, (s2.h - 48) * 0.72);
+        const dcx = s2.x + s2.w / 2, dcy = s2.y + (s2.h + dr - 8) / 2;
         ctx.strokeStyle = gridColor; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(dcx, dcy, dr, Math.PI, 0); ctx.stroke();
         [ [112.2, "#dc2626", "α"], [52.7, "#16a34a", "Eq"], [18.7, "#2563eb", "β"] ].forEach(function(mk) {
@@ -35187,8 +35185,9 @@ const emSimState = {
         { color: "#dc2626", label: "Reducing Sugar" }
       ], textColor);
 
-      const tubeW = Math.min(54, s2.w * 0.44), tubeH = s2.h * 0.60;
-      const tubeX = s2.x + (s2.w - tubeW) / 2, tubeY = s2.y + 10;
+      const tubeW = Math.min(54, s2.w * 0.44), tubeH = Math.min(s2.h - 54, s2.h * 0.60);
+      const tubeX = s2.x + (s2.w - tubeW) / 2;
+      const tubeY = s2.y + Math.max(8, (s2.h - (tubeH + 34)) / 2);
       const redMix = Math.min(1, curAbs / 1.45);
       const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
       ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
@@ -35587,7 +35586,8 @@ const emSimState = {
     ], textColor);
 
     const uvMax = Math.max(a260 * 1.4, a280, 1.5);
-    const uBarH = s2.h * 0.56, uBarW = 20, uTop = s2.y + 12;
+    const uBarH = Math.min(s2.h - 52, s2.h * 0.56), uBarW = 20;
+    const uTop = s2.y + Math.max(8, (s2.h - (uBarH + 32)) / 2);
     const x260 = s2.x + s2.w * 0.34 - uBarW / 2, x280 = s2.x + s2.w * 0.66 - uBarW / 2;
     const h260 = Math.min(uBarH, ((a260 * (1 + 0.38 * theta)) / uvMax) * uBarH);
     const h280 = Math.min(uBarH, (a280 / uvMax) * uBarH);
