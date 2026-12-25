@@ -2538,7 +2538,7 @@
 
   .live-save-wrap {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
     align-items: center;
     margin-top: 8px;
   }
@@ -6382,12 +6382,6 @@
                 <div class="prop-label" style="margin-bottom:2px;">OrgChem Toolkit</div>
                 <h4 id="orgChemDomainHeading" style="font-size:1rem;font-weight:800;">Reaction Predictor</h4>
               </div>
-              <div class="tech-domain-pills" id="orgChemDomainPills">
-                <button type="button" class="chip-btn active" data-orgchem-domain="mech">Reaction Predictor</button>
-                <button type="button" class="chip-btn" data-orgchem-domain="cip">CIP Priority</button>
-                <button type="button" class="chip-btn" data-orgchem-domain="fischer">Fischer &amp; Haworth</button>
-                <button type="button" class="chip-btn" data-orgchem-domain="chair">Chair &amp; Newman</button>
-              </div>
             </div>
 
             <!-- Pill 1: Reaction Predictor (Aliphatic, Alkenes/Alkynes, Aromatic) -->
@@ -6878,12 +6872,6 @@
               <div>
                 <div class="prop-label" style="margin-bottom:2px;">Technical Analysis Domain</div>
                 <h4 id="techDomainHeading" style="font-size:1rem;font-weight:800;">Foods and Feeds (Proximate Analysis)</h4>
-              </div>
-              <div class="tech-domain-pills" id="techDomainPills">
-                <button type="button" class="chip-btn active" data-tech-domain="foods">Foods &amp; Feeds</button>
-                <button type="button" class="chip-btn" data-tech-domain="fats">Fats &amp; Oils</button>
-                <button type="button" class="chip-btn" data-tech-domain="soil">Soil &amp; Fertilizer</button>
-                <button type="button" class="chip-btn" data-tech-domain="water">Water Quality</button>
               </div>
             </div>
 
@@ -7671,16 +7659,6 @@
                 <div class="prop-label" style="margin-bottom:2px;">Other Calculators</div>
                 <h4 id="otherDomainHeading" style="font-size:1rem;font-weight:800;">ICE Table &amp; Equilibrium</h4>
               </div>
-              <div class="tech-domain-pills" id="otherDomainPills">
-                <button type="button" class="chip-btn active" data-other-domain="ice">ICE &amp; Equilibrium</button>
-                <button type="button" class="chip-btn" data-other-domain="ksp"><span>K<sub>sp</sub> &amp; Solubility</span></button>
-                <button type="button" class="chip-btn" data-other-domain="kinetics">Rate Law &amp; Arrhenius</button>
-                <button type="button" class="chip-btn" data-other-domain="colligative">Colligative</button>
-                <button type="button" class="chip-btn" data-other-domain="polarimetry">Polarimetry</button>
-                <button type="button" class="chip-btn" data-other-domain="physical">Physical Chemistry</button>
-                <button type="button" class="chip-btn" data-other-domain="inorganic">Inorganic Chemistry</button>
-                <button type="button" class="chip-btn" data-other-domain="green">Green Chemistry</button>
-              </div>
             </div>
 
             <!-- Domain 1: ICE Table & Equilibrium -->
@@ -8285,15 +8263,15 @@
             <div id="other-domain-physical" class="tech-domain-section">
               <div class="focus-pill-bar">
                 <div class="tech-domain-pills" id="pchemToolPills">
-                  <button type="button" class="chip-btn active" data-pchem-card="0">Gases &amp; KMT</button>
+                  <button type="button" class="chip-btn active" data-pchem-card="all">All</button>
+                  <button type="button" class="chip-btn" data-pchem-card="0">Gases &amp; KMT</button>
                   <button type="button" class="chip-btn" data-pchem-card="1">Thermodynamics</button>
                   <button type="button" class="chip-btn" data-pchem-card="2">Phase &amp; Solution</button>
                   <button type="button" class="chip-btn" data-pchem-card="3">Electrochemistry</button>
                   <button type="button" class="chip-btn" data-pchem-card="4">Quantum &amp; Spec</button>
-                  <button type="button" class="chip-btn" data-pchem-card="all">All</button>
                 </div>
               </div>
-              <div id="pchemCardsGrid" class="tool-grid-2 focus-mode">
+              <div id="pchemCardsGrid" class="tool-grid-2">
 
                 <!-- Card 1: Gases & Kinetic Theory -->
                 <div class="form-card">
@@ -8899,7 +8877,8 @@
             <div id="other-domain-inorganic" class="tech-domain-section">
               <div class="focus-pill-bar">
                 <div class="tech-domain-pills" id="inorgToolPills">
-                  <button type="button" class="chip-btn active" data-inorg-card="0">Solid State &amp; XRD</button>
+                  <button type="button" class="chip-btn active" data-inorg-card="all">All</button>
+                  <button type="button" class="chip-btn" data-inorg-card="0">Solid State &amp; XRD</button>
                   <button type="button" class="chip-btn" data-inorg-card="1">CFSE &amp; Magnetism</button>
                   <button type="button" class="chip-btn" data-inorg-card="2">Ionic &amp; Kapustinskii</button>
                   <button type="button" class="chip-btn" data-inorg-card="3">Energetics</button>
@@ -8907,10 +8886,9 @@
                   <button type="button" class="chip-btn" data-inorg-card="5">Slater's Rules</button>
                   <button type="button" class="chip-btn" data-inorg-card="6">Nuclear</button>
                   <button type="button" class="chip-btn" data-inorg-card="7">Redox Diagrams</button>
-                  <button type="button" class="chip-btn" data-inorg-card="all">All</button>
                 </div>
               </div>
-              <div id="inorgCardsGrid" class="tool-grid-2 focus-mode">
+              <div id="inorgCardsGrid" class="tool-grid-2">
                 
                 <!-- Card 1: Solid State & Crystallography -->
                 <div class="form-card">
@@ -23550,7 +23528,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         if (btn && btn.dataset[dataAttr] !== undefined) activateCard(btn.dataset[dataAttr]);
       });
 
-      activateCard("0");
+      activateCard("all");
       return activateCard;
     }
 
@@ -23563,20 +23541,25 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     window._activatePchemCard = activatePchemCard;
     window._activateInorgCard = activateInorgCard;
 
-    function turnChipsIntoPresetSelect(container, placeholderLabel) {
+    function turnChipsIntoPresetSelect(container, labelPrefix) {
       if (!container || container.dataset.presetConverted) return;
       const chips = Array.from(container.querySelectorAll(".chip-btn"));
       if (chips.length < 4) return;
       container.dataset.presetConverted = "1";
+      container.style.alignItems = "center";
+
+      const lbl = document.createElement("span");
+      lbl.style.cssText = "font-size:0.72rem;font-weight:700;color:var(--text-secondary);margin-right:2px;";
+      lbl.textContent = labelPrefix + ":";
 
       const sel = document.createElement("select");
       sel.className = "input-box";
-      sel.style.cssText = "width:auto;min-width:155px;max-width:100%;padding:4px 8px;font-size:0.75rem;font-weight:700;";
-      sel.setAttribute("aria-label", placeholderLabel);
+      sel.style.cssText = "width:auto;min-width:0;max-width:100%;padding:4px 8px;font-size:0.75rem;font-weight:700;";
+      sel.setAttribute("aria-label", labelPrefix);
 
       const defOpt = document.createElement("option");
       defOpt.value = "";
-      defOpt.textContent = placeholderLabel;
+      defOpt.textContent = "Select example...";
       sel.appendChild(defOpt);
 
       chips.forEach(function(ch, idx) {
@@ -23596,20 +23579,30 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (card) {
         card.addEventListener("input", function(e) { if (e.target !== sel) sel.selectedIndex = 0; });
       }
+      container.appendChild(lbl);
       container.appendChild(sel);
     }
 
-    turnChipsIntoPresetSelect(document.getElementById("pchemGasPresetsWrap"), "Gas Presets ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".pchem-kohl-preset")?.parentElement, "Electrolyte Presets ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".pchem-diat-preset")?.parentElement, "Diatomic Presets ▾");
-    turnChipsIntoPresetSelect(document.getElementById("inorgSsPresetsWrap"), "Crystal Presets ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".inorg-bh-preset")?.parentElement, "Salt Presets ▾");
-    turnChipsIntoPresetSelect(document.getElementById("inorgPgPresetChips"), "Molecule Presets ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".slater-preset")?.parentElement, "Examples ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".nuc-series-preset")?.parentElement, "Decay Presets ▾");
-    turnChipsIntoPresetSelect(document.querySelector(".nuc-gen-preset")?.parentElement, "Equation Presets ▾");
+    turnChipsIntoPresetSelect(document.getElementById("pchemGasPresetsWrap"), "Gas");
+    turnChipsIntoPresetSelect(document.querySelector(".pchem-kohl-preset")?.parentElement, "Electrolyte");
+    turnChipsIntoPresetSelect(document.querySelector(".pchem-diat-preset")?.parentElement, "Diatomic");
+    turnChipsIntoPresetSelect(document.getElementById("inorgSsPresetsWrap"), "Crystal");
+    turnChipsIntoPresetSelect(document.querySelector(".inorg-bh-preset")?.parentElement, "Salt");
+    turnChipsIntoPresetSelect(document.getElementById("inorgPgPresetChips"), "Molecule");
+    turnChipsIntoPresetSelect(document.querySelector(".slater-preset")?.parentElement, "Example");
+    turnChipsIntoPresetSelect(document.querySelector(".nuc-series-preset")?.parentElement, "Decay");
+    turnChipsIntoPresetSelect(document.querySelector(".nuc-gen-preset")?.parentElement, "Equation");
 
     function upgradeLiveSaveButtons() {
+      const SAVE_TARGET_MAP = {
+        calcBufferBtn: "bufferResult",
+        calcMechBtn: "mechResultBox",
+        calcCipBtn: "cipResultBox",
+        calcFischerBtn: "fischResultBox",
+        calcVhfBtn: "vhfResult",
+        calcPchemQmBtn: "pchemQmResult"
+      };
+
       const LIVE_SAVE_BTN_IDS = [
         "calcYieldBtn", "calcDilutionBtn", "calcSolidSolBtn", "calcBufferBtn",
         "convertUnitsBtn", "calcSfBtn", "calcMechBtn", "calcCipBtn", "calcFischerBtn",
@@ -23631,15 +23624,24 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.className = "live-save-btn";
-        btn.innerHTML = UI_ICONS.pin + " <span>+ Save</span>";
+        btn.innerHTML = UI_ICONS.pin + " <span>Save</span>";
         btn.title = "Save current calculation to History";
 
-        // Right-align standalone Save buttons without crowding rows that have sibling actions
-        const parent = btn.parentElement;
-        if (parent && parent.classList.contains("form-card")) {
+        // Place the Save button below the corresponding Results box on the left side
+        let targetRes = SAVE_TARGET_MAP[id] ? document.getElementById(SAVE_TARGET_MAP[id]) : null;
+        if (!targetRes && btn.nextElementSibling && btn.nextElementSibling.classList.contains("result-banner")) {
+          targetRes = btn.nextElementSibling;
+        }
+        if (!targetRes) {
+          const card = btn.closest(".form-card");
+          const banners = card ? card.querySelectorAll(".result-banner") : [];
+          if (banners.length === 1) targetRes = banners[0];
+        }
+
+        if (targetRes && targetRes.parentNode) {
           const wrap = document.createElement("div");
           wrap.className = "live-save-wrap";
-          parent.insertBefore(wrap, btn);
+          targetRes.parentNode.insertBefore(wrap, targetRes.nextSibling);
           wrap.appendChild(btn);
         }
 
