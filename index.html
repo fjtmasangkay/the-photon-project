@@ -13275,13 +13275,11 @@ let autoUnlocked = false;
         html += '<div class="search-group-label">' + escapeHtml(grp.label) + "</div>";
         grp.items.forEach(function(it) {
           const idx = itemActions.length;
-          itemActions.push(it.onPick);
           html += '<div class="search-result-item" data-ac-idx="' + idx + '" role="option">' +
             '<div class="search-result-main">' +
               '<span class="search-result-title">' + escapeHtml(it.title) + "</span>" +
               (it.sub ? '<span class="search-result-sub">' + escapeHtml(it.sub) + "</span>" : "") +
             "</div>" +
-            (it.tag ? '<span class="search-result-tag">' + escapeHtml(it.tag) + "</span>" : "") +
           "</div>";
         });
       });
@@ -13528,7 +13526,7 @@ let autoUnlocked = false;
           html += '<div class="search-result-item" data-sr-idx="' + idx + '">' +
             '<div class="search-result-main"><span class="search-result-title">' + escapeHtml(m.title) + "</span>" +
             (m.sub ? '<span class="search-result-sub">' + escapeHtml(m.sub) + "</span>" : "") +
-            '</div><span class="search-result-tag">' + escapeHtml(m.tag) + "</span></div>";
+            "</div></div>";
         });
       }
 
@@ -13539,16 +13537,13 @@ let autoUnlocked = false;
           const idx = actionList.length;
           actionList.push(function() { runOpenCompound(name); });
           html += '<div class="search-result-item" data-sr-idx="' + idx + '">' +
-            '<div class="search-result-main"><span class="search-result-title">' + escapeHtml(name) + "</span>" +
-            '<span class="search-result-sub">Open structure, properties &amp; GHS hazards</span></div>' +
-            '<span class="search-result-tag">Compound</span></div>';
+            '<div class="search-result-main"><span class="search-result-title">' + escapeHtml(name) + "</span></div></div>";
         });
       } else {
         const idxCmp = actionList.length;
         actionList.push(function() { runOpenCompound(q); });
         html += '<div class="search-result-item" data-sr-idx="' + idxCmp + '">' +
-          '<div class="search-result-main"><span class="search-result-title">Search Compound Finder for "' + escapeHtml(q) + '"</span></div>' +
-          '<span class="search-result-tag">Compound</span></div>';
+          '<div class="search-result-main"><span class="search-result-title">Search Compound Finder for "' + escapeHtml(q) + '"</span></div></div>';
       }
 
       // Section 3: Literature (OpenAlex)
@@ -13556,8 +13551,7 @@ let autoUnlocked = false;
       const idxRrlAll = actionList.length;
       actionList.push(function() { runOpenRrl(q); });
       html += '<div class="search-result-item" data-sr-idx="' + idxRrlAll + '">' +
-        '<div class="search-result-main"><span class="search-result-title">Search papers for "' + escapeHtml(q) + '"</span></div>' +
-        '<span class="search-result-tag">RRL Search</span></div>';
+        '<div class="search-result-main"><span class="search-result-title">Search papers for "' + escapeHtml(q) + '"</span></div></div>';
 
       if (rrlWorks && rrlWorks.length) {
         rrlWorks.forEach(function(w) {
@@ -13569,7 +13563,7 @@ let autoUnlocked = false;
           html += '<div class="search-result-item" data-sr-idx="' + idx + '">' +
             '<div class="search-result-main"><span class="search-result-title">' + escapeHtml(w.title) + "</span>" +
             (subParts.length ? '<span class="search-result-sub">' + escapeHtml(subParts.join(" • ")) + "</span>" : "") +
-            '</div><span class="search-result-tag">Paper</span></div>';
+            "</div></div>";
         });
       } else if (isFetchingRemote && q.length >= 2) {
         html += '<div class="search-loading-row">Fetching compound &amp; literature suggestions…</div>';
