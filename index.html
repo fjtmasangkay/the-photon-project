@@ -9251,7 +9251,7 @@
                       <div id="inorgPgLookupView" style="display:none;">
                         <div class="field-row">
                           <div class="field-group">
-                            <label for="inorgPgSearchInput">Search Symbol / Molecule</label>
+                            <label for="inorgPgSearchInput">Search Molecule</label>
                             <input type="text" id="inorgPgSearchInput" class="input-box mono" placeholder="e.g., D4h, 4/mmm, SF6">
                           </div>
                           <div class="field-group">
@@ -9389,7 +9389,7 @@
                   <div id="inorgLatimerBox">
                     <div id="latChainDisplay" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px 12px;overflow-x:auto;margin-bottom:12px;"></div>
 
-                    <div class="pg-split-grid">
+                    <div class="pg-split-grid" style="align-items:stretch;">
                       <div>
                         <div class="field-group">
                           <label for="latPresetSel">System</label>
@@ -9436,7 +9436,7 @@
                         <div id="latResultBox" class="result-banner"></div>
                       </div>
 
-                      <div id="latFrostSvgBox" class="pchem-svg-box" style="min-height:260px;padding:10px;"></div>
+                      <div id="latFrostSvgBox" class="pchem-svg-box" style="min-height:280px;height:100%;padding:10px;"></div>
                     </div>
                   </div>
 
@@ -20647,6 +20647,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (polyMatch) {
         return escapeHtml(polyMatch[1]).replace(/(\d+)/g, "<sub>$1</sub>") + "<sup>" + escapeHtml(polyMatch[2].replace("-", "−")) + "</sup>";
       }
+      const monoIon = s.match(/^([A-Z][a-z]?)([2-7])([+-])$/);
+      if (monoIon && ELEMENT_BY_SYMBOL[monoIon[1]]) {
+        return escapeHtml(monoIon[1]) + "<sup>" + escapeHtml(monoIon[2] + monoIon[3].replace("-", "−")) + "</sup>";
+      }
       const bodyPlusDigit = s.match(/^([A-Za-z()0-9]*?[A-Za-z)])(\d*)([2-9]?[+-])$/);
       if (bodyPlusDigit) {
         let basePart = bodyPlusDigit[1];
@@ -22859,7 +22863,15 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     }
 
     function latStepText(step) {
-      return (step.labelOverride || step.sp).replace(/\^/g, "");
+      if (step.labelOverride) return step.labelOverride;
+      const raw = String(step.sp || "").trim();
+      const caretM = raw.match(/^(.+?)\^(\d*[+-])$/);
+      if (caretM) return formatChemFormula(caretM[1]) + toSuperscriptStr(caretM[2]);
+      const monoM = raw.match(/^([A-Z][a-z]?)([2-7])([+-])$/);
+      if (monoM && ELEMENT_BY_SYMBOL[monoM[1]]) return monoM[1] + toSuperscriptStr(monoM[2] + monoM[3]);
+      const tailM = raw.match(/^(.+?)([+-])$/);
+      if (tailM) return formatChemFormula(tailM[1]) + toSuperscriptStr(tailM[2]);
+      return formatChemFormula(raw);
     }
 
     function renderLatCustomTable() {
@@ -23045,7 +23057,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const oxSpan = Math.max(1, maxOx - minOx);
       const ySpan = Math.max(1, maxY - minY);
 
-      const W = 460, H = 250, pL = 46, pR = 24, pT = 22, pB = 34, pw = W - pL - pR, ph = H - pT - pB;
+      const W = 460, H = 310, pL = 46, pR = 24, pT = 22, pB = 34, pw = W - pL - pR, ph = H - pT - pB;
       const padOx = oxSpan * 0.05;
       const toX = function(ox) { return pL + ((ox - (minOx - padOx)) / (oxSpan + 2 * padOx)) * pw; };
       const toY = function(yv) { return pT + ph - ((yv - minY) / ySpan) * ph; };
@@ -23085,7 +23097,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       svgParts.push('<text x="12" y="' + (pT + ph / 2) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" transform="rotate(-90 12 ' + (pT + ph / 2) + ')">nE° (V)</text>');
       svgParts.push('<text x="' + (pL + 4) + '" y="12" font-size="9" font-weight="700" fill="#16a34a">--- Lower Hull • Sink: ' + escapeHtml(latStepText(latSteps[sinkIdx])) + "</text>");
 
-      frostEl.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="max-width:100%;">' + svgParts.join("") + "</svg>";
+      frostEl.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:100%;max-width:none;max-height:380px;">' + svgParts.join("") + "</svg>";
     }
 
     // Pourbaix (Eh-pH) Thermodynamic Models (298.15 K; Phi = Eref - z*E - 0.05916*h*pH + (solid ? 0 : 0.05916*logA))
