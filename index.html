@@ -5976,8 +5976,10 @@
                   <label for="bufPreset">Buffer System</label>
                   <select id="bufPreset" class="input-box">
                     <option value="acetate">Acetate (CH₃COOH / CH₃COONa, pKₐ = 4.76)</option>
+                    <option value="citrate">Citrate (H₂Cit⁻ / HCit²⁻, pKₐ₂ = 4.76)</option>
                     <option value="phosphate" selected>Phosphate (H₂PO₄⁻ / HPO₄²⁻, pKₐ₂ = 7.20)</option>
                     <option value="tris">Tris-HCl (TrisH⁺ / Tris, pKₐ = 8.06)</option>
+                    <option value="borate">Borate (B(OH)₃ / B(OH)₄⁻, pKₐ = 9.24)</option>
                     <option value="ammonium">Ammonium (NH₄⁺ / NH₃, pKₐ = 9.25)</option>
                     <option value="carbonate">Carbonate (HCO₃⁻ / CO₃²⁻, pKₐ₂ = 10.33)</option>
                     <option value="custom">Custom Buffer</option>
@@ -6210,6 +6212,8 @@
                       <option value="volume">Volume</option>
                       <option value="density">Density</option>
                       <option value="length">Length</option>
+                      <option value="energy">Energy</option>
+                      <option value="temperature">Temperature</option>
                     </select>
                   </div>
                   <div class="field-group">
@@ -6270,6 +6274,7 @@
                       <option value="NA">Avogadro Constant (Nₐ)</option>
                       <option value="c">Speed of Light (c)</option>
                       <option value="e">Elementary Charge (e)</option>
+                      <option value="stp">STP — Post-1982 IUPAC (1 bar, 273.15 K)</option>
                     </select>
                   </div>
                   <div class="field-group">
@@ -10847,38 +10852,75 @@
           <!-- Lab 4: Chromatography Lab -->
           <div id="vlabControls-chrom" style="display:none;">
             <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
-            <div class="field-group">
-              <label for="chromStationary">Stationary Phase</label>
-              <select id="chromStationary" class="input-box">
-                <option value="normal" selected>Normal Phase (Silica)</option>
-                <option value="reverse">Reverse Phase (C18)</option>
-              </select>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="chromStationary">Stationary Phase</label>
+                <select id="chromStationary" class="input-box">
+                  <option value="normal" selected>Normal Phase (Silica)</option>
+                  <option value="reverse">Reverse Phase (C18)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="chromElutionMode">Elution Mode</label>
+                <select id="chromElutionMode" class="input-box">
+                  <option value="isocratic" selected>Isocratic (Fixed %)</option>
+                  <option value="gradient">Gradient (Column Ramp)</option>
+                </select>
+              </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label for="chromAnalyteA">Analyte A (Blue)</label>
                 <select id="chromAnalyteA" class="input-box">
-                  <option value="hexane">n-Hexane</option>
-                  <option value="naphthalene">Naphthalene</option>
-                  <option value="toluene" selected>Toluene</option>
-                  <option value="ethyl_acetate">Ethyl Acetate</option>
-                  <option value="acetone">Acetone</option>
-                  <option value="phenol">Phenol</option>
-                  <option value="caffeine">Caffeine</option>
-                  <option value="benzoic_acid">Benzoic Acid</option>
+                  <optgroup label="Aliphatics &amp; Solvents">
+                    <option value="hexane">n-Hexane</option>
+                    <option value="ethyl_acetate">Ethyl Acetate</option>
+                    <option value="acetone">Acetone</option>
+                  </optgroup>
+                  <optgroup label="Aromatics">
+                    <option value="anthracene">Anthracene</option>
+                    <option value="naphthalene">Naphthalene</option>
+                    <option value="toluene" selected>Toluene</option>
+                    <option value="o_xylene">o-Xylene</option>
+                    <option value="anisole">Anisole</option>
+                    <option value="nitrobenzene">Nitrobenzene</option>
+                    <option value="phenol">Phenol</option>
+                    <option value="aspirin">Aspirin</option>
+                    <option value="caffeine">Caffeine</option>
+                    <option value="benzoic_acid">Benzoic Acid</option>
+                  </optgroup>
+                  <optgroup label="Sugars (Polar)">
+                    <option value="fructose">D-Fructose</option>
+                    <option value="glucose">D-Glucose</option>
+                    <option value="sucrose">Sucrose</option>
+                  </optgroup>
                 </select>
               </div>
               <div class="field-group">
                 <label for="chromAnalyteB">Analyte B (Green)</label>
                 <select id="chromAnalyteB" class="input-box">
-                  <option value="hexane">n-Hexane</option>
-                  <option value="naphthalene">Naphthalene</option>
-                  <option value="toluene">Toluene</option>
-                  <option value="ethyl_acetate" selected>Ethyl Acetate</option>
-                  <option value="acetone">Acetone</option>
-                  <option value="phenol">Phenol</option>
-                  <option value="caffeine">Caffeine</option>
-                  <option value="benzoic_acid">Benzoic Acid</option>
+                  <optgroup label="Aliphatics &amp; Solvents">
+                    <option value="hexane">n-Hexane</option>
+                    <option value="ethyl_acetate" selected>Ethyl Acetate</option>
+                    <option value="acetone">Acetone</option>
+                  </optgroup>
+                  <optgroup label="Aromatics">
+                    <option value="anthracene">Anthracene</option>
+                    <option value="naphthalene">Naphthalene</option>
+                    <option value="toluene">Toluene</option>
+                    <option value="o_xylene">o-Xylene</option>
+                    <option value="anisole">Anisole</option>
+                    <option value="nitrobenzene">Nitrobenzene</option>
+                    <option value="phenol">Phenol</option>
+                    <option value="aspirin">Aspirin</option>
+                    <option value="caffeine">Caffeine</option>
+                    <option value="benzoic_acid">Benzoic Acid</option>
+                  </optgroup>
+                  <optgroup label="Sugars (Polar)">
+                    <option value="fructose">D-Fructose</option>
+                    <option value="glucose">D-Glucose</option>
+                    <option value="sucrose">Sucrose</option>
+                  </optgroup>
                 </select>
               </div>
             </div>
@@ -10887,24 +10929,56 @@
               <select id="chromAnalyteC" class="input-box">
                 <option value="none">None</option>
                 <option value="drawn">From Structure Builder</option>
-                <option value="hexane">n-Hexane</option>
-                <option value="naphthalene">Naphthalene</option>
-                <option value="toluene">Toluene</option>
-                <option value="ethyl_acetate">Ethyl Acetate</option>
-                <option value="acetone">Acetone</option>
-                <option value="phenol">Phenol</option>
-                <option value="caffeine" selected>Caffeine</option>
-                <option value="benzoic_acid">Benzoic Acid</option>
+                <optgroup label="Aliphatics &amp; Solvents">
+                  <option value="hexane">n-Hexane</option>
+                  <option value="ethyl_acetate">Ethyl Acetate</option>
+                  <option value="acetone">Acetone</option>
+                </optgroup>
+                <optgroup label="Aromatics">
+                  <option value="anthracene">Anthracene</option>
+                  <option value="naphthalene">Naphthalene</option>
+                  <option value="toluene">Toluene</option>
+                  <option value="o_xylene">o-Xylene</option>
+                  <option value="anisole">Anisole</option>
+                  <option value="nitrobenzene">Nitrobenzene</option>
+                  <option value="phenol">Phenol</option>
+                  <option value="aspirin">Aspirin</option>
+                  <option value="caffeine" selected>Caffeine</option>
+                  <option value="benzoic_acid">Benzoic Acid</option>
+                </optgroup>
+                <optgroup label="Sugars (Polar)">
+                  <option value="fructose">D-Fructose</option>
+                  <option value="glucose">D-Glucose</option>
+                  <option value="sucrose">Sucrose</option>
+                </optgroup>
               </select>
             </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Mobile Phase Polarity (%)</span><input type="number" id="chromSolvNum" class="num-inline" min="5" max="100" step="1" value="45"></div>
-              <input type="range" id="chromSolv" min="5" max="100" step="1" value="45">
+
+            <div id="chromIsoMobileWrap">
+              <div class="slider-group">
+                <div class="slider-header"><span>Mobile Phase Polarity (%)</span><input type="number" id="chromSolvNum" class="num-inline" min="5" max="100" step="1" value="45"></div>
+                <input type="range" id="chromSolv" min="5" max="100" step="1" value="45">
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+                <button type="button" class="chip-btn chrom-solv-preset" data-pol="15">Hexane (15%)</button>
+                <button type="button" class="chip-btn chrom-solv-preset" data-pol="45">Hex/EtOAc (45%)</button>
+                <button type="button" class="chip-btn chrom-solv-preset" data-pol="80">MeOH/H₂O (80%)</button>
+              </div>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
-              <button type="button" class="chip-btn chrom-solv-preset" data-pol="15">Hexane (15%)</button>
-              <button type="button" class="chip-btn chrom-solv-preset" data-pol="45">Hex/EtOAc (45%)</button>
-              <button type="button" class="chip-btn chrom-solv-preset" data-pol="80">MeOH/H₂O (80%)</button>
+
+            <div id="chromGradMobileWrap" style="display:none;">
+              <div class="slider-group">
+                <div class="slider-header"><span>Start Polarity (%)</span><input type="number" id="chromGradStartNum" class="num-inline" min="5" max="95" step="1" value="15"></div>
+                <input type="range" id="chromGradStart" min="5" max="95" step="1" value="15">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>End Polarity (%)</span><input type="number" id="chromGradEndNum" class="num-inline" min="10" max="100" step="1" value="90"></div>
+                <input type="range" id="chromGradEnd" min="10" max="100" step="1" value="90">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Gradient Time (min)</span><input type="number" id="chromGradTimeNum" class="num-inline" min="3" max="40" step="1" value="12"></div>
+                <input type="range" id="chromGradTime" min="3" max="40" step="1" value="12">
+              </div>
             </div>
             <div class="slider-group">
               <div class="slider-header"><span>Column Length (cm)</span><input type="number" id="chromLenNum" class="num-inline" min="5" max="100" step="1" value="25"></div>
@@ -14765,6 +14839,7 @@ let autoUnlocked = false;
       units: {
         "nL (Nanoliters)": 1e-9,
         "µL (Microliters)": 1e-6,
+        "mm³ (Cubic Millimeters)": 1e-6,
         "mL (Milliliters)": 1e-3,
         "cm³ (Cubic Centimeters)": 1e-3,
         "L (Liters)": 1,
@@ -14792,6 +14867,18 @@ let autoUnlocked = false;
         "mm (Millimeters)": 1e-3,
         "cm (Centimeters)": 1e-2,
         "m (Meters)": 1
+      }
+    },
+    energy: {
+      base: "J",
+      units: {
+        "J (Joules)": 1,
+        "kJ (Kilojoules)": 1e3,
+        "cal (Thermochem. Calories)": 4.184,
+        "kcal (Kilocalories)": 4184,
+        "eV (Electronvolts)": 1.602176634e-19,
+        "Eₕ (Hartree)": 4.3597447222060e-18,
+        "Ry (Rydberg)": 2.1798723611030e-18
       }
     }
   };
@@ -14853,6 +14940,17 @@ let autoUnlocked = false;
       options: [
         { label: "C (SI Derived)", val: "1.602176634 × 10⁻¹⁹", siBase: "1.602176634 × 10⁻¹⁹ A·s" },
         { label: "A·s (Expanded SI Base)", val: "1.602176634 × 10⁻¹⁹", siBase: "1.602176634 × 10⁻¹⁹ A·s" }
+        { label: "statC / Fr (Gaussian CGS esu)", val: "4.803204713 × 10⁻¹⁰", siBase: "1.602176634 × 10⁻¹⁹ A·s" }
+      ]
+    },
+    stp: {
+      name: "STP — Standard Temperature & Pressure (Post-1982 IUPAC)",
+      options: [
+        { label: "Pressure (P) — 1982–Present IUPAC", val: "1 bar (100 kPa)", siBase: "100,000 kg·m⁻¹·s⁻² (0.986923 atm)" },
+        { label: "Temperature (T) — STP", val: "273.15 K (0 °C)", siBase: "273.15 K" },
+        { label: "Ideal Gas Vₘ at Post-1982 STP (1 bar, 273.15 K)", val: "22.71095464 L·mol⁻¹", siBase: "0.02271095464 m³·mol⁻¹" },
+        { label: "Comparison: Pre-1982 STP Vₘ (1 atm, 273.15 K)", val: "22.41396954 L·mol⁻¹", siBase: "0.02241396954 m³·mol⁻¹" },
+        { label: "Comparison: SATP Vₘ (1 bar, 298.15 K / 25 °C)", val: "24.78957030 L·mol⁻¹", siBase: "0.02478957030 m³·mol⁻¹" }
       ]
     }
   };
@@ -16485,6 +16583,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     const unitLabelMap = { "1e-6": "µL", "1e-3": "mL", "1": "L" };
     const massLabelMap = { "1e-3": "mg", "1": "g", "1e3": "kg" };
 
+    let bufNotesOpen = false;
     const BUFFER_SYSTEM_PRESETS = {
       acetate: {
         pka: 4.76,
@@ -16498,6 +16597,19 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         slPurity: 99.7,
         neutDir: "acid_plus_base",
         neutSolidMW: 60.05
+      },
+      citrate: {
+        pka: 4.76,
+        mode: "solids",
+        mwHA: 214.11,
+        mwA: 236.09,
+        slRole: "solidA_liqHA",
+        slSolidMW: 294.10,
+        slLiqMW: 210.14,
+        slDensity: 1.54,
+        slPurity: 100.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 192.12
       },
       phosphate: {
         pka: 7.20,
@@ -16524,6 +16636,19 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         slPurity: 99.0,
         neutDir: "acid_plus_base",
         neutSolidMW: 157.60
+      },
+      borate: {
+        pka: 9.24,
+        mode: "neutralization",
+        mwHA: 61.83,
+        mwA: 137.86,
+        slRole: "solidHA_liqA",
+        slSolidMW: 61.83,
+        slLiqMW: 40.00,
+        slDensity: 1.00,
+        slPurity: 100.0,
+        neutDir: "acid_plus_base",
+        neutSolidMW: 61.83
       },
       ammonium: {
         pka: 9.25,
@@ -16553,6 +16678,48 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       }
     };
 
+    const BUFFER_PREP_NOTES = {
+      acetate: [
+        "<strong>Fume Hood &amp; Corrosivity:</strong> Glacial acetic acid (17.4 M, ρ ≈ 1.05 g/mL) is volatile and corrosive—pipette in a fume hood.",
+        "<strong>Hydrate Check:</strong> Default A⁻ MW (82.03 g/mol) is anhydrous CH₃COONa (hygroscopic); if using trihydrate (CH₃COONa·3H₂O), update A⁻ MW to <strong>136.08 g/mol</strong>.",
+        "<strong>Alternative Scheme &amp; Storage:</strong> Can be prepared by titrating glacial acetic acid with 1 M NaOH (or KOH for K⁺-required assays); filter-sterilize (0.22 µm) to prevent fungal growth."
+      ],
+      citrate: [
+        "<strong>Triprotic System:</strong> Citric acid has three overlapping pKₐs (3.13, 4.76, 6.40), buffering across pH 3.0–6.2. Default Solids uses monosodium/disodium citrate (pKₐ₂ = 4.76).",
+        "<strong>Metal Chelation Clash:</strong> Citrate strongly chelates Ca²⁺, Mg²⁺, and Fe³⁺—avoid in assays requiring free divalent metal cofactors unless chelation is intended.",
+        "<strong>Alternative Scheme &amp; Hydrates:</strong> Commonly made by mixing <strong>Citric Acid Monohydrate (MW 210.14)</strong> and <strong>Trisodium Citrate Dihydrate (MW 294.10)</strong>, or by titrating citric acid with NaOH; store at 4 °C or filter-sterilize to prevent mold."
+      ],
+      phosphate: [
+        "<strong>Precipitation Clash:</strong> Phosphate precipitates Ca²⁺, Mg²⁺, Zn²⁺, and Fe³⁺—avoid with hard water or divalent-cation enzyme buffers.",
+        "<strong>Hydrate &amp; Counterion Check:</strong> Default MWs match KH₂PO₄ (136.09) + anhydrous Na₂HPO₄ (141.96). For all-sodium or heptahydrate salts, use NaH₂PO₄·H₂O (<strong>137.99</strong>) / Na₂HPO₄·7H₂O (<strong>268.07</strong>). Avoid K⁺ salts if running SDS-PAGE.",
+        "<strong>Optional Reagents &amp; Alt. Scheme:</strong> Add 137 mM NaCl + 2.7 mM KCl for isotonic PBS, or titrate H₃PO₄ / NaH₂PO₄ with NaOH (Partial Neutralization)."
+      ],
+      tris: [
+        "<strong>Temperature Sensitivity:</strong> Tris pKₐ drops sharply with warming (ΔpKₐ/ΔT ≈ −0.028 K⁻¹)—always measure and adjust pH at the exact working temperature.",
+        "<strong>Electrode &amp; Reactivity Clashes:</strong> Single-junction Ag/AgCl pH electrodes clog via Tris–Ag⁺ complexes (use a double-junction or calomel electrode). Primary amine clashes with aldehydes (glutaraldehyde, formaldehyde) and NHS-esters.",
+        "<strong>Alternative Scheme:</strong> Most commonly prepared by dissolving solid <strong>Tris base (MW 121.14)</strong> and titrating down with concentrated/1 M HCl (switch Neutralization Direction to <em>Base + Strong Acid</em>)."
+      ],
+      borate: [
+        "<strong>Polyborate &amp; Temperature Shifts:</strong> Above ~0.05 M, borate forms polyborate species (B₃O₃(OH)₄⁻) that shift effective pKₐ; pKₐ also drifts slightly with temperature (−0.008 K⁻¹).",
+        "<strong>Cis-Diol &amp; CO₂ Clashes:</strong> Borate forms covalent complexes with cis-diols (sugars, ribose/RNA, glycerol, catechol)—avoid in carbohydrate assays unless intended (e.g., TBE). Alkaline borate absorbs atmospheric CO₂; keep capped.",
+        "<strong>Solubility &amp; Alternative Scheme:</strong> Boric acid (H₃BO₃, MW 61.83) dissolves slowly in cold water (warm gently ≤ 40 °C). Alt. prep: mix Boric Acid + <strong>Borax (Na₂B₄O₇·10H₂O, MW 381.37)</strong>, noting 1 mol Borax provides 2 mol H₃BO₃ + 2 mol B(OH)₄⁻."
+      ],
+      ammonium: [
+        "<strong>Volatility &amp; pH Drift:</strong> NH₃ gas escapes rapidly from open vessels, causing pH to drift downward—prepare fresh, cap tightly, and handle concentrated NH₄OH (~28–30% w/w) in a fume hood.",
+        "<strong>Reactivity &amp; Complexation Clashes:</strong> Ammonia coordinates Cu²⁺, Ni²⁺, Ag⁺, and Zn²⁺, and reacts with aldehydes, ketones, and hypochlorite.",
+        "<strong>Alternative Scheme:</strong> Weigh solid <strong>NH₄Cl (MW 53.49)</strong> and partially neutralize with standardized NaOH, or dilute aqueous NH₄OH and titrate with HCl."
+      ],
+      carbonate: [
+        "<strong>Atmospheric CO₂ Drift:</strong> Alkaline carbonate absorbs CO₂ from air (lowering pH) while acidic/neutral solutions degas CO₂—cap tightly and do not sparge or autoclave open.",
+        "<strong>Solubility &amp; Thermal Limit:</strong> NaHCO₃ has moderate solubility (~96 g/L at 20 °C) and decomposes above ~40 °C releasing CO₂; dissolve at room temperature. Precipitates Ca²⁺ and Mg²⁺.",
+        "<strong>Alternative Scheme:</strong> Dissolve NaHCO₃ (MW 84.01) and titrate upward with 1 M NaOH (Partial Neutralization), or mix NaHCO₃ + Na₂CO₃ (anhydrous 105.99 / decahydrate 286.14)."
+      ],
+      custom: [
+        "<strong>Hydrate &amp; Activity Check:</strong> Verify anhydrous vs. hydrate molar masses on the reagent bottle; at ionic strengths &gt; 0.1 M, activity coefficients shift measured pH by 0.05–0.20 units from ideal Henderson–Hasselbalch.",
+        "<strong>CO₂ &amp; Temperature Precautions:</strong> Buffers above pH 8.5 slowly absorb atmospheric CO₂ (cap tightly), and amine buffers shift pKₐ with temperature—calibrate the pH meter at working temperature."
+      ]
+    };
+    
     function setPrepModePanels(mode) {
       ["solids", "stocks", "solid_liquid", "neutralization"].forEach(function(id) {
         const panel = document.getElementById("bufInputs-" + id);
@@ -16792,6 +16959,16 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           ? '<div class="res-note" style="color:#d97706;"><strong>Capacity Warning:</strong> Target pH (' + ph.toFixed(2) + ") is outside optimal buffering range (pKₐ ± 1 = " + (pka - 1).toFixed(2) + "–" + (pka + 1).toFixed(2) + ").</div>"
           : "") +
         recipeHtml +
+        (function() {
+          const presetKey = (bufPreset && bufPreset.value) || "custom";
+          const noteItems = BUFFER_PREP_NOTES[presetKey] || BUFFER_PREP_NOTES.custom;
+          return '<details class="res-note" id="bufNotesDetails" style="cursor:pointer;"' + (bufNotesOpen ? " open" : "") + ">" +
+            '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Preparation Notes, Precautions &amp; Alternatives</summary>' +
+            '<ul style="margin:6px 0 0 18px;padding:0;line-height:1.45;color:var(--text-secondary);">' +
+              noteItems.map(function(n) { return '<li style="margin-bottom:4px;">' + n + "</li>"; }).join("") +
+            "</ul>" +
+          "</details>";
+        })() +
         '<div style="margin-top:8px;"><button type="button" class="btn-small" id="copyBufferRecipeBtn">Copy Recipe</button></div>';
 
       onEl("copyBufferRecipeBtn", "click", function() {
@@ -16863,9 +17040,26 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       return NaN;
     }
 
+    const TEMP_UNIT_LABELS = ["°C (Celsius)", "K (Kelvin)", "°F (Fahrenheit)"];
+
+    function tempToKelvin(val, unit) {
+      if (unit === "K (Kelvin)") return val;
+      if (unit === "°C (Celsius)") return val + 273.15;
+      if (unit === "°F (Fahrenheit)") return (val - 32) * (5 / 9) + 273.15;
+      return NaN;
+    }
+
+    function kelvinToTemp(k, unit) {
+      if (unit === "K (Kelvin)") return k;
+      if (unit === "°C (Celsius)") return k - 273.15;
+      if (unit === "°F (Fahrenheit)") return (k - 273.15) * (9 / 5) + 32;
+      return NaN;
+    }
+
     function populateUnitDropdowns() {
       if (!unitCat || !unitFrom || !unitTo) return;
       const isConc = unitCat.value === "concentration";
+      const isTemp = unitCat.value === "temperature";
       if (unitMwGroup) unitMwGroup.style.display = isConc ? "flex" : "none";
 
       if (isConc) {
@@ -16874,6 +17068,13 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         }).join("");
         unitTo.innerHTML = CONC_UNIT_LABELS.map(function(k) {
           return '<option value="' + k + '"' + (k === "ppm (mg/L)" ? " selected" : "") + ">" + k + "</option>";
+        }).join("");
+      } else if (isTemp) {
+        unitFrom.innerHTML = TEMP_UNIT_LABELS.map(function(k) {
+          return '<option value="' + k + '">' + k + "</option>";
+        }).join("");
+        unitTo.innerHTML = TEMP_UNIT_LABELS.map(function(k, i) {
+          return '<option value="' + k + '"' + (i === 1 ? " selected" : "") + ">" + k + "</option>";
         }).join("");
       } else {
         const table = UNIT_TABLES[unitCat.value].units;
@@ -16913,6 +17114,23 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
           '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 6) + "</div>";
 
         if (logIt) logCalculation("Conc. Converter", val + " " + fromKey + " = " + formatted + " " + toKey + " (MW " + mw + ")");
+        return;
+      }
+
+      if (unitCat.value === "temperature") {
+        const kelvin = tempToKelvin(val, fromKey);
+        if (kelvin < -1e-9) {
+          out.classList.add("error");
+          out.textContent = "Temperature cannot be below absolute zero (0 K / −273.15 °C).";
+          return;
+        }
+        const converted = kelvinToTemp(Math.max(0, kelvin), toKey);
+        const formatted = Number(converted.toFixed(4)).toString();
+        out.classList.remove("error");
+        out.innerHTML =
+          '<div class="res-metric-label">Result (' + toKey + ')</div>' +
+          '<div class="res-metric-val" style="margin-top:2px;">' + formatLabNumberHtml(converted, 4, { keepDecimalBelowOne: true }) + "</div>";
+        if (logIt) logCalculation("Temp. Converter", val + " " + fromKey + " = " + formatted + " " + toKey);
         return;
       }
 
@@ -32012,13 +32230,21 @@ function exportStructurePng(transparentArg) {
   
   const CHROM_COMPOUNDS = {
     hexane:        { name: "n-Hexane",       short: "Hex",  pol: 8,  color: "#2563eb" },
+    anthracene:    { name: "Anthracene",     short: "Anth", pol: 15, color: "#1e40af" },
     naphthalene:   { name: "Naphthalene",    short: "Naph", pol: 18, color: "#1d4ed8" },
     toluene:       { name: "Toluene",        short: "Tol",  pol: 26, color: "#2563eb" },
+    o_xylene:      { name: "o-Xylene",       short: "Xyl",  pol: 27, color: "#0284c7" },
+    anisole:       { name: "Anisole",        short: "Anis", pol: 36, color: "#0891b2" },
+    nitrobenzene:  { name: "Nitrobenzene",   short: "NBz",  pol: 43, color: "#0d9488" },
     ethyl_acetate: { name: "Ethyl Acetate",  short: "EtOAc",pol: 48, color: "#16a34a" },
     acetone:       { name: "Acetone",        short: "Acet", pol: 58, color: "#059669" },
     phenol:        { name: "Phenol",         short: "PhOH", pol: 72, color: "#d97706" },
+    aspirin:       { name: "Aspirin",        short: "ASA",  pol: 75, color: "#ea580c" },
     caffeine:      { name: "Caffeine",       short: "Caff", pol: 78, color: "#dc2626" },
-    benzoic_acid:  { name: "Benzoic Acid",   short: "BzOH", pol: 88, color: "#b91c1c" }
+    benzoic_acid:  { name: "Benzoic Acid",   short: "BzOH", pol: 88, color: "#b91c1c" },
+    fructose:      { name: "D-Fructose",     short: "Fru",  pol: 93, color: "#9333ea" },
+    glucose:       { name: "D-Glucose",      short: "Glc",  pol: 94, color: "#7c3aed" },
+    sucrose:       { name: "Sucrose",        short: "Suc",  pol: 97, color: "#6d28d9" }
   };
 
   function getDrawnStructurePolarity() {
@@ -32062,6 +32288,72 @@ function exportStructurePng(transparentArg) {
     return list;
   }
 
+  function computeChromData() {
+    const mode = document.getElementById("chromStationary").value;
+    const elutionMode = document.getElementById("chromElutionMode")?.value || "isocratic";
+    const isGrad = elutionMode === "gradient";
+    const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
+    const gradStart = parseFloat(document.getElementById("chromGradStartNum")?.value) || 15;
+    const gradEnd = parseFloat(document.getElementById("chromGradEndNum")?.value) || 90;
+    const gradTime = Math.max(3, parseFloat(document.getElementById("chromGradTimeNum")?.value) || 12);
+    const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
+    const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
+
+    const analytes = getChromAnalytes();
+    const t0 = (colLen * 0.25) / flow;
+    const platesN = Math.round((colLen * 320) / (1 + 0.25 * Math.pow(flow - 1.2, 2)));
+
+    function rfAt(pol, eluPol) {
+      const raw = mode === "normal"
+        ? (0.08 + 0.84 * (eluPol / (eluPol + pol * 0.9)))
+        : (0.08 + 0.84 * ((eluPol + pol) / 200));
+      return Math.max(0.05, Math.min(0.95, raw));
+    }
+
+    function polAtTime(t) {
+      if (!isGrad) return solvPol;
+      const frac = Math.max(0, Math.min(1, t / gradTime));
+      return gradStart + (gradEnd - gradStart) * frac;
+    }
+
+    const computed = analytes.map(function(a) {
+      const tlcPol = isGrad ? gradStart : solvPol;
+      const rf = rfAt(a.pol, tlcPol);
+      let tr = t0 / rf;
+      let widthScale = 1.0;
+
+      if (isGrad) {
+        let dist = 0, t = 0;
+        const dt = 0.04;
+        while (dist < 1.0 && t < 180) {
+          dist += (rfAt(a.pol, polAtTime(t + dt * 0.5)) / t0) * dt;
+          t += dt;
+        }
+        tr = t;
+        const rfElute = rfAt(a.pol, polAtTime(tr));
+        widthScale = Math.max(0.48, Math.min(1.15, rf / Math.max(0.05, rfElute)));
+      }
+      return { slot: a.slot, name: a.name, pol: a.pol, rf: rf, tr: tr, widthScale: widthScale, color: a.color };
+    });
+
+    const sortedByTr = computed.slice().sort(function(a, b) { return a.tr - b.tr; });
+    function pairRs(p1, p2) {
+      const w1 = ((4 * p1.tr) / Math.sqrt(platesN)) * p1.widthScale;
+      const w2 = ((4 * p2.tr) / Math.sqrt(platesN)) * p2.widthScale;
+      return (2 * (p2.tr - p1.tr)) / ((w1 + w2) || 0.1);
+    }
+    let rs = Infinity;
+    for (let k = 0; k < sortedByTr.length - 1; k++) rs = Math.min(rs, pairRs(sortedByTr[k], sortedByTr[k + 1]));
+    if (!Number.isFinite(rs)) rs = 0;
+
+    return {
+      mode: mode, elutionMode: elutionMode, isGrad: isGrad,
+      solvPol: solvPol, gradStart: gradStart, gradEnd: gradEnd, gradTime: gradTime,
+      colLen: colLen, flow: flow, t0: t0, platesN: platesN,
+      computed: computed, sortedByTr: sortedByTr, rs: rs, polAtTime: polAtTime
+    };
+  }
+
   function getKineticsParams() {
     const order = parseInt(document.getElementById("kinOrder").value, 10);
     const catOn = document.getElementById("kinCatalyst").value === "on";
@@ -32078,50 +32370,24 @@ function exportStructurePng(transparentArg) {
   }
 
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
-    const mode = document.getElementById("chromStationary").value;
-    const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
-    const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
-    const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
-    const analytes = getChromAnalytes();
-    const t0 = (colLen * 0.25) / flow;
-    const platesN = Math.round((colLen * 320) / (1 + 0.25 * Math.pow(flow - 1.2, 2)));
-
-    const computed = analytes.map(function(a) {
-      let rf;
-      if (mode === "normal") {
-        rf = 0.08 + 0.84 * (solvPol / (solvPol + a.pol * 0.9));
-      } else {
-        rf = 0.08 + 0.84 * ((solvPol + a.pol) / 200);
-      }
-      rf = Math.max(0.05, Math.min(0.95, rf));
-      const tr = t0 / rf;
-      return { slot: a.slot, name: a.name, rf: rf, tr: tr, color: a.color };
-    });
-
-    const sortedByTr = computed.slice().sort(function(a, b) { return a.tr - b.tr; });
-    function pairRs(p1, p2) {
-      const w1 = (4 * p1.tr) / Math.sqrt(platesN);
-      const w2 = (4 * p2.tr) / Math.sqrt(platesN);
-      return (2 * (p2.tr - p1.tr)) / ((w1 + w2) || 0.1);
-    }
-    let rs = Infinity;
-    for (let k = 0; k < sortedByTr.length - 1; k++) rs = Math.min(rs, pairRs(sortedByTr[k], sortedByTr[k + 1]));
-    if (!Number.isFinite(rs)) rs = 0;
+    const cd = computeChromData();
+    const isGrad = cd.isGrad, platesN = cd.platesN, computed = cd.computed, sortedByTr = cd.sortedByTr, rs = cd.rs;
+    const flow = cd.flow, t0 = cd.t0;
     const drawnMissing = document.getElementById("chromAnalyteC")?.value === "drawn" && !molState.atoms.length;
 
     const sepBadge = rs >= 1.5
       ? '<span class="lab-status-pill ok">Baseline Resolved (R<sub>s</sub> ≥ 1.5) ✓</span>'
       : (rs >= 1.0
         ? '<span class="lab-status-pill warn">Partial Overlap ⚠</span>'
-        : '<span class="lab-status-pill bad">Co-Eluting (R<sub>s</sub> &lt; 1.0) ✕</span>');
+        : '<span class="lab-status-pill bad">Inconclusive / Co-Eluting (R<sub>s</sub> &lt; 1.0) ✕</span>');
     const flowStatus = flow >= 0.8 && flow <= 1.6 ? "Optimal Van Deemter u ✓" : (flow < 0.8 ? "Longitudinal Diffusion (Slow)" : "Mass-Transfer Broadening (Fast)");
 
     document.getElementById("chromReadout").innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-        '<span class="res-metric-label" style="margin:0;">Resolution</span>' + sepBadge +
+        '<span class="res-metric-label" style="margin:0;">Resolution (' + (isGrad ? "Gradient" : "Isocratic") + ")</span>" + sepBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">R<sub>f</sub> Values (' + computed.map(function(c) { return c.slot; }).join(" / ") + ')</div><div class="res-metric-val">' +
+        '<div class="res-metric"><div class="res-metric-label">TLC R<sub>f</sub> (' + (isGrad ? cd.gradStart + "%" : cd.solvPol + "%") + ')</div><div class="res-metric-val">' +
           computed.map(function(c) { return c.rf.toFixed(2); }).join(" / ") + "</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min Res. (R<sub>s</sub>)</div><div class="res-metric-val">' +
           platesN.toLocaleString() + " / " + rs.toFixed(2) + '</div><div class="res-metric-sub">' + flowStatus + "</div></div>" +
@@ -32130,18 +32396,22 @@ function exportStructurePng(transparentArg) {
       computed.map(function(c) {
         return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';margin-right:3px;"></span><strong>' + c.slot + " (" + c.name + ")</strong> " + c.tr.toFixed(2) + "m";
       }).join(" &nbsp;•&nbsp; ") +
+      (rs < 1.0 ? '<br><span style="color:#d97706;">Co-eluting pair: adjust polarity, lengthen column, switch phase, or use Gradient/specialized media.</span>' : "") +
       (drawnMissing ? '<br><span style="color:#d97706;">Draw a molecule in Structure Builder to plot Analyte ★.</span>' : "") + "</div>";
 
     setLabDynamicEq(
-      "<span><strong>Van Deemter &amp; Resolution:</strong> N = " + platesN.toLocaleString() + " plates • t<sub>0</sub> = " + t0.toFixed(2) + " min</span>" +
+      "<span><strong>" + (isGrad ? "Gradient Column:" : "Van Deemter:") + "</strong> N = " + platesN.toLocaleString() + " • t<sub>0</sub> = " + t0.toFixed(2) + " min" + (isGrad ? (" • Ramp " + cd.gradStart + "%→" + cd.gradEnd + "%") : "") + "</span>" +
       '<span class="mono">R<sub>s,min</sub> = ' + rs.toFixed(2) + "</span>"
     );
 
     setLabChallenge(
-      "<strong>Challenge:</strong> Separate closely-eluting Toluene &amp; Naphthalene to R<sub>s</sub> ≥ 1.5 without exceeding 12 min retention.",
+      "<strong>Challenge:</strong> Compare closely-eluting <strong>Toluene &amp; o-Xylene</strong> or <strong>D-Glucose &amp; D-Fructose</strong>, or try separating <strong>Naphthalene + Benzoic Acid</strong> with Gradient Elution.",
       "Load Co-Eluting Pair",
       function() {
         document.getElementById("chromStationary").value = "normal";
+        document.getElementById("chromElutionMode").value = "isocratic";
+        document.getElementById("chromIsoMobileWrap").style.display = "block";
+        document.getElementById("chromGradMobileWrap").style.display = "none";
         document.getElementById("chromAnalyteA").value = "naphthalene";
         document.getElementById("chromAnalyteB").value = "toluene";
         document.getElementById("chromAnalyteC").value = "none";
@@ -32151,32 +32421,28 @@ function exportStructurePng(transparentArg) {
       }
     );
 
-    document.getElementById("labConceptTitle").innerHTML = "Partitioning, Retention Factor (R<sub>f</sub>) &amp; Van Deemter Efficiency";
+    document.getElementById("labConceptTitle").innerHTML = "Partitioning, Retention Factor (R<sub>f</sub>) &amp; Gradient Elution";
     document.getElementById("labConceptText").innerHTML =
-      "In normal-phase silica chromatography, polar compounds adsorb strongly (lower R<sub>f</sub>, longer t<sub>r</sub>), whereas reverse-phase C18 retains non-polar compounds longer. Hover over the chromatogram to inspect peak retention time, width, and resolution.";
-    
+      "Standard TLC runs isocratically at a fixed mobile phase (Start % during column gradient mode), while Column Gradient Elution ramps solvent strength over time to sharpen and elute strongly retained bands.";
+
     const prog = vlabState.chromProgress;
     const isNarrow = W < 440;
 
     if (isNarrow) {
       const tlcX = 16, tlcY = 24, tlcW = W - 32, tlcH = 92;
-      ctx.strokeStyle = textColor;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
       ctx.strokeRect(tlcX, tlcY, tlcW, tlcH);
 
       const originX = tlcX + 26;
       const frontX = originX + (tlcW - 44) * prog;
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = "#38bdf8";
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#38bdf8";
       ctx.beginPath(); ctx.moveTo(frontX, tlcY + 6); ctx.lineTo(frontX, tlcY + tlcH - 6); ctx.stroke();
       ctx.strokeStyle = textColor;
       ctx.beginPath(); ctx.moveTo(originX, tlcY + 6); ctx.lineTo(originX, tlcY + tlcH - 6); ctx.stroke();
       ctx.restore();
 
-      ctx.font = "700 10px Inter, sans-serif";
-      ctx.fillStyle = textColor;
-      ctx.fillText("TLC PLATE (HORIZONTAL)", tlcX, tlcY - 7);
+      ctx.font = "700 9.5px Inter, sans-serif"; ctx.fillStyle = textColor;
+      ctx.fillText(isGrad ? ("TLC (ISOCRATIC " + cd.gradStart + "%)") : "TLC PLATE (HORIZONTAL)", tlcX, tlcY - 7);
 
       computed.forEach(function(c, idx) {
         const spotY = tlcY + 16 + idx * ((tlcH - 32) / Math.max(1, computed.length - 1));
@@ -32186,17 +32452,14 @@ function exportStructurePng(transparentArg) {
         ctx.fillStyle = textColor; ctx.fillText(c.slot, tlcX + 8, spotY + 3.5);
       });
 
-      const padL = 32, padR = 16, padT = 148, padB = 40;
+      const padL = 32, padR = isGrad ? 38 : 16, padT = 148, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
-      ctx.strokeStyle = gridColor;
-      ctx.fillStyle = textColor;
-      ctx.font = "700 10px Inter, sans-serif";
-      ctx.fillText("ELUTION CHROMATOGRAM", padL, padT - 8);
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText(isGrad ? "GRADIENT ELUTION" : "ELUTION CHROMATOGRAM", padL, padT - 8);
 
-      ctx.textAlign = "center";
-      ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "center"; ctx.font = "600 10px Inter, sans-serif";
       for (let i = 0; i <= 4; i++) {
         const tVal = (maxT / 4) * i;
         const x = padL + (tVal / maxT) * plotW;
@@ -32206,20 +32469,29 @@ function exportStructurePng(transparentArg) {
       ctx.textAlign = "left";
       drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Retention Time (min)", "Signal", textColor);
 
+      if (isGrad) {
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let px = 0; px <= plotW; px += 4) {
+          const t = (px / plotW) * maxT;
+          const y = padT + plotH - (cd.polAtTime(t) / 100) * (plotH * 0.85);
+          if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+        }
+        ctx.stroke(); ctx.restore();
+        drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, 100, "% Pol", "#d97706", 2);
+      }
+
       const curMaxTime = maxT * prog;
       computed.forEach(function(c) {
-        const sigma = c.tr / Math.sqrt(platesN);
-        ctx.strokeStyle = c.color;
-        ctx.lineWidth = 2.3;
-        ctx.beginPath();
+        const sigma = (c.tr / Math.sqrt(platesN)) * c.widthScale;
+        ctx.strokeStyle = c.color; ctx.lineWidth = 2.3; ctx.beginPath();
         let started = false;
         for (let px = 0; px <= plotW; px += 2) {
           const t = (px / plotW) * maxT;
           if (t > curMaxTime) break;
-          const height = Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.18, sigma), 2));
+          const height = Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.14, sigma), 2));
           const y = padT + plotH - height * (plotH * 0.85);
-          if (!started) { ctx.moveTo(padL + px, y); started = true; }
-          else ctx.lineTo(padL + px, y);
+          if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
         }
         ctx.stroke();
       });
@@ -32230,34 +32502,30 @@ function exportStructurePng(transparentArg) {
         const ht = Math.max(0, Math.min(maxT, ((px - padL) / plotW) * maxT));
         let best = computed[0], bestDist = Infinity;
         computed.forEach(function(c) { const d = Math.abs(c.tr - ht); if (d < bestDist) { bestDist = d; best = c; } });
-        const sig = best.tr / Math.sqrt(platesN);
-        const valH = Math.exp(-0.5 * Math.pow((ht - best.tr) / Math.max(0.18, sig), 2));
+        const sig = (best.tr / Math.sqrt(platesN)) * best.widthScale;
+        const valH = Math.exp(-0.5 * Math.pow((ht - best.tr) / Math.max(0.14, sig), 2));
         return {
           x: toMobX(ht), y: toMobY(valH), dotColor: best.color, padL: padL, padR: padR, padT: padT, padB: padB,
-          lines: [best.slot + " (" + best.name + "): Rf=" + best.rf.toFixed(2), "t=" + ht.toFixed(2) + "m (tr=" + best.tr.toFixed(2) + "m)"]
+          lines: [best.slot + " (" + best.name + "): Rf=" + best.rf.toFixed(2), "t=" + ht.toFixed(2) + "m (tr=" + best.tr.toFixed(2) + "m)" + (isGrad ? (" • " + cd.polAtTime(ht).toFixed(0) + "%") : "")]
         };
       };
       return;
     }
 
     const tlcX = 16, tlcY = 24, tlcW = 115, tlcH = H - 64;
-    ctx.strokeStyle = textColor;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
     ctx.strokeRect(tlcX, tlcY, tlcW, tlcH);
 
     const originY = tlcY + tlcH - 22;
     const frontY = originY - (tlcH - 36) * prog;
-    ctx.save();
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = "#38bdf8";
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#38bdf8";
     ctx.beginPath(); ctx.moveTo(tlcX + 6, frontY); ctx.lineTo(tlcX + tlcW - 6, frontY); ctx.stroke();
     ctx.strokeStyle = textColor;
     ctx.beginPath(); ctx.moveTo(tlcX + 6, originY); ctx.lineTo(tlcX + tlcW - 6, originY); ctx.stroke();
     ctx.restore();
 
-    ctx.font = "700 10px Inter, sans-serif";
-    ctx.fillStyle = textColor;
-    ctx.fillText("TLC PLATE", tlcX + 28, tlcY - 7);
+    ctx.font = "700 9.5px Inter, sans-serif"; ctx.fillStyle = textColor;
+    ctx.fillText(isGrad ? ("TLC (" + cd.gradStart + "% ISO)") : "TLC PLATE", tlcX + (isGrad ? 16 : 28), tlcY - 7);
 
     computed.forEach(function(c, idx) {
       const spotX = tlcX + 22 + idx * ((tlcW - 44) / Math.max(1, computed.length - 1));
@@ -32267,17 +32535,14 @@ function exportStructurePng(transparentArg) {
       ctx.fillStyle = textColor; ctx.fillText(c.slot, spotX - 4, originY + 13);
     });
 
-    const padL = 165, padR = 20, padT = 24, padB = 40;
+    const padL = 165, padR = isGrad ? 44 : 20, padT = 24, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
-    ctx.strokeStyle = gridColor;
-    ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText("ELUTION CHROMATOGRAM", padL, tlcY - 7);
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText(isGrad ? "COLUMN GRADIENT CHROMATOGRAM" : "ELUTION CHROMATOGRAM", padL, tlcY - 7);
 
-    ctx.textAlign = "center";
-    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "center"; ctx.font = "600 10.5px Inter, sans-serif";
     for (let i = 0; i <= 5; i++) {
       const tVal = (maxT / 5) * i;
       const x = padL + (tVal / maxT) * plotW;
@@ -32287,23 +32552,33 @@ function exportStructurePng(transparentArg) {
     ctx.textAlign = "left";
     drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Retention Time (min)", "", textColor);
 
+    if (isGrad) {
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 4) {
+        const t = (px / plotW) * maxT;
+        const y = padT + plotH - (cd.polAtTime(t) / 100) * (plotH * 0.85);
+        if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+      }
+      ctx.stroke(); ctx.restore();
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, 100, "Gradient (%)", "#d97706", 4);
+    }
+
     const curMaxTime = maxT * prog;
     computed.forEach(function(c) {
-      const sigma = c.tr / Math.sqrt(platesN);
-      ctx.strokeStyle = c.color;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
+      const sigma = (c.tr / Math.sqrt(platesN)) * c.widthScale;
+      ctx.strokeStyle = c.color; ctx.lineWidth = 2.4; ctx.beginPath();
       let started = false;
       for (let px = 0; px <= plotW; px += 2) {
         const t = (px / plotW) * maxT;
         if (t > curMaxTime) break;
-        const height = Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.18, sigma), 2));
+        const height = Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.14, sigma), 2));
         const y = padT + plotH - height * (plotH * 0.85);
-        if (!started) { ctx.moveTo(padL + px, y); started = true; }
-        else ctx.lineTo(padL + px, y);
+        if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
       }
       ctx.stroke();
     });
+
     const toChX = function(t) { return padL + (t / maxT) * plotW; };
     const toChY = function(h) { return padT + plotH - h * (plotH * 0.85); };
     drawLabGhostCurve(ctx, toChX, toChY);
@@ -32313,8 +32588,8 @@ function exportStructurePng(transparentArg) {
       const t = (maxT / 80) * i;
       let sumH = 0;
       computed.forEach(function(c) {
-        const sigma = c.tr / Math.sqrt(platesN);
-        sumH = Math.max(sumH, Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.18, sigma), 2)));
+        const sigma = (c.tr / Math.sqrt(platesN)) * c.widthScale;
+        sumH = Math.max(sumH, Math.exp(-0.5 * Math.pow((t - c.tr) / Math.max(0.14, sigma), 2)));
       });
       ghostCh.push({ x: t, y: sumH });
     }
@@ -32324,19 +32599,19 @@ function exportStructurePng(transparentArg) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const ht = Math.max(0, Math.min(maxT, ((px - padL) / plotW) * maxT));
       let best = computed[0], bestDist = Infinity;
-      computed.forEach(function(c) {
-        const d = Math.abs(c.tr - ht);
-        if (d < bestDist) { bestDist = d; best = c; }
-      });
-      const sig = best.tr / Math.sqrt(platesN);
-      const valH = Math.exp(-0.5 * Math.pow((ht - best.tr) / Math.max(0.18, sig), 2));
+      computed.forEach(function(c) { const d = Math.abs(c.tr - ht); if (d < bestDist) { bestDist = d; best = c; } });
+      const sig = (best.tr / Math.sqrt(platesN)) * best.widthScale;
+      const valH = Math.exp(-0.5 * Math.pow((ht - best.tr) / Math.max(0.14, sig), 2));
       return {
         x: toChX(ht), y: toChY(valH), dotColor: best.color, padL: padL, padR: padR, padT: padT, padB: padB,
-        lines: [best.slot + " (" + best.name + "): Rf=" + best.rf.toFixed(2), "t=" + ht.toFixed(2) + "m (tr=" + best.tr.toFixed(2) + "m, w=" + (4 * sig).toFixed(2) + "m)"]
+        lines: [
+          best.slot + " (" + best.name + "): Rf=" + best.rf.toFixed(2),
+          "t=" + ht.toFixed(2) + "m (tr=" + best.tr.toFixed(2) + "m, w=" + (4 * sig).toFixed(2) + "m)" + (isGrad ? (" • " + cd.polAtTime(ht).toFixed(0) + "%") : "")
+        ]
       };
     };
   }
-
+  
   function renderKineticsLab(ctx, W, H, textColor, gridColor) {
     const kp = getKineticsParams();
     const order = kp.order, ea = kp.ea, kEff = kp.kEff, a0 = kp.a0, halfLife = kp.halfLife, maxT = kp.maxT;
@@ -38016,16 +38291,10 @@ const emSimState = {
           sm.series.forEach(function(pt) { rows.push([pt.h.toFixed(1), pt.no.toFixed(2), pt.no2.toFixed(2), pt.o3.toFixed(2)].join(",")); });
         }
       } else if (vlabState.active === "chrom") {
-        const mode = document.getElementById("chromStationary").value;
-        const solvPol = parseFloat(document.getElementById("chromSolvNum").value) || 45;
-        const colLen = parseFloat(document.getElementById("chromLenNum").value) || 25;
-        const flow = parseFloat(document.getElementById("chromFlowNum").value) || 1.0;
-        const t0 = (colLen * 0.25) / flow;
-        rows.push("Analyte,Polarity_Index,Rf,Retention_Time_min");
-        getChromAnalytes().forEach(function(an) {
-          let rf = mode === "normal" ? (0.08 + 0.84 * (solvPol / (solvPol + an.pol * 0.9))) : (0.08 + 0.84 * ((solvPol + an.pol) / 200));
-          rf = Math.max(0.05, Math.min(0.95, rf));
-          rows.push('"' + an.name + '",' + an.pol + "," + rf.toFixed(3) + "," + (t0 / rf).toFixed(3));
+        const cd = computeChromData();
+        rows.push("Analyte,Polarity_Index,Elution_Mode,TLC_Rf,Retention_Time_min");
+        cd.computed.forEach(function(an) {
+          rows.push('"' + an.name + '",' + an.pol + "," + cd.elutionMode + "," + an.rf.toFixed(3) + "," + an.tr.toFixed(3));
         });
       } else if (vlabState.active === "kinetics") {
         const kp = getKineticsParams();
@@ -38484,6 +38753,18 @@ const emSimState = {
     ["chromAnalyteA", "chromAnalyteB", "chromAnalyteC"].forEach(function(id) {
       onEl(id, "change", renderActiveVLab);
     });
+
+    onEl("chromElutionMode", "change", function() {
+      const isGrad = document.getElementById("chromElutionMode").value === "gradient";
+      document.getElementById("chromIsoMobileWrap").style.display = isGrad ? "none" : "block";
+      document.getElementById("chromGradMobileWrap").style.display = isGrad ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    bindRangeAndNumber("chromGradStart", "chromGradStartNum", renderActiveVLab);
+    bindRangeAndNumber("chromGradEnd", "chromGradEndNum", renderActiveVLab);
+    bindRangeAndNumber("chromGradTime", "chromGradTimeNum", renderActiveVLab);
     
     onEl("runChromAnimBtn", "click", function() {
       if (vlabState.chromTimer) { stopAllVLabAnimations(); return; }
