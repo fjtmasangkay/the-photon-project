@@ -5814,15 +5814,22 @@
           <!-- 3B. Stoichiometry & Yield (Merged Balancer + Limiting Reagent + Yield & Purity) -->
           <div id="subtab-stoichiometry" class="tool-panel">
             <div class="form-card" style="margin-bottom:16px;">
-              <h4>1. Equation Balancer</h4>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                <h4 style="margin-bottom:0;">1. Equation Balancer</h4>
+                <select id="eqBalanceMode" class="input-box" style="width:auto;min-width:195px;padding:5px 9px;font-size:0.76rem;font-weight:700;" aria-label="Equation Balancer Mode">
+                  <option value="molecular" selected>Molecular</option>
+                  <option value="redox_acid">Redox — Acidic</option>
+                  <option value="redox_base">Redox — Basic</option>
+                </select>
+              </div>
               <div class="field-group">
-                <label for="eqInput">Equation (use <code>-&gt;</code> or <code>=</code>)</label>
+                <label for="eqInput" id="eqInputLabel">Equation (use <code>-&gt;</code> or <code>=</code>)</label>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <input type="text" id="eqInput" class="input-box mono" style="flex:1;min-width:220px;" value="Fe2O3 + CO -> Fe + CO2">
                   <button type="button" class="primary-btn" id="balanceEqBtn">Balance</button>
                 </div>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <div id="eqPresetChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
                 <button type="button" class="chip-btn eq-preset" data-eq="Fe2O3 + CO -> Fe + CO2">Iron Reduction</button>
                 <button type="button" class="chip-btn eq-preset" data-eq="C6H12O6 + O2 -> CO2 + H2O">Glucose Combustion</button>
                 <button type="button" class="chip-btn eq-preset" data-eq="Ca3(PO4)2 + H2SO4 -> CaSO4 + H3PO4">Phosphate Acidulation</button>
@@ -9231,6 +9238,229 @@
 
                     <div>
                       <div id="inorgPgResultBox" class="result-banner" style="margin-top:0;"></div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Card 6: Slater's Rules (Z_eff) -->
+                <div class="form-card">
+                  <h4>6. Slater's Rules (Z<sub>eff</sub>)</h4>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                    <button type="button" class="chip-btn slater-preset" data-z="6" data-chg="0" data-grp="2s,2p">C (2p)</button>
+                    <button type="button" class="chip-btn slater-preset" data-z="26" data-chg="0" data-grp="4s,4p">Fe (4s)</button>
+                    <button type="button" class="chip-btn slater-preset" data-z="26" data-chg="0" data-grp="3d">Fe (3d)</button>
+                    <button type="button" class="chip-btn slater-preset" data-z="26" data-chg="2" data-grp="3d">Fe²⁺ (3d)</button>
+                    <button type="button" class="chip-btn slater-preset" data-z="30" data-chg="0" data-grp="3d">Zn (3d)</button>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field-group">
+                      <label for="slaterElemSelect">Element (Z)</label>
+                      <select id="slaterElemSelect" class="input-box"></select>
+                    </div>
+                    <div class="field-group">
+                      <label for="slaterCharge">Ion Charge</label>
+                      <input type="number" id="slaterCharge" class="input-box mono" value="0" min="-4" max="7" step="1">
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="slaterTargetGroup">Target Electron Group</label>
+                    <select id="slaterTargetGroup" class="input-box mono"></select>
+                  </div>
+
+                  <button type="button" class="primary-btn" id="calcSlaterBtn">Log</button>
+                  <div id="slaterResultBox" class="result-banner"></div>
+                </div>
+
+                <!-- Card 7: Nuclear Reactions Balancing -->
+                <div class="form-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <h4 style="margin-bottom:0;">7. Nuclear Reactions</h4>
+                    <select id="nucModeSelect" class="input-box" style="width:auto;padding:3px 7px;font-size:0.75rem;font-weight:700;">
+                      <option value="series" selected>Decay &amp; Series</option>
+                      <option value="general">Equation (?)</option>
+                    </select>
+                  </div>
+
+                  <!-- Mode A: Decay & Multi-Step Series -->
+                  <div id="nucSeriesBox">
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                      <button type="button" class="chip-btn nuc-series-preset" data-parent="238U" data-a="1" data-bm="0" data-bp="0" data-g="0" data-n="0" data-p="0" data-ec="0">²³⁸U α</button>
+                      <button type="button" class="chip-btn nuc-series-preset" data-parent="214Pb" data-a="1" data-bm="2" data-bp="0" data-g="1" data-n="0" data-p="0" data-ec="0">²¹⁴Pb Series</button>
+                      <button type="button" class="chip-btn nuc-series-preset" data-parent="14C" data-a="0" data-bm="1" data-bp="0" data-g="0" data-n="0" data-p="0" data-ec="0">¹⁴C β⁻</button>
+                      <button type="button" class="chip-btn nuc-series-preset" data-parent="18F" data-a="0" data-bm="0" data-bp="1" data-g="0" data-n="0" data-p="0" data-ec="0">¹⁸F β⁺</button>
+                      <button type="button" class="chip-btn nuc-series-preset" data-parent="40K" data-a="0" data-bm="0" data-bp="0" data-g="0" data-n="0" data-p="0" data-ec="1">⁴⁰K EC</button>
+                    </div>
+
+                    <div class="field-group">
+                      <label for="nucParentIn">Parent Nuclide (e.g., 238U, 214Pb, U-238)</label>
+                      <input type="text" id="nucParentIn" class="input-box mono" value="214Pb">
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px;">
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntAlpha">α (⁴₂He)</label>
+                        <input type="number" id="nucCntAlpha" class="input-box mono" value="1" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntBetaM">β⁻ (⁰₋₁e)</label>
+                        <input type="number" id="nucCntBetaM" class="input-box mono" value="2" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntBetaP">β⁺ (⁰₊₁e)</label>
+                        <input type="number" id="nucCntBetaP" class="input-box mono" value="0" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntGamma">γ (⁰₀γ)</label>
+                        <input type="number" id="nucCntGamma" class="input-box mono" value="1" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntN">n (¹₀n)</label>
+                        <input type="number" id="nucCntN" class="input-box mono" value="0" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;">
+                        <label for="nucCntP">p (¹₁H)</label>
+                        <input type="number" id="nucCntP" class="input-box mono" value="0" min="0" step="1">
+                      </div>
+                      <div class="field-group" style="margin-bottom:0;grid-column:span 2;">
+                        <label for="nucCntEc">e⁻ Capture (Reactant)</label>
+                        <input type="number" id="nucCntEc" class="input-box mono" value="0" min="0" step="1">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mode B: General Nuclear Equation Solver -->
+                  <div id="nucGeneralBox" style="display:none;">
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                      <button type="button" class="chip-btn nuc-gen-preset" data-eq="235U + 1n -> 141Ba + 92Kr + ? 1n">²³⁵U Fission</button>
+                      <button type="button" class="chip-btn nuc-gen-preset" data-eq="14N + 4He -> 17O + ?">Rutherford ¹⁴N</button>
+                      <button type="button" class="chip-btn nuc-gen-preset" data-eq="2H + 3H -> 4He + ?">D–T Fusion</button>
+                      <button type="button" class="chip-btn nuc-gen-preset" data-eq="239Pu + 4He -> ? + 1n">²³⁹Pu(α,n)</button>
+                    </div>
+                    <div class="field-group">
+                      <label for="nucEqInput">Nuclear Equation (use <code>?</code> or <code>? 1n</code>)</label>
+                      <input type="text" id="nucEqInput" class="input-box mono" value="235U + 1n -> 141Ba + 92Kr + ? 1n">
+                    </div>
+                  </div>
+
+                  <button type="button" class="primary-btn" id="calcNuclearBtn">Log</button>
+                  <div id="nuclearResultBox" class="result-banner"></div>
+                </div>
+                <!-- Card 8: Latimer, Frost & Pourbaix Redox Diagrams -->
+                <div class="form-card" style="grid-column:1 / -1;">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                    <h4 style="margin-bottom:0;">8. Redox Diagrams (Latimer, Frost &amp; Pourbaix)</h4>
+                    <div class="spec-mode-pills" style="width:auto;min-width:225px;">
+                      <button type="button" class="spec-pill-btn active" id="inorgRdTabLatimer">Latimer &amp; Frost</button>
+                      <button type="button" class="spec-pill-btn" id="inorgRdTabPourbaix">Pourbaix (E<sub>h</sub>–pH)</button>
+                    </div>
+                  </div>
+
+                  <!-- Mode A: Latimer & Frost Diagrams -->
+                  <div id="inorgLatimerBox">
+                    <div class="tool-grid-2" style="margin-top:0;">
+                      <div>
+                        <div class="field-group">
+                          <label for="latPresetSel">System / Medium</label>
+                          <select id="latPresetSel" class="input-box">
+                            <option value="mn_acid" selected>Manganese — Acidic (pH 0)</option>
+                            <option value="mn_base">Manganese — Basic (pH 14)</option>
+                            <option value="cl_acid">Chlorine — Acidic (pH 0)</option>
+                            <option value="cl_base">Chlorine — Basic (pH 14)</option>
+                            <option value="cr_acid">Chromium — Acidic (pH 0)</option>
+                            <option value="fe_acid">Iron — Acidic (pH 0)</option>
+                            <option value="cu_acid">Copper — Acidic (pH 0)</option>
+                            <option value="v_acid">Vanadium — Acidic (pH 0)</option>
+                            <option value="n_acid">Nitrogen — Acidic (pH 0)</option>
+                            <option value="custom">Custom Chain</option>
+                          </select>
+                        </div>
+
+                        <div id="latChainDisplay" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px;overflow-x:auto;margin-bottom:10px;"></div>
+
+                        <div class="field-row">
+                          <div class="field-group">
+                            <label for="latStartSel">Skip From (Oxidized)</label>
+                            <select id="latStartSel" class="input-box mono"></select>
+                          </div>
+                          <div class="field-group">
+                            <label for="latEndSel">Skip To (Reduced)</label>
+                            <select id="latEndSel" class="input-box mono"></select>
+                          </div>
+                        </div>
+
+                        <details id="latCustomDetails" style="margin-bottom:10px;">
+                          <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--brand-maroon);user-select:none;">Edit Species &amp; Potentials</summary>
+                          <div style="display:flex;gap:5px;margin:8px 0 6px;">
+                            <button type="button" class="btn-small" id="latAddStepBtn">+ Species</button>
+                            <button type="button" class="btn-small" id="latRemStepBtn">− Species</button>
+                          </div>
+                          <div class="cal-table-wrap" style="max-height:165px;">
+                            <table class="cal-table">
+                              <thead><tr><th>Species</th><th>Ox.</th><th>E° to Next (V)</th></tr></thead>
+                              <tbody id="latCustomTbody"></tbody>
+                            </table>
+                          </div>
+                        </details>
+
+                        <button type="button" class="primary-btn" id="calcLatimerBtn">Log</button>
+                      </div>
+
+                      <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div id="latFrostSvgBox" class="pchem-svg-box" style="min-height:190px;"></div>
+                        <div id="latResultBox" class="result-banner" style="margin-top:0;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mode B: Pourbaix (Eh-pH) Diagram -->
+                  <div id="inorgPourbaixBox" style="display:none;">
+                    <div class="tool-grid-2" style="margin-top:0;">
+                      <div>
+                        <div class="field-row">
+                          <div class="field-group">
+                            <label for="pbxSysSel">Aqueous System (25 °C)</label>
+                            <select id="pbxSysSel" class="input-box">
+                              <option value="fe" selected>Fe – H₂O (Corrosion / Passivation)</option>
+                              <option value="cu">Cu – H₂O</option>
+                              <option value="mn">Mn – H₂O</option>
+                              <option value="cr">Cr – H₂O</option>
+                              <option value="al">Al – H₂O (Amphoteric)</option>
+                            </select>
+                          </div>
+                          <div class="field-group">
+                            <label for="pbxActSel">Dissolved Activity [M]</label>
+                            <select id="pbxActSel" class="input-box mono">
+                              <option value="-6" selected>10⁻⁶ M (Standard)</option>
+                              <option value="-4">10⁻⁴ M</option>
+                              <option value="-2">10⁻² M</option>
+                              <option value="0">1 M</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="field-row">
+                          <div class="field-group">
+                            <label for="pbxPhIn">Query pH (0–14)</label>
+                            <input type="number" id="pbxPhIn" class="input-box mono" value="7.0" min="0" max="14" step="0.2">
+                          </div>
+                          <div class="field-group">
+                            <label for="pbxEhIn">Query E<sub>h</sub> (V vs. SHE)</label>
+                            <input type="number" id="pbxEhIn" class="input-box mono" value="0.20" min="-2.0" max="2.2" step="0.05">
+                          </div>
+                        </div>
+
+                        <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:10px;">
+                          Click anywhere on the Pourbaix diagram to inspect predominance, immunity/passivation/corrosion, and water stability.
+                        </div>
+
+                        <button type="button" class="primary-btn" id="calcPourbaixBtn">Log</button>
+                        <div id="pbxResultBox" class="result-banner"></div>
+                      </div>
+
+                      <div class="pchem-svg-box" style="padding:6px;min-height:270px;align-items:stretch;">
+                        <canvas id="pbxCanvas" style="width:100%;height:265px;display:block;cursor:crosshair;"></canvas>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -14743,6 +14973,427 @@ let autoUnlocked = false;
     return { ok: true, text: leftStr + " → " + rightStr, species: parsed };
   }
 
+  function formatIonicDisplay(baseFormula, charge) {
+    const f = formatChemFormula(baseFormula);
+    if (!charge) return f;
+    const absC = Math.abs(charge);
+    const sign = charge > 0 ? "⁺" : "⁻";
+    return f + (absC > 1 ? toSuperscriptStr(String(absC)) : "") + sign;
+  }
+
+  function parseIonicSpecies(rawTerm) {
+    let s = String(rawTerm || "").trim()
+      .replace(/−/g, "-")
+      .replace(/\((?:aq|s|l|g)\)\s*$/i, "")
+      .replace(/\s+/g, "");
+    if (!s) return null;
+
+    if (/^(?:e-?|e\^-)$/i.test(s)) {
+      return { base: "e", displayFormula: "e⁻", counts: {}, charge: -1, mw: 0, isElectron: true };
+    }
+
+    let charge = 0;
+    let base = s;
+
+    // 1. Explicit caret charge: e.g., Cr2O7^2-, Fe^3+, SO4^+2
+    const caretM = s.match(/^(.+?)\^([+-]?\d+|\d*[+-])$/);
+    if (caretM) {
+      base = caretM[1];
+      const cRaw = caretM[2];
+      if (cRaw === "+") charge = 1;
+      else if (cRaw === "-") charge = -1;
+      else if (/^\d+[+-]$/.test(cRaw)) charge = (cRaw.endsWith("-") ? -1 : 1) * parseInt(cRaw.slice(0, -1), 10);
+      else charge = parseInt(cRaw, 10);
+    } else {
+      // 2. Trailing +/- followed by digit: e.g., SO4-2, Fe+2
+      const signNumM = s.match(/^(.+?)([+-])(\d+)$/);
+      if (signNumM) {
+        base = signNumM[1];
+        charge = (signNumM[2] === "-" ? -1 : 1) * parseInt(signNumM[3], 10);
+      } else {
+        // 3. Monatomic ion with digit before +/-: e.g., Fe2+, Cu2+, Cr3+, S2-
+        const monoM = s.match(/^([A-Z][a-z]?)([2-7])([+-])$/);
+        if (monoM && ELEMENT_BY_SYMBOL[monoM[1]]) {
+          base = monoM[1];
+          charge = (monoM[3] === "-" ? -1 : 1) * parseInt(monoM[2], 10);
+        } else if (/[+-]$/.test(s)) {
+          base = s.slice(0, -1);
+          charge = s.endsWith("-") ? -1 : 1;
+        }
+      }
+    }
+
+    base = base.replace(/\((?:aq|s|l|g)\)$/i, "");
+    const counts = parseSubCounts(base);
+    if (!counts || Object.keys(counts).length === 0) return null;
+    const mwRes = calculateMolarMass(base);
+    return {
+      formula: base + (charge ? (charge > 0 ? "+" : "-") + (Math.abs(charge) > 1 ? Math.abs(charge) : "") : ""),
+      base: base,
+      displayFormula: formatIonicDisplay(base, charge),
+      counts: counts,
+      charge: charge,
+      mw: mwRes.ok ? mwRes.mass : 0
+    };
+  }
+
+  function isPureMediumSpecies(sp) {
+    const c = sp.counts;
+    const keys = Object.keys(c);
+    if (sp.charge === 0 && keys.length === 2 && c.H === 2 && c.O === 1) return "H2O";
+    if (sp.charge === 1 && keys.length === 1 && c.H === 1) return "H+";
+    if (sp.charge === -1 && keys.length === 2 && c.O === 1 && c.H === 1) return "OH-";
+    if (sp.isElectron) return "e-";
+    return null;
+  }
+
+  function formatHalfSide(items) {
+    return items.map(function(it) {
+      return (it.coeff > 1 ? it.coeff + " " : "") + it.displayFormula;
+    }).join(" + ");
+  }
+
+  function balanceSingleHalfAcidic(rSp, pSp) {
+    const rKeys = Object.keys(rSp.counts).filter(function(k) { return k !== "H" && k !== "O"; });
+    const pKeys = Object.keys(pSp.counts).filter(function(k) { return k !== "H" && k !== "O"; });
+    let keyEl = rKeys.find(function(k) { return pKeys.indexOf(k) !== -1; });
+    if (!keyEl) {
+      const rAll = Object.keys(rSp.counts);
+      const pAll = Object.keys(pSp.counts);
+      keyEl = rAll.find(function(k) { return pAll.indexOf(k) !== -1; });
+    }
+    if (!keyEl) return null;
+
+    const cR0 = rSp.counts[keyEl] || 0;
+    const cP0 = pSp.counts[keyEl] || 0;
+    if (!cR0 || !cP0) return null;
+
+    const g0 = gcd(cR0, cP0);
+    const cR = cP0 / g0;
+    const cP = cR0 / g0;
+
+    // Verify all non-H, non-O elements match between cR*rSp and cP*pSp
+    const nonHO = new Set(rKeys.concat(pKeys));
+    for (const el of nonHO) {
+      if (Math.abs((rSp.counts[el] || 0) * cR - (pSp.counts[el] || 0) * cP) > 1e-6) return null;
+    }
+
+    const dO = (pSp.counts.O || 0) * cP - (rSp.counts.O || 0) * cR;
+    const h2oL = dO > 0 ? dO : 0;
+    const h2oR = dO < 0 ? -dO : 0;
+
+    const dH = ((pSp.counts.H || 0) * cP + 2 * h2oR) - ((rSp.counts.H || 0) * cR + 2 * h2oL);
+    const hPlusL = dH > 0 ? dH : 0;
+    const hPlusR = dH < 0 ? -dH : 0;
+
+    const qL = rSp.charge * cR + hPlusL;
+    const qR = pSp.charge * cP + hPlusR;
+    const neDiff = qL - qR; // >0 => reduction (e- on left); <0 => oxidation (e- on right)
+
+    return {
+      rSp: rSp, pSp: pSp, cR: cR, cP: cP,
+      h2oL: h2oL, h2oR: h2oR,
+      hPlusL: hPlusL, hPlusR: hPlusR,
+      eL: neDiff > 0 ? neDiff : 0,
+      eR: neDiff < 0 ? -neDiff : 0,
+      nElectrons: Math.abs(neDiff),
+      isReduction: neDiff > 0,
+      isOxidation: neDiff < 0
+    };
+  }
+
+  function convertHalfToBasic(hr) {
+    let h2oL = hr.h2oL, h2oR = hr.h2oR;
+    let ohL = 0, ohR = 0;
+    if (hr.hPlusL > 0) {
+      ohR += hr.hPlusL;
+      h2oL += hr.hPlusL;
+    }
+    if (hr.hPlusR > 0) {
+      ohL += hr.hPlusR;
+      h2oR += hr.hPlusR;
+    }
+    const minW = Math.min(h2oL, h2oR);
+    h2oL -= minW; h2oR -= minW;
+    const minOh = Math.min(ohL, ohR);
+    ohL -= minOh; ohR -= minOh;
+
+    return {
+      rSp: hr.rSp, pSp: hr.pSp, cR: hr.cR, cP: hr.cP,
+      h2oL: h2oL, h2oR: h2oR,
+      hPlusL: 0, hPlusR: 0,
+      ohL: ohL, ohR: ohR,
+      eL: hr.eL, eR: hr.eR,
+      nElectrons: hr.nElectrons,
+      isReduction: hr.isReduction,
+      isOxidation: hr.isOxidation
+    };
+  }
+
+  function formatHalfEquation(hr, medium) {
+    const left = [{ coeff: hr.cR, displayFormula: hr.rSp.displayFormula }];
+    const right = [{ coeff: hr.cP, displayFormula: hr.pSp.displayFormula }];
+    if (hr.h2oL > 0) left.push({ coeff: hr.h2oL, displayFormula: "H₂O" });
+    if (hr.h2oR > 0) right.push({ coeff: hr.h2oR, displayFormula: "H₂O" });
+    if (medium === "acidic") {
+      if (hr.hPlusL > 0) left.push({ coeff: hr.hPlusL, displayFormula: "H⁺" });
+      if (hr.hPlusR > 0) right.push({ coeff: hr.hPlusR, displayFormula: "H⁺" });
+    } else {
+      if (hr.ohL > 0) left.push({ coeff: hr.ohL, displayFormula: "OH⁻" });
+      if (hr.ohR > 0) right.push({ coeff: hr.ohR, displayFormula: "OH⁻" });
+    }
+    if (hr.eL > 0) left.push({ coeff: hr.eL, displayFormula: "e⁻" });
+    if (hr.eR > 0) right.push({ coeff: hr.eR, displayFormula: "e⁻" });
+    return formatHalfSide(left) + " → " + formatHalfSide(right);
+  }
+
+  function balanceRedoxByMatrix(rCore, pCore, medium) {
+    const H2O_SP = { formula: "H2O", base: "H2O", displayFormula: "H₂O", counts: { H: 2, O: 1 }, charge: 0, mw: 18.015 };
+    const ION_SP = medium === "basic"
+      ? { formula: "OH-", base: "OH", displayFormula: "OH⁻", counts: { O: 1, H: 1 }, charge: -1, mw: 17.007 }
+      : { formula: "H+", base: "H", displayFormula: "H⁺", counts: { H: 1 }, charge: 1, mw: 1.008 };
+
+    const allSpecies = rCore.map(function(s) { return Object.assign({}, s, { sideSign: 1 }); })
+      .concat(pCore.map(function(s) { return Object.assign({}, s, { sideSign: -1 }); }))
+      .concat([Object.assign({}, H2O_SP, { sideSign: 1, isMedium: true }), Object.assign({}, ION_SP, { sideSign: 1, isMedium: true })]);
+
+    const elemSet = new Set(["H", "O"]);
+    allSpecies.forEach(function(sp) { Object.keys(sp.counts).forEach(function(el) { elemSet.add(el); }); });
+    const elements = Array.from(elemSet);
+    const rows = elements.length + 1;
+    const cols = allSpecies.length;
+
+    const M = [];
+    for (let r = 0; r < elements.length; r++) {
+      const el = elements[r];
+      const row = [];
+      for (let c = 0; c < cols; c++) row.push((allSpecies[c].counts[el] || 0) * allSpecies[c].sideSign);
+      M.push(row);
+    }
+    const chgRow = [];
+    for (let c = 0; c < cols; c++) chgRow.push(allSpecies[c].charge * allSpecies[c].sideSign);
+    M.push(chgRow);
+
+    let lead = 0;
+    const pivotCols = [];
+    for (let r = 0; r < rows && lead < cols; r++) {
+      let i = r;
+      while (Math.abs(M[i][lead]) < 1e-9) {
+        i++;
+        if (i === rows) {
+          i = r;
+          lead++;
+          if (lead === cols) break;
+        }
+      }
+      if (lead === cols) break;
+      const tmp = M[i]; M[i] = M[r]; M[r] = tmp;
+      const div = M[r][lead];
+      for (let j = 0; j < cols; j++) M[r][j] /= div;
+      for (let k = 0; k < rows; k++) {
+        if (k !== r) {
+          const factor = M[k][lead];
+          for (let j = 0; j < cols; j++) M[k][j] -= factor * M[r][j];
+        }
+      }
+      pivotCols.push(lead);
+      lead++;
+    }
+
+    const freeCols = [];
+    for (let c = 0; c < cols; c++) { if (pivotCols.indexOf(c) === -1) freeCols.push(c); }
+    if (freeCols.length !== 1) return null;
+
+    const vec = new Array(cols).fill(0);
+    vec[freeCols[0]] = 1;
+    for (let r = 0; r < pivotCols.length; r++) vec[pivotCols[r]] = -M[r][freeCols[0]];
+
+    if (vec[0] < 0) {
+      for (let c = 0; c < cols; c++) vec[c] = -vec[c];
+    }
+
+    let scale = 1;
+    for (let d = 1; d <= 1000; d++) {
+      let allInt = true;
+      for (let c = 0; c < cols; c++) {
+        if (Math.abs(vec[c] * d - Math.round(vec[c] * d)) > 1e-5) { allInt = false; break; }
+      }
+      if (allInt) { scale = d; break; }
+    }
+    const coeffs = vec.map(function(v) { return Math.round(v * scale); });
+    const coreCount = rCore.length + pCore.length;
+    for (let c = 0; c < coreCount; c++) {
+      if (coeffs[c] <= 0) return null;
+    }
+
+    let g = 0;
+    coeffs.forEach(function(v) { if (v !== 0) g = g ? gcd(g, Math.abs(v)) : Math.abs(v); });
+    if (!g) return null;
+    const finalCoeffs = coeffs.map(function(v) { return v / g; });
+
+    const outSpecies = [];
+    for (let c = 0; c < cols; c++) {
+      const val = finalCoeffs[c];
+      if (val === 0) continue;
+      const sp = allSpecies[c];
+      const isReact = sp.isMedium ? (val > 0) : (sp.sideSign === 1);
+      outSpecies.push({
+        formula: sp.formula,
+        displayFormula: sp.displayFormula,
+        counts: sp.counts,
+        charge: sp.charge,
+        mw: sp.mw,
+        coeff: Math.abs(val),
+        isReactant: isReact
+      });
+    }
+    return outSpecies;
+  }
+
+  function balanceRedoxEquation(rawEq, medium) {
+    const arrowParts = rawEq.split(/->|=>|→|=/);
+    if (arrowParts.length !== 2) return { ok: false, msg: "Separate reactants and products with '->' or '='." };
+    const rTerms = arrowParts[0].split(/\s*\+\s*|\s+(?=[A-Z])/).filter(Boolean);
+    const pTerms = arrowParts[1].split(/\s*\+\s*|\s+(?=[A-Z])/).filter(Boolean);
+
+    function splitSideTerms(str) {
+      return str.split(/\s+\+\s+|(?<=[A-Za-z0-9)^])\+(?=[A-Z(])/).map(function(s) { return s.trim(); }).filter(Boolean);
+    }
+    const rListRaw = splitSideTerms(arrowParts[0]);
+    const pListRaw = splitSideTerms(arrowParts[1]);
+    if (!rListRaw.length || !pListRaw.length) return { ok: false, msg: "Provide reactants and products." };
+
+    const rParsed = [], pParsed = [];
+    for (let i = 0; i < rListRaw.length; i++) {
+      const sp = parseIonicSpecies(rListRaw[i]);
+      if (!sp) return { ok: false, msg: "Unrecognized formula or charge: " + rListRaw[i] };
+      if (!isPureMediumSpecies(sp)) rParsed.push(sp);
+    }
+    for (let i = 0; i < pListRaw.length; i++) {
+      const sp = parseIonicSpecies(pListRaw[i]);
+      if (!sp) return { ok: false, msg: "Unrecognized formula or charge: " + pListRaw[i] };
+      if (!isPureMediumSpecies(sp)) pParsed.push(sp);
+    }
+
+    if (!rParsed.length || !pParsed.length) {
+      return { ok: false, msg: "Include the oxidized/reduced species (H⁺, OH⁻, and H₂O are added automatically)." };
+    }
+
+    let pairs = null;
+    if (rParsed.length === 2 && pParsed.length === 2) {
+      const sharesNonHO = function(a, b) {
+        return Object.keys(a.counts).some(function(k) { return k !== "H" && k !== "O" && b.counts[k]; });
+      };
+      if (sharesNonHO(rParsed[0], pParsed[0]) || (!sharesNonHO(rParsed[0], pParsed[1]) && sharesNonHO(rParsed[1], pParsed[1]))) {
+        pairs = [[rParsed[0], pParsed[0]], [rParsed[1], pParsed[1]]];
+      } else {
+        pairs = [[rParsed[0], pParsed[1]], [rParsed[1], pParsed[0]]];
+      }
+    } else if (rParsed.length === 1 && pParsed.length === 2) {
+      const shares0 = Object.keys(rParsed[0].counts).some(function(k) { return k !== "H" && k !== "O" && pParsed[0].counts[k]; });
+      const shares1 = Object.keys(rParsed[0].counts).some(function(k) { return k !== "H" && k !== "O" && pParsed[1].counts[k]; });
+      if (shares0 && shares1) {
+        pairs = [[rParsed[0], pParsed[0]], [rParsed[0], pParsed[1]]];
+      } else if (shares0 && !shares1 && Object.keys(pParsed[1].counts).every(function(k) { return k === "H" || k === "O"; })) {
+        const medR = pParsed[1].counts.O ? { formula: "H2O", base: "H2O", displayFormula: "H₂O", counts: { H: 2, O: 1 }, charge: 0, mw: 18.015 } : { formula: "H+", base: "H", displayFormula: "H⁺", counts: { H: 1 }, charge: 1, mw: 1.008 };
+        pairs = [[rParsed[0], pParsed[0]], [medR, pParsed[1]]];
+      }
+    } else if (rParsed.length === 2 && pParsed.length === 1) {
+      const shares0 = Object.keys(rParsed[0].counts).some(function(k) { return k !== "H" && k !== "O" && pParsed[0].counts[k]; });
+      const shares1 = Object.keys(rParsed[1].counts).some(function(k) { return k !== "H" && k !== "O" && pParsed[0].counts[k]; });
+      if (shares0 && shares1) {
+        pairs = [[rParsed[0], pParsed[0]], [rParsed[1], pParsed[0]]];
+      }
+    }
+
+    if (pairs) {
+      const h1Acid = balanceSingleHalfAcidic(pairs[0][0], pairs[0][1]);
+      const h2Acid = balanceSingleHalfAcidic(pairs[1][0], pairs[1][1]);
+      if (h1Acid && h2Acid && ((h1Acid.isOxidation && h2Acid.isReduction) || (h1Acid.isReduction && h2Acid.isOxidation))) {
+        const h1 = medium === "basic" ? convertHalfToBasic(h1Acid) : h1Acid;
+        const h2 = medium === "basic" ? convertHalfToBasic(h2Acid) : h2Acid;
+        const oxH = h1.isOxidation ? h1 : h2;
+        const redH = h1.isReduction ? h1 : h2;
+
+        const gE = gcd(oxH.nElectrons, redH.nElectrons);
+        const multOx = redH.nElectrons / gE;
+        const multRed = oxH.nElectrons / gE;
+        const totalE = oxH.nElectrons * multOx;
+
+        const netMap = {};
+        function addToNet(sp, deltaCoeff) {
+          if (!deltaCoeff) return;
+          const key = sp.base + "|" + sp.charge;
+          if (!netMap[key]) netMap[key] = { sp: sp, net: 0 };
+          netMap[key].net += deltaCoeff;
+        }
+        const H2O_SP = { formula: "H2O", base: "H2O", displayFormula: "H₂O", counts: { H: 2, O: 1 }, charge: 0, mw: 18.015 };
+        const HP_SP = { formula: "H+", base: "H", displayFormula: "H⁺", counts: { H: 1 }, charge: 1, mw: 1.008 };
+        const OH_SP = { formula: "OH-", base: "OH", displayFormula: "OH⁻", counts: { O: 1, H: 1 }, charge: -1, mw: 17.007 };
+
+        [[oxH, multOx], [redH, multRed]].forEach(function(item) {
+          const h = item[0], m = item[1];
+          addToNet(h.rSp, h.cR * m);
+          addToNet(h.pSp, -h.cP * m);
+          addToNet(H2O_SP, (h.h2oL - h.h2oR) * m);
+          if (medium === "acidic") addToNet(HP_SP, (h.hPlusL - h.hPlusR) * m);
+          else addToNet(OH_SP, ((h.ohL || 0) - (h.ohR || 0)) * m);
+        });
+
+        const rawNet = Object.values(netMap).filter(function(entry) { return entry.net !== 0; });
+        let finalG = 0;
+        rawNet.forEach(function(entry) { finalG = finalG ? gcd(finalG, Math.abs(entry.net)) : Math.abs(entry.net); });
+        finalG = finalG || 1;
+
+        const finalSpecies = rawNet.map(function(entry) {
+          return {
+            formula: entry.sp.formula,
+            displayFormula: entry.sp.displayFormula,
+            counts: entry.sp.counts,
+            charge: entry.sp.charge,
+            mw: entry.sp.mw,
+            coeff: Math.abs(entry.net) / finalG,
+            isReactant: entry.net > 0
+          };
+        });
+
+        const leftStr = formatHalfSide(finalSpecies.filter(function(s) { return s.isReactant; }));
+        const rightStr = formatHalfSide(finalSpecies.filter(function(s) { return !s.isReactant; }));
+
+        return {
+          ok: true,
+          text: leftStr + " → " + rightStr,
+          species: finalSpecies,
+          redoxSteps: {
+            medium: medium,
+            oxHalf: formatHalfEquation(oxH, medium),
+            redHalf: formatHalfEquation(redH, medium),
+            multOx: multOx,
+            multRed: multRed,
+            totalE: totalE
+          }
+        };
+      }
+    }
+
+    // Matrix fallback (handles multi-product / poly-element redox equations)
+    const matSpecies = balanceRedoxByMatrix(rParsed, pParsed, medium);
+    if (!matSpecies) {
+      return { ok: false, msg: "Could not balance redox equation. Check element symbols, charges (e.g., Cr2O7^2-, Fe2+), and ensure both oxidation & reduction occur." };
+    }
+    const leftStr = formatHalfSide(matSpecies.filter(function(s) { return s.isReactant; }));
+    const rightStr = formatHalfSide(matSpecies.filter(function(s) { return !s.isReactant; }));
+    return {
+      ok: true,
+      text: leftStr + " → " + rightStr,
+      species: matSpecies,
+      redoxSteps: {
+        medium: medium,
+        matrixNote: "Balanced via element + net-charge conservation in " + (medium === "basic" ? "basic (OH⁻ / H₂O)" : "acidic (H⁺ / H₂O)") + " medium."
+      }
+    };
+  }
+
   function renderStoichTable(speciesList) {
     const wrap = document.getElementById("stoichTableContainer");
     if (!wrap || !speciesList) return;
@@ -16495,25 +17146,98 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const eqInput = document.getElementById("eqInput");
       const out = document.getElementById("eqResultBox");
       if (!eqInput || !out) return;
-      const res = balanceChemicalEquation(eqInput.value);
+      const modeVal = document.getElementById("eqBalanceMode")?.value || "molecular";
+      const res = modeVal === "molecular"
+        ? balanceChemicalEquation(eqInput.value)
+        : balanceRedoxEquation(eqInput.value, modeVal === "redox_base" ? "basic" : "acidic");
       if (!res.ok) {
         out.classList.add("error");
         out.textContent = res.msg;
         return;
       }
       out.classList.remove("error");
-      out.innerHTML = '<div class="res-metric-label">Balanced Equation</div><div class="mono" style="font-size:1.05rem;font-weight:700;margin-top:2px;">' + res.text + "</div>";
+
+      let stepsHtml = "";
+      if (res.redoxSteps) {
+        const rs = res.redoxSteps;
+        if (rs.oxHalf && rs.redHalf) {
+          stepsHtml =
+            '<details class="res-note" style="cursor:pointer;">' +
+              '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Half-Reaction Steps (' + (rs.medium === "basic" ? "Basic" : "Acidic") + " • " + rs.totalE + " e⁻ transferred)</summary>" +
+              '<ol class="protocol-steps" style="margin-top:6px;">' +
+                '<li><strong>Oxidation Half:</strong> <span class="mono">' + rs.oxHalf + "</span>" + (rs.multOx > 1 ? " <em>(×" + rs.multOx + ")</em>" : "") + "</li>" +
+                '<li><strong>Reduction Half:</strong> <span class="mono">' + rs.redHalf + "</span>" + (rs.multRed > 1 ? " <em>(×" + rs.multRed + ")</em>" : "") + "</li>" +
+                "<li><strong>Equalize &amp; Cancel:</strong> Multiply to cancel " + rs.totalE + " e⁻, then cancel common H₂O / " + (rs.medium === "basic" ? "OH⁻" : "H⁺") + " species.</li>" +
+              "</ol>" +
+            "</details>";
+        } else if (rs.matrixNote) {
+          stepsHtml = '<div class="res-note">' + rs.matrixNote + "</div>";
+        }
+      }
+
+      out.innerHTML =
+        '<div class="res-metric-label">Balanced Equation</div>' +
+        '<div class="mono" style="font-size:1.05rem;font-weight:700;margin-top:2px;">' + res.text + "</div>" +
+        stepsHtml;
       renderStoichTable(res.species);
-      if (logIt) logCalculation("Balancer", res.text);
+      if (logIt) logCalculation(modeVal === "molecular" ? "Balancer" : ("Redox (" + (modeVal === "redox_base" ? "Basic" : "Acidic") + ")"), res.text);
     }
+
+    const EQ_PRESETS = {
+      molecular: [
+        { label: "Iron Reduction", eq: "Fe2O3 + CO -> Fe + CO2" },
+        { label: "Glucose Combustion", eq: "C6H12O6 + O2 -> CO2 + H2O" },
+        { label: "Phosphate Acidulation", eq: "Ca3(PO4)2 + H2SO4 -> CaSO4 + H3PO4" }
+      ],
+      redox_acid: [
+        { label: "MnO₄⁻ + Fe²⁺", eq: "MnO4- + Fe2+ -> Mn2+ + Fe3+" },
+        { label: "Cr₂O₇²⁻ + C₂O₄²⁻", eq: "Cr2O7^2- + C2O4^2- -> Cr3+ + CO2" },
+        { label: "Cu + NO₃⁻", eq: "Cu + NO3- -> Cu2+ + NO" }
+      ],
+      redox_base: [
+        { label: "MnO₄⁻ + I⁻", eq: "MnO4- + I- -> MnO2 + I2" },
+        { label: "Cl₂ Disprop.", eq: "Cl2 -> Cl- + ClO3-" },
+        { label: "Cr(OH)₃ + ClO⁻", eq: "Cr(OH)3 + ClO- -> CrO4^2- + Cl-" }
+      ]
+    };
+
+    function renderEqPresetChips(mode) {
+      const box = document.getElementById("eqPresetChips");
+      const lbl = document.getElementById("eqInputLabel");
+      if (lbl) {
+        lbl.innerHTML = mode === "molecular"
+          ? "Equation (use <code>-&gt;</code> or <code>=</code>)"
+          : "Ionic Equation (use <code>-&gt;</code> or <code>=</code>; charges like <code>MnO4-</code>, <code>Cr2O7^2-</code>, <code>Fe2+</code>)";
+      }
+      if (!box) return;
+      const list = EQ_PRESETS[mode] || EQ_PRESETS.molecular;
+      box.innerHTML = list.map(function(p) {
+        return '<button type="button" class="chip-btn eq-preset" data-eq="' + escapeHtml(p.eq) + '">' + p.label + "</button>";
+      }).join("");
+      box.querySelectorAll(".eq-preset").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          document.getElementById("eqInput").value = btn.dataset.eq;
+          runBalancer(true);
+        });
+      });
+    }
+
+    onEl("eqBalanceMode", "change", function(e) {
+      const m = e.target.value;
+      renderEqPresetChips(m);
+      const inp = document.getElementById("eqInput");
+      const allPresetEqs = [].concat(EQ_PRESETS.molecular, EQ_PRESETS.redox_acid, EQ_PRESETS.redox_base).map(function(p) { return p.eq; });
+      if (inp && (!inp.value.trim() || allPresetEqs.indexOf(inp.value.trim()) !== -1)) {
+        if (m === "redox_acid") inp.value = EQ_PRESETS.redox_acid[0].eq;
+        else if (m === "redox_base") inp.value = EQ_PRESETS.redox_base[0].eq;
+        else inp.value = EQ_PRESETS.molecular[0].eq;
+      }
+      runBalancer(false);
+    });
+
     onEl("balanceEqBtn", "click", function() { runBalancer(true); });
     onEl("eqInput", "keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); runBalancer(true); } });
-    document.querySelectorAll(".eq-preset").forEach(function(btn) {
-      btn.addEventListener("click", function() {
-        document.getElementById("eqInput").value = btn.dataset.eq;
-        runBalancer(true);
-      });
-    });
+    renderEqPresetChips("molecular");
     runBalancer(false);
     
     // 3. Dilution & Solution Protocol
@@ -21484,6 +22208,1140 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     runInorgIonic(false);
     runInorgEnergetics(false);
     setupPointGroupHelper();
+
+    // --- 8H. Slater's Rules (Z_eff) & Nuclear Reactions ---
+    const SLATER_GROUP_DEFS = [
+      { id: "1s",    n: 1, type: "1s", subs: ["1s"] },
+      { id: "2s,2p", n: 2, type: "sp", subs: ["2s", "2p"] },
+      { id: "3s,3p", n: 3, type: "sp", subs: ["3s", "3p"] },
+      { id: "3d",    n: 3, type: "df", subs: ["3d"] },
+      { id: "4s,4p", n: 4, type: "sp", subs: ["4s", "4p"] },
+      { id: "4d",    n: 4, type: "df", subs: ["4d"] },
+      { id: "4f",    n: 4, type: "df", subs: ["4f"] },
+      { id: "5s,5p", n: 5, type: "sp", subs: ["5s", "5p"] },
+      { id: "5d",    n: 5, type: "df", subs: ["5d"] },
+      { id: "5f",    n: 5, type: "df", subs: ["5f"] },
+      { id: "6s,6p", n: 6, type: "sp", subs: ["6s", "6p"] },
+      { id: "6d",    n: 6, type: "df", subs: ["6d"] },
+      { id: "7s,7p", n: 7, type: "sp", subs: ["7s", "7p"] }
+    ];
+
+    const AUFBAU_ORDER = [
+      ["1s", 2], ["2s", 2], ["2p", 6], ["3s", 2], ["3p", 6], ["4s", 2], ["3d", 10], ["4p", 6],
+      ["5s", 2], ["4d", 10], ["5p", 6], ["6s", 2], ["4f", 14], ["5d", 10], ["6p", 6],
+      ["7s", 2], ["5f", 14], ["6d", 10], ["7p", 6]
+    ];
+
+    const NOBLE_CORE_Z = { He: 2, Ne: 10, Ar: 18, Kr: 36, Xe: 54, Rn: 86 };
+    const SUP_TO_ASCII = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+
+    function parseElementSubshells(z, charge) {
+      const el = ELEMENT_BY_Z[z];
+      if (!el) return null;
+      const counts = {};
+      const cfg = String(el.config || "").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(ch) { return SUP_TO_ASCII[ch] || ch; });
+      const coreM = cfg.match(/^\[([A-Za-z]+)\]/);
+      if (coreM && NOBLE_CORE_Z[coreM[1]]) {
+        let rem = NOBLE_CORE_Z[coreM[1]];
+        for (let i = 0; i < AUFBAU_ORDER.length && rem > 0; i++) {
+          const take = Math.min(rem, AUFBAU_ORDER[i][1]);
+          counts[AUFBAU_ORDER[i][0]] = take;
+          rem -= take;
+        }
+      }
+      const re = /(\d[spdf])(\d+)/g;
+      let m;
+      while ((m = re.exec(cfg)) !== null) {
+        counts[m[1]] = parseInt(m[2], 10);
+      }
+
+      if (charge > 0) {
+        // Ionization removes highest principal n first; within same n removes p -> s -> d -> f
+        const subRank = { f: 1, d: 2, s: 3, p: 4 };
+        let toRem = charge;
+        const activeKeys = Object.keys(counts).filter(function(k) { return counts[k] > 0; }).sort(function(a, b) {
+          const na = parseInt(a[0], 10), nb = parseInt(b[0], 10);
+          if (nb !== na) return nb - na;
+          return (subRank[b[1]] || 0) - (subRank[a[1]] || 0);
+        });
+        for (let i = 0; i < activeKeys.length && toRem > 0; i++) {
+          const k = activeKeys[i];
+          const take = Math.min(toRem, counts[k]);
+          counts[k] -= take;
+          if (counts[k] <= 0) delete counts[k];
+          toRem -= take;
+        }
+      } else if (charge < 0) {
+        let toAdd = Math.abs(charge);
+        for (let i = 0; i < AUFBAU_ORDER.length && toAdd > 0; i++) {
+          const sub = AUFBAU_ORDER[i][0], cap = AUFBAU_ORDER[i][1];
+          const cur = counts[sub] || 0;
+          if (cur < cap) {
+            const add = Math.min(toAdd, cap - cur);
+            counts[sub] = cur + add;
+            toAdd -= add;
+          }
+        }
+      }
+      return counts;
+    }
+
+    function getOccupiedSlaterGroups(z, charge) {
+      const subCounts = parseElementSubshells(z, charge);
+      if (!subCounts) return [];
+      const groups = [];
+      SLATER_GROUP_DEFS.forEach(function(def) {
+        let cnt = 0;
+        const parts = [];
+        def.subs.forEach(function(sub) {
+          if (subCounts[sub]) {
+            cnt += subCounts[sub];
+            parts.push(sub + toSuperscriptStr(String(subCounts[sub])));
+          }
+        });
+        if (cnt > 0) {
+          groups.push({ id: def.id, n: def.n, type: def.type, count: cnt, notation: "(" + parts.join(" ") + ")" });
+        }
+      });
+      return groups;
+    }
+
+    function syncSlaterTargetOptions(preferredGroupId) {
+      const z = parseInt(document.getElementById("slaterElemSelect")?.value, 10) || 26;
+      const chg = parseInt(document.getElementById("slaterCharge")?.value, 10) || 0;
+      const tgtSel = document.getElementById("slaterTargetGroup");
+      if (!tgtSel) return;
+      const groups = getOccupiedSlaterGroups(z, chg);
+      if (!groups.length) {
+        tgtSel.innerHTML = '<option value="">No electrons</option>';
+        return;
+      }
+      const prev = preferredGroupId || tgtSel.value;
+      tgtSel.innerHTML = groups.map(function(g) {
+        return '<option value="' + g.id + '">' + g.id + "  " + g.notation + "</option>";
+      }).join("");
+      if (prev && groups.some(function(g) { return g.id === prev; })) {
+        tgtSel.value = prev;
+      } else {
+        tgtSel.value = groups[groups.length - 1].id;
+      }
+    }
+
+    function runSlaterCalc(logIt) {
+      const z = parseInt(document.getElementById("slaterElemSelect")?.value, 10) || 26;
+      const chg = parseInt(document.getElementById("slaterCharge")?.value, 10) || 0;
+      const targetId = document.getElementById("slaterTargetGroup")?.value;
+      const out = document.getElementById("slaterResultBox");
+      const el = ELEMENT_BY_Z[z];
+      if (!out || !el) return;
+
+      const groups = getOccupiedSlaterGroups(z, chg);
+      if (!groups.length) {
+        out.classList.remove("error");
+        out.innerHTML = '<div class="res-note" style="margin-top:0;border-top:none;">' + el.symbol + (chg > 0 ? toSuperscriptStr(String(chg)) + "⁺" : "") + " has 0 electrons — no screening to evaluate.</div>";
+        return;
+      }
+
+      let tIdx = groups.findIndex(function(g) { return g.id === targetId; });
+      if (tIdx === -1) tIdx = groups.length - 1;
+      const target = groups[tIdx];
+
+      let sigma = 0;
+      const rowsHtml = [];
+      for (let i = 0; i <= tIdx; i++) {
+        const g = groups[i];
+        const effCount = i === tIdx ? (g.count - 1) : g.count;
+        let weight = 0;
+        if (i === tIdx) {
+          weight = g.type === "1s" ? 0.30 : 0.35;
+        } else if (target.type === "sp") {
+          weight = g.n === target.n - 1 ? 0.85 : 1.00;
+        } else {
+          weight = 1.00;
+        }
+        const contrib = effCount * weight;
+        sigma += contrib;
+        rowsHtml.push(
+          "<tr>" +
+            "<td class='mono'><strong>" + g.notation + "</strong></td>" +
+            "<td class='mono'>" + effCount + (i === tIdx ? " (n−1)" : "") + "</td>" +
+            "<td class='mono'>" + weight.toFixed(2) + "</td>" +
+            "<td class='mono'>" + contrib.toFixed(2) + "</td>" +
+          "</tr>"
+        );
+      }
+
+      const zEff = z - sigma;
+      const chgStr = chg === 0 ? "" : ((Math.abs(chg) > 1 ? toSuperscriptStr(String(Math.abs(chg))) : "") + (chg > 0 ? "⁺" : "⁻"));
+      const spLabel = el.symbol + chgStr;
+
+      out.classList.remove("error");
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Effective Charge (Z<sub>eff</sub>)</div><div class="res-metric-val">' + zEff.toFixed(2) + '</div><div class="res-metric-sub">' + spLabel + " (Z=" + z + ") • " + target.id + " e⁻</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Screening (σ)</div><div class="res-metric-val">' + sigma.toFixed(2) + '</div><div class="res-metric-sub">' + groups.map(function(g) { return g.notation; }).join(" ") + "</div></div>" +
+        "</div>" +
+        '<details class="res-note" style="cursor:pointer;">' +
+          '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Slater Grouping Breakdown</summary>' +
+          '<div class="stoich-table-wrap" style="margin-top:6px;"><table class="stoich-table"><thead><tr><th>Group</th><th>e⁻</th><th>Weight</th><th>σ Contrib.</th></tr></thead><tbody>' + rowsHtml.join("") + "</tbody></table></div>" +
+        "</details>";
+
+      if (logIt) logCalculation("Slater's Rules", spLabel + " (" + target.id + "): σ = " + sigma.toFixed(2) + " → Z(eff) = " + zEff.toFixed(2));
+    }
+
+    function setupSlaterRulesCalc() {
+      const elSel = document.getElementById("slaterElemSelect");
+      if (elSel) {
+        elSel.innerHTML = ELEMENTS.map(function(el) {
+          return '<option value="' + el.z + '"' + (el.z === 26 ? " selected" : "") + ">" + el.z + " — " + el.symbol + " (" + el.name + ")</option>";
+        }).join("");
+        elSel.addEventListener("change", function() {
+          syncSlaterTargetOptions();
+          runSlaterCalc(false);
+        });
+      }
+      onEl("slaterCharge", "input", function() {
+        syncSlaterTargetOptions();
+        runSlaterCalc(false);
+      });
+      onEl("slaterTargetGroup", "change", function() { runSlaterCalc(false); });
+      onEl("calcSlaterBtn", "click", function() { runSlaterCalc(true); });
+      document.querySelectorAll(".slater-preset").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (elSel) elSel.value = btn.dataset.z;
+          document.getElementById("slaterCharge").value = btn.dataset.chg;
+          syncSlaterTargetOptions(btn.dataset.grp);
+          runSlaterCalc(true);
+        });
+      });
+      syncSlaterTargetOptions("4s,4p");
+      runSlaterCalc(false);
+    }
+
+    // --- Nuclear Reactions Balancing ---
+    function renderNuclideHtml(aVal, zVal, sym) {
+      return '<span style="display:inline-flex;align-items:center;gap:2px;vertical-align:middle;line-height:1;font-family:var(--font-mono);">' +
+        '<span style="display:inline-flex;flex-direction:column;align-items:flex-end;font-size:0.68em;line-height:1.05;font-weight:700;">' +
+          "<span>" + aVal + "</span>" +
+          "<span>" + zVal + "</span>" +
+        "</span>" +
+        '<span style="font-weight:800;">' + escapeHtml(sym) + "</span>" +
+      "</span>";
+    }
+
+    function parseNuclearToken(raw) {
+      let s = String(raw || "").trim().replace(/\s+/g, "");
+      if (!s) return null;
+
+      let coeff = 1, isUnknownCoeff = false;
+      const qCoeffM = s.match(/^\?\*?(.+)$/);
+      if (qCoeffM) {
+        isUnknownCoeff = true;
+        s = qCoeffM[1];
+      } else if (/^(\d+)\((.+)\)$/.test(s)) {
+        const pm = s.match(/^(\d+)\((.+)\)$/);
+        coeff = parseInt(pm[1], 10);
+        s = pm[2];
+      } else {
+        const leadM = s.match(/^(\d+)\*(.+)$/);
+        if (leadM) {
+          coeff = parseInt(leadM[1], 10);
+          s = leadM[2];
+        }
+      }
+
+      if (s === "?" || /^X$/i.test(s)) {
+        return { isUnknownNuclide: true, coeff: coeff };
+      }
+
+      const lower = s.toLowerCase();
+      if (lower === "alpha" || lower === "α" || lower === "4he" || lower === "he-4" || lower === "4,2he") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 4, Z: 2, sym: "He", text: "⁴₂He" };
+      }
+      if (lower === "beta-" || lower === "β-" || lower === "e-" || lower === "0,-1e" || lower === "0,-1β") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 0, Z: -1, sym: "e", text: "⁰₋₁e" };
+      }
+      if (lower === "beta+" || lower === "β+" || lower === "e+" || lower === "0,+1e" || lower === "0,1e") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 0, Z: 1, sym: "e", text: "⁰₊₁e" };
+      }
+      if (lower === "gamma" || lower === "γ" || lower === "0,0γ" || lower === "0gamma") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 0, Z: 0, sym: "γ", text: "⁰₀γ" };
+      }
+      if (lower === "n" || lower === "1n" || lower === "1,0n" || lower === "0n") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 1, Z: 0, sym: "n", text: "¹₀n" };
+      }
+      if (lower === "p" || lower === "1p" || lower === "1h" || lower === "1,1h" || lower === "h-1") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 1, Z: 1, sym: "H", text: "¹₁H" };
+      }
+      if (lower === "2h" || lower === "h-2" || lower === "d") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 2, Z: 1, sym: "H", text: "²₁H" };
+      }
+      if (lower === "3h" || lower === "h-3" || lower === "t") {
+        return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: 3, Z: 1, sym: "H", text: "³₁H" };
+      }
+
+      // Match 238U, U-238, or 238-U
+      let aVal = null, sym = null;
+      let m = s.match(/^(\d{1,3})[-]?([A-Za-z]{1,2})$/);
+      if (m) {
+        aVal = parseInt(m[1], 10);
+        sym = m[2][0].toUpperCase() + (m[2][1] ? m[2][1].toLowerCase() : "");
+      } else {
+        m = s.match(/^([A-Za-z]{1,2})[-]?(\d{1,3})$/);
+        if (m) {
+          sym = m[1][0].toUpperCase() + (m[1][1] ? m[1][1].toLowerCase() : "");
+          aVal = parseInt(m[2], 10);
+        }
+      }
+      if (!sym || !ELEMENT_BY_SYMBOL[sym] || !(aVal >= 1)) return null;
+      const el = ELEMENT_BY_SYMBOL[sym];
+      return { coeff: coeff, isUnknownCoeff: isUnknownCoeff, A: aVal, Z: el.z, sym: el.symbol, text: aVal + el.symbol };
+    }
+
+    function splitNuclearSide(sideStr) {
+      return sideStr.split(/\s*\+\s*/).map(function(tok) {
+        const spaceCoeffM = tok.trim().match(/^(\?|\d+)\s+(.+)$/);
+        if (spaceCoeffM) return (spaceCoeffM[1] === "?" ? "?*" : spaceCoeffM[1] + "*") + spaceCoeffM[2].trim();
+        return tok.trim();
+      }).filter(Boolean);
+    }
+
+    function formatSolvedDaughterHtml(A, Z) {
+      if (A === 0 && Z === 0) return renderNuclideHtml(0, 0, "γ");
+      if (A === 0 && Z === -1) return renderNuclideHtml(0, -1, "e");
+      if (A === 0 && Z === 1) return renderNuclideHtml(0, "+1", "e");
+      if (A === 1 && Z === 0) return renderNuclideHtml(1, 0, "n");
+      if (A === 4 && Z === 2) return renderNuclideHtml(4, 2, "He") + " (α)";
+      const el = ELEMENT_BY_Z[Z];
+      if (!el) return null;
+      return renderNuclideHtml(A, Z, el.symbol);
+    }
+
+    function runNuclearCalc(logIt) {
+      const mode = document.getElementById("nucModeSelect")?.value || "series";
+      const out = document.getElementById("nuclearResultBox");
+      if (!out) return;
+
+      if (mode === "series") {
+        const parentRaw = document.getElementById("nucParentIn")?.value || "";
+        const parent = parseNuclearToken(parentRaw);
+        if (!parent || parent.isUnknownNuclide || !ELEMENT_BY_Z[parent.Z]) {
+          out.classList.add("error");
+          out.textContent = "Enter a valid parent isotope (e.g., 238U, 214Pb, or U-238).";
+          return;
+        }
+
+        const cA = Math.max(0, parseInt(document.getElementById("nucCntAlpha").value, 10) || 0);
+        const cBm = Math.max(0, parseInt(document.getElementById("nucCntBetaM").value, 10) || 0);
+        const cBp = Math.max(0, parseInt(document.getElementById("nucCntBetaP").value, 10) || 0);
+        const cG = Math.max(0, parseInt(document.getElementById("nucCntGamma").value, 10) || 0);
+        const cN = Math.max(0, parseInt(document.getElementById("nucCntN").value, 10) || 0);
+        const cP = Math.max(0, parseInt(document.getElementById("nucCntP").value, 10) || 0);
+        const cEc = Math.max(0, parseInt(document.getElementById("nucCntEc").value, 10) || 0);
+
+        const aProdSum = cA * 4 + cN * 1 + cP * 1;
+        const zProdSum = cA * 2 + cBm * (-1) + cBp * 1 + cP * 1;
+        const aLeft = parent.A;
+        const zLeft = parent.Z + cEc * (-1);
+
+        const dA = aLeft - aProdSum;
+        const dZ = zLeft - zProdSum;
+        const daughterEl = ELEMENT_BY_Z[dZ];
+
+        if (!daughterEl || dA < dZ) {
+          out.classList.add("error");
+          out.textContent = "Resulting nuclide (A=" + dA + ", Z=" + dZ + ") is outside valid elements (Z = 1–118, A ≥ Z).";
+          return;
+        }
+
+        const emittedTerms = [];
+        const aTermsStr = [], zTermsStr = [];
+        function pushTerm(cnt, aVal, zVal, sym) {
+          if (cnt <= 0) return;
+          const nHtml = renderNuclideHtml(aVal, zVal, sym);
+          emittedTerms.push(cnt > 1 ? (cnt + "(" + nHtml + ")") : nHtml);
+          aTermsStr.push(cnt > 1 ? (cnt + "(" + aVal + ")") : String(aVal));
+          zTermsStr.push(cnt > 1 ? (cnt + "(" + zVal + ")") : String(zVal));
+        }
+        pushTerm(cBm, 0, -1, "e");
+        pushTerm(cBp, 0, "+1", "e");
+        pushTerm(cA, 4, 2, "He");
+        pushTerm(cN, 1, 0, "n");
+        pushTerm(cP, 1, 1, "H");
+        pushTerm(cG, 0, 0, "γ");
+
+        const leftHtml = renderNuclideHtml(parent.A, parent.Z, parent.sym) +
+          (cEc > 0 ? " + " + (cEc > 1 ? cEc + "(" + renderNuclideHtml(0, -1, "e") + ")" : renderNuclideHtml(0, -1, "e")) : "");
+        const setupEqHtml = leftHtml + " → " + renderNuclideHtml("A", "Z", "X") + (emittedTerms.length ? " + " + emittedTerms.join(" + ") : "");
+        const finalEqHtml = leftHtml + " → " + renderNuclideHtml(dA, dZ, daughterEl.symbol) + (emittedTerms.length ? " + " + emittedTerms.join(" + ") : "");
+
+        out.classList.remove("error");
+        out.innerHTML =
+          '<div style="font-size:0.98rem;font-weight:700;margin-bottom:8px;overflow-x:auto;">' + finalEqHtml + "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Final Nuclide</div><div class="res-metric-val">' + renderNuclideHtml(dA, dZ, daughterEl.symbol) + '</div><div class="res-metric-sub">' + daughterEl.name + " (Z = " + dZ + ")</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Conservation</div><div class="res-metric-val" style="font-size:0.84rem;">A = ' + dA + " • Z = " + dZ + '</div><div class="res-metric-sub">N = ' + (dA - dZ) + " neutrons</div></div>" +
+          "</div>" +
+          '<details class="res-note" style="cursor:pointer;" open>' +
+            '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Step-by-Step Solution</summary>' +
+            '<ol class="protocol-steps" style="margin-top:6px;">' +
+              "<li><strong>Set up equation:</strong> " + setupEqHtml + "</li>" +
+              "<li><strong>Solve for A (top):</strong> <span class='mono'>" + parent.A + " = A" + (aTermsStr.length ? " + " + aTermsStr.join(" + ") : "") + " ⇒ <strong>A = " + dA + "</strong></span></li>" +
+              "<li><strong>Solve for Z (bottom):</strong> <span class='mono'>" + parent.Z + (cEc > 0 ? " + " + (cEc > 1 ? cEc + "(−1)" : "(−1)") : "") + " = Z" + (zTermsStr.length ? " + " + zTermsStr.join(" + ") : "") + " ⇒ <strong>Z = " + dZ + "</strong></span></li>" +
+              "<li><strong>Identify element:</strong> Atomic number <strong>" + dZ + "</strong> is <strong>" + daughterEl.name + " (" + daughterEl.symbol + ")</strong>.</li>" +
+            "</ol>" +
+          "</details>";
+
+        if (logIt) logCalculation("Nuclear Decay", parent.A + parent.sym + " → " + dA + daughterEl.symbol);
+      } else {
+        const eqStr = document.getElementById("nucEqInput")?.value || "";
+        const halves = eqStr.split(/->|=>|→|=/);
+        if (halves.length !== 2) {
+          out.classList.add("error");
+          out.textContent = "Separate reactants and products with '->' or '='.";
+          return;
+        }
+        const lRaw = splitNuclearSide(halves[0]), rRaw = splitNuclearSide(halves[1]);
+        if (!lRaw.length || !rRaw.length) {
+          out.classList.add("error");
+          out.textContent = "Provide both reactant and product nuclides.";
+          return;
+        }
+
+        const lParsed = [], rParsed = [];
+        for (let i = 0; i < lRaw.length; i++) {
+          const t = parseNuclearToken(lRaw[i]);
+          if (!t) { out.classList.add("error"); out.textContent = "Unrecognized nuclear term: " + lRaw[i]; return; }
+          lParsed.push(t);
+        }
+        for (let i = 0; i < rRaw.length; i++) {
+          const t = parseNuclearToken(rRaw[i]);
+          if (!t) { out.classList.add("error"); out.textContent = "Unrecognized nuclear term: " + rRaw[i]; return; }
+          rParsed.push(t);
+        }
+
+        const unks = [];
+        lParsed.forEach(function(t) { if (t.isUnknownNuclide || t.isUnknownCoeff) unks.push({ side: "L", term: t }); });
+        rParsed.forEach(function(t) { if (t.isUnknownNuclide || t.isUnknownCoeff) unks.push({ side: "R", term: t }); });
+        if (unks.length > 1) {
+          out.classList.add("error");
+          out.textContent = "Include at most one unknown '?' term.";
+          return;
+        }
+
+        let sumAL = 0, sumZL = 0, sumAR = 0, sumZR = 0;
+        lParsed.forEach(function(t) { if (!t.isUnknownNuclide && !t.isUnknownCoeff) { sumAL += t.coeff * t.A; sumZL += t.coeff * t.Z; } });
+        rParsed.forEach(function(t) { if (!t.isUnknownNuclide && !t.isUnknownCoeff) { sumAR += t.coeff * t.A; sumZR += t.coeff * t.Z; } });
+
+        let ansLabel = "Balanced!";
+        if (unks.length === 1) {
+          const u = unks[0];
+          const reqA = u.side === "R" ? (sumAL - sumAR) : (sumAR - sumAL);
+          const reqZ = u.side === "R" ? (sumZL - sumZR) : (sumZR - sumZL);
+          if (u.term.isUnknownNuclide) {
+            const solvedHtml = formatSolvedDaughterHtml(reqA, reqZ);
+            if (!solvedHtml) {
+              out.classList.add("error");
+              out.textContent = "Solved missing term (A=" + reqA + ", Z=" + reqZ + ") is not a valid nuclide/particle.";
+              return;
+            }
+            u.term.solvedHtml = solvedHtml;
+            ansLabel = "Missing: " + solvedHtml;
+          } else {
+            let k = null;
+            if (u.term.A !== 0) k = reqA / u.term.A;
+            else if (u.term.Z !== 0) k = reqZ / u.term.Z;
+            if (!(k > 0 && Math.abs(k - Math.round(k)) < 1e-6) || Math.round(k) * u.term.A !== reqA || Math.round(k) * u.term.Z !== reqZ) {
+              out.classList.add("error");
+              out.textContent = "No positive integer coefficient for '" + u.term.sym + "' balances both A and Z.";
+              return;
+            }
+            u.term.coeff = Math.round(k);
+            ansLabel = "Coeff = " + u.term.coeff + " (" + u.term.coeff + " " + renderNuclideHtml(u.term.A, u.term.Z, u.term.sym) + ")";
+          }
+        } else if (sumAL !== sumAR || sumZL !== sumZR) {
+          out.classList.add("error");
+          out.textContent = "Unbalanced: Left (A=" + sumAL + ", Z=" + sumZL + ") ≠ Right (A=" + sumAR + ", Z=" + sumZR + ").";
+          return;
+        }
+
+        function fmtList(arr) {
+          return arr.map(function(t) {
+            if (t.solvedHtml) return t.solvedHtml;
+            const nH = renderNuclideHtml(t.A, t.Z, t.sym);
+            return t.coeff > 1 ? (t.coeff + " " + nH) : nH;
+          }).join(" + ");
+        }
+        const fullHtml = fmtList(lParsed) + " → " + fmtList(rParsed);
+
+        out.classList.remove("error");
+        out.innerHTML =
+          '<div style="font-size:0.96rem;font-weight:700;margin-bottom:8px;overflow-x:auto;">' + fullHtml + "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Solved Result</div><div class="res-metric-val" style="font-size:0.88rem;">' + ansLabel + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Balance Check</div><div class="res-metric-val" style="font-size:0.84rem;">A = ' + Math.max(sumAL, sumAR) + " • Z = " + Math.max(sumZL, sumZR) + "</div></div>" +
+          "</div>";
+
+        if (logIt) logCalculation("Nuclear Equation", eqStr + " | " + ansLabel.replace(/<[^>]+>/g, ""));
+      }
+    }
+
+    function setupNuclearBalancer() {
+      onEl("nucModeSelect", "change", function() {
+        const isSer = document.getElementById("nucModeSelect").value === "series";
+        document.getElementById("nucSeriesBox").style.display = isSer ? "block" : "none";
+        document.getElementById("nucGeneralBox").style.display = isSer ? "none" : "block";
+        runNuclearCalc(false);
+      });
+      ["nucParentIn", "nucCntAlpha", "nucCntBetaM", "nucCntBetaP", "nucCntGamma", "nucCntN", "nucCntP", "nucCntEc", "nucEqInput"].forEach(function(id) {
+        onEl(id, "input", function() { runNuclearCalc(false); });
+      });
+      document.querySelectorAll(".nuc-series-preset").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          document.getElementById("nucModeSelect").value = "series";
+          document.getElementById("nucSeriesBox").style.display = "block";
+          document.getElementById("nucGeneralBox").style.display = "none";
+          document.getElementById("nucParentIn").value = btn.dataset.parent;
+          document.getElementById("nucCntAlpha").value = btn.dataset.a;
+          document.getElementById("nucCntBetaM").value = btn.dataset.bm;
+          document.getElementById("nucCntBetaP").value = btn.dataset.bp;
+          document.getElementById("nucCntGamma").value = btn.dataset.g;
+          document.getElementById("nucCntN").value = btn.dataset.n;
+          document.getElementById("nucCntP").value = btn.dataset.p;
+          document.getElementById("nucCntEc").value = btn.dataset.ec;
+          runNuclearCalc(true);
+        });
+      });
+      document.querySelectorAll(".nuc-gen-preset").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          document.getElementById("nucModeSelect").value = "general";
+          document.getElementById("nucSeriesBox").style.display = "none";
+          document.getElementById("nucGeneralBox").style.display = "block";
+          document.getElementById("nucEqInput").value = btn.dataset.eq;
+          runNuclearCalc(true);
+        });
+      });
+      onEl("calcNuclearBtn", "click", function() { runNuclearCalc(true); });
+      runNuclearCalc(false);
+    }
+
+    setupSlaterRulesCalc();
+    setupNuclearBalancer();
+
+    const LATIMER_PRESETS = {
+      mn_acid: [
+        { sp: "MnO4-", ox: 7, eNext: 0.56 },
+        { sp: "MnO4^2-", ox: 6, eNext: 2.26 },
+        { sp: "MnO2", ox: 4, eNext: 0.95 },
+        { sp: "Mn3+", ox: 3, eNext: 1.51 },
+        { sp: "Mn2+", ox: 2, eNext: -1.18 },
+        { sp: "Mn", ox: 0, eNext: null }
+      ],
+      mn_base: [
+        { sp: "MnO4-", ox: 7, eNext: 0.56 },
+        { sp: "MnO4^2-", ox: 6, eNext: 0.60 },
+        { sp: "MnO2", ox: 4, eNext: 0.15 },
+        { sp: "Mn2O3", ox: 3, eNext: -0.25 },
+        { sp: "Mn(OH)2", ox: 2, eNext: -1.56 },
+        { sp: "Mn", ox: 0, eNext: null }
+      ],
+      cl_acid: [
+        { sp: "ClO4-", ox: 7, eNext: 1.20 },
+        { sp: "ClO3-", ox: 5, eNext: 1.18 },
+        { sp: "HClO2", ox: 3, eNext: 1.67 },
+        { sp: "HClO", ox: 1, eNext: 1.63 },
+        { sp: "Cl2", ox: 0, eNext: 1.36 },
+        { sp: "Cl-", ox: -1, eNext: null }
+      ],
+      cl_base: [
+        { sp: "ClO4-", ox: 7, eNext: 0.37 },
+        { sp: "ClO3-", ox: 5, eNext: 0.30 },
+        { sp: "ClO2-", ox: 3, eNext: 0.68 },
+        { sp: "ClO-", ox: 1, eNext: 0.42 },
+        { sp: "Cl2", ox: 0, eNext: 1.36 },
+        { sp: "Cl-", ox: -1, eNext: null }
+      ],
+      cr_acid: [
+        { sp: "Cr2O7^2-", ox: 6, eNext: 1.33 },
+        { sp: "Cr3+", ox: 3, eNext: -0.41 },
+        { sp: "Cr2+", ox: 2, eNext: -0.91 },
+        { sp: "Cr", ox: 0, eNext: null }
+      ],
+      fe_acid: [
+        { sp: "FeO4^2-", ox: 6, eNext: 2.20 },
+        { sp: "Fe3+", ox: 3, eNext: 0.771 },
+        { sp: "Fe2+", ox: 2, eNext: -0.440 },
+        { sp: "Fe", ox: 0, eNext: null }
+      ],
+      cu_acid: [
+        { sp: "Cu2+", ox: 2, eNext: 0.153 },
+        { sp: "Cu+", ox: 1, eNext: 0.520 },
+        { sp: "Cu", ox: 0, eNext: null }
+      ],
+      v_acid: [
+        { sp: "VO2+", ox: 5, eNext: 1.00 },
+        { sp: "VO2+", ox: 4, eNext: 0.34, labelOverride: "VO²⁺" },
+        { sp: "V3+", ox: 3, eNext: -0.26 },
+        { sp: "V2+", ox: 2, eNext: -1.13 },
+        { sp: "V", ox: 0, eNext: null }
+      ],
+      n_acid: [
+        { sp: "NO3-", ox: 5, eNext: 0.80 },
+        { sp: "N2O4", ox: 4, eNext: 1.07 },
+        { sp: "HNO2", ox: 3, eNext: 1.00 },
+        { sp: "NO", ox: 2, eNext: 1.59 },
+        { sp: "N2O", ox: 1, eNext: 1.77 },
+        { sp: "N2", ox: 0, eNext: -1.87 },
+        { sp: "NH3OH+", ox: -1, eNext: 1.41 },
+        { sp: "N2H5+", ox: -2, eNext: 1.28 },
+        { sp: "NH4+", ox: -3, eNext: null }
+      ]
+    };
+
+    let latSteps = JSON.parse(JSON.stringify(LATIMER_PRESETS.mn_acid));
+
+    function latStepHtml(step) {
+      return step.labelOverride ? escapeHtml(step.labelOverride) : formatIonHtml(step.sp);
+    }
+
+    function latStepText(step) {
+      return (step.labelOverride || step.sp).replace(/\^/g, "");
+    }
+
+    function renderLatCustomTable() {
+      const tb = document.getElementById("latCustomTbody");
+      if (!tb) return;
+      tb.innerHTML = latSteps.map(function(st, idx) {
+        const isLast = idx === latSteps.length - 1;
+        return "<tr>" +
+          '<td><input type="text" class="lat-ed-sp" data-idx="' + idx + '" value="' + escapeHtml(st.sp) + '"></td>' +
+          '<td><input type="number" class="lat-ed-ox" data-idx="' + idx + '" step="1" value="' + st.ox + '"></td>' +
+          "<td>" + (isLast ? '<span class="mono" style="color:var(--text-muted);">—</span>' : '<input type="number" class="lat-ed-e" data-idx="' + idx + '" step="0.01" value="' + st.eNext + '">') + "</td>" +
+        "</tr>";
+      }).join("");
+
+      tb.querySelectorAll(".lat-ed-sp").forEach(function(inp) {
+        inp.addEventListener("input", function() {
+          const i = parseInt(inp.dataset.idx, 10);
+          latSteps[i].sp = inp.value;
+          delete latSteps[i].labelOverride;
+          document.getElementById("latPresetSel").value = "custom";
+          syncLatSkipSelects(true);
+          runLatimerFrost(false);
+        });
+      });
+      tb.querySelectorAll(".lat-ed-ox").forEach(function(inp) {
+        inp.addEventListener("input", function() {
+          const i = parseInt(inp.dataset.idx, 10);
+          latSteps[i].ox = parseFloat(inp.value) || 0;
+          document.getElementById("latPresetSel").value = "custom";
+          syncLatSkipSelects(true);
+          runLatimerFrost(false);
+        });
+      });
+      tb.querySelectorAll(".lat-ed-e").forEach(function(inp) {
+        inp.addEventListener("input", function() {
+          const i = parseInt(inp.dataset.idx, 10);
+          latSteps[i].eNext = parseFloat(inp.value) || 0;
+          document.getElementById("latPresetSel").value = "custom";
+          runLatimerFrost(false);
+        });
+      });
+    }
+
+    function syncLatSkipSelects(keepSelection) {
+      const sSel = document.getElementById("latStartSel");
+      const eSel = document.getElementById("latEndSel");
+      if (!sSel || !eSel) return;
+      const prevS = keepSelection ? sSel.value : "0";
+      const prevE = keepSelection ? eSel.value : String(Math.max(1, latSteps.length - 1));
+      const opts = latSteps.map(function(st, i) {
+        return '<option value="' + i + '">' + latStepText(st) + " (" + (st.ox > 0 ? "+" : "") + st.ox + ")</option>";
+      }).join("");
+      sSel.innerHTML = opts;
+      eSel.innerHTML = opts;
+      sSel.value = prevS && parseInt(prevS, 10) < latSteps.length ? prevS : "0";
+      eSel.value = prevE && parseInt(prevE, 10) < latSteps.length ? prevE : String(Math.max(1, latSteps.length - 1));
+    }
+
+    function runLatimerFrost(logIt) {
+      const chainEl = document.getElementById("latChainDisplay");
+      const frostEl = document.getElementById("latFrostSvgBox");
+      const outEl = document.getElementById("latResultBox");
+      const sSel = document.getElementById("latStartSel");
+      const eSel = document.getElementById("latEndSel");
+      if (!chainEl || !frostEl || !outEl || latSteps.length < 2) return;
+
+      // 1. Compute Frost Y-values (DeltaG°/F relative to Ox = 0)
+      const frostY = new Array(latSteps.length).fill(0);
+      let zeroIdx = latSteps.findIndex(function(st) { return st.ox === 0; });
+      if (zeroIdx === -1) zeroIdx = latSteps.length - 1;
+      for (let i = zeroIdx - 1; i >= 0; i--) {
+        const dn = latSteps[i].ox - latSteps[i + 1].ox;
+        frostY[i] = frostY[i + 1] + dn * Number(latSteps[i].eNext || 0);
+      }
+      for (let i = zeroIdx + 1; i < latSteps.length; i++) {
+        const dn = latSteps[i - 1].ox - latSteps[i].ox;
+        frostY[i] = frostY[i - 1] - dn * Number(latSteps[i - 1].eNext || 0);
+      }
+
+      // 2. Andrew's Monotone Chain — Lower Convex Hull (global thermodynamic stability envelope)
+      const sortedPts = latSteps.map(function(st, i) {
+        return { ox: st.ox, y: frostY[i], idx: i };
+      }).sort(function(a, b) { return a.ox - b.ox; });
+
+      const lowerHull = [];
+      sortedPts.forEach(function(pt) {
+        while (lowerHull.length >= 2) {
+          const a = lowerHull[lowerHull.length - 2];
+          const b = lowerHull[lowerHull.length - 1];
+          const cross = (b.ox - a.ox) * (pt.y - a.y) - (b.y - a.y) * (pt.ox - a.ox);
+          if (cross <= 1e-9) lowerHull.pop();
+          else break;
+        }
+        lowerHull.push(pt);
+      });
+
+      function lowerHullYAt(oxVal) {
+        if (lowerHull.length < 2) return frostY[0];
+        for (let k = 0; k < lowerHull.length - 1; k++) {
+          const p1 = lowerHull[k], p2 = lowerHull[k + 1];
+          if (oxVal >= p1.ox - 1e-9 && oxVal <= p2.ox + 1e-9) {
+            const t = Math.abs(p2.ox - p1.ox) < 1e-9 ? 0 : (oxVal - p1.ox) / (p2.ox - p1.ox);
+            return p1.y + t * (p2.y - p1.y);
+          }
+        }
+        return oxVal <= lowerHull[0].ox ? lowerHull[0].y : lowerHull[lowerHull.length - 1].y;
+      }
+
+      // Flag any species strictly above the lower convex hull as unstable to disproportionation
+      const dispFlags = latSteps.map(function(st, i) {
+        if (i === 0 || i === latSteps.length - 1) return false;
+        return (frostY[i] - lowerHullYAt(st.ox)) > 1e-4;
+      });
+
+      // 3. Render horizontal Latimer chain
+      const chainParts = [];
+      latSteps.forEach(function(st, i) {
+        const isDisp = dispFlags[i];
+        const boxStyle = isDisp
+          ? "border:1.5px solid #d97706;background:rgba(217,119,6,0.12);"
+          : "border:1px solid var(--border-color);background:var(--bg-primary);";
+        chainParts.push(
+          '<div style="display:inline-flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:7px;' + boxStyle + '">' +
+            '<span style="font-size:0.84rem;font-weight:800;">' + latStepHtml(st) + "</span>" +
+            '<span class="mono" style="font-size:0.64rem;color:var(--text-muted);">' + (st.ox > 0 ? "+" : "") + st.ox + (isDisp ? " ⚠" : "") + "</span>" +
+          "</div>"
+        );
+        if (i < latSteps.length - 1) {
+          const eVal = Number(st.eNext || 0);
+          chainParts.push(
+            '<div style="display:inline-flex;flex-direction:column;align-items:center;margin:0 4px;">' +
+              '<span class="mono" style="font-size:0.7rem;font-weight:700;color:var(--brand-green);">' + (eVal >= 0 ? "+" : "") + eVal.toFixed(2) + " V</span>" +
+              '<span style="font-size:0.9rem;line-height:0.8;color:var(--text-muted);">→</span>' +
+            "</div>"
+          );
+        }
+      });
+      chainEl.innerHTML = '<div style="display:inline-flex;align-items:center;min-width:max-content;">' + chainParts.join("") + "</div>";
+
+      // 4. Compute skip-step reduction potential
+      const idxA = parseInt(sSel ? sSel.value : "0", 10) || 0;
+      const idxB = parseInt(eSel ? eSel.value : String(latSteps.length - 1), 10);
+      const loIdx = Math.min(idxA, idxB), hiIdx = Math.max(idxA, idxB);
+
+      let sumNE = 0, sumN = 0;
+      for (let i = loIdx; i < hiIdx; i++) {
+        const dn = latSteps[i].ox - latSteps[i + 1].ox;
+        const ev = Number(latSteps[i].eNext || 0);
+        sumNE += dn * ev;
+        sumN += dn;
+      }
+      const eSkip = sumN !== 0 ? (sumNE / sumN) : 0;
+      const dGkJ = -(Math.abs(sumN) * 96.485332 * eSkip);
+      const dispNames = latSteps.filter(function(_, i) { return dispFlags[i]; }).map(latStepHtml);
+
+      outEl.classList.remove("error");
+      if (loIdx === hiIdx || sumN === 0) {
+        outEl.innerHTML = '<div class="res-note" style="margin-top:0;border-top:none;">Select two different oxidation states to compute a skip-step potential.</div>';
+      } else {
+        outEl.innerHTML =
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">' + latStepHtml(latSteps[loIdx]) + " → " + latStepHtml(latSteps[hiIdx]) + '</div><div class="res-metric-val">' + (eSkip >= 0 ? "+" : "") + eSkip.toFixed(3) + ' V</div><div class="res-metric-sub">n = ' + Math.abs(sumN) + " e⁻ • ΔG° = " + dGkJ.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Disproportionation</div><div class="res-metric-val" style="font-size:0.82rem;">' + (dispNames.length ? dispNames.join(", ") : "None") + '</div><div class="res-metric-sub">' + (dispNames.length ? "Above Lower Convex Hull" : "All states on stability envelope") + "</div></div>" +
+          "</div>";
+        if (logIt) logCalculation("Latimer / Frost", latStepText(latSteps[loIdx]) + " → " + latStepText(latSteps[hiIdx]) + ": E° = " + eSkip.toFixed(3) + " V");
+      }
+
+      // 5. Render Frost Diagram SVG + Lower Convex Hull Stability Envelope
+      let minOx = Infinity, maxOx = -Infinity, minY = Infinity, maxY = -Infinity;
+      let sinkIdx = 0;
+      latSteps.forEach(function(st, i) {
+        if (st.ox < minOx) minOx = st.ox;
+        if (st.ox > maxOx) maxOx = st.ox;
+        if (frostY[i] < minY) { minY = frostY[i]; sinkIdx = i; }
+        if (frostY[i] > maxY) maxY = frostY[i];
+      });
+      minY = Math.min(0, minY) - 0.6;
+      maxY = Math.max(0.5, maxY) + 0.8;
+      const oxSpan = Math.max(1, maxOx - minOx);
+      const ySpan = Math.max(1, maxY - minY);
+
+      const W = 380, H = 200, pL = 42, pR = 16, pT = 18, pB = 30, pw = W - pL - pR, ph = H - pT - pB;
+      const toX = function(ox) { return pL + ((ox - minOx) / oxSpan) * pw; };
+      const toY = function(yv) { return pT + ph - ((yv - minY) / ySpan) * ph; };
+      const fg = ptState.darkMode ? "#cbd5e1" : "#334155";
+      const gridCol = ptState.darkMode ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.2)";
+
+      const svgParts = [];
+      for (let g = 0; g <= 4; g++) {
+        const yv = minY + (ySpan / 4) * g, yy = toY(yv);
+        svgParts.push('<line x1="' + pL + '" y1="' + yy.toFixed(1) + '" x2="' + (pL + pw) + '" y2="' + yy.toFixed(1) + '" stroke="' + gridCol + '"/>');
+        svgParts.push('<text x="' + (pL - 5) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" font-size="8.5" fill="' + fg + '">' + yv.toFixed(1) + "</text>");
+      }
+      if (minY < 0 && maxY > 0) {
+        svgParts.push('<line x1="' + pL + '" y1="' + toY(0).toFixed(1) + '" x2="' + (pL + pw) + '" y2="' + toY(0).toFixed(1) + '" stroke="' + fg + '" stroke-opacity="0.45" stroke-dasharray="3,2"/>');
+      }
+
+      // Lower Convex Hull Stability Envelope
+      if (lowerHull.length >= 2) {
+        const hullPoly = lowerHull.map(function(p) { return toX(p.ox).toFixed(1) + "," + toY(p.y).toFixed(1); }).join(" ");
+        svgParts.push('<polyline fill="none" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="5,3" points="' + hullPoly + '"/>');
+      }
+
+      const poly = latSteps.map(function(st, i) { return toX(st.ox).toFixed(1) + "," + toY(frostY[i]).toFixed(1); }).join(" ");
+      svgParts.push('<polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="' + poly + '"/>');
+
+      latSteps.forEach(function(st, i) {
+        const cx = toX(st.ox), cy = toY(frostY[i]);
+        const col = dispFlags[i] ? "#d97706" : (i === sinkIdx ? "#16a34a" : "#2563eb");
+        svgParts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + col + '" stroke="' + (ptState.darkMode ? "#0b1120" : "#fff") + '" stroke-width="1.2"/>');
+        const lblY = (i % 2 === 0 ? cy - 8 : cy + 12);
+        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + Math.max(11, Math.min(pT + ph - 3, lblY)).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + fg + '">' + escapeHtml(latStepText(st)) + "</text>");
+        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + (pT + ph + 13) + '" text-anchor="middle" font-size="8" fill="' + fg + '">' + st.ox + "</text>");
+      });
+
+      svgParts.push('<text x="' + (pL + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + fg + '">Oxidation State (N)</text>');
+      svgParts.push('<text x="11" y="' + (pT + ph / 2) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + fg + '" transform="rotate(-90 11 ' + (pT + ph / 2) + ')">nE° (V)</text>');
+      svgParts.push('<text x="' + (pL + 4) + '" y="11" font-size="8.5" font-weight="700" fill="#16a34a">--- Lower Hull • Sink: ' + escapeHtml(latStepText(latSteps[sinkIdx])) + "</text>");
+
+      frostEl.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="max-width:420px;">' + svgParts.join("") + "</svg>";
+    }
+
+    // Pourbaix (Eh-pH) Thermodynamic Models (298.15 K; Phi = Eref - z*E - 0.05916*h*pH + (solid ? 0 : 0.05916*logA))
+    const POURBAIX_SYSTEMS = {
+      fe: {
+        name: "Fe – H₂O",
+        eMin: -1.4, eMax: 2.0,
+        species: [
+          { label: "Fe",       z: 0,     h: 0,     Eref: 0.000,  isSolid: true,  role: "Immune (Metal)" },
+          { label: "Fe²⁺",     z: 2,     h: 0,     Eref: -0.880, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Fe³⁺",     z: 3,     h: 0,     Eref: -0.109, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Fe₃O₄",    z: 8 / 3, h: 8 / 3, Eref: -0.227, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "Fe₂O₃",    z: 3,     h: 3,     Eref: -0.152, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "FeO₄²⁻",   z: 6,     h: 8,     Eref: 6.491,  isSolid: false, role: "Corrosion (Soluble)" }
+        ]
+      },
+      cu: {
+        name: "Cu – H₂O",
+        eMin: -1.0, eMax: 1.6,
+        species: [
+          { label: "Cu",       z: 0, h: 0, Eref: 0.000, isSolid: true,  role: "Immune (Metal)" },
+          { label: "Cu²⁺",     z: 2, h: 0, Eref: 0.674, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Cu₂O",     z: 1, h: 1, Eref: 0.471, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "CuO",      z: 2, h: 2, Eref: 1.127, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "CuO₂²⁻",   z: 2, h: 4, Eref: 3.008, isSolid: false, role: "Corrosion (Soluble)" }
+        ]
+      },
+      mn: {
+        name: "Mn – H₂O",
+        eMin: -1.8, eMax: 2.2,
+        species: [
+          { label: "Mn",       z: 0,     h: 0,     Eref: 0.000,  isSolid: true,  role: "Immune (Metal)" },
+          { label: "Mn²⁺",     z: 2,     h: 0,     Eref: -2.360, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Mn(OH)₂",  z: 2,     h: 2,     Eref: -1.461, isSolid: true,  role: "Passivation (Hydroxide)" },
+          { label: "Mn₃O₄",    z: 8 / 3, h: 8 / 3, Eref: -1.144, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "Mn₂O₃",    z: 3,     h: 3,     Eref: -0.917, isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "MnO₂",     z: 4,     h: 4,     Eref: 0.098,  isSolid: true,  role: "Passivation (Oxide)" },
+          { label: "MnO₄⁻",    z: 7,     h: 8,     Eref: 5.175,  isSolid: false, role: "Corrosion (Soluble)" }
+        ]
+      },
+      cr: {
+        name: "Cr – H₂O",
+        eMin: -1.6, eMax: 2.0,
+        species: [
+          { label: "Cr",       z: 0, h: 0, Eref: 0.000,  isSolid: true,  role: "Immune (Metal)" },
+          { label: "Cr²⁺",     z: 2, h: 0, Eref: -1.820, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Cr³⁺",     z: 3, h: 0, Eref: -2.230, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Cr(OH)₃",  z: 3, h: 3, Eref: -1.698, isSolid: true,  role: "Passivation (Hydroxide)" },
+          { label: "CrO₂⁻",    z: 3, h: 4, Eref: -0.633, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "HCrO₄⁻",   z: 6, h: 7, Eref: 1.820,  isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "CrO₄²⁻",   z: 6, h: 8, Eref: 2.205,  isSolid: false, role: "Corrosion (Soluble)" }
+        ]
+      },
+      al: {
+        name: "Al – H₂O",
+        eMin: -2.2, eMax: 1.4,
+        species: [
+          { label: "Al",       z: 0, h: 0, Eref: 0.000,  isSolid: true,  role: "Immune (Metal)" },
+          { label: "Al³⁺",     z: 3, h: 0, Eref: -4.986, isSolid: false, role: "Corrosion (Soluble)" },
+          { label: "Al(OH)₃",  z: 3, h: 3, Eref: -4.483, isSolid: true,  role: "Passivation (Hydroxide)" },
+          { label: "AlO₂⁻",    z: 3, h: 4, Eref: -3.619, isSolid: false, role: "Corrosion (Soluble)" }
+        ]
+      }
+    };
+
+    function getPourbaixWinner(sys, ph, eh, logAct) {
+      let bestIdx = 0, bestPhi = Infinity;
+      sys.species.forEach(function(sp, idx) {
+        const phi = sp.Eref - sp.z * eh - 0.05916 * sp.h * ph + (sp.isSolid ? 0 : 0.05916 * logAct);
+        if (phi < bestPhi) { bestPhi = phi; bestIdx = idx; }
+      });
+      return bestIdx;
+    }
+
+    function runPourbaix(logIt) {
+      const sysKey = document.getElementById("pbxSysSel")?.value || "fe";
+      const logAct = parseFloat(document.getElementById("pbxActSel")?.value) || -6;
+      const qPh = Math.max(0, Math.min(14, parseFloat(document.getElementById("pbxPhIn")?.value) || 7.0));
+      const sys = POURBAIX_SYSTEMS[sysKey] || POURBAIX_SYSTEMS.fe;
+      const qEh = Math.max(sys.eMin, Math.min(sys.eMax, parseFloat(document.getElementById("pbxEhIn")?.value) || 0.2));
+      const out = document.getElementById("pbxResultBox");
+      const canvas = document.getElementById("pbxCanvas");
+      if (!out || !canvas) return;
+
+      const winIdx = getPourbaixWinner(sys, qPh, qEh, logAct);
+      const winSp = sys.species[winIdx];
+      const eO2 = 1.229 - 0.05916 * qPh;
+      const eH2 = -0.05916 * qPh;
+      const waterNote = qEh > eO2 ? "Above O₂ line (oxidizes H₂O → O₂↑)" : (qEh < eH2 ? "Below H₂ line (reduces H⁺ → H₂↑)" : "Inside H₂O stability window");
+
+      out.classList.remove("error");
+      out.innerHTML =
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Predominant Species</div><div class="res-metric-val">' + escapeHtml(winSp.label) + '</div><div class="res-metric-sub">' + winSp.role + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Conditions</div><div class="res-metric-val" style="font-size:0.84rem;">pH ' + qPh.toFixed(1) + " • " + qEh.toFixed(2) + ' V</div><div class="res-metric-sub">' + waterNote + "</div></div>" +
+        "</div>";
+
+      if (logIt) logCalculation("Pourbaix (" + sys.name + ")", "pH " + qPh.toFixed(1) + ", Eₕ " + qEh.toFixed(2) + " V → " + winSp.label + " (" + winSp.role + ")");
+
+      // Render Pourbaix predominance map on Canvas
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 380, cssH = 265;
+      canvas.width = Math.max(1, Math.round(cssW * dpr));
+      canvas.height = Math.max(1, Math.round(cssH * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const pL = 44, pR = 14, pT = 16, pB = 30, pw = cssW - pL - pR, ph = cssH - pT - pB;
+      const eSpan = sys.eMax - sys.eMin;
+      const toX = function(p) { return pL + (p / 14) * pw; };
+      const toY = function(e) { return pT + ph - ((e - sys.eMin) / eSpan) * ph; };
+
+      const roleColors = ptState.darkMode
+        ? { "Immune (Metal)": "rgba(100,116,139,0.28)", "Corrosion (Soluble)": "rgba(220,38,38,0.24)", "Passivation (Oxide)": "rgba(22,163,74,0.24)", "Passivation (Hydroxide)": "rgba(22,163,74,0.24)" }
+        : { "Immune (Metal)": "rgba(100,116,139,0.18)", "Corrosion (Soluble)": "rgba(220,38,38,0.15)", "Passivation (Oxide)": "rgba(22,163,74,0.17)", "Passivation (Hydroxide)": "rgba(22,163,74,0.17)" };
+
+      // Sutherland-Hodgman 2D Half-Plane Intersection for crisp Pourbaix predominance polygons
+      function clipPolygonHalfPlane(poly, A, B, C) {
+        if (!poly.length) return [];
+        if (Math.abs(A) < 1e-12 && Math.abs(B) < 1e-12) return C <= 1e-9 ? poly : [];
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const p1 = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          const d1 = A * p1.ph + B * p1.e + C;
+          const d2 = A * p2.ph + B * p2.e + C;
+          const in1 = d1 <= 1e-9;
+          const in2 = d2 <= 1e-9;
+          if (in1 && in2) {
+            out.push(p2);
+          } else if (in1 && !in2) {
+            const t = d1 / (d1 - d2);
+            out.push({ ph: p1.ph + t * (p2.ph - p1.ph), e: p1.e + t * (p2.e - p1.e) });
+          } else if (!in1 && in2) {
+            const t = d1 / (d1 - d2);
+            out.push({ ph: p1.ph + t * (p2.ph - p1.ph), e: p1.e + t * (p2.e - p1.e) });
+            out.push(p2);
+          }
+        }
+        return out;
+      }
+
+      const centroids = sys.species.map(function() { return { ph: 0, e: 0, area: 0 }; });
+      const boundaryStroke = ptState.darkMode ? "#cbd5e1" : "#334155";
+
+      sys.species.forEach(function(spI, i) {
+        let poly = [
+          { ph: 0, e: sys.eMin },
+          { ph: 14, e: sys.eMin },
+          { ph: 14, e: sys.eMax },
+          { ph: 0, e: sys.eMax }
+        ];
+        const aI = -0.05916 * spI.h;
+        const bI = -spI.z;
+        const cI = spI.Eref + (spI.isSolid ? 0 : 0.05916 * logAct);
+
+        for (let j = 0; j < sys.species.length && poly.length >= 3; j++) {
+          if (i === j) continue;
+          const spJ = sys.species[j];
+          const aJ = -0.05916 * spJ.h;
+          const bJ = -spJ.z;
+          const cJ = spJ.Eref + (spJ.isSolid ? 0 : 0.05916 * logAct);
+          poly = clipPolygonHalfPlane(poly, aI - aJ, bI - bJ, cI - cJ);
+        }
+
+        if (poly.length < 3) return;
+
+        let area2 = 0, cPh = 0, cE = 0;
+        for (let k = 0; k < poly.length; k++) {
+          const v1 = poly[k], v2 = poly[(k + 1) % poly.length];
+          const cr = v1.ph * v2.e - v2.ph * v1.e;
+          area2 += cr;
+          cPh += (v1.ph + v2.ph) * cr;
+          cE += (v1.e + v2.e) * cr;
+        }
+        const area = Math.abs(area2) / 2;
+        if (area < 1e-4) return;
+        centroids[i] = { ph: cPh / (3 * area2), e: cE / (3 * area2), area: area };
+
+        ctx.beginPath();
+        poly.forEach(function(pt, idx) {
+          const x = toX(pt.ph), y = toY(pt.e);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = roleColors[spI.role] || "rgba(148,163,184,0.15)";
+        ctx.fill();
+        ctx.strokeStyle = boundaryStroke;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      });
+      
+      // Dotted H2O stability window (O2/H2O and H+/H2)
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(toX(0), toY(1.229)); ctx.lineTo(toX(14), toY(1.229 - 0.05916 * 14)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(14), toY(-0.05916 * 14)); ctx.stroke();
+      ctx.restore();
+
+      const textCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+      const gridCol = ptState.darkMode ? "rgba(148,163,184,0.22)" : "rgba(100,116,139,0.25)";
+      ctx.strokeStyle = gridCol; ctx.lineWidth = 1.2; ctx.strokeRect(pL, pT, pw, ph);
+
+      ctx.fillStyle = textCol; ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
+      for (let e = Math.ceil(sys.eMin * 2) / 2; e <= sys.eMax; e += 0.5) {
+        const y = toY(e);
+        if (y >= pT && y <= pT + ph) ctx.fillText(e.toFixed(1), pL - 5, y + 3);
+      }
+      ctx.textAlign = "center";
+      for (let p = 0; p <= 14; p += 2) ctx.fillText(String(p), toX(p), pT + ph + 13);
+      ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("pH", pL + pw / 2, cssH - 4);
+      ctx.save(); ctx.translate(11, pT + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("Eₕ (V vs SHE)", 0, 0); ctx.restore();
+
+      // Species labels at exact polygon centroids
+      ctx.font = "800 9.5px Inter, sans-serif";
+      sys.species.forEach(function(sp, idx) {
+        const c = centroids[idx];
+        if (c.area < 0.35) return;
+        ctx.fillStyle = textCol;
+        ctx.fillText(sp.label, toX(c.ph), toY(c.e) + 3);
+      });
+      
+      // Query point crosshair
+      const qx = toX(qPh), qy = toY(qEh);
+      ctx.fillStyle = "#d97706"; ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(qx, qy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.font = "600 8.5px Inter, sans-serif";
+      ctx.fillStyle = "#2563eb";
+      ctx.fillText("--- H₂O window", pL + 5, 11);
+      ctx.fillStyle = ptState.darkMode ? "#94a3b8" : "#475569"; ctx.fillText("■ Immune", pL + 84, 11);
+      ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626"; ctx.fillText("■ Corrode", pL + 136, 11);
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d"; ctx.fillText("■ Passivate", pL + 190, 11);
+    }
+
+    function setupRedoxDiagrams() {
+      onEl("inorgRdTabLatimer", "click", function() {
+        document.getElementById("inorgRdTabLatimer").classList.add("active");
+        document.getElementById("inorgRdTabPourbaix").classList.remove("active");
+        document.getElementById("inorgLatimerBox").style.display = "block";
+        document.getElementById("inorgPourbaixBox").style.display = "none";
+      });
+      onEl("inorgRdTabPourbaix", "click", function() {
+        document.getElementById("inorgRdTabPourbaix").classList.add("active");
+        document.getElementById("inorgRdTabLatimer").classList.remove("active");
+        document.getElementById("inorgPourbaixBox").style.display = "block";
+        document.getElementById("inorgLatimerBox").style.display = "none";
+        setTimeout(function() { runPourbaix(false); }, 15);
+      });
+
+      onEl("latPresetSel", "change", function(e) {
+        if (LATIMER_PRESETS[e.target.value]) {
+          latSteps = JSON.parse(JSON.stringify(LATIMER_PRESETS[e.target.value]));
+          renderLatCustomTable();
+          syncLatSkipSelects(false);
+        } else {
+          const det = document.getElementById("latCustomDetails");
+          if (det) det.open = true;
+        }
+        runLatimerFrost(false);
+      });
+      onEl("latStartSel", "change", function() { runLatimerFrost(false); });
+      onEl("latEndSel", "change", function() { runLatimerFrost(false); });
+      onEl("latAddStepBtn", "click", function() {
+        const last = latSteps[latSteps.length - 1];
+        if (last) last.eNext = 0.00;
+        latSteps.push({ sp: "X", ox: (last ? last.ox - 1 : 0), eNext: null });
+        document.getElementById("latPresetSel").value = "custom";
+        renderLatCustomTable();
+        syncLatSkipSelects(true);
+        runLatimerFrost(false);
+      });
+      onEl("latRemStepBtn", "click", function() {
+        if (latSteps.length <= 2) return;
+        latSteps.pop();
+        latSteps[latSteps.length - 1].eNext = null;
+        document.getElementById("latPresetSel").value = "custom";
+        renderLatCustomTable();
+        syncLatSkipSelects(true);
+        runLatimerFrost(false);
+      });
+      onEl("calcLatimerBtn", "click", function() { runLatimerFrost(true); });
+
+      ["pbxSysSel", "pbxActSel"].forEach(function(id) { onEl(id, "change", function() { runPourbaix(false); }); });
+      ["pbxPhIn", "pbxEhIn"].forEach(function(id) { onEl(id, "input", function() { runPourbaix(false); }); });
+      onEl("calcPourbaixBtn", "click", function() { runPourbaix(true); });
+
+      const pbxCanvas = document.getElementById("pbxCanvas");
+      if (pbxCanvas) {
+        pbxCanvas.addEventListener("click", function(e) {
+          const rect = pbxCanvas.getBoundingClientRect();
+          const cssW = rect.width || 380, cssH = rect.height || 265;
+          const pL = 44, pR = 14, pT = 16, pB = 30, pw = cssW - pL - pR, ph = cssH - pT - pB;
+          const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+          if (mx < pL || mx > pL + pw || my < pT || my > pT + ph) return;
+          const sysKey = document.getElementById("pbxSysSel")?.value || "fe";
+          const sys = POURBAIX_SYSTEMS[sysKey] || POURBAIX_SYSTEMS.fe;
+          const clickPh = Math.max(0, Math.min(14, ((mx - pL) / pw) * 14));
+          const clickEh = Math.max(sys.eMin, Math.min(sys.eMax, sys.eMax - ((my - pT) / ph) * (sys.eMax - sys.eMin)));
+          document.getElementById("pbxPhIn").value = clickPh.toFixed(1);
+          document.getElementById("pbxEhIn").value = clickEh.toFixed(2);
+          runPourbaix(false);
+        });
+      }
+
+      renderLatCustomTable();
+      syncLatSkipSelects(false);
+      runLatimerFrost(false);
+      runPourbaix(false);
+    }
+
+    setupRedoxDiagrams();
   
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
     function formatChemFragmentHtml(raw) {
