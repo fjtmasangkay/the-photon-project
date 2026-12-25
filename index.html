@@ -964,7 +964,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
     max-width: 960px;
     margin: 14px auto 0;
@@ -2503,6 +2503,60 @@
     .pg-split-grid {
       grid-template-columns: 1fr;
     }
+  }
+
+  .tool-grid-2.focus-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .focus-pill-bar {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .live-save-btn {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .live-save-btn:hover {
+    border-color: var(--brand-maroon);
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .live-save-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .cfse-orb-term {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+    margin-right: 5px;
+  }
+
+  .cfse-orb-scripts {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.60em;
+    line-height: 1.05;
+    margin-left: 1px;
   }
 
   .form-card {
@@ -8229,7 +8283,17 @@
 
             <!-- Domain 7: Physical Chemistry -->
             <div id="other-domain-physical" class="tech-domain-section">
-              <div class="tool-grid-2">
+              <div class="focus-pill-bar">
+                <div class="tech-domain-pills" id="pchemToolPills">
+                  <button type="button" class="chip-btn active" data-pchem-card="0">Gases &amp; KMT</button>
+                  <button type="button" class="chip-btn" data-pchem-card="1">Thermodynamics</button>
+                  <button type="button" class="chip-btn" data-pchem-card="2">Phase &amp; Solution</button>
+                  <button type="button" class="chip-btn" data-pchem-card="3">Electrochemistry</button>
+                  <button type="button" class="chip-btn" data-pchem-card="4">Quantum &amp; Spec</button>
+                  <button type="button" class="chip-btn" data-pchem-card="all">All</button>
+                </div>
+              </div>
+              <div id="pchemCardsGrid" class="tool-grid-2 focus-mode">
 
                 <!-- Card 1: Gases & Kinetic Theory -->
                 <div class="form-card">
@@ -8833,7 +8897,21 @@
 
             <!-- Domain 8: Inorganic Chemistry -->
             <div id="other-domain-inorganic" class="tech-domain-section">
-              <div class="tool-grid-2">
+              <div class="focus-pill-bar">
+                <div class="tech-domain-pills" id="inorgToolPills">
+                  <button type="button" class="chip-btn active" data-inorg-card="0">Solid State &amp; XRD</button>
+                  <button type="button" class="chip-btn" data-inorg-card="1">CFSE &amp; Magnetism</button>
+                  <button type="button" class="chip-btn" data-inorg-card="2">Ionic &amp; Kapustinskii</button>
+                  <button type="button" class="chip-btn" data-inorg-card="3">Energetics</button>
+                  <button type="button" class="chip-btn" data-inorg-card="4">Point Groups</button>
+                  <button type="button" class="chip-btn" data-inorg-card="5">Slater's Rules</button>
+                  <button type="button" class="chip-btn" data-inorg-card="6">Nuclear</button>
+                  <button type="button" class="chip-btn" data-inorg-card="7">Redox Diagrams</button>
+                  <button type="button" class="chip-btn" data-inorg-card="all">All</button>
+                </div>
+              </div>
+              <div id="inorgCardsGrid" class="tool-grid-2 focus-mode">
+                
                 <!-- Card 1: Solid State & Crystallography -->
                 <div class="form-card">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -9321,7 +9399,10 @@
                     </div>
 
                     <div class="field-group">
-                      <label for="nucParentIn">Parent Nuclide (e.g., 214Pb, 238U)</label>
+                      <label for="nucParentIn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span>Parent Nuclide (e.g., 214Pb, 238U)</span>
+                        <span id="nucParentPreview"></span>
+                      </label>
                       <input type="text" id="nucParentIn" class="input-box mono" value="214Pb">
                     </div>
 
@@ -12930,6 +13011,14 @@ let autoUnlocked = false;
       { title: "Other Calculators: K<sub>sp</sub>, Solubility & Precipitation Check", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "ksp"); } },
       { title: "Other Calculators: Polarimetry (Specific Rotation, % ee, Enantiomer Ratio)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "polarimetry"); } },
       { title: "Other Calculators: Physical Chemistry (EOS, Thermo, Phase/Lever, Debye-Hückel, Kohlrausch, Faraday, Quantum)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "physical"); } },
+      { title: "Inorganic Chemistry: Solid State & XRD (Density, Bragg's Law, Defects)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("0"); } },
+      { title: "Inorganic Chemistry: CFSE, Spin & Magnetism", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("1"); } },
+      { title: "Inorganic Chemistry: Radius Ratio & Kapustinskii Lattice Energy", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("2"); } },
+      { title: "Inorganic Chemistry: Born–Haber Cycle & Drago–Wayland", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("3"); } },
+      { title: "Inorganic Chemistry: Point Group Identifier (Schoenflies & Hermann–Mauguin)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("4"); } },
+      { title: "Inorganic Chemistry: Slater's Rules (Z_eff & Screening Constant)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("5"); } },
+      { title: "Inorganic Chemistry: Nuclear Reactions Balancing (Decay, Series & Fission)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("6"); } },
+      { title: "Inorganic Chemistry: Latimer, Frost & Pourbaix Redox Diagrams", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("othercalc", "inorganic"); if (window._activateInorgCard) window._activateInorgCard("7"); } },
       { title: "OrgChem Toolkit: Reaction Predictor (S<sub>N</sub>1/S<sub>N</sub>2/E1/E2/E1<sub>cb</sub>, Alkenes, EAS, S<sub>N</sub>Ar)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "mech"); } },
       { title: "OrgChem Toolkit: CIP Priority Ranker (R/S & E/Z)", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "cip"); } },
       { title: "OrgChem Toolkit: Fischer & Haworth Projection Converter", tag: "LabAssist", action: function() { switchView("labassist"); activateLabSubtab("orgchem", "fischer"); } },
@@ -21755,26 +21844,32 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         const isLowSpin = geom === "sqp" || (geom === "oct" && delta > P && dCount >= 4 && dCount <= 7);
         let low = 0, high = 0, unpaired = 0, cfseDq = 0, configHtml = "", jtNote = "None";
 
+        function cfseTermHtml(base, sub, sup) {
+          return '<span class="cfse-orb-term">' + base +
+            '<span class="cfse-orb-scripts"><span>' + sup + "</span><span>" + sub + "</span></span></span>";
+        }
+
         if (geom === "oct") {
           if (isLowSpin) { low = Math.min(6, dCount); high = Math.max(0, dCount - 6); }
           else { low = Math.min(3, dCount) + Math.max(0, Math.min(3, dCount - 5)); high = dCount - low; }
           unpaired = (low <= 3 ? low : 6 - low) + (high <= 2 ? high : 4 - high);
           cfseDq = -0.4 * low + 0.6 * high;
-          configHtml = "t<sub>2g</sub><sup>" + low + "</sup> e<sub>g</sub><sup>" + high + "</sup>";
+          configHtml = cfseTermHtml("t", "2g", low) + cfseTermHtml("e", "g", high);
           if (high === 1 || high === 3) jtNote = "Strong (e<sub>g</sub>)";
           else if (low !== 0 && low !== 3 && low !== 6) jtNote = "Weak (t<sub>2g</sub>)";
         } else if (geom === "tet") {
           low = Math.min(2, dCount) + Math.max(0, Math.min(2, dCount - 5)); high = dCount - low;
           unpaired = (low <= 2 ? low : 4 - low) + (high <= 3 ? high : 6 - high);
           cfseDq = -0.6 * low + 0.4 * high;
-          configHtml = "e<sup>" + low + "</sup> t<sub>2</sub><sup>" + high + "</sup>";
+          configHtml = cfseTermHtml("e", "", low) + cfseTermHtml("t", "2", high);
           if (high === 1 || high === 2 || high === 4 || high === 5) jtNote = "Weak–Mod.";
         } else {
           low = Math.min(8, dCount); high = Math.max(0, dCount - 8);
           unpaired = (low <= 4 ? low : 8 - low) + high;
           cfseDq = -0.85 * low + 1.23 * high;
-          configHtml = "d<sub>xz,yz,z²,xy</sub><sup>" + low + "</sup> d<sub>x²−y²</sub><sup>" + high + "</sup>";
+          configHtml = cfseTermHtml("d", "xz,yz,z²,xy", low) + cfseTermHtml("d", "x²−y²", high);
         }
+        
         const muSo = Math.sqrt(unpaired * (unpaired + 2));
         const cfseKj = cfseDq * delta * 0.0119626;
         const deltaSub = geom === "oct" ? "Δ<sub>o</sub>" : (geom === "tet" ? "Δ<sub>t</sub>" : "Δ<sub>sp</sub>");
@@ -22488,7 +22583,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     }
 
     function parseNuclearToken(raw) {
-      let s = String(raw || "").trim().replace(/\s+/g, "");
+      let s = String(raw || "").trim()
+        .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(ch) { return SUP_TO_ASCII[ch] || ch; })
+        .replace(/\s+/g, "");
       if (!s) return null;
 
       let coeff = 1, isUnknownCoeff = false;
@@ -22583,6 +22680,12 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (mode === "series") {
         const parentRaw = document.getElementById("nucParentIn")?.value || "";
         const parent = parseNuclearToken(parentRaw);
+        const prevEl = document.getElementById("nucParentPreview");
+        if (prevEl) {
+          prevEl.innerHTML = (parent && !parent.isUnknownNuclide && ELEMENT_BY_Z[parent.Z])
+            ? renderNuclideHtml(parent.A, parent.Z, parent.sym)
+            : "";
+        }
         if (!parent || parent.isUnknownNuclide || !ELEMENT_BY_Z[parent.Z]) {
           out.classList.add("error");
           out.textContent = "Enter a valid parent isotope (e.g., 238U, 214Pb, or U-238).";
@@ -23416,6 +23519,142 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     }
 
     setupRedoxDiagrams();
+
+    function setupFocusPillGrid(pillsId, gridId, dataAttr, onShowCard) {
+      const pills = document.getElementById(pillsId);
+      const grid = document.getElementById(gridId);
+      if (!pills || !grid) return function() {};
+      const cards = Array.from(grid.children).filter(function(el) { return el.classList.contains("form-card"); });
+
+      // Strip redundant "1. ", "2. " numbering prefixes from card headers
+      cards.forEach(function(card) {
+        const h4 = card.querySelector("h4");
+        if (h4) h4.innerHTML = h4.innerHTML.replace(/^\s*\d+\.\s+/, "");
+      });
+
+      function activateCard(target) {
+        const showAll = target === "all";
+        grid.classList.toggle("focus-mode", !showAll);
+        cards.forEach(function(card, idx) {
+          card.style.display = (showAll || String(idx) === String(target)) ? "" : "none";
+        });
+        pills.querySelectorAll(".chip-btn").forEach(function(b) {
+          b.classList.toggle("active", b.dataset[dataAttr] === String(target));
+        });
+        if (onShowCard) onShowCard(target);
+        if (typeof window.refreshAllScrollCues === "function") requestAnimationFrame(window.refreshAllScrollCues);
+      }
+
+      pills.addEventListener("click", function(e) {
+        const btn = e.target.closest(".chip-btn");
+        if (btn && btn.dataset[dataAttr] !== undefined) activateCard(btn.dataset[dataAttr]);
+      });
+
+      activateCard("0");
+      return activateCard;
+    }
+
+    const activatePchemCard = setupFocusPillGrid("pchemToolPills", "pchemCardsGrid", "pchemCard");
+    const activateInorgCard = setupFocusPillGrid("inorgToolPills", "inorgCardsGrid", "inorgCard", function(target) {
+      if ((target === "7" || target === "all") && document.getElementById("inorgPourbaixBox")?.style.display !== "none") {
+        requestAnimationFrame(function() { runPourbaix(false); });
+      }
+    });
+    window._activatePchemCard = activatePchemCard;
+    window._activateInorgCard = activateInorgCard;
+
+    function turnChipsIntoPresetSelect(container, placeholderLabel) {
+      if (!container || container.dataset.presetConverted) return;
+      const chips = Array.from(container.querySelectorAll(".chip-btn"));
+      if (chips.length < 4) return;
+      container.dataset.presetConverted = "1";
+
+      const sel = document.createElement("select");
+      sel.className = "input-box";
+      sel.style.cssText = "width:auto;min-width:155px;max-width:100%;padding:4px 8px;font-size:0.75rem;font-weight:700;";
+      sel.setAttribute("aria-label", placeholderLabel);
+
+      const defOpt = document.createElement("option");
+      defOpt.value = "";
+      defOpt.textContent = placeholderLabel;
+      sel.appendChild(defOpt);
+
+      chips.forEach(function(ch, idx) {
+        ch.style.display = "none";
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = ch.textContent.trim();
+        sel.appendChild(opt);
+      });
+
+      sel.addEventListener("change", function() {
+        const idx = parseInt(sel.value, 10);
+        if (!isNaN(idx) && chips[idx]) chips[idx].click();
+      });
+
+      const card = container.closest(".form-card");
+      if (card) {
+        card.addEventListener("input", function(e) { if (e.target !== sel) sel.selectedIndex = 0; });
+      }
+      container.appendChild(sel);
+    }
+
+    turnChipsIntoPresetSelect(document.getElementById("pchemGasPresetsWrap"), "Gas Presets ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".pchem-kohl-preset")?.parentElement, "Electrolyte Presets ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".pchem-diat-preset")?.parentElement, "Diatomic Presets ▾");
+    turnChipsIntoPresetSelect(document.getElementById("inorgSsPresetsWrap"), "Crystal Presets ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".inorg-bh-preset")?.parentElement, "Salt Presets ▾");
+    turnChipsIntoPresetSelect(document.getElementById("inorgPgPresetChips"), "Molecule Presets ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".slater-preset")?.parentElement, "Examples ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".nuc-series-preset")?.parentElement, "Decay Presets ▾");
+    turnChipsIntoPresetSelect(document.querySelector(".nuc-gen-preset")?.parentElement, "Equation Presets ▾");
+
+    function upgradeLiveSaveButtons() {
+      const LIVE_SAVE_BTN_IDS = [
+        "calcYieldBtn", "calcDilutionBtn", "calcSolidSolBtn", "calcBufferBtn",
+        "convertUnitsBtn", "calcSfBtn", "calcMechBtn", "calcCipBtn", "calcFischerBtn",
+        "calcMoistureAshBtn", "calcKjeldahlBtn", "calcFatBtn", "calcCrudeFiberBtn", "calcNfeBtn",
+        "calcAcidNumberBtn", "calcPeroxideBtn", "calcSapNumberBtn", "calcSpecificGravityBtn", "calcIodineValueBtn",
+        "calcSoilMoistBtn", "calcSoilBdBtn", "calcWalkleyBlackBtn", "calcExchAcidityBtn", "calcCecBtn", "calcExtNutrientBtn",
+        "calcWinklerDoBtn", "calcBod5Btn", "calcCodBtn", "calcAlkalinityBtn", "calcHardnessBtn", "calcWaterSolidsBtn", "calcLsiBtn",
+        "solveIceBtn", "calcKpConvBtn", "calcGreenBtn",
+        "calcColligativeBtn", "calcVhfBtn",
+        "calcRateLawBtn", "calcOrderFitBtn", "calcArrheniusBtn",
+        "calcKspBtn", "calcQspBtn",
+        "calcPolBtn", "calcEeBtn",
+        "calcPchemGasBtn", "calcPchemThermoBtn", "calcPchemPhaseBtn", "calcPchemEcBtn", "calcPchemQmBtn",
+        "calcInorgSsBtn", "calcInorgCoordBtn", "calcInorgIonicBtn", "calcInorgEnBtn",
+        "calcSlaterBtn", "calcNuclearBtn", "calcLatimerBtn", "calcPourbaixBtn"
+      ];
+
+      LIVE_SAVE_BTN_IDS.forEach(function(id) {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = "live-save-btn";
+        btn.innerHTML = UI_ICONS.pin + " <span>+ Save</span>";
+        btn.title = "Save current calculation to History";
+
+        // Right-align standalone Save buttons without crowding rows that have sibling actions
+        const parent = btn.parentElement;
+        if (parent && parent.classList.contains("form-card")) {
+          const wrap = document.createElement("div");
+          wrap.className = "live-save-wrap";
+          parent.insertBefore(wrap, btn);
+          wrap.appendChild(btn);
+        }
+
+        btn.addEventListener("click", function() {
+          const prevTop = calcHistory[0] ? (calcHistory[0].tool + "|" + calcHistory[0].text) : "";
+          setTimeout(function() {
+            const newTop = calcHistory[0] ? (calcHistory[0].tool + "|" + calcHistory[0].text) : "";
+            if (newTop && newTop !== prevTop) showPhotonToast("Saved to History");
+            else if (newTop) showPhotonToast("Already at top of History");
+          }, 0);
+        });
+      });
+    }
+
+    upgradeLiveSaveButtons();
   
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
     function formatChemFragmentHtml(raw) {
