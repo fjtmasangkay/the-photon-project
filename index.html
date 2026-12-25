@@ -2478,6 +2478,30 @@
     }
   }
 
+  .inorg-pills-nowrap {
+    width: auto !important;
+    flex-shrink: 0;
+  }
+
+  .inorg-pills-nowrap .spec-pill-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 5px 12px;
+  }
+
+  .pg-split-grid {
+    display: grid;
+    grid-template-columns: minmax(210px, 0.82fr) minmax(0, 1.38fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .pg-split-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .form-card {
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
@@ -9197,22 +9221,22 @@
                   <div id="inorgEnResult" class="result-banner"></div>
                 </div>
 
-                <!-- Card 5: Point Group Identifier (Schoenflies & Hermann-Mauguin) -->
+                <!-- Card 5: Point Group Identifier -->
                 <div class="form-card" style="grid-column:1 / -1;">
                   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                    <h4 style="margin-bottom:0;">5. Point Group Identifier (Schoenflies &amp; Hermann–Mauguin)</h4>
-                    <div class="spec-mode-pills" style="width:auto;min-width:210px;">
+                    <h4 style="margin-bottom:0;">5. Point Group Identifier</h4>
+                    <div class="spec-mode-pills inorg-pills-nowrap">
                       <button type="button" class="spec-pill-btn active" id="inorgPgTabFlow">Guided Tree</button>
                       <button type="button" class="spec-pill-btn" id="inorgPgTabLookup">Lookup &amp; Presets</button>
                     </div>
                   </div>
 
-                  <div class="tool-grid-2" style="margin-top:0;">
+                  <div class="pg-split-grid">
                     <div>
                       <!-- Mode A: Step-by-Step Guided Flowchart -->
                       <div id="inorgPgFlowView">
-                        <div id="inorgPgFlowPath" class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:8px;">Step 1</div>
-                        <div id="inorgPgFlowQuestion" style="font-size:0.88rem;font-weight:700;margin-bottom:10px;">Is the molecule linear?</div>
+                        <div id="inorgPgFlowPath" class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px;">Step 1</div>
+                        <div id="inorgPgFlowQuestion" style="font-size:0.9rem;font-weight:700;margin-bottom:10px;">Is the molecule linear?</div>
                         <div id="inorgPgFlowOptions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
                         <div style="display:flex;gap:6px;">
                           <button type="button" class="btn-small" id="inorgPgFlowBackBtn">← Back</button>
@@ -9224,8 +9248,8 @@
                       <div id="inorgPgLookupView" style="display:none;">
                         <div class="field-row">
                           <div class="field-group">
-                            <label for="inorgPgSearchInput">Search Schoenflies / HM / Molecule</label>
-                            <input type="text" id="inorgPgSearchInput" class="input-box mono" placeholder="e.g., D4h, 4/mmm, SF6, XeF4">
+                            <label for="inorgPgSearchInput">Search Symbol / Molecule</label>
+                            <input type="text" id="inorgPgSearchInput" class="input-box mono" placeholder="e.g., D4h, 4/mmm, SF6">
                           </div>
                           <div class="field-group">
                             <label for="inorgPgSelect">Point Group</label>
@@ -9243,6 +9267,7 @@
                 </div>
                 <!-- Card 6: Slater's Rules (Z_eff) -->
                 <div class="form-card">
+<!-- ===== REPLACE START ===== -->
                   <h4>6. Slater's Rules (Z<sub>eff</sub>)</h4>
                   <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
                     <button type="button" class="chip-btn slater-preset" data-z="6" data-chg="0" data-grp="2s,2p">C (2p)</button>
@@ -9254,17 +9279,17 @@
 
                   <div class="field-row">
                     <div class="field-group">
-                      <label for="slaterElemSelect">Element (Z)</label>
+                      <label for="slaterElemSelect">Element</label>
                       <select id="slaterElemSelect" class="input-box"></select>
                     </div>
                     <div class="field-group">
-                      <label for="slaterCharge">Ion Charge</label>
+                      <label for="slaterCharge">Charge</label>
                       <input type="number" id="slaterCharge" class="input-box mono" value="0" min="-4" max="7" step="1">
                     </div>
                   </div>
 
                   <div class="field-group">
-                    <label for="slaterTargetGroup">Target Electron Group</label>
+                    <label for="slaterTargetGroup">Target Orbital</label>
                     <select id="slaterTargetGroup" class="input-box mono"></select>
                   </div>
 
@@ -9293,7 +9318,7 @@
                     </div>
 
                     <div class="field-group">
-                      <label for="nucParentIn">Parent Nuclide (e.g., 238U, 214Pb, U-238)</label>
+                      <label for="nucParentIn">Parent Nuclide (e.g., 214Pb, 238U)</label>
                       <input type="text" id="nucParentIn" class="input-box mono" value="214Pb">
                     </div>
 
@@ -9323,7 +9348,7 @@
                         <input type="number" id="nucCntP" class="input-box mono" value="0" min="0" step="1">
                       </div>
                       <div class="field-group" style="margin-bottom:0;grid-column:span 2;">
-                        <label for="nucCntEc">e⁻ Capture (Reactant)</label>
+                        <label for="nucCntEc">EC (Capture)</label>
                         <input type="number" id="nucCntEc" class="input-box mono" value="0" min="0" step="1">
                       </div>
                     </div>
@@ -9338,7 +9363,7 @@
                       <button type="button" class="chip-btn nuc-gen-preset" data-eq="239Pu + 4He -> ? + 1n">²³⁹Pu(α,n)</button>
                     </div>
                     <div class="field-group">
-                      <label for="nucEqInput">Nuclear Equation (use <code>?</code> or <code>? 1n</code>)</label>
+                      <label for="nucEqInput">Equation (use <code>?</code> or <code>? 1n</code>)</label>
                       <input type="text" id="nucEqInput" class="input-box mono" value="235U + 1n -> 141Ba + 92Kr + ? 1n">
                     </div>
                   </div>
@@ -9346,11 +9371,12 @@
                   <button type="button" class="primary-btn" id="calcNuclearBtn">Log</button>
                   <div id="nuclearResultBox" class="result-banner"></div>
                 </div>
-                <!-- Card 8: Latimer, Frost & Pourbaix Redox Diagrams -->
+
+                <!-- Card 8: Redox Diagrams -->
                 <div class="form-card" style="grid-column:1 / -1;">
                   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                    <h4 style="margin-bottom:0;">8. Redox Diagrams (Latimer, Frost &amp; Pourbaix)</h4>
-                    <div class="spec-mode-pills" style="width:auto;min-width:225px;">
+                    <h4 style="margin-bottom:0;">8. Redox Diagrams</h4>
+                    <div class="spec-mode-pills inorg-pills-nowrap">
                       <button type="button" class="spec-pill-btn active" id="inorgRdTabLatimer">Latimer &amp; Frost</button>
                       <button type="button" class="spec-pill-btn" id="inorgRdTabPourbaix">Pourbaix (E<sub>h</sub>–pH)</button>
                     </div>
@@ -9358,10 +9384,12 @@
 
                   <!-- Mode A: Latimer & Frost Diagrams -->
                   <div id="inorgLatimerBox">
-                    <div class="tool-grid-2" style="margin-top:0;">
+                    <div id="latChainDisplay" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px 12px;overflow-x:auto;margin-bottom:12px;"></div>
+
+                    <div class="pg-split-grid">
                       <div>
                         <div class="field-group">
-                          <label for="latPresetSel">System / Medium</label>
+                          <label for="latPresetSel">System</label>
                           <select id="latPresetSel" class="input-box">
                             <option value="mn_acid" selected>Manganese — Acidic (pH 0)</option>
                             <option value="mn_base">Manganese — Basic (pH 14)</option>
@@ -9376,21 +9404,19 @@
                           </select>
                         </div>
 
-                        <div id="latChainDisplay" style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:10px;overflow-x:auto;margin-bottom:10px;"></div>
-
                         <div class="field-row">
                           <div class="field-group">
-                            <label for="latStartSel">Skip From (Oxidized)</label>
+                            <label for="latStartSel">From (Ox.)</label>
                             <select id="latStartSel" class="input-box mono"></select>
                           </div>
                           <div class="field-group">
-                            <label for="latEndSel">Skip To (Reduced)</label>
+                            <label for="latEndSel">To (Red.)</label>
                             <select id="latEndSel" class="input-box mono"></select>
                           </div>
                         </div>
 
                         <details id="latCustomDetails" style="margin-bottom:10px;">
-                          <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--brand-maroon);user-select:none;">Edit Species &amp; Potentials</summary>
+                          <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--brand-maroon);user-select:none;">Edit Chain</summary>
                           <div style="display:flex;gap:5px;margin:8px 0 6px;">
                             <button type="button" class="btn-small" id="latAddStepBtn">+ Species</button>
                             <button type="button" class="btn-small" id="latRemStepBtn">− Species</button>
@@ -9404,34 +9430,32 @@
                         </details>
 
                         <button type="button" class="primary-btn" id="calcLatimerBtn">Log</button>
+                        <div id="latResultBox" class="result-banner"></div>
                       </div>
 
-                      <div style="display:flex;flex-direction:column;gap:8px;">
-                        <div id="latFrostSvgBox" class="pchem-svg-box" style="min-height:190px;"></div>
-                        <div id="latResultBox" class="result-banner" style="margin-top:0;"></div>
-                      </div>
+                      <div id="latFrostSvgBox" class="pchem-svg-box" style="min-height:260px;padding:10px;"></div>
                     </div>
                   </div>
 
                   <!-- Mode B: Pourbaix (Eh-pH) Diagram -->
                   <div id="inorgPourbaixBox" style="display:none;">
-                    <div class="tool-grid-2" style="margin-top:0;">
+                    <div class="pg-split-grid" style="align-items:stretch;">
                       <div>
                         <div class="field-row">
                           <div class="field-group">
-                            <label for="pbxSysSel">Aqueous System (25 °C)</label>
+                            <label for="pbxSysSel">System (25 °C)</label>
                             <select id="pbxSysSel" class="input-box">
-                              <option value="fe" selected>Fe – H₂O (Corrosion / Passivation)</option>
+                              <option value="fe" selected>Fe – H₂O</option>
                               <option value="cu">Cu – H₂O</option>
                               <option value="mn">Mn – H₂O</option>
                               <option value="cr">Cr – H₂O</option>
-                              <option value="al">Al – H₂O (Amphoteric)</option>
+                              <option value="al">Al – H₂O</option>
                             </select>
                           </div>
                           <div class="field-group">
-                            <label for="pbxActSel">Dissolved Activity [M]</label>
+                            <label for="pbxActSel">Activity [M]</label>
                             <select id="pbxActSel" class="input-box mono">
-                              <option value="-6" selected>10⁻⁶ M (Standard)</option>
+                              <option value="-6" selected>10⁻⁶ M</option>
                               <option value="-4">10⁻⁴ M</option>
                               <option value="-2">10⁻² M</option>
                               <option value="0">1 M</option>
@@ -9441,25 +9465,25 @@
 
                         <div class="field-row">
                           <div class="field-group">
-                            <label for="pbxPhIn">Query pH (0–14)</label>
+                            <label for="pbxPhIn">pH (0–14)</label>
                             <input type="number" id="pbxPhIn" class="input-box mono" value="7.0" min="0" max="14" step="0.2">
                           </div>
                           <div class="field-group">
-                            <label for="pbxEhIn">Query E<sub>h</sub> (V vs. SHE)</label>
+                            <label for="pbxEhIn">E<sub>h</sub> (V)</label>
                             <input type="number" id="pbxEhIn" class="input-box mono" value="0.20" min="-2.0" max="2.2" step="0.05">
                           </div>
                         </div>
 
                         <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:10px;">
-                          Click anywhere on the Pourbaix diagram to inspect predominance, immunity/passivation/corrosion, and water stability.
+                          Click the diagram to inspect (pH, E<sub>h</sub>).
                         </div>
 
                         <button type="button" class="primary-btn" id="calcPourbaixBtn">Log</button>
                         <div id="pbxResultBox" class="result-banner"></div>
                       </div>
 
-                      <div class="pchem-svg-box" style="padding:6px;min-height:270px;align-items:stretch;">
-                        <canvas id="pbxCanvas" style="width:100%;height:265px;display:block;cursor:crosshair;"></canvas>
+                      <div class="pchem-svg-box" style="padding:8px;min-height:300px;display:flex;align-items:center;justify-content:center;">
+                        <canvas id="pbxCanvas" style="width:100%;height:300px;display:block;cursor:crosshair;"></canvas>
                       </div>
                     </div>
                   </div>
@@ -21902,19 +21926,46 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 
     function getPgSvg(geom) {
       const fg = ptState.darkMode ? "#e2e8f0" : "#1e293b";
+      const mut = ptState.darkMode ? "rgba(148,163,184,0.45)" : "rgba(100,116,139,0.42)";
       const acc = "#dc2626";
+      const blu = "#2563eb";
       let body = "";
-      if (geom === "lin") body = '<line x1="12" y1="32" x2="68" y2="32" stroke="' + fg + '" stroke-width="2.2"/><circle cx="20" cy="32" r="4" fill="' + acc + '"/><circle cx="40" cy="32" r="5" fill="' + fg + '"/><circle cx="60" cy="32" r="4" fill="' + acc + '"/>';
-      else if (geom === "bent") body = '<line x1="40" y1="22" x2="18" y2="46" stroke="' + fg + '" stroke-width="2.2"/><line x1="40" y1="22" x2="62" y2="46" stroke="' + fg + '" stroke-width="2.2"/><circle cx="40" cy="22" r="5" fill="' + fg + '"/><circle cx="18" cy="46" r="4" fill="' + acc + '"/><circle cx="62" cy="46" r="4" fill="' + acc + '"/>';
-      else if (geom === "tri") body = '<line x1="40" y1="32" x2="40" y2="10" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="21" y2="45" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="59" y2="45" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + fg + '"/>';
-      else if (geom === "pyr") body = '<line x1="40" y1="18" x2="18" y2="46" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="18" x2="40" y2="50" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="18" x2="62" y2="46" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="18" r="5" fill="' + acc + '"/>';
-      else if (geom === "tet") body = '<line x1="40" y1="32" x2="40" y2="10" stroke="' + fg + '" stroke-width="2"/><line x1="40" y1="32" x2="18" y2="46" stroke="' + fg + '" stroke-width="2"/><polygon points="40,32 62,48 56,52" fill="' + fg + '"/><line x1="40" y1="32" x2="56" y2="24" stroke="' + fg + '" stroke-width="1.8" stroke-dasharray="3,2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
-      else if (geom === "sqp" || geom === "planar") body = '<polygon points="18,32 40,18 62,32 40,46" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
-      else if (geom === "tbp") body = '<line x1="40" y1="8" x2="40" y2="56" stroke="' + fg + '" stroke-width="2"/><polygon points="18,32 40,24 62,32 40,40" fill="none" stroke="' + fg + '" stroke-width="1.8"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
-      else if (geom === "oct" || geom === "sqpyr") body = '<line x1="40" y1="8" x2="40" y2="56" stroke="' + fg + '" stroke-width="1.8"/><polygon points="16,32 40,22 64,32 40,42" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4.5" fill="' + acc + '"/>';
-      else if (geom === "hex" || geom === "sand") body = '<polygon points="40,10 60,21 60,43 40,54 20,43 20,21" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="9" fill="none" stroke="' + acc + '" stroke-width="1.5"/>';
-      else body = '<polygon points="40,8 62,22 54,50 26,50 18,22" fill="none" stroke="' + fg + '" stroke-width="2"/><circle cx="40" cy="32" r="4" fill="' + acc + '"/>';
-      return '<svg width="80" height="64" viewBox="0 0 80 64" style="flex-shrink:0;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:8px;">' + body + "</svg>";
+      if (geom === "lin") {
+        body = '<line x1="14" y1="36" x2="82" y2="36" stroke="' + fg + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="22" cy="36" r="4.5" fill="' + acc + '"/><circle cx="48" cy="36" r="5.5" fill="' + fg + '"/><circle cx="74" cy="36" r="4.5" fill="' + acc + '"/>';
+      } else if (geom === "bent") {
+        body = '<line x1="48" y1="14" x2="48" y2="62" stroke="' + mut + '" stroke-width="1.2" stroke-dasharray="3,2"/>' +
+          '<line x1="48" y1="24" x2="22" y2="52" stroke="' + fg + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<line x1="48" y1="24" x2="74" y2="52" stroke="' + fg + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="48" cy="24" r="5.5" fill="' + fg + '"/><circle cx="22" cy="52" r="4.5" fill="' + acc + '"/><circle cx="74" cy="52" r="4.5" fill="' + acc + '"/>';
+      } else if (geom === "tri") {
+        body = '<line x1="48" y1="36" x2="48" y2="12" stroke="' + fg + '" stroke-width="2.2"/><line x1="48" y1="36" x2="26" y2="50" stroke="' + fg + '" stroke-width="2.2"/><line x1="48" y1="36" x2="70" y2="50" stroke="' + fg + '" stroke-width="2.2"/>' +
+          '<circle cx="48" cy="36" r="5" fill="' + fg + '"/><circle cx="48" cy="12" r="4" fill="' + acc + '"/><circle cx="26" cy="50" r="4" fill="' + acc + '"/><circle cx="70" cy="50" r="4" fill="' + acc + '"/>';
+      } else if (geom === "pyr") {
+        body = '<line x1="48" y1="18" x2="22" y2="52" stroke="' + fg + '" stroke-width="2.2"/><line x1="48" y1="18" x2="48" y2="56" stroke="' + fg + '" stroke-width="2.2"/><line x1="48" y1="18" x2="74" y2="52" stroke="' + fg + '" stroke-width="2.2"/>' +
+          '<circle cx="48" cy="18" r="5.5" fill="' + blu + '"/><circle cx="22" cy="52" r="3.8" fill="' + acc + '"/><circle cx="48" cy="56" r="3.8" fill="' + acc + '"/><circle cx="74" cy="52" r="3.8" fill="' + acc + '"/>';
+      } else if (geom === "tet") {
+        body = '<line x1="48" y1="36" x2="48" y2="12" stroke="' + fg + '" stroke-width="2.2"/><line x1="48" y1="36" x2="23" y2="52" stroke="' + fg + '" stroke-width="2.2"/>' +
+          '<polygon points="48,36 74,53 67,58" fill="' + fg + '"/><line x1="48" y1="36" x2="68" y2="27" stroke="' + fg + '" stroke-width="1.8" stroke-dasharray="3,2"/>' +
+          '<circle cx="48" cy="36" r="5" fill="' + acc + '"/><circle cx="48" cy="12" r="3.6" fill="' + fg + '"/><circle cx="23" cy="52" r="3.6" fill="' + fg + '"/>';
+      } else if (geom === "sqp" || geom === "planar") {
+        body = '<polygon points="20,36 48,18 76,36 48,54" fill="rgba(37,99,235,0.08)" stroke="' + fg + '" stroke-width="2"/>' +
+          '<line x1="20" y1="36" x2="76" y2="36" stroke="' + mut + '" stroke-width="1.2"/><line x1="48" y1="18" x2="48" y2="54" stroke="' + mut + '" stroke-width="1.2"/>' +
+          '<circle cx="48" cy="36" r="5" fill="' + acc + '"/><circle cx="20" cy="36" r="3.5" fill="' + blu + '"/><circle cx="76" cy="36" r="3.5" fill="' + blu + '"/><circle cx="48" cy="18" r="3.5" fill="' + blu + '"/><circle cx="48" cy="54" r="3.5" fill="' + blu + '"/>';
+      } else if (geom === "tbp") {
+        body = '<line x1="48" y1="10" x2="48" y2="62" stroke="' + fg + '" stroke-width="2.2"/><polygon points="20,36 48,26 76,36 48,46" fill="rgba(37,99,235,0.08)" stroke="' + fg + '" stroke-width="1.9"/>' +
+          '<circle cx="48" cy="36" r="5" fill="' + acc + '"/><circle cx="48" cy="10" r="3.6" fill="' + blu + '"/><circle cx="48" cy="62" r="3.6" fill="' + blu + '"/>';
+      } else if (geom === "oct" || geom === "sqpyr") {
+        body = '<line x1="48" y1="10" x2="48" y2="62" stroke="' + fg + '" stroke-width="2"/><polygon points="18,36 48,24 78,36 48,48" fill="rgba(37,99,235,0.08)" stroke="' + fg + '" stroke-width="2"/>' +
+          '<circle cx="48" cy="36" r="5" fill="' + acc + '"/><circle cx="48" cy="10" r="3.4" fill="' + blu + '"/><circle cx="48" cy="62" r="3.4" fill="' + blu + '"/><circle cx="18" cy="36" r="3.4" fill="' + blu + '"/><circle cx="78" cy="36" r="3.4" fill="' + blu + '"/>';
+      } else if (geom === "hex" || geom === "sand") {
+        body = '<polygon points="48,12 71,24 71,48 48,60 25,48 25,24" fill="rgba(37,99,235,0.07)" stroke="' + fg + '" stroke-width="2.1"/>' +
+          '<circle cx="48" cy="36" r="11" fill="none" stroke="' + acc + '" stroke-width="1.6"/>';
+      } else {
+        body = '<polygon points="48,10 74,26 64,58 32,58 22,26" fill="rgba(37,99,235,0.07)" stroke="' + fg + '" stroke-width="2"/>' +
+          '<circle cx="48" cy="36" r="4.5" fill="' + acc + '"/>';
+      }
+      return '<svg width="96" height="72" viewBox="0 0 96 72" style="flex-shrink:0;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:8px;">' + body + "</svg>";
     }
 
     function renderPointGroupCard(pgId) {
@@ -21925,7 +21976,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">' +
           getPgSvg(g.geom) +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;">' +
               '<div><div class="res-metric-label">Schoenflies</div><div class="mono" style="font-size:1.25rem;font-weight:800;color:var(--brand-maroon);">' + g.sf + "</div></div>" +
               '<div><div class="res-metric-label">Hermann–Mauguin</div><div class="mono" style="font-size:1.2rem;font-weight:800;color:var(--brand-green);">' + g.hm + "</div></div>" +
               '<div><div class="res-metric-label">Order (h)</div><div class="mono" style="font-size:1rem;font-weight:700;">' + g.order + "</div></div>" +
@@ -21936,10 +21987,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Chiral / Polar</div><div class="res-metric-val" style="font-size:0.82rem;">' + (g.chiral ? "Chiral" : "Achiral") + " • " + (g.polar ? "Polar" : "Nonpolar") + "</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">IR / Raman</div><div class="res-metric-val" style="font-size:0.8rem;">' + (g.inv ? "Mutual Exclusion (i)" : "Coincident Modes") + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Examples</div><div class="res-metric-val" style="font-size:0.76rem;color:var(--text-primary);">' + g.ex + "</div></div>" +
+          '<div class="res-metric" style="grid-column:1 / -1;"><div class="res-metric-label">Examples</div><div class="res-metric-val" style="font-size:0.78rem;color:var(--text-primary);">' + g.ex + "</div></div>" +
         "</div>";
     }
-
+    
     // Guided Flowchart State Machine
     let pgFlowState = { step: "linear", n: 2, history: [] };
     const PG_FLOW_NODES = {
@@ -22379,7 +22430,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       out.innerHTML =
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Effective Charge (Z<sub>eff</sub>)</div><div class="res-metric-val">' + zEff.toFixed(2) + '</div><div class="res-metric-sub">' + spLabel + " (Z=" + z + ") • " + target.id + " e⁻</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Screening (σ)</div><div class="res-metric-val">' + sigma.toFixed(2) + '</div><div class="res-metric-sub">' + groups.map(function(g) { return g.notation; }).join(" ") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Screening (<span style="text-transform:none;">σ</span>)</div><div class="res-metric-val">' + sigma.toFixed(2) + '</div><div class="res-metric-sub">' + groups.map(function(g) { return g.notation; }).join(" ") + "</div></div>" +
         "</div>" +
         '<details class="res-note" style="cursor:pointer;">' +
           '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Slater Grouping Breakdown</summary>' +
@@ -22582,7 +22633,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
             '<div class="res-metric"><div class="res-metric-label">Final Nuclide</div><div class="res-metric-val">' + renderNuclideHtml(dA, dZ, daughterEl.symbol) + '</div><div class="res-metric-sub">' + daughterEl.name + " (Z = " + dZ + ")</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Conservation</div><div class="res-metric-val" style="font-size:0.84rem;">A = ' + dA + " • Z = " + dZ + '</div><div class="res-metric-sub">N = ' + (dA - dZ) + " neutrons</div></div>" +
           "</div>" +
-          '<details class="res-note" style="cursor:pointer;" open>' +
+          '<details class="res-note" style="cursor:pointer;">' +
             '<summary style="font-weight:700;color:var(--cmp-heading, #8A1538);user-select:none;">Step-by-Step Solution</summary>' +
             '<ol class="protocol-steps" style="margin-top:6px;">' +
               "<li><strong>Set up equation:</strong> " + setupEqHtml + "</li>" +
@@ -22967,7 +23018,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       } else {
         outEl.innerHTML =
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">' + latStepHtml(latSteps[loIdx]) + " → " + latStepHtml(latSteps[hiIdx]) + '</div><div class="res-metric-val">' + (eSkip >= 0 ? "+" : "") + eSkip.toFixed(3) + ' V</div><div class="res-metric-sub">n = ' + Math.abs(sumN) + " e⁻ • ΔG° = " + dGkJ.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label" style="text-transform:none;">' + latStepHtml(latSteps[loIdx]) + " → " + latStepHtml(latSteps[hiIdx]) + '</div><div class="res-metric-val">' + (eSkip >= 0 ? "+" : "") + eSkip.toFixed(3) + ' V</div><div class="res-metric-sub">n = ' + Math.abs(sumN) + " e⁻ • ΔG° = " + dGkJ.toFixed(1) + " kJ/mol</div></div>" +
             '<div class="res-metric"><div class="res-metric-label">Disproportionation</div><div class="res-metric-val" style="font-size:0.82rem;">' + (dispNames.length ? dispNames.join(", ") : "None") + '</div><div class="res-metric-sub">' + (dispNames.length ? "Above Lower Convex Hull" : "All states on stability envelope") + "</div></div>" +
           "</div>";
         if (logIt) logCalculation("Latimer / Frost", latStepText(latSteps[loIdx]) + " → " + latStepText(latSteps[hiIdx]) + ": E° = " + eSkip.toFixed(3) + " V");
@@ -22987,8 +23038,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       const oxSpan = Math.max(1, maxOx - minOx);
       const ySpan = Math.max(1, maxY - minY);
 
-      const W = 380, H = 200, pL = 42, pR = 16, pT = 18, pB = 30, pw = W - pL - pR, ph = H - pT - pB;
-      const toX = function(ox) { return pL + ((ox - minOx) / oxSpan) * pw; };
+      const W = 460, H = 250, pL = 46, pR = 24, pT = 22, pB = 34, pw = W - pL - pR, ph = H - pT - pB;
+      const padOx = oxSpan * 0.05;
+      const toX = function(ox) { return pL + ((ox - (minOx - padOx)) / (oxSpan + 2 * padOx)) * pw; };
       const toY = function(yv) { return pT + ph - ((yv - minY) / ySpan) * ph; };
       const fg = ptState.darkMode ? "#cbd5e1" : "#334155";
       const gridCol = ptState.darkMode ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.2)";
@@ -22997,35 +23049,36 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       for (let g = 0; g <= 4; g++) {
         const yv = minY + (ySpan / 4) * g, yy = toY(yv);
         svgParts.push('<line x1="' + pL + '" y1="' + yy.toFixed(1) + '" x2="' + (pL + pw) + '" y2="' + yy.toFixed(1) + '" stroke="' + gridCol + '"/>');
-        svgParts.push('<text x="' + (pL - 5) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" font-size="8.5" fill="' + fg + '">' + yv.toFixed(1) + "</text>");
+        svgParts.push('<text x="' + (pL - 6) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="' + fg + '">' + yv.toFixed(1) + "</text>");
       }
       if (minY < 0 && maxY > 0) {
         svgParts.push('<line x1="' + pL + '" y1="' + toY(0).toFixed(1) + '" x2="' + (pL + pw) + '" y2="' + toY(0).toFixed(1) + '" stroke="' + fg + '" stroke-opacity="0.45" stroke-dasharray="3,2"/>');
       }
 
-      // Lower Convex Hull Stability Envelope
       if (lowerHull.length >= 2) {
         const hullPoly = lowerHull.map(function(p) { return toX(p.ox).toFixed(1) + "," + toY(p.y).toFixed(1); }).join(" ");
-        svgParts.push('<polyline fill="none" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="5,3" points="' + hullPoly + '"/>');
+        svgParts.push('<polyline fill="none" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="5,3" points="' + hullPoly + '"/>');
       }
 
       const poly = latSteps.map(function(st, i) { return toX(st.ox).toFixed(1) + "," + toY(frostY[i]).toFixed(1); }).join(" ");
-      svgParts.push('<polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="' + poly + '"/>');
+      svgParts.push('<polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="' + poly + '"/>');
 
       latSteps.forEach(function(st, i) {
         const cx = toX(st.ox), cy = toY(frostY[i]);
         const col = dispFlags[i] ? "#d97706" : (i === sinkIdx ? "#16a34a" : "#2563eb");
-        svgParts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + col + '" stroke="' + (ptState.darkMode ? "#0b1120" : "#fff") + '" stroke-width="1.2"/>');
-        const lblY = (i % 2 === 0 ? cy - 8 : cy + 12);
-        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + Math.max(11, Math.min(pT + ph - 3, lblY)).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + fg + '">' + escapeHtml(latStepText(st)) + "</text>");
-        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + (pT + ph + 13) + '" text-anchor="middle" font-size="8" fill="' + fg + '">' + st.ox + "</text>");
+        svgParts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.6" fill="' + col + '" stroke="' + (ptState.darkMode ? "#0b1120" : "#fff") + '" stroke-width="1.4"/>');
+        // Place labels above peaks/outer edges and below valleys to avoid overlapping curve lines
+        const placeAbove = dispFlags[i] || i === 0 || (i !== sinkIdx && cy < pT + ph * 0.45);
+        const lblY = placeAbove ? (cy - 9) : (cy + 15);
+        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + Math.max(12, Math.min(pT + ph - 4, lblY)).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '">' + escapeHtml(latStepText(st)) + "</text>");
+        svgParts.push('<text x="' + cx.toFixed(1) + '" y="' + (pT + ph + 14) + '" text-anchor="middle" font-size="8.5" fill="' + fg + '">' + st.ox + "</text>");
       });
 
-      svgParts.push('<text x="' + (pL + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + fg + '">Oxidation State (N)</text>');
-      svgParts.push('<text x="11" y="' + (pT + ph / 2) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + fg + '" transform="rotate(-90 11 ' + (pT + ph / 2) + ')">nE° (V)</text>');
-      svgParts.push('<text x="' + (pL + 4) + '" y="11" font-size="8.5" font-weight="700" fill="#16a34a">--- Lower Hull • Sink: ' + escapeHtml(latStepText(latSteps[sinkIdx])) + "</text>");
+      svgParts.push('<text x="' + (pL + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '">Oxidation State (N)</text>');
+      svgParts.push('<text x="12" y="' + (pT + ph / 2) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" transform="rotate(-90 12 ' + (pT + ph / 2) + ')">nE° (V)</text>');
+      svgParts.push('<text x="' + (pL + 4) + '" y="12" font-size="9" font-weight="700" fill="#16a34a">--- Lower Hull • Sink: ' + escapeHtml(latStepText(latSteps[sinkIdx])) + "</text>");
 
-      frostEl.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="max-width:420px;">' + svgParts.join("") + "</svg>";
+      frostEl.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="max-width:100%;">' + svgParts.join("") + "</svg>";
     }
 
     // Pourbaix (Eh-pH) Thermodynamic Models (298.15 K; Phi = Eref - z*E - 0.05916*h*pH + (solid ? 0 : 0.05916*logA))
@@ -23127,7 +23180,9 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
 
       // Render Pourbaix predominance map on Canvas
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssW = canvas.clientWidth || 380, cssH = 265;
+      const boxH = canvas.parentElement ? canvas.parentElement.clientHeight - 16 : 300;
+      const cssW = canvas.clientWidth || 400, cssH = Math.max(295, boxH);
+      canvas.style.height = cssH + "px";
       canvas.width = Math.max(1, Math.round(cssW * dpr));
       canvas.height = Math.max(1, Math.round(cssH * dpr));
       const ctx = canvas.getContext("2d");
@@ -23277,7 +23332,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
         document.getElementById("inorgRdTabLatimer").classList.remove("active");
         document.getElementById("inorgPourbaixBox").style.display = "block";
         document.getElementById("inorgLatimerBox").style.display = "none";
-        setTimeout(function() { runPourbaix(false); }, 15);
+        requestAnimationFrame(function() { runPourbaix(false); });
       });
 
       onEl("latPresetSel", "change", function(e) {
@@ -23321,7 +23376,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (pbxCanvas) {
         pbxCanvas.addEventListener("click", function(e) {
           const rect = pbxCanvas.getBoundingClientRect();
-          const cssW = rect.width || 380, cssH = rect.height || 265;
+          const cssW = rect.width || 400, cssH = rect.height || 300;
           const pL = 44, pR = 14, pT = 16, pB = 30, pw = cssW - pL - pR, ph = cssH - pT - pB;
           const mx = e.clientX - rect.left, my = e.clientY - rect.top;
           if (mx < pL || mx > pL + pw || my < pT || my > pT + ph) return;
