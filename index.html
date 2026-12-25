@@ -932,8 +932,8 @@
   }
 
   .search-result-item {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border-color);
+    padding: 8px 14px;
+    border-bottom: none;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -989,7 +989,7 @@
     color: var(--text-muted);
     background: var(--bg-primary);
     padding: 5px 12px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: none;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1064,7 +1064,7 @@
     font-size: 0.74rem;
     color: var(--text-muted);
     font-style: italic;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: none;
   }
 
   .pt-dym-banner {
@@ -13492,7 +13492,13 @@ let autoUnlocked = false;
       let html = "";
 
       // Compute "Did you mean:" suggestions when local matches are empty or query has likely typo
-      if (localHits.length === 0 && !isLikelyFormulaOrCode(q)) {
+      const exactOrPrefixCmp = (cmpNames && cmpNames.some(function(n) {
+        return n.toLowerCase().indexOf(q.toLowerCase()) === 0;
+      })) || COMMON_REAGENTS.some(function(r) {
+        return r.toLowerCase().indexOf(q.toLowerCase()) === 0;
+      });
+
+      if (localHits.length === 0 && !exactOrPrefixCmp && !isFetchingRemote && !isLikelyFormulaOrCode(q)) {
         const fuzzy = getFuzzyWordMatches(q, localFuzzyPool, 4);
         const seenText = new Set();
         fuzzy.forEach(function(f) {
