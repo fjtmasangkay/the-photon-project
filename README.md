@@ -139,5 +139,5 @@ Bug reports, calculation corrections, and feature suggestions are welcome via **
 
 ## Author & License
 
-Created by **Franklin James T. Masangkay**, a BSc Agricultural Chemistry student from University of the Philippines Los Baños, under **The Photon Project**.  
+Created by **Franklin James T. Masangkay** under **The Photon Project**.  
 Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](https://www.gnu.org/licenses/gpl-3.0.html)** — free and open educational software.
