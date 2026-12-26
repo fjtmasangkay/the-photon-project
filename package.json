@@ -12,14 +12,11 @@
     "url": "git+https://github.com/fjtmasangkay/the-photon-project.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Franklin James T. Masangkay",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/fjtmasangkay/the-photon-project/issues"
   },
-  "homepage": "https://github.com/fjtmasangkay/the-photon-project#readme",
-  "dependencies": {
-    "@vercel/blob": "^3.0.0"
-  }
+  "homepage": "https://github.com/fjtmasangkay/the-photon-project#readme"
 }
