@@ -129,6 +129,8 @@ Open `index.html` directly in any modern browser (or serve it with a simple loca
 
 Benzene is intended for **educational, instructional, and preliminary laboratory reference purposes only**. Outputs—including predicted spectra, IUPAC names, reaction predictions, thermodynamic values, and chemical safety/GHS summaries—may be simplified or incomplete. Always verify critical calculations, physical constants, and hazard/handling procedures against authoritative primary sources (e.g., official SDS, NIST WebBook, PubChem, AOAC/APHA standard methods).
 
+**AI Use Disclaimer:** Significant portions of this project's code were generated and iterated with the assistance of generative AI (Google Gemini). Because AI-assisted codes can still contain subtle edge-case errors or simplified approximations, all calculations, spectra, chemical identifiers, and safety summaries should be independently verified against authoritative primary sources before laboratory or production use. Corrections and peer-reviewed pull requests are warmly welcome.
+
 ---
 
 ## Contributing & Feedback
