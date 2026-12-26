@@ -5336,70 +5336,7 @@
   
 </style>
 </head>
-<body class="locked">
-
-  <!-- ==================== BETA TESTING ACCESS GATE ==================== -->
-  <div id="betaAccessOverlay" class="beta-overlay" role="dialog" aria-modal="true" aria-labelledby="betaGateTitle">
-    <div class="beta-card">
-      <div class="beta-card-header">
-        <div class="beta-card-brand">
-          <div class="beta-card-logo">hν</div>
-          <div>
-            <h2 id="betaGateTitle">The Photon Project</h2>
-            <p>Closed Beta Access</p>
-          </div>
-        </div>
-        <span class="beta-tag-pill">BETA<br>V0.9</span>
-      </div>
-
-      <div class="beta-mode-tabs" role="tablist">
-        <button type="button" class="beta-mode-btn active" id="tabGuestAccess" role="tab" aria-selected="true">Guest Access</button>
-        <button type="button" class="beta-mode-btn" id="tabDevAccess" role="tab" aria-selected="false">Developer Access</button>
-      </div>
-
-      <div class="beta-card-body">
-        <div id="betaErrorBox" class="beta-error" role="alert"></div>
-
-        <!-- Guest Beta Tester Form -->
-        <form id="betaGuestForm" novalidate>
-          <div class="beta-form-group">
-            <label for="betaFullName">Full Name *</label>
-            <input type="text" id="betaFullName" class="beta-input caps-input" placeholder="e.g., JUAN DELA CRUZ" required autocomplete="name">
-          </div>
-
-          <div class="beta-form-group">
-            <label for="betaEmail">Email Address *</label>
-            <input type="email" id="betaEmail" class="beta-input" placeholder="e.g., name@example.com" required autocomplete="email">
-          </div>
-
-          <div class="beta-form-group">
-            <label for="betaInviteCode">Invitation Code *</label>
-            <input type="text" id="betaInviteCode" class="beta-input code-input" placeholder="ENTER INVITATION CODE" required autocomplete="off">
-          </div>
-
-          <button type="submit" id="betaGuestSubmitBtn" class="beta-submit-btn">Verify and Enter</button>
-        </form>
-
-        <!-- Developer Access Form -->
-        <form id="betaDevForm" style="display:none;" novalidate>
-          <div class="beta-form-group">
-            <label for="devUsername">Username *</label>
-            <input type="text" id="devUsername" class="beta-input" placeholder="Enter username" required autocomplete="username">
-          </div>
-
-          <div class="beta-form-group">
-            <label for="devPassword">Password *</label>
-            <div class="beta-pw-wrap">
-              <input type="password" id="devPassword" class="beta-input" placeholder="Enter password" required autocomplete="current-password">
-              <button type="button" id="toggleDevPwBtn" class="beta-pw-toggle" aria-label="Show password" aria-pressed="false" title="Show password"></button>
-            </div>
-          </div>
-
-          <button type="submit" id="betaDevSubmitBtn" class="beta-submit-btn beta-dev-btn">Verify and Enter</button>
-        </form>
-      </div>
-    </div>
-  </div>
+<body>
 
   <!-- Top Navigation -->
   <nav class="photon-nav" aria-label="Main Navigation">
@@ -5432,15 +5369,6 @@
           <div class="set-head">
             <span>Settings</span>
             <button type="button" id="settingsCloseBtn" class="btn-small" style="padding:2px 6px;" aria-label="Close Settings"></button>
-          </div>
-
-          <div class="set-sec" id="setAccountSec">
-            <div class="set-sec-title">Account</div>
-            <div id="setUserLabel" class="set-user-greeting">—</div>
-            <div class="set-btn-grid">
-              <button type="button" id="setLockBtn" class="btn-small"></button>
-              <button type="button" id="setForgetTabBtn" class="btn-small"></button>
-            </div>
           </div>
 
           <div class="set-sec">
@@ -5515,7 +5443,7 @@
           </div>
 
           <div class="set-foot">
-            <span class="mono" style="font-weight:700;">BETA V0.9</span>
+            <span class="mono" style="font-weight:700;">v1.0</span>
             <div style="display:flex;gap:5px;">
               <button type="button" id="setShortcutsBtn" class="btn-small" style="padding:3px 7px;font-size:0.7rem;"></button>
               <button type="button" id="setFeedbackBtn" class="btn-small" style="padding:3px 7px;font-size:0.7rem;"></button>
@@ -11891,19 +11819,19 @@
   </section>
 
   <footer class="photon-footer">
-    <div><strong>The Photon Project</strong> • Created by <strong>Franklin James T. Masangkay</strong></div>
+    <div><strong>Benzene</strong> • Created by <strong>Franklin James T. Masangkay</strong></div>
     <div>Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0 (GPL-3.0)</a> • Free &amp; Open Educational Software</div>
   </footer>
 
   <!-- Floating Feedback Button & Modal -->
-  <button type="button" id="feedbackFabBtn" class="feedback-fab" title="Send Beta Feedback">
+  <button type="button" id="feedbackFabBtn" class="feedback-fab" title="Send Feedback">
     <span>💬</span> <span>Feedback</span>
   </button>
 
   <div id="feedbackModalOverlay" class="feedback-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
     <div class="feedback-modal-card">
       <div class="feedback-modal-head">
-        <h3 id="feedbackModalTitle">Send Beta Feedback</h3>
+        <h3 id="feedbackModalTitle">Send Feedback</h3>
         <button type="button" id="feedbackCloseBtn" class="feedback-close-btn">✕</button>
       </div>
       <div class="feedback-modal-body">
@@ -11932,25 +11860,10 @@
             <label for="feedbackMessage">Message *</label>
             <textarea id="feedbackMessage" class="feedback-textarea" placeholder="Describe your feedback, bug report, or suggestion..." required></textarea>
           </div>
-          <div class="beta-form-group">
-            <div class="feedback-attach-head">
-              <label for="feedbackFilesInput">Attachments (optional)</label>
-              <span id="feedbackAttachMeta" class="feedback-attach-meta">0 / 5 • 0 B / 50 MB</span>
-            </div>
-            <input
-              type="file"
-              id="feedbackFilesInput"
-              multiple
-              accept=".jpg,.jpeg,.png,.heif,.heic,.hevc,.mp4,.html,.htm,image/jpeg,image/png,image/heif,image/heic,video/mp4,video/hevc,text/html"
-              style="display:none;"
-            >
-            <div id="feedbackDropzone" class="feedback-dropzone" role="button" tabindex="0" aria-label="Attach files">
-              <span class="feedback-dropzone-title"><span id="feedbackAttachIcon"></span> Choose files or drag &amp; drop</span>
-              <span class="feedback-dropzone-sub">JPEG, PNG, HEIF, HEVC, MP4, HTML • Max 5 files, 50 MB total</span>
-            </div>
-            <div id="feedbackFileList" class="feedback-file-list"></div>
+          <div style="font-size:0.73rem;color:var(--text-muted);margin-bottom:12px;line-height:1.4;">
+            Opens a pre-filled <strong>GitHub Issue</strong> in a new tab (free GitHub account required). You can drag &amp; drop screenshots or files directly onto that page.
           </div>
-          <button type="submit" id="feedbackSubmitBtn" class="beta-submit-btn">Send Feedback</button>
+          <button type="submit" id="feedbackSubmitBtn" class="beta-submit-btn">Continue to GitHub ↗</button>
         </form>
       </div>
     </div>
@@ -12278,363 +12191,14 @@
   }
   
   /* =====================================================================
-     0. BETA TESTING ACCESS GATE, 3-MIN IDLE LOGOUT & FEEDBACK MODAL
+     0. FEEDBACK MODAL
   ===================================================================== */
-  const BETA_STORAGE_KEY = "photon_beta_session_v3";
-  const INACTIVITY_LIMIT_MS = 3 * 60 * 1000;
-  let idleTimerId = null;
-  let currentBetaSession = null;
-  let lastActivitySaveMs = 0;
-  const BETA_DRAFT_KEY = "photon_beta_draft_v1";
-  const BETA_REENTRY_KEY = "photon_beta_reentry_v1";
-
-  function lockPlatform(reasonMessage, isInfo) {
-    stopAllVLabAnimations();
-    if (idleTimerId) {
-      clearTimeout(idleTimerId);
-      idleTimerId = null;
-    }
-    currentBetaSession = null;
-    try {
-      localStorage.removeItem(BETA_STORAGE_KEY);
-    } catch (e) {}
-
-    const fbOverlay = document.getElementById("feedbackModalOverlay");
-    if (fbOverlay) fbOverlay.classList.remove("open");
-
-    const overlay = document.getElementById("betaAccessOverlay");
-    const errBox = document.getElementById("betaErrorBox");
-    if (overlay) overlay.classList.remove("hidden");
-    document.body.classList.add("locked");
-
-    if (errBox) {
-      errBox.classList.toggle("info", Boolean(isInfo));
-      if (reasonMessage) {
-        errBox.textContent = reasonMessage;
-        errBox.classList.add("visible");
-      } else {
-        errBox.textContent = "";
-        errBox.classList.remove("visible");
-      }
-    }
-  }
-  
-function resetInactivityTimer() {
-    if (!currentBetaSession) return;
-    if (idleTimerId) clearTimeout(idleTimerId);
-    const now = Date.now();
-    if (now - lastActivitySaveMs > 5000) {
-      lastActivitySaveMs = now;
-      currentBetaSession.lastActiveAt = now;
-      try {
-        localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(currentBetaSession));
-      } catch (e) {}
-    }
-    idleTimerId = setTimeout(function() {
-      lockPlatform("Session expired after 3 minutes of inactivity. Please verify again to continue.");
-    }, INACTIVITY_LIMIT_MS);
-  }
-
-  function startInactivityWatcher() {
-    ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach(function(evtName) {
-      window.addEventListener(evtName, resetInactivityTimer, { passive: true });
-    });
-    resetInactivityTimer();
-  }
-
-  function unlockPlatform(sessionData) {
-    currentBetaSession = sessionData || { verified: true, mode: "guest" };
-    const overlay = document.getElementById("betaAccessOverlay");
-    const chip = document.getElementById("navAccessChip");
-    if (overlay) overlay.classList.add("hidden");
-    document.body.classList.remove("locked");
-    if (chip && sessionData) {
-      chip.textContent = sessionData.mode === "developer" ? "DEV" : "BETA";
-    }
-    resetInactivityTimer();
-  }
-
-  async function verifyWithServer(payload) {
-    const response = await fetch("/api/verify", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
-
-    let data = {};
-    try {
-      data = await response.json();
-    } catch (err) {
-      data = { ok: false, message: "Unexpected server response." };
-    }
-
-    if (!response.ok || !data.ok) {
-      throw new Error(data.message || "Verification failed.");
-    }
-    return data;
-  }
-
-  function setupBetaGate() {
-    const overlay = document.getElementById("betaAccessOverlay");
-    const tabGuest = document.getElementById("tabGuestAccess");
-    const tabDev = document.getElementById("tabDevAccess");
-    const guestForm = document.getElementById("betaGuestForm");
-    const devForm = document.getElementById("betaDevForm");
-    const errBox = document.getElementById("betaErrorBox");
-    const nameInput = document.getElementById("betaFullName");
-    const guestSubmitBtn = document.getElementById("betaGuestSubmitBtn");
-    const devSubmitBtn = document.getElementById("betaDevSubmitBtn");
-    const emailInput = document.getElementById("betaEmail");
-    const codeInput = document.getElementById("betaInviteCode");
-    const devUserInput = document.getElementById("devUsername");
-    const devPassInput = document.getElementById("devPassword");
-    const togglePwBtn = document.getElementById("toggleDevPwBtn");
-
-    function saveBetaDraft(activeTab) {
-      try {
-        const existing = JSON.parse(sessionStorage.getItem(BETA_DRAFT_KEY) || "{}");
-        sessionStorage.setItem(BETA_DRAFT_KEY, JSON.stringify({
-          fullName: nameInput ? nameInput.value : "",
-          email: emailInput ? emailInput.value : "",
-          inviteCode: codeInput ? codeInput.value : "",
-          devUsername: devUserInput ? devUserInput.value : "",
-          activeTab: activeTab || existing.activeTab || "guest"
-        }));
-      } catch (e) {}
-    }
-
-    if (togglePwBtn && devPassInput) {
-      togglePwBtn.innerHTML = UI_ICONS.eye;
-      togglePwBtn.addEventListener("click", function() {
-        const showing = devPassInput.type === "text";
-        devPassInput.type = showing ? "password" : "text";
-        togglePwBtn.innerHTML = showing ? UI_ICONS.eye : UI_ICONS.eyeOff;
-        togglePwBtn.setAttribute("aria-pressed", String(!showing));
-        togglePwBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-        togglePwBtn.setAttribute("title", showing ? "Show password" : "Hide password");
-        devPassInput.focus();
-      });
-    }
-
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(BETA_DRAFT_KEY) || "null");
-      if (draft && typeof draft === "object") {
-        if (nameInput && draft.fullName) nameInput.value = draft.fullName;
-        if (emailInput && draft.email) emailInput.value = draft.email;
-        if (codeInput && draft.inviteCode) codeInput.value = draft.inviteCode;
-        if (devUserInput && draft.devUsername) devUserInput.value = draft.devUsername;
-        if (draft.activeTab === "developer" && tabDev && tabGuest && guestForm && devForm) {
-          tabDev.classList.add("active");
-          tabDev.setAttribute("aria-selected", "true");
-          tabGuest.classList.remove("active");
-          tabGuest.setAttribute("aria-selected", "false");
-          devForm.style.display = "block";
-          guestForm.style.display = "none";
-        }
-      }
-    } catch (e) {}
-
-    [nameInput, emailInput, codeInput, devUserInput].forEach(function(inp) {
-      if (inp) inp.addEventListener("input", function() { saveBetaDraft(); });
-    });
-
-    function showError(msg) {
-      if (!errBox) return;
-      errBox.classList.remove("info");
-      if (!msg) {
-        errBox.textContent = "";
-        errBox.classList.remove("visible");
-      } else {
-        errBox.textContent = msg;
-        errBox.classList.add("visible");
-      }
-    }
-
-    if (nameInput) {
-      nameInput.addEventListener("input", function() {
-        const start = nameInput.selectionStart;
-        const end = nameInput.selectionEnd;
-        nameInput.value = nameInput.value.toUpperCase();
-        if (typeof start === "number" && typeof end === "number") {
-          nameInput.setSelectionRange(start, end);
-        }
-      });
-    }
-
-    if (tabGuest && tabDev && guestForm && devForm) {
-      tabGuest.addEventListener("click", function() {
-        tabGuest.classList.add("active");
-        tabGuest.setAttribute("aria-selected", "true");
-        tabDev.classList.remove("active");
-        tabDev.setAttribute("aria-selected", "false");
-        guestForm.style.display = "block";
-        devForm.style.display = "none";
-        showError("");
-        saveBetaDraft("guest");
-      });
-
-      tabDev.addEventListener("click", function() {
-        tabDev.classList.add("active");
-        tabDev.setAttribute("aria-selected", "true");
-        tabGuest.classList.remove("active");
-        tabGuest.setAttribute("aria-selected", "false");
-        devForm.style.display = "block";
-        guestForm.style.display = "none";
-        showError("");
-        saveBetaDraft("developer");
-      });
-    }
-
-    if (guestForm) {
-      guestForm.addEventListener("submit", async function(e) {
-        e.preventDefault();
-        const rawName = (document.getElementById("betaFullName").value || "").trim().toUpperCase();
-        document.getElementById("betaFullName").value = rawName;
-        const email = (document.getElementById("betaEmail").value || "").trim();
-        const code = (document.getElementById("betaInviteCode").value || "").trim().toUpperCase();
-        saveBetaDraft("guest");
-
-        if (!rawName || rawName.length < 2) {
-          showError("Please enter your full name.");
-          return;
-        }
-        if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
-          showError("Please enter a valid email address.");
-          return;
-        }
-        if (!code) {
-          showError("Please enter your invitation code.");
-          return;
-        }
-
-        showError("");
-        if (guestSubmitBtn) {
-          guestSubmitBtn.disabled = true;
-          guestSubmitBtn.textContent = "Verifying...";
-        }
-
-        let storedReentryToken = "";
-        try {
-          storedReentryToken = sessionStorage.getItem(BETA_REENTRY_KEY) || "";
-        } catch (err) {}
-
-        try {
-          const data = await verifyWithServer({
-            mode: "guest",
-            fullName: rawName,
-            email: email,
-            inviteCode: code,
-            reentryToken: storedReentryToken
-          });
-
-          if (data.reentryToken) {
-            try { sessionStorage.setItem(BETA_REENTRY_KEY, data.reentryToken); } catch (err) {}
-          }
-
-          const sessionObj = {
-            verified: true,
-            mode: "guest",
-            token: data.token || "",
-            fullName: rawName,
-            email: email,
-            role: "Beta Tester",
-            verifiedAt: new Date().toISOString()
-          };
-          try {
-            localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(sessionObj));
-          } catch (err) {}
-          unlockPlatform(sessionObj);
-        } catch (err) {
-          showError(err.message || "Unable to verify invitation code.");
-        } finally {
-          if (guestSubmitBtn) {
-            guestSubmitBtn.disabled = false;
-            guestSubmitBtn.textContent = "Verify and Enter";
-          }
-        }
-      });
-    }
-
-    if (devForm) {
-      devForm.addEventListener("submit", async function(e) {
-        e.preventDefault();
-        const user = (document.getElementById("devUsername").value || "").trim();
-        const pass = document.getElementById("devPassword").value || "";
-        saveBetaDraft("developer");
-
-        if (!user || !pass) {
-          showError("Please enter both username and password.");
-          return;
-        }
-
-        showError("");
-        if (devSubmitBtn) {
-          devSubmitBtn.disabled = true;
-          devSubmitBtn.textContent = "Verifying...";
-        }
-
-        try {
-          const data = await verifyWithServer({
-            mode: "developer",
-            username: user,
-            password: pass
-          });
-
-          const devSession = {
-            verified: true,
-            mode: "developer",
-            token: data.token || "",
-            username: user,
-            fullName: "DEVELOPER (" + user + ")",
-            email: "developer@photon-project",
-            role: "Developer",
-            verifiedAt: new Date().toISOString()
-          };
-          try {
-            localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(devSession));
-          } catch (err) {}
-          unlockPlatform(devSession);
-        } catch (err) {
-          showError(err.message || "Invalid username or password.");
-        } finally {
-          if (devSubmitBtn) {
-            devSubmitBtn.disabled = false;
-            devSubmitBtn.textContent = "Verify and Enter";
-          }
-        }
-      });
-    }
-    
-let autoUnlocked = false;
-    try {
-      const saved = JSON.parse(localStorage.getItem(BETA_STORAGE_KEY) || "null");
-      if (saved && saved.verified === true && saved.token) {
-        const lastActive = saved.lastActiveAt || Date.parse(saved.verifiedAt || "") || 0;
-        if (Date.now() - lastActive < INACTIVITY_LIMIT_MS) {
-          unlockPlatform(saved);
-          autoUnlocked = true;
-        } else {
-          localStorage.removeItem(BETA_STORAGE_KEY);
-          showError("Session expired after 3 minutes of inactivity. Please verify again to continue.");
-        }
-      }
-    } catch (e) {}
-
-    if (!autoUnlocked && overlay) {
-      overlay.classList.remove("hidden");
-    }
-  }
-
   function setupFeedbackWidget() {
     const fabBtn = document.getElementById("feedbackFabBtn");
     const modal = document.getElementById("feedbackModalOverlay");
     const closeBtn = document.getElementById("feedbackCloseBtn");
     const form = document.getElementById("feedbackForm");
     const statusBox = document.getElementById("feedbackStatusBox");
-    const submitBtn = document.getElementById("feedbackSubmitBtn");
     const msgInput = document.getElementById("feedbackMessage");
 
     function setStatus(type, text) {
@@ -12643,134 +12207,6 @@ let autoUnlocked = false;
       statusBox.textContent = text || "";
     }
 
-    const filesInput = document.getElementById("feedbackFilesInput");
-    const dropzone = document.getElementById("feedbackDropzone");
-    const fileListEl = document.getElementById("feedbackFileList");
-    const attachMetaEl = document.getElementById("feedbackAttachMeta");
-    const attachIconEl = document.getElementById("feedbackAttachIcon");
-    if (attachIconEl) attachIconEl.innerHTML = UI_ICONS.upload;
-
-    const MAX_FB_FILES = 5;
-    const MAX_FB_BYTES = 50 * 1024 * 1024;
-    const ALLOWED_FB_EXT = new Set(["jpg", "jpeg", "png", "heif", "heic", "hevc", "mp4", "html", "htm"]);
-    const ALLOWED_FB_MIME = new Set([
-      "image/jpeg", "image/png", "image/heif", "image/heic",
-      "video/mp4", "video/hevc", "video/h265", "text/html"
-    ]);
-    let selectedFiles = [];
-
-    function formatFbBytes(bytes) {
-      if (bytes < 1024) return bytes + " B";
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-    }
-
-    function isAllowedFeedbackFile(file) {
-      const ext = (file.name.split(".").pop() || "").toLowerCase();
-      const mime = (file.type || "").toLowerCase();
-      if (!ALLOWED_FB_EXT.has(ext)) return false;
-      if (!mime) return true;
-      if (ALLOWED_FB_MIME.has(mime)) return true;
-      if ((ext === "heif" || ext === "heic") && mime.indexOf("image/") === 0) return true;
-      if ((ext === "hevc" || ext === "mp4") && mime.indexOf("video/") === 0) return true;
-      return false;
-    }
-
-    function renderFeedbackFiles() {
-      const totalBytes = selectedFiles.reduce(function(sum, f) { return sum + f.size; }, 0);
-      if (attachMetaEl) {
-        attachMetaEl.textContent = selectedFiles.length + " / " + MAX_FB_FILES + " • " + formatFbBytes(totalBytes) + " / 50 MB";
-      }
-      if (!fileListEl) return;
-      fileListEl.innerHTML = "";
-      selectedFiles.forEach(function(file, idx) {
-        const row = document.createElement("div");
-        row.className = "feedback-file-item";
-
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "feedback-file-name";
-        nameSpan.textContent = file.name;
-        nameSpan.title = file.name;
-
-        const sizeSpan = document.createElement("span");
-        sizeSpan.className = "feedback-file-size";
-        sizeSpan.textContent = formatFbBytes(file.size);
-
-        const remBtn = document.createElement("button");
-        remBtn.type = "button";
-        remBtn.className = "feedback-file-remove";
-        remBtn.setAttribute("aria-label", "Remove " + file.name);
-        remBtn.textContent = "✕";
-        remBtn.addEventListener("click", function() {
-          selectedFiles.splice(idx, 1);
-          setStatus("", "");
-          renderFeedbackFiles();
-        });
-
-        row.appendChild(nameSpan);
-        row.appendChild(sizeSpan);
-        row.appendChild(remBtn);
-        fileListEl.appendChild(row);
-      });
-    }
-
-    function addFeedbackFiles(fileList) {
-      const incoming = Array.from(fileList || []);
-      if (!incoming.length) return;
-      const errors = [];
-
-      incoming.forEach(function(file) {
-        if (!isAllowedFeedbackFile(file)) {
-          errors.push('"' + file.name + '" is not a supported format (JPEG, PNG, HEIF, HEVC, MP4, HTML).');
-          return;
-        }
-        const isDup = selectedFiles.some(function(f) {
-          return f.name === file.name && f.size === file.size && f.lastModified === file.lastModified;
-        });
-        if (isDup) return;
-        if (selectedFiles.length >= MAX_FB_FILES) {
-          errors.push("Maximum of " + MAX_FB_FILES + " files allowed.");
-          return;
-        }
-        const currentBytes = selectedFiles.reduce(function(sum, f) { return sum + f.size; }, 0);
-        if (currentBytes + file.size > MAX_FB_BYTES) {
-          errors.push('Adding "' + file.name + '" exceeds the 50 MB combined limit.');
-          return;
-        }
-        selectedFiles.push(file);
-      });
-
-      renderFeedbackFiles();
-      if (errors.length) setStatus("error", errors[0]);
-      else setStatus("", "");
-    }
-
-    if (dropzone && filesInput) {
-      dropzone.addEventListener("click", function() { filesInput.click(); });
-      dropzone.addEventListener("keydown", function(e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          filesInput.click();
-        }
-      });
-      dropzone.addEventListener("dragover", function(e) {
-        e.preventDefault();
-        dropzone.classList.add("dragover");
-      });
-      dropzone.addEventListener("dragleave", function() {
-        dropzone.classList.remove("dragover");
-      });
-      dropzone.addEventListener("drop", function(e) {
-        e.preventDefault();
-        dropzone.classList.remove("dragover");
-        if (e.dataTransfer && e.dataTransfer.files) addFeedbackFiles(e.dataTransfer.files);
-      });
-      filesInput.addEventListener("change", function() {
-        addFeedbackFiles(filesInput.files);
-        filesInput.value = "";
-      });
-    }
-    
     if (fabBtn && modal) {
       fabBtn.addEventListener("click", function() {
         setStatus("", "");
@@ -12810,7 +12246,7 @@ let autoUnlocked = false;
     });
 
     if (form) {
-      form.addEventListener("submit", async function(e) {
+      form.addEventListener("submit", function(e) {
         e.preventDefault();
         const category = document.getElementById("feedbackCategory").value;
         const moduleName = document.getElementById("feedbackModule").value;
@@ -12821,71 +12257,19 @@ let autoUnlocked = false;
           return;
         }
 
-        setStatus("", "");
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = "Sending...";
-        }
+        const GITHUB_REPO_SLUG = "fjtmasangkay/the-photon-project"; // update if you rename repo to benzene
+        const issueTitle = "[" + category + "] " + moduleName;
+        const issueBody = "**Module:** " + moduleName + "\n**Category:** " + category + "\n\n" + message;
+        const ghUrl = "https://github.com/" + GITHUB_REPO_SLUG + "/issues/new?title=" +
+          encodeURIComponent(issueTitle) + "&body=" + encodeURIComponent(issueBody);
 
-        const sender = currentBetaSession || {};
-        try {
-          let uploadedAttachments = [];
-          if (selectedFiles.length > 0) {
-            if (submitBtn) submitBtn.textContent = "Preparing upload...";
-            const { upload } = await import("https://esm.sh/@vercel/blob/client?bundle");
-
-            for (let i = 0; i < selectedFiles.length; i++) {
-              const file = selectedFiles[i];
-              const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-              const blob = await upload("feedback/" + safeName, file, {
-                access: "public",
-                handleUploadUrl: "/api/verify",
-                clientPayload: JSON.stringify({ token: sender.token || "", size: file.size }),
-                multipart: file.size > 10 * 1024 * 1024,
-                onUploadProgress: function(ev) {
-                  if (submitBtn && ev && typeof ev.percentage === "number") {
-                    submitBtn.textContent = "Uploading " + (i + 1) + "/" + selectedFiles.length + " (" + Math.round(ev.percentage) + "%)...";
-                  }
-                }
-              });
-              uploadedAttachments.push({
-                name: file.name,
-                size: file.size,
-                contentType: blob.contentType || file.type || "",
-                url: blob.url
-              });
-            }
-          }
-
-          if (submitBtn) submitBtn.textContent = "Sending...";
-          await verifyWithServer({
-            mode: "feedback",
-            token: sender.token || "",
-            category: category,
-            module: moduleName,
-            message: message,
-            attachments: uploadedAttachments,
-            senderName: sender.fullName || "ANONYMOUS TESTER",
-            senderEmail: sender.email || "Not provided",
-            senderRole: sender.role || (sender.mode === "developer" ? "Developer" : "Beta Tester")
-          });
-
-          if (msgInput) msgInput.value = "";
-          selectedFiles = [];
-          renderFeedbackFiles();
-          setStatus("success", "Thank you! Your feedback has been sent.");
-          setTimeout(function() {
-            if (modal) modal.classList.remove("open");
-            setStatus("", "");
-          }, 1400);
-        } catch (err) {
-          setStatus("error", err.message || "Unable to send feedback right now.");
-        } finally {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = "Send Feedback";
-          }
-        }
+        window.open(ghUrl, "_blank", "noopener,noreferrer");
+        if (msgInput) msgInput.value = "";
+        setStatus("success", "Opening GitHub Issues with your feedback pre-filled!");
+        setTimeout(function() {
+          if (modal) modal.classList.remove("open");
+          setStatus("", "");
+        }, 1400);
       });
     }
   }
@@ -16692,14 +16076,14 @@ let autoUnlocked = false;
         showPhotonToast("No calculations in history yet", true);
         return;
       }
-      const content = "THE PHOTON PROJECT — LABASSIST CALCULATION LOG\n" +
+      const content = "BENZENE — LABASSIST CALCULATION LOG\n" +
         "Generated: " + new Date().toLocaleString() + "\n\n" +
         calcHistory.map(function(h) { return "[" + h.time + "] " + h.tool + ": " + h.text; }).join("\n");
       const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "photon-labassist-log.txt";
+      a.download = "benzene-labassist-log.txt";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -17742,7 +17126,7 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       if (!lastCompoundRecord) return;
       const r = lastCompoundRecord;
       const txt = [
-        "THE PHOTON PROJECT — COMPOUND DATA SHEET",
+        "COMPOUND DATA SHEET",
         "Generated: " + new Date().toLocaleString(),
         "------------------------------------------------------------",
         "Compound: " + r.title + " (CID: " + r.cid + ")",
@@ -42178,14 +41562,10 @@ const emSimState = {
 
     btn.innerHTML = UI_ICONS.settings;
     if (closeBtn) closeBtn.innerHTML = UI_ICONS.close;
-    const lockBtn = document.getElementById("setLockBtn");
-    const forgetBtn = document.getElementById("setForgetTabBtn");
     const expBtn = document.getElementById("setExportBtn");
     const impBtn = document.getElementById("setImportBtn");
     const scBtn = document.getElementById("setShortcutsBtn");
     const fbBtn = document.getElementById("setFeedbackBtn");
-    if (lockBtn) lockBtn.innerHTML = UI_ICONS.lock + " Lock";
-    if (forgetBtn) forgetBtn.innerHTML = UI_ICONS.trash + " Forget Tab";
     if (expBtn) expBtn.innerHTML = UI_ICONS.download + " Backup";
     if (impBtn) impBtn.innerHTML = UI_ICONS.upload + " Restore";
     if (scBtn) scBtn.innerHTML = UI_ICONS.keyboard + " Keys";
@@ -42211,23 +41591,6 @@ const emSimState = {
     }
 
     function syncSettingsUi() {
-      const accSec = document.getElementById("setAccountSec");
-      const userLbl = document.getElementById("setUserLabel");
-      if (accSec) accSec.style.display = currentBetaSession ? "" : "none";
-      if (userLbl && currentBetaSession) {
-        if (currentBetaSession.mode === "developer") {
-          const m = String(currentBetaSession.fullName || "").match(/^DEVELOPER\s*\((.+)\)$/i);
-          const uname = currentBetaSession.username || (m && m[1]) || "Developer";
-          userLbl.textContent = "Hello, " + uname + "!";
-        } else {
-          const rawFull = String(currentBetaSession.fullName || "").trim();
-          const firstWord = rawFull.split(/\s+/)[0] || "";
-          const niceName = firstWord
-            ? firstWord.charAt(0).toUpperCase() + firstWord.slice(1).toLowerCase()
-            : "Beta Tester";
-          userLbl.textContent = "Hello, " + niceName + "!";
-        }
-      }
       document.getElementById("setNumFormat").value = photonSettings.numFormat;
       document.getElementById("setRrlStyle").value = photonSettings.rrlStyle;
       document.getElementById("setTouchLock").value = photonSettings.touchLock;
@@ -42269,19 +41632,6 @@ const emSimState = {
         closePopover();
         if (scOverlay) scOverlay.classList.remove("open");
       }
-    });
-
-    onEl("setLockBtn", "click", function() { closePopover(); lockPlatform("Locked.", true); });
-    onEl("setForgetTabBtn", "click", function() {
-      try {
-        sessionStorage.removeItem("photon_beta_draft_v1");
-        sessionStorage.removeItem("photon_beta_reentry_v1");
-      } catch (e) {}
-      ["betaFullName", "betaEmail", "betaInviteCode", "devUsername", "devPassword"].forEach(function(id) {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-      flashStatus("Tab cleared");
     });
 
     onEl("setNumFormat", "change", function(e) { photonSettings.numFormat = e.target.value; savePhotonSettings(); flashStatus("Saved"); });
@@ -42423,8 +41773,6 @@ const emSimState = {
   }
   
   function initApp() {
-    startInactivityWatcher();
-    setupBetaGate();
     try {
       if (localStorage.getItem("photon_theme_v1") === "dark") {
         ptState.darkMode = true;
