@@ -6,7 +6,7 @@
   <em>A Photon Project Workbench</em></p>
 
   <p>
-    <a href="https://the-photon-project.vercel.app/">Live Demo</a> ·
+    <a href="https://benzene.photonproject.app/">Live Demo</a> ·
     <a href="https://github.com/fjtmasangkay/the-photon-project/issues">Report a Bug / Feedback</a> ·
     <a href="https://www.gnu.org/licenses/gpl-3.0.html">License: GPL-3.0</a>
   </p>
