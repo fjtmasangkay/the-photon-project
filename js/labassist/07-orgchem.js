@@ -1,5 +1,6 @@
 "use strict';
 
+function setupLabOrgChem() {
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
     function formatChemFragmentHtml(raw) {
       let s = escapeHtml(String(raw || "").trim());
@@ -1719,3 +1720,4 @@
       });
     });
     runNewman();
+}
