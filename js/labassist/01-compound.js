@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabCompound() {
     // 1. Compound Finder
     let lastCompoundRecord = null;
 
@@ -1041,3 +1042,4 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
     });
 
     renderCompoundDisclaimerBanner(document.getElementById("compoundDisclaimerBanner"));
+}
