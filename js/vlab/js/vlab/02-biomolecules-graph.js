@@ -1,0 +1,808 @@
+"use strict";
+
+  function getBioCarbParams() {
+    const mode = document.getElementById("bioCarbMode").value;
+    const tempC = Math.max(15, Math.min(55, parseFloat(document.getElementById("bioCarbTempNum").value) || 30));
+    const ph = Math.max(2.0, Math.min(10.0, parseFloat(document.getElementById("bioCarbPhNum").value) || 5.0));
+    const showArrh = Boolean(document.getElementById("bioCarbShowArrh").checked);
+    const R = 8.3144626;
+    const tk = tempC + 273.15;
+
+    function rateAt(tempValC) {
+      const tKVal = tempValC + 273.15;
+      if (mode === "mutarotation") {
+        const ea = 71200;
+        const phCat = 1 + 1.8 * Math.pow(10, (4.5 - ph) * 0.45) + 3.2 * Math.pow(10, (ph - 7.5) * 0.55);
+        return 0.024 * phCat * Math.exp((-ea / R) * (1 / tKVal - 1 / 298.15));
+      }
+      const sub = document.getElementById("bioCarbSubstrate").value;
+      const dose = Math.max(0.5, parseFloat(document.getElementById("bioCarbEnzDose").value) || 2.0);
+      const ea = sub === "sucrose" ? 48500 : 54000;
+      const optPh = sub === "sucrose" ? 4.8 : 6.8;
+      const phFactor = Math.exp(-Math.pow((ph - optPh) / 1.85, 2));
+      const baseK = (sub === "sucrose" ? 0.065 : 0.048) * (dose / 2.0) * phFactor;
+      return baseK * Math.exp((-ea / R) * (1 / tKVal - 1 / 298.15));
+    }
+
+    const temps = [20, 25, 30, 35, 40];
+    const pts = temps.map(function(tc) {
+      const kv = rateAt(tc);
+      return { tc: tc, invT: 1000 / (tc + 273.15), lnK: Math.log(kv), k: kv };
+    });
+    let sx = 0, sy = 0, sxy = 0, sx2 = 0;
+    pts.forEach(function(p) { sx += p.invT; sy += p.lnK; sxy += p.invT * p.lnK; sx2 += p.invT * p.invT; });
+    const n = pts.length;
+    const slope = (n * sxy - sx * sy) / (n * sx2 - sx * sx);
+    const intercept = (sy - slope * sx) / n;
+    const eaExtractedKj = (-slope * 1000 * R) / 1000;
+    const kCur = rateAt(tempC);
+
+    return {
+      mode: mode, tempC: tempC, tk: tk, ph: ph, showArrh: showArrh,
+      kCur: kCur, tHalf: Math.LN2 / kCur, arrhPts: pts,
+      slope: slope, intercept: intercept, eaKj: eaExtractedKj
+    };
+  }
+
+  function renderBiomoleculesLab(ctx, W, H, textColor, gridColor) {
+    const sub = vlabState.bioSub || "carbs";
+    const out = document.getElementById("bioReadout");
+    const linkBtn = document.getElementById("bioContextLinkerBtn");
+    const conceptTitle = document.getElementById("labConceptTitle");
+    const conceptText = document.getElementById("labConceptText");
+
+    if (sub === "carbs") {
+      const p = getBioCarbParams();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = p.mode === "mutarotation" ? "Open in Polarimetry" : "Open in UV-Vis Lab";
+      }
+
+      if (p.mode === "mutarotation") {
+        const anomer = document.getElementById("bioMutAnomer").value;
+        const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+        const alphaEq = 52.7;
+        const obs0 = alpha0 * conc, obsEq = alphaEq * conc;
+        const catBadge = p.ph < 4.5
+          ? '<span class="lab-status-pill warn">Acid-Catalyzed</span>'
+          : (p.ph > 7.5 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Base-Catalyzed</span>" : '<span class="lab-status-pill ok">Neutral Equilibrium (~36% α : 64% β)</span>');
+
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + ' min⁻¹</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Arrhenius E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">α<sub>0</sub> → α<sub>eq</sub>: ' + obs0.toFixed(2) + "° → " + obsEq.toFixed(2) + "°</div></div>" +
+          "</div>";
+
+        setLabDynamicEq(
+          p.showArrh
+            ? "<span><strong>Arrhenius:</strong> ln k<sub>obs</sub> = ln A − (E<sub>a</sub>/R)·(1/T)</span><span class='mono'>E<sub>a</sub> = " + p.eaKj.toFixed(1) + " kJ/mol</span>"
+            : "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ β-D-Glc (+18.7°)</span><span class='mono'>[α]<sub>eq</sub> = +52.7° (k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹)</span>"
+        );
+        conceptTitle.innerHTML = "Glucose Mutarotation &amp; Arrhenius Catalysis";
+        conceptText.innerHTML =
+          "Ring-chain tautomerism equilibrates α-D-glucose and β-D-glucose to +52.7° (36% α : 64% β) with k<sub>obs</sub> = k<sub>α</sub> + k<sub>β</sub>. Pin the curve at neutral pH, then raise pH above 8 or increase temperature to watch base catalysis accelerate equilibrium.";
+      } else {
+        const subKey = document.getElementById("bioCarbSubstrate").value;
+        const a0 = subKey === "sucrose" ? 0.000 : 0.085;
+        const baseBadge = subKey === "sucrose"
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " True Zero Baseline (Non-Reducing)</span>"
+          : '<span class="lab-status-pill warn">Reducing-End Baseline (+0.085)</span>';
+
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">DNS Baseline</span>' + baseBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub>(0)</div><div class="res-metric-val">' + a0.toFixed(3) + '</div><div class="res-metric-sub">k<sub>obs</sub> = ' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Extracted E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+          "</div>";
+
+        setLabDynamicEq(
+          p.showArrh
+            ? "<span><strong>Arrhenius Fit:</strong> ln k<sub>obs</sub> = " + p.slope.toFixed(2) + "·(1000/T) + " + p.intercept.toFixed(2) + "</span><span class='mono'>E<sub>a</sub> = " + p.eaKj.toFixed(1) + " kJ/mol</span>"
+            : "<span><strong>Hydrolysis:</strong> A<sub>540</sub>(t) = A<sub>0</sub> + (A<sub>max</sub> − A<sub>0</sub>)(1 − e<sup>−k·t</sup>)</span><span class='mono'>A<sub>0</sub> = " + a0.toFixed(3) + " • t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + "m</span>"
+        );
+        conceptTitle.innerHTML = "DNS Reducing Sugar Assay &amp; Arrhenius E<sub>a</sub>";
+        conceptText.innerHTML =
+          "Sucrose links both anomeric carbons (α1↔β2), giving a zero baseline (A<sub>540</sub> = 0.000) before invertase cleavage; starch starts with a positive signal from existing free reducing ends. Toggle Arrhenius Fit to extract E<sub>a</sub> from ln k<sub>obs</sub> vs. 1/T.";
+      }
+
+      setLabChallenge(
+        "Pin <strong>Sucrose + Invertase</strong>, switch to <strong>Starch + α-Amylase</strong> to compare their t=0 reducing-end baselines, then toggle <strong>Arrhenius Fit</strong> to extract E<sub>a</sub>.",
+        "Load Starch + Arrhenius",
+        function() {
+          document.getElementById("bioCarbMode").value = "dns";
+          document.getElementById("bioCarbDnsBox").style.display = "block";
+          document.getElementById("bioCarbMutBox").style.display = "none";
+          document.getElementById("bioCarbSubstrate").value = "starch";
+          document.getElementById("bioCarbShowArrh").checked = true;
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+          renderActiveVLab();
+        }
+      );
+
+      const padL = 56, padR = 24, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+
+      if (p.showArrh) {
+        const curInvRaw = 1000 / p.tk;
+        const minX = Math.min(3.15, +(curInvRaw - 0.03).toFixed(2));
+        const maxX = Math.max(3.45, +(curInvRaw + 0.03).toFixed(2));
+        const ys = p.arrhPts.map(function(pt) { return pt.lnK; }).concat([Math.log(p.kCur)]);
+        const minY = Math.min.apply(null, ys) - 0.5, maxY = Math.max.apply(null, ys) + 0.5;
+        const toX = function(invT) { return padL + ((invT - minX) / (maxX - minX)) * plotW; };
+        const toY = function(lnk) { return padT + plotH - ((lnk - minY) / (maxY - minY)) * plotH; };
+
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const yv = minY + ((maxY - minY) / 4) * i, y = toY(yv);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(yv.toFixed(1), padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 3; i++) {
+          const xv = minX + ((maxX - minX) / 3) * i;
+          const x = toX(xv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(xv.toFixed(2), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "1000 / T (K⁻¹)", "ln k(obs)", textColor);
+
+        drawLabGhostCurve(ctx, toX, toY);
+        vlabState.ghostCandidate = {
+          lab: "biomolecules", label: "Arrhenius Fit",
+          points: [{ x: minX, y: p.slope * minX + p.intercept }, { x: maxX, y: p.slope * maxX + p.intercept }]
+        };
+
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
+        ctx.moveTo(toX(minX), toY(p.slope * minX + p.intercept));
+        ctx.lineTo(toX(maxX), toY(p.slope * maxX + p.intercept));
+        ctx.stroke();
+
+        ctx.fillStyle = "#2563eb";
+        p.arrhPts.forEach(function(pt) {
+          ctx.beginPath(); ctx.arc(toX(pt.invT), toY(pt.lnK), 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+        const curInv = Math.max(minX, Math.min(maxX, 1000 / p.tk));
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.beginPath(); ctx.arc(toX(curInv), toY(Math.log(p.kCur)), 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = textColor;
+        ctx.fillText("Slope = −Eₐ/R  →  Eₐ = " + p.eaKj.toFixed(1) + " kJ/mol", padL + 4, 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hInv = Math.max(minX, Math.min(maxX, minX + ((px - padL) / plotW) * (maxX - minX)));
+          const hTc = 1000 / hInv - 273.15;
+          const hLnK = p.slope * hInv + p.intercept;
+          return {
+            x: toX(hInv), y: toY(hLnK), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["T = " + hTc.toFixed(1) + " °C (1000/T=" + hInv.toFixed(2) + ")", "ln k = " + hLnK.toFixed(2) + " • k = " + Math.exp(hLnK).toFixed(4) + " min⁻¹"]
+          };
+        };
+        return;
+      }
+
+      if (p.mode === "mutarotation") {
+        const anomer = document.getElementById("bioMutAnomer").value;
+        const conc = Math.max(0.01, parseFloat(document.getElementById("bioMutConc").value) || 0.10);
+        const alpha0 = anomer === "alpha" ? 112.2 : 18.7;
+        const alphaEq = 52.7;
+        const maxT = Math.max(1, Math.min(180, p.tHalf * 5));
+        const maxRot = 120 * conc;
+        const toX = function(t) { return padL + (t / maxT) * plotW; };
+        const toY = function(r) { return padT + plotH - (r / maxRot) * plotH; };
+
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const v = (maxRot / 4) * i, y = toY(v);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(v.toFixed(1) + "°", padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 4; i++) {
+          const tv = (maxT / 4) * i, x = toX(tv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(tv.toFixed(0), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Time (min)", "Observed Rotation (°)", textColor);
+
+        const eqY = toY(alphaEq * conc);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(padL, eqY); ctx.lineTo(padL + plotW, eqY); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#d97706"; ctx.fillText("--- Equilibrium (+52.7° specific)", padL + 4, 14);
+
+        drawLabGhostCurve(ctx, toX, toY);
+        const mutPts = [];
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = (maxT / 60) * i;
+          const rot = (alphaEq + (alpha0 - alphaEq) * Math.exp(-p.kCur * t)) * conc;
+          mutPts.push({ x: t, y: rot });
+          if (i === 0) ctx.moveTo(toX(t), toY(rot)); else ctx.lineTo(toX(t), toY(rot));
+        }
+        ctx.stroke();
+        vlabState.ghostCandidate = { lab: "biomolecules", label: "Mutarotation Baseline", points: mutPts };
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const ht = Math.max(0, Math.min(maxT, ((px - padL) / plotW) * maxT));
+          const specRot = alphaEq + (alpha0 - alphaEq) * Math.exp(-p.kCur * ht);
+          const obsRot = specRot * conc;
+          const pctAlpha = ((specRot - 18.7) / (112.2 - 18.7)) * 100;
+          return {
+            x: toX(ht), y: toY(obsRot), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["t = " + ht.toFixed(1) + " min • α(obs) = " + obsRot.toFixed(2) + "°", "[α] = +" + specRot.toFixed(1) + "° (" + pctAlpha.toFixed(0) + "% α-anomer)"]
+          };
+        };
+      } else {
+        const subKey = document.getElementById("bioCarbSubstrate").value;
+        const a0 = subKey === "sucrose" ? 0.000 : 0.085;
+        const aMax = 1.42, maxT = 40;
+        const toX = function(t) { return padL + (t / maxT) * plotW; };
+        const toY = function(a) { return padT + plotH - (a / 1.6) * plotH; };
+
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const av = (1.6 / 4) * i, y = toY(av);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(av.toFixed(1), padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 4; i++) {
+          const tv = (maxT / 4) * i, x = toX(tv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(String(tv), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Time (min)", "Absorbance at 540 nm (AU)", textColor);
+
+        const y0 = toY(a0);
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + plotW, y0); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle = "#d97706";
+        ctx.textAlign = "right";
+        ctx.fillText("t=0 Baseline (" + a0.toFixed(3) + ")", padL + plotW - 6, y0 - 7);
+        ctx.restore();
+
+        drawLabGhostCurve(ctx, toX, toY);
+        const dnsPts = [];
+        ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = (maxT / 60) * i;
+          const abs = a0 + (aMax - a0) * (1 - Math.exp(-p.kCur * t));
+          dnsPts.push({ x: t, y: abs });
+          if (i === 0) ctx.moveTo(toX(t), toY(abs)); else ctx.lineTo(toX(t), toY(abs));
+        }
+        ctx.stroke();
+        vlabState.ghostCandidate = { lab: "biomolecules", label: "DNS Hydrolysis", points: dnsPts };
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.fillText("— A₅₄₀ (" + (subKey === "sucrose" ? "Sucrose" : "Starch") + ")", padL + 4, 14);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const ht = Math.max(0, Math.min(maxT, ((px - padL) / plotW) * maxT));
+          const hAbs = a0 + (aMax - a0) * (1 - Math.exp(-p.kCur * ht));
+          const pctHyd = (1 - Math.exp(-p.kCur * ht)) * 100;
+          return {
+            x: toX(ht), y: toY(hAbs), dotColor: "#1b5e20", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["t = " + ht.toFixed(1) + " min • A₅₄₀ = " + hAbs.toFixed(3), pctHyd.toFixed(1) + "% hydrolyzed"]
+          };
+        };
+      }
+      return;
+    }
+
+    if (sub === "lipids") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = "Fats & Oils Analysis";
+      }
+      const chain = parseInt(document.getElementById("bioLipChain").value, 10) || 16;
+      const db = parseInt(document.getElementById("bioLipDb").value, 10) || 0;
+      const chol = Math.max(0, Math.min(45, parseFloat(document.getElementById("bioLipCholNum").value) || 0));
+      const tCur = parseFloat(document.getElementById("bioLipTempNum").value) || 37;
+
+      const baseTmMap = { 12: -2.0, 14: 24.0, 16: 41.5, 18: 55.0, 20: 66.0 };
+      const tm = (baseTmMap[chain] || 41.5) - (db === 1 ? 43 : (db === 2 ? 68 : 0)) - chol * 0.14;
+      const dHvH = Math.max(18, (320 - db * 75) * Math.exp(-chol / 20)) * 1000;
+      const R = 8.3144626, tmK = tm + 273.15;
+
+      function fracFluid(tc) {
+        const tk = tc + 273.15;
+        return 1 / (1 + Math.exp((dHvH / R) * (1 / tk - 1 / tmK)));
+      }
+      function cpRel(tc) {
+        const f = fracFluid(tc), tk = tc + 273.15;
+        return (f * (1 - f) * dHvH * dHvH) / (R * tk * tk);
+      }
+
+      const fCur = fracFluid(tCur);
+      const stateHtml = chol >= 32
+        ? "Liquid-Ordered (L<sub>o</sub>)"
+        : (fCur < 0.15 ? "Gel Phase (L<sub>β</sub>)" : (fCur > 0.85 ? "Fluid (L<sub>α</sub>)" : "Coexistence (L<sub>β</sub>/L<sub>α</sub>)"));
+      const lipBadge = chol >= 32
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Buffered Fluidity (Chol.)</span>"
+        : (fCur > 0.85
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Fluid Bilayer</span>"
+          : (fCur < 0.15 ? '<span class="lab-status-pill warn">Rigid Gel Phase</span>' : '<span class="lab-status-pill warn">Transition Window</span>'));
+
+      out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔH<sub>vH</sub> = ' + (dHvH / 1000).toFixed(0) + " kJ/mol</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + '</div><div class="res-metric-sub">' + (fCur * 100).toFixed(0) + "% fluid</div></div>" +
+        "</div>";
+
+      setLabDynamicEq(
+        "<span><strong>Cooperativity:</strong> f<sub>fluid</sub> = [1 + exp((ΔH<sub>vH</sub>/R)(1/T − 1/T<sub>m</sub>))]<sup>−1</sup></span>" +
+        '<span class="mono">C' + chain + ":" + db + " • Chol " + chol + " mol%</span>"
+      );
+
+      setLabChallenge(
+        "Pure <strong>DPPC (C16:0, 0% Chol)</strong> is a rigid gel at 37 °C (T<sub>m</sub> = 41.5 °C). Pin DPPC, then introduce <strong>1 cis-double bond</strong> or raise cholesterol to fluidize the membrane at body temperature.",
+        "Load Body-Temp DPPC",
+        function() {
+          document.getElementById("bioLipChain").value = "16";
+          document.getElementById("bioLipDb").value = "0";
+          document.getElementById("bioLipChol").value = "0";
+          document.getElementById("bioLipCholNum").value = "0";
+          document.getElementById("bioLipTemp").value = "37";
+          document.getElementById("bioLipTempNum").value = "37";
+          renderActiveVLab();
+        }
+      );
+
+      conceptTitle.innerHTML = "Bilayer Phase Transition (T<sub>m</sub>) &amp; Cholesterol Modulation";
+      conceptText.innerHTML =
+        "Longer saturated chains raise T<sub>m</sub>, <em>cis</em>-double bonds lower T<sub>m</sub>, and cholesterol broadens the shaded transition window (DSC C<sub>p</sub> peak).";
+
+      const minT = Math.min(-40, Math.floor((tm - 25) / 10) * 10);
+      const maxT = Math.max(80, Math.ceil((tm + 25) / 10) * 10);
+      const padL = 56, padR = 50, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      const toX = function(tv) { return padL + ((tv - minT) / (maxT - minT)) * plotW; };
+      const toY = function(f) { return padT + plotH - f * plotH; };
+
+      // Shade cooperative melting window (15% - 85% fluid)
+      let xWinL = null, xWinR = null;
+      for (let i = 0; i <= 120; i++) {
+        const tv = minT + ((maxT - minT) / 120) * i, fv = fracFluid(tv);
+        if (xWinL === null && fv >= 0.15) xWinL = toX(tv);
+        if (fv <= 0.85) xWinR = toX(tv);
+      }
+      if (xWinL !== null && xWinR !== null && xWinR > xWinL) {
+        ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
+        ctx.fillRect(xWinL, padT, xWinR - xWinL, plotH);
+      }
+
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const y = toY(i / 4);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText((i * 25) + "%", padL - 7, y + 3.5);
+      }
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 6; i++) {
+        const tv = minT + ((maxT - minT) / 6) * i, x = toX(tv);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(tv.toFixed(0), x, padT + plotH + 15);
+      }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Temperature (°C)", "Fluid Fraction (%)", textColor);
+
+      const maxCp = Math.max(1e4, cpRel(tm));
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, 1.0, "Rel. DSC Cₚ", ptState.darkMode ? "#f87171" : "#7b1113", 4);
+
+      drawLabGhostCurve(ctx, toX, toY);
+
+      ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i, x = toX(tv), y = padT + plotH - (cpRel(tv) / maxCp) * (plotH * 0.85);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const fluidPts = [];
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i, fv = fracFluid(tv);
+        fluidPts.push({ x: tv, y: fv });
+        if (i === 0) ctx.moveTo(toX(tv), toY(fv)); else ctx.lineTo(toX(tv), toY(fv));
+      }
+      ctx.stroke();
+      vlabState.ghostCandidate = { lab: "biomolecules", label: "Baseline Lipid", points: fluidPts };
+
+      const curX = toX(Math.max(minT, Math.min(maxT, tCur)));
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+      ctx.beginPath(); ctx.moveTo(curX, padT); ctx.lineTo(curX, padT + plotH); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+      ctx.beginPath(); ctx.arc(curX, toY(fCur), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.fillStyle = "#2563eb"; ctx.fillText("— Fluid %", padL + 4, 14);
+      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— DSC Cₚ", padL + 74, 14);
+      ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", padL + 144, 14);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const ht = Math.max(minT, Math.min(maxT, minT + ((px - padL) / plotW) * (maxT - minT)));
+        const hf = fracFluid(ht), hcp = cpRel(ht) / maxCp;
+        const phTxt = chol >= 32 ? "Lₒ" : (hf < 0.15 ? "Gel (Lᵦ)" : (hf > 0.85 ? "Fluid (Lₐ)" : "Transition"));
+        return {
+          x: toX(ht), y: toY(hf), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: ["T = " + ht.toFixed(1) + " °C (" + phTxt + ")", "Fluid = " + (hf * 100).toFixed(1) + "% • Rel. Cₚ = " + hcp.toFixed(2)]
+        };
+      };
+      vlabState.clickSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+        const ht = Math.round(Math.max(-20, Math.min(80, minT + ((px - padL) / plotW) * (maxT - minT))));
+        document.getElementById("bioLipTemp").value = String(ht);
+        document.getElementById("bioLipTempNum").value = String(ht);
+        renderActiveVLab();
+      };
+      return;
+    }
+
+    if (sub === "enzymes") {
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const span = linkBtn.querySelector("span");
+        if (span) span.textContent = "Buffer Prep";
+      }
+      const inhType = document.getElementById("bioEnzInhType").value;
+      const vmax = parseFloat(document.getElementById("bioEnzVmaxNum").value) || 100;
+      const km = parseFloat(document.getElementById("bioEnzKmNum").value) || 2.0;
+      const inhRatio = inhType === "none" ? 0 : (parseFloat(document.getElementById("bioEnzInhRatioNum").value) || 0);
+      const nH = Math.max(1.0, Math.min(3.0, parseFloat(document.getElementById("bioEnzHill").value) || 1.0));
+
+      let alpha = 1, alphaP = 1;
+      if (inhType === "comp") alpha = 1 + inhRatio;
+      else if (inhType === "uncomp") alphaP = 1 + inhRatio;
+      else if (inhType === "noncomp") { alpha = 1 + inhRatio; alphaP = 1 + inhRatio; }
+      else if (inhType === "mixed") { alpha = 1 + inhRatio; alphaP = 1 + 0.45 * inhRatio; }
+
+      const vmaxApp = vmax / alphaP;
+      const kmApp = km * Math.pow(alpha / alphaP, 1 / nH);
+      const vel = function(s, a, ap) { return (vmax * Math.pow(s, nH)) / (ap * Math.pow(s, nH) + a * Math.pow(km, nH)); };
+
+      const enzBadge = inhType === "none"
+        ? (nH > 1.05 ? '<span class="lab-status-pill warn">Allosteric Hill (n<sub>H</sub>=' + nH.toFixed(1) + ")</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Uninhibited</span>")
+        : '<span class="lab-status-pill warn">' + ({ comp: "Competitive (↑Kₘ)", uncomp: "Uncompetitive (Parallel)", noncomp: "Non-Competitive (↓Vₘₐₓ)", mixed: "Mixed Inhibition" }[inhType]) + "</span>";
+
+      out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Enzyme Mode</span>' + enzBadge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + ' µM/min</div><div class="res-metric-sub">Uninh.: ' + vmax.toFixed(1) + " µM/min</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub> (K<sub>0.5</sub>)</div><div class="res-metric-val">' + kmApp.toFixed(2) + ' mM</div><div class="res-metric-sub">α=' + alpha.toFixed(2) + ", α'=" + alphaP.toFixed(2) + "</div></div>" +
+        "</div>";
+
+      const effApp = vmaxApp / kmApp;
+      const sTerm = Math.abs(nH - 1.0) > 0.05 ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
+      const kTerm = Math.abs(nH - 1.0) > 0.05 ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
+      const apPrefix = Math.abs(alphaP - 1.0) > 0.01 ? (alphaP.toFixed(2) + "·") : "";
+      const aPrefix = Math.abs(alpha - 1.0) > 0.01 ? (alpha.toFixed(2) + "·") : "";
+      setLabDynamicEq(
+        "<span><strong>Rate Law:</strong> v<sub>0</sub> = V<sub>max</sub>" + sTerm + " / (" + apPrefix + sTerm + " + " + aPrefix + kTerm + ")</span>" +
+        '<span class="mono">V<sub>max</sub>/K<sub>m</sub> = ' + effApp.toFixed(1) + " min⁻¹</span>"
+      );
+      
+      setLabChallenge(
+        "Pin <strong>Competitive</strong> ([I]/K<sub>i</sub> = 2.0), then switch to <strong>Uncompetitive</strong> to see Lineweaver–Burk shift from y-axis intersection to parallel lines.",
+        "Load Competitive [I]/Kᵢ = 2",
+        function() {
+          document.getElementById("bioEnzInhType").value = "comp";
+          document.getElementById("bioEnzInhRatio").value = "2.0";
+          document.getElementById("bioEnzInhRatioNum").value = "2.0";
+          document.getElementById("bioEnzHill").value = "1.0";
+          renderActiveVLab();
+        }
+      );
+
+      conceptTitle.innerHTML = "Michaelis–Menten &amp; Lineweaver–Burk Inhibition";
+      conceptText.innerHTML =
+        "Dashed gray curves show the uninhibited baseline. Hover either the hyperbolic Michaelis–Menten plot or the Lineweaver–Burk double-reciprocal plot to inspect velocity and intercept shifts.";
+
+      const maxS = Math.max(10, km * 5);
+      const isNarrow = W < 460;
+      const enzPts = [];
+      for (let i = 0; i <= 50; i++) {
+        const s = (maxS / 50) * i;
+        enzPts.push({ x: s, y: vel(s, alpha, alphaP) });
+      }
+      vlabState.ghostCandidate = { lab: "biomolecules", label: "Baseline v₀", points: enzPts };
+
+      const drawMM = function(L1, topY, plotW, plotH) {
+        const toX1 = function(s) { return L1 + (s / maxS) * plotW; };
+        const toY1 = function(v) { return topY + plotH - (v / (vmax * 1.1)) * plotH; };
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText("Michaelis–Menten (v₀ vs [S])", L1, topY - 10);
+        ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const y = topY + (plotH / 4) * i;
+          ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + plotW, y); ctx.stroke();
+          ctx.fillText(((vmax * 1.1) * (1 - i / 4)).toFixed(0), L1 - 6, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 4; i++) {
+          const sv = (maxS / 4) * i, x = toX1(sv);
+          ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, topY + plotH); ctx.stroke();
+          ctx.fillText(sv.toFixed(0), x, topY + plotH + 14);
+        }
+        ctx.textAlign = "left";
+        drawLabGhostCurve(ctx, toX1, toY1);
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8; ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const s = (maxS / 50) * i;
+          if (i === 0) ctx.moveTo(toX1(s), toY1(vel(s, 1, 1))); else ctx.lineTo(toX1(s), toY1(vel(s, 1, 1)));
+        }
+        ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.4; ctx.beginPath();
+        enzPts.forEach(function(pt, idx) {
+          if (idx === 0) ctx.moveTo(toX1(pt.x), toY1(pt.y)); else ctx.lineTo(toX1(pt.x), toY1(pt.y));
+        });
+        ctx.stroke();
+        // Mark KmApp at VmaxApp/2
+        if (kmApp <= maxS) {
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath(); ctx.arc(toX1(kmApp), toY1(vmaxApp / 2), 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+
+      const drawLBPanel = function(L2, topY, plotW, plotH) {
+        ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText(nH > 1.05 ? "Hill Double-Reciprocal" : "Lineweaver–Burk (1/v₀ vs 1/[S])", L2, topY - 10);
+        const isHill = Math.abs(nH - 1.0) > 0.05;
+        const minInvS = isHill ? 0 : -1 / km, maxInvS = 2 / km;
+        const maxInvV = (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(maxInvS, nH);
+        const toX2 = function(invS) { return L2 + ((invS - minInvS) / (maxInvS - minInvS)) * plotW; };
+        const toY2 = function(invV) { return topY + plotH - (invV / (maxInvV * 1.05)) * plotH; };
+        const zeroX = toX2(0);
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const ivVal = (maxInvV * 1.05) * (1 - i / 4);
+          const y = topY + (plotH / 4) * i;
+          ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + plotW, y); ctx.stroke();
+          ctx.fillText(ivVal.toFixed(3), L2 - 5, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let i = 0; i <= 3; i++) {
+          const isVal = minInvS + ((maxInvS - minInvS) / 3) * i;
+          const x = toX2(isVal);
+          ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, topY + plotH); ctx.stroke();
+          ctx.fillText(isVal.toFixed(2), x, topY + plotH + 14);
+        }
+        ctx.textAlign = "left";
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(zeroX, topY); ctx.lineTo(zeroX, topY + plotH); ctx.stroke();
+        function drawLB(a, ap, col, dashed) {
+          ctx.save(); if (dashed) ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = col; ctx.lineWidth = dashed ? 1.8 : 2.4; ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 40; i++) {
+            const invS = minInvS + ((maxInvS - minInvS) / 40) * i;
+            if (isHill && invS <= 0.001) continue;
+            const invV = invS >= 0
+              ? (ap / vmax) + (a * Math.pow(km, nH) / vmax) * Math.pow(invS, nH)
+              : (ap / vmax) + (a * km / vmax) * invS;
+            if (invV < 0 || invV > maxInvV * 1.05) continue;
+            if (!started) { ctx.moveTo(toX2(invS), toY2(invV)); started = true; } else ctx.lineTo(toX2(invS), toY2(invV));
+          }
+          ctx.stroke(); ctx.restore();
+        }
+        drawLB(1, 1, "#94a3b8", true);
+        drawLB(alpha, alphaP, "#2563eb", false);
+        // Intercept markers (y-int: 1/VmaxApp, x-int: -1/KmApp)
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(zeroX, toY2(alphaP / vmax), 4, 0, Math.PI * 2); ctx.fill();
+        if (!isHill && -1 / kmApp >= minInvS) {
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath(); ctx.arc(toX2(-1 / kmApp), toY2(0), 4, 0, Math.PI * 2); ctx.fill();
+        }
+        return { minInvS: minInvS, maxInvS: maxInvS, maxInvV: maxInvV, toX2: toX2, toY2: toY2 };
+      };
+
+      if (isNarrow) {
+        const h1 = (H - 96) / 2;
+        drawMM(50, 26, W - 68, h1);
+        const lbMeta = drawLBPanel(50, 26 + h1 + 44, W - 68, h1);
+        drawLabAxesTitles(ctx, W, H, 50, 18, 26, 22, "Substrate [S] (mM)  |  1/[S] (mM⁻¹)", "v₀ (µM/min)", textColor);
+        vlabState.hoverSolver = function(px, py) {
+          if (px < 50 || px > W - 18) return null;
+          if (py >= 26 && py <= 26 + h1) {
+            const hs = Math.max(0, Math.min(maxS, ((px - 50) / (W - 68)) * maxS));
+            const hv = vel(hs, alpha, alphaP);
+            return { x: 50 + (hs / maxS) * (W - 68), y: 26 + h1 - (hv / (vmax * 1.1)) * h1, dotColor: "#7b1113", padL: 50, padR: 18, padT: 26, padB: H - (26 + h1), lines: ["[S] = " + hs.toFixed(2) + " mM", "v₀ = " + hv.toFixed(1) + " µM/min (uninh. " + vel(hs, 1, 1).toFixed(1) + ")"] };
+          }
+          const top2 = 26 + h1 + 44;
+          if (py >= top2 && py <= top2 + h1) {
+            const hInvS = lbMeta.minInvS + ((px - 50) / (W - 68)) * (lbMeta.maxInvS - lbMeta.minInvS);
+            const hInvV = hInvS >= 0 ? (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(hInvS, nH) : (alphaP / vmax) + (alpha * km / vmax) * hInvS;
+            return { x: px, y: Math.max(top2, Math.min(top2 + h1, lbMeta.toY2(hInvV))), dotColor: "#2563eb", padL: 50, padR: 18, padT: top2, padB: H - (top2 + h1), lines: ["1/[S] = " + hInvS.toFixed(2) + " mM⁻¹", "1/v₀ = " + hInvV.toFixed(4)] };
+          }
+          return null;
+        };
+      } else {
+        const L1 = 54, gap = 44, halfW = (W - L1 - gap - 20) / 2, topY = 28, padB = 40, plotH = H - topY - padB;
+        const L2 = L1 + halfW + gap;
+        drawMM(L1, topY, halfW, plotH);
+        const lbMeta = drawLBPanel(L2, topY, halfW, plotH);
+        drawLabAxesTitles(ctx, W, H, L1, W - L1 - halfW, topY, padB, "[S] (mM)", "Rate v₀ (µM/min)", textColor);
+        drawLabAxesTitles(ctx, W, H, L2, 20, topY, padB, "1 / [S] (mM⁻¹)", "", textColor);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (py < topY || py > topY + plotH) return null;
+          if (px >= L1 && px <= L1 + halfW) {
+            const hs = Math.max(0, Math.min(maxS, ((px - L1) / halfW) * maxS));
+            const hv = vel(hs, alpha, alphaP), hu = vel(hs, 1, 1);
+            const pctInh = hu > 0 ? Math.max(0, (1 - hv / hu) * 100) : 0;
+            return {
+              x: L1 + (hs / maxS) * halfW, y: topY + plotH - (hv / (vmax * 1.1)) * plotH,
+              dotColor: "#7b1113", padL: L1, padR: W - L1 - halfW, padT: topY, padB: padB,
+              lines: ["[S] = " + hs.toFixed(2) + " mM • v₀ = " + hv.toFixed(1) + " µM/min", "Uninhibited = " + hu.toFixed(1) + (inhType !== "none" ? " (" + pctInh.toFixed(0) + "% inh.)" : "")]
+            };
+          }
+          if (px >= L2 && px <= L2 + halfW) {
+            const hInvS = lbMeta.minInvS + ((px - L2) / halfW) * (lbMeta.maxInvS - lbMeta.minInvS);
+            const hInvV = hInvS >= 0 ? (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(hInvS, nH) : (alphaP / vmax) + (alpha * km / vmax) * hInvS;
+            return {
+              x: px, y: Math.max(topY, Math.min(topY + plotH, lbMeta.toY2(hInvV))),
+              dotColor: "#2563eb", padL: L2, padR: 20, padT: topY, padB: padB,
+              lines: ["1/[S] = " + hInvS.toFixed(2) + " mM⁻¹", "1/v₀ = " + hInvV.toFixed(4) + " min/µM"]
+            };
+          }
+          return null;
+        };
+      }
+      return;
+    }
+
+    // Sub-Lab 4: Nucleic Acids (DNA Melting Curve & Purity)
+    if (linkBtn) {
+      linkBtn.style.display = "inline-flex";
+      const span = linkBtn.querySelector("span");
+      if (span) span.textContent = "Convert / Dilute DNA";
+    }
+    const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
+    const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
+    const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
+    const form = Math.max(0, Math.min(50, parseFloat(document.getElementById("bioNaForm").value) || 0));
+    const a260 = Math.max(0.01, parseFloat(document.getElementById("bioNaA260").value) || 1.20);
+    const a280 = Math.max(0.01, parseFloat(document.getElementById("bioNaA280").value) || 0.65);
+    const showDeriv = Boolean(document.getElementById("bioNaShowDeriv").checked);
+
+    const tm = 81.5 + 16.6 * Math.log10(saltMm / 1000) + 0.41 * gc - 500 / bp - 0.63 * form;
+    const tmK = tm + 273.15;
+    const dH = (7.5 + 0.025 * gc) * Math.min(bp, 45) * 1000;
+    const dG37 = (dH / 1000) * (1 - 310.15 / tmK);
+    const ratio260280 = a260 / a280;
+    const dnaConc = a260 * 50;
+    const purityTag = ratio260280 < 1.7 ? "Protein contam." : (ratio260280 > 2.0 ? "RNA-rich" : "Pure dsDNA");
+    const naBadge = ratio260280 >= 1.75 && ratio260280 <= 2.0
+      ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Pure dsDNA (A₂₆₀/A₂₈₀)</span>"
+      : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " " + purityTag + "</span>";
+
+    function thetaAt(tc) {
+      const tk = tc + 273.15;
+      return 1 / (1 + Math.exp((dH / 8.3144626) * (1 / tk - 1 / tmK)));
+    }
+
+    out.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
+      "</div>" +
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔG°<sub>37</sub> = ' + dG37.toFixed(1) + " kJ/mol</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">[dsDNA] &amp; A<sub>260</sub>/A<sub>280</sub></div><div class="res-metric-val">' + dnaConc.toFixed(0) + ' µg/mL</div><div class="res-metric-sub">' + ratio260280.toFixed(2) + " (" + purityTag + ")</div></div>" +
+      "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>T<sub>m</sub> =</strong> 81.5 + 16.6·log<sub>10</sub>[Na<sup>+</sup>] + 0.41(%GC) − 500/N − 0.63(%Form)</span>" +
+      '<span class="mono">T<sub>m</sub> = ' + tm.toFixed(1) + " °C • [dsDNA] = " + dnaConc.toFixed(0) + " µg/mL</span>"
+    );
+
+    setLabChallenge(
+      "Pin a <strong>52% GC</strong> duplex in <strong>150 mM Na⁺</strong>, then add <strong>30% Formamide</strong> (or lower [Na⁺] to 15 mM) to observe how destabilizing cosolvents shift T<sub>m</sub>.",
+      "Load 30% Formamide Shift",
+      function() {
+        document.getElementById("bioNaForm").value = "30";
+        renderActiveVLab();
+      }
+    );
+
+    conceptTitle.innerHTML = "DNA UV Hyperchromic Shift &amp; T<sub>m</sub> Thermodynamics";
+    conceptText.innerHTML =
+      "Denaturing dsDNA unstacks bases (~38% A<sub>260</sub> hyperchromicity); higher %GC and [Na⁺] stabilize the duplex while formamide lowers T<sub>m</sub>.";
+
+    const minT = Math.min(20, Math.floor((tm - 20) / 10) * 10);
+    const maxT = Math.max(105, Math.ceil((tm + 15) / 10) * 10);
+    const padL = 56, padR = showDeriv ? 50 : 22, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+    const toX = function(tv) { return padL + ((tv - minT) / (maxT - minT)) * plotW; };
+    const toY = function(relA) { return padT + plotH - ((relA - 1.0) / 0.4) * plotH; };
+
+    // Shaded cooperative melt window (Tm +- 4 C)
+    ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
+    const mxL = Math.max(padL, toX(tm - 4)), mxR = Math.min(padL + plotW, toX(tm + 4));
+    if (mxR > mxL) ctx.fillRect(mxL, padT, mxR - mxL, plotH);
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + plotH - (i / 4) * plotH;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.fillText((1.0 + 0.1 * i).toFixed(1), padL - 7, y + 3.5);
+    }
+    ctx.textAlign = "center";
+    for (let i = 0; i <= 4; i++) {
+      const tv = minT + ((maxT - minT) / 4) * i, x = toX(tv);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(tv.toFixed(0), x, padT + plotH + 15);
+    }
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Temperature (°C)", "Relative Absorbance (A₂₆₀)", textColor);
+
+    let maxD = 1e-4;
+    if (showDeriv) {
+      const dPts = [];
+      for (let i = 0; i <= 80; i++) {
+        const tv = minT + ((maxT - minT) / 80) * i;
+        const d = (0.38 * (thetaAt(tv + 0.4) - thetaAt(tv - 0.4))) / 0.8;
+        dPts.push({ t: tv, d: d });
+        if (d > maxD) maxD = d;
+      }
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.0; ctx.beginPath();
+      dPts.forEach(function(pt, idx) {
+        const x = toX(pt.t), y = padT + plotH - (pt.d / maxD) * (plotH * 0.82);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, maxD / 0.82, "dA₂₆₀/dT", "#2563eb", 4);
+    }
+
+    drawLabGhostCurve(ctx, toX, toY);
+    const dnaPts = [];
+    ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const tv = minT + ((maxT - minT) / 80) * i, relA = 1.0 + 0.38 * thetaAt(tv);
+      dnaPts.push({ x: tv, y: relA });
+      if (i === 0) ctx.moveTo(toX(tv), toY(relA)); else ctx.lineTo(toX(tv), toY(relA));
+    }
+    ctx.stroke();
+    vlabState.ghostCandidate = { lab: "biomolecules", label: "Baseline Melt", points: dnaPts };
+
+    const tmX = toX(Math.max(minT, Math.min(maxT, tm)));
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
+    ctx.beginPath(); ctx.moveTo(tmX, padT); ctx.lineTo(tmX, padT + plotH); ctx.stroke();
+    ctx.restore();
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Rel. A₂₆₀", padL + 4, 14);
+    if (showDeriv) { ctx.fillStyle = "#2563eb"; ctx.fillText("— dA₂₆₀/dT", padL + 74, 14); }
+    ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", padL + (showDeriv ? 148 : 74), 14);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const ht = Math.max(minT, Math.min(maxT, minT + ((px - padL) / plotW) * (maxT - minT)));
+      const th = thetaAt(ht), relA = 1.0 + 0.38 * th;
+      const dVal = (0.38 * (thetaAt(ht + 0.4) - thetaAt(ht - 0.4))) / 0.8;
+      return {
+        x: toX(ht), y: toY(relA), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+        lines: ["T = " + ht.toFixed(1) + " °C • Rel. A₂₆₀ = " + relA.toFixed(3), (th * 100).toFixed(1) + "% melted" + (showDeriv ? " • dA/dT=" + dVal.toFixed(3) : "")]
+      };
+    };
+  }
