@@ -1,4 +1,4 @@
-"use strict';
+"use strict";
 
 function setupLabOrgChem() {
     // --- 9A. OrgChem Toolkit — Reaction Predictor ---
