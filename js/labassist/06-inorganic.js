@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabInorganic() {
     // --- 8G. Inorganic Chemistry & Solid State ---
     const INORG_SHANNON_RADII = {
       Li: { r: 76, z: 1 }, Na: { r: 102, z: 1 }, K: { r: 138, z: 1 }, Rb: { r: 152, z: 1 }, Cs: { r: 167, z: 1 },
@@ -1966,3 +1967,4 @@
     }
 
     upgradeLiveSaveButtons();
+}
