@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabRrl() {
 /* =====================================================================
        4B. RRL FINDER (OPENALEX + CROSSREF, BOOLEAN, FILTERS, PAGING, LOG)
     ===================================================================== */
@@ -1203,3 +1204,4 @@
     
   setupRrlFinder();
   }
+}
