@@ -1,0 +1,794 @@
+"use strict";
+
+  /* =====================================================================
+     6. INTERACTIVE VIRTUAL LABS (MOBILE STACKED CHROMATOGRAPHY + ZOOM/PAN)
+  ===================================================================== */
+  const vlabState = {
+    active: "titration",
+    bioSub: "carbs",
+    envSub: "watershed",
+    titTimer: null,
+    chromTimer: null,
+    chromProgress: 1.0,
+    kinTimer: null,
+    chromDrawnAnalyte: null,
+    kinTime: 0,
+    zoom: 1.0,
+    panX: 0,
+    panY: 0,
+    dragStart: null,
+    didDrag: false,
+    pinchDist: null,
+    hoverPt: null,
+    hoverSolver: null,
+    clickSolver: null,
+    ghost: null,
+    ghostCandidate: null,
+    emSub: "compchem",
+    mode: "graph",
+    eqExpanded: false,
+    rafId: null,
+    animPlaying: true,
+    lastFrameMs: 0,
+    lastDomSyncMs: 0,
+    challengeAction: null
+  };
+
+  function stopAllVLabAnimations() {
+    if (vlabState.titTimer) { clearInterval(vlabState.titTimer); vlabState.titTimer = null; }
+    if (vlabState.chromTimer) { clearInterval(vlabState.chromTimer); vlabState.chromTimer = null; }
+    if (vlabState.kinTimer) { clearInterval(vlabState.kinTimer); vlabState.kinTimer = null; }
+    const titBtn = document.getElementById("realTitrationBtn");
+    if (titBtn) titBtn.innerHTML = UI_ICONS.play + " Real Titration";
+    const chromBtn = document.getElementById("runChromAnimBtn");
+    if (chromBtn) chromBtn.innerHTML = UI_ICONS.play + " Run Elution";
+    const kinBtn = document.getElementById("runKinAnimBtn");
+    if (kinBtn) kinBtn.innerHTML = UI_ICONS.play + " Animate Decay";
+    if (vlabState.rafId) {
+      cancelAnimationFrame(vlabState.rafId);
+      vlabState.rafId = null;
+    }
+    vlabState.lastFrameMs = 0;
+    if (typeof vlabState.armBuretteMagHide === "function") vlabState.armBuretteMagHide();
+  }
+
+  function bindRangeAndNumber(rangeId, numId, onChangeFn) {
+    const r = document.getElementById(rangeId);
+    const n = document.getElementById(numId);
+    if (!r || !n) return;
+    r.addEventListener("input", function() {
+      n.value = r.value;
+      onChangeFn();
+    });
+    n.addEventListener("input", function() {
+      const val = parseFloat(n.value);
+      if (!isNaN(val)) {
+        const nMin = n.min !== "" ? parseFloat(n.min) : parseFloat(r.min);
+        const nMax = n.max !== "" ? parseFloat(n.max) : parseFloat(r.max);
+        const clamped = Math.max(nMin, Math.min(nMax, val));
+        if (clamped > parseFloat(r.max)) r.max = String(clamped);
+        if (clamped < parseFloat(r.min)) r.min = String(clamped);
+        r.value = String(clamped);
+        onChangeFn();
+      }
+    });
+    n.addEventListener("blur", function() {
+      const val = parseFloat(n.value);
+      const nMin = n.min !== "" ? parseFloat(n.min) : parseFloat(r.min);
+      const nMax = n.max !== "" ? parseFloat(n.max) : parseFloat(r.max);
+      if (isNaN(val)) {
+        n.value = r.value;
+      } else if (val < nMin || val > nMax) {
+        n.value = String(Math.max(nMin, Math.min(nMax, val)));
+        r.value = n.value;
+        onChangeFn();
+      }
+    });
+  }
+
+  function resizeLabCanvas() {
+    const canvas = document.getElementById("labCanvas");
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const parent = canvas.parentElement;
+    const cs = parent ? getComputedStyle(parent) : null;
+    const hPad = cs ? (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) : 0;
+    const vPad = cs ? (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) : 0;
+    const cssW = parent && parent.clientWidth > 0 ? Math.max(1, parent.clientWidth - hPad) : (canvas.clientWidth || 600);
+    const cssH = parent && parent.clientHeight > 0 ? Math.max(1, parent.clientHeight - vPad) : (canvas.clientHeight || 330);
+
+    canvas.dataset.cssW = String(cssW);
+    canvas.dataset.cssH = String(cssH);
+    canvas.width = Math.max(1, Math.round(cssW * dpr));
+    canvas.height = Math.max(1, Math.round(cssH * dpr));
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+  }
+  
+  function clampVLabPan() {
+    const lc = document.getElementById("labCanvas");
+    const W = parseFloat(lc?.dataset.cssW) || lc?.clientWidth || 600;
+    const H = parseFloat(lc?.dataset.cssH) || lc?.clientHeight || 330;
+    if (vlabState.zoom <= 1.0) {
+      vlabState.panX = 0;
+      vlabState.panY = 0;
+      return;
+    }
+    const maxPanX = (W * (vlabState.zoom - 1)) / 2 + 40;
+    const maxPanY = (H * (vlabState.zoom - 1)) / 2 + 40;
+    vlabState.panX = Math.max(-maxPanX, Math.min(maxPanX, vlabState.panX));
+    vlabState.panY = Math.max(-maxPanY, Math.min(maxPanY, vlabState.panY));
+  }
+
+  function resetVLabViewport() {
+    vlabState.zoom = 1.0;
+    vlabState.panX = 0;
+    vlabState.panY = 0;
+    const zEl = document.getElementById("vlabZoomReadout");
+    if (zEl) zEl.textContent = "100%";
+    const lc = document.getElementById("labCanvas");
+    if (lc) lc.style.touchAction = "pan-y";
+  }
+
+  function setVLabZoom(newZoom) {
+    const snapped = Math.round(newZoom * 20) / 20;
+    vlabState.zoom = Math.max(0.50, Math.min(3.00, +snapped.toFixed(2)));
+    clampVLabPan();
+    const zEl = document.getElementById("vlabZoomReadout");
+    if (zEl) zEl.textContent = Math.round(vlabState.zoom * 100) + "%";
+    const lc = document.getElementById("labCanvas");
+    if (lc) lc.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
+    renderActiveVLab();
+  }
+  
+  const VLAB_HUB_DEFAULTS = {
+    analytical: "Analytical",
+    physinorg: "Physical & Inorganic",
+    biomolecules: "Biomolecules",
+    envsoil: "Environmental & Soils",
+    emerging: "Emerging"  
+  };
+
+  const VLAB_META_MAP = {
+    titration:  { hub: "analytical",   short: "Titration" },
+    beer:       { hub: "analytical",   short: "UV-Vis" },
+    chrom:      { hub: "analytical",   short: "Chromatography" },
+    speciation: { hub: "analytical",   short: "Speciation" },
+    kinetics:   { hub: "physinorg",    short: "Kinetics" },
+    phase:      { hub: "physinorg",    short: "Phase Diagram" },
+    electrochem:{ hub: "physinorg",    short: "Electrochemistry" },
+    cft:        { hub: "physinorg",    short: "Crystal Field" },
+    soil:       { hub: "envsoil",      short: "Soil Fertility" },
+    biomolecules: {
+      carbs:   { hub: "biomolecules", short: "Carbohydrates" },
+      lipids:  { hub: "biomolecules", short: "Lipids" },
+      enzymes: { hub: "biomolecules", short: "Proteins & Enzymes" },
+      nucleic: { hub: "biomolecules", short: "Nucleic Acids" }
+    },
+    envchem: {
+      watershed:{ hub: "envsoil", short: "Watershed",        full: "Watershed & Remediation" },
+      ocean:    { hub: "envsoil", short: "Ocean CO₂",        full: "Ocean CO₂ & Acidification" },
+      leaching: { hub: "envsoil", short: "Soil & Phyto",     full: "Soil Leaching & Phytoremediation" },
+      smog:     { hub: "envsoil", short: "Smog & O₃",        full: "Photochemical Smog & O₃" }
+    },
+    emerging: {
+      compchem: { hub: "emerging", short: "Computational",   full: "Computational Chemistry" },
+      nano:     { hub: "emerging", short: "Nanochemistry",   full: "Materials & Nanochemistry" },
+      chembio:  { hub: "emerging", short: "Chemical Biology",full: "Chemical Biology" },
+      greenchem:{ hub: "emerging", short: "Green Chemistry", full: "Green Chemistry" }
+    }
+  };
+
+  function activateVLab(labId, subId) {
+    stopAllVLabAnimations();
+    resetVLabViewport();
+    vlabState.active = labId;
+
+    if (labId === "biomolecules") {
+      const targetBio = subId || vlabState.bioSub || "carbs";
+      vlabState.bioSub = targetBio;
+      ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
+        const p = document.getElementById("bioPanel-" + id);
+        if (p) p.style.display = id === targetBio ? "block" : "none";
+      });
+      const bioHead = document.getElementById("bioSidebarHeading");
+      if (bioHead && VLAB_META_MAP.biomolecules[targetBio]) {
+        bioHead.textContent = VLAB_META_MAP.biomolecules[targetBio].short;
+      }
+    } else if (labId === "envchem") {
+      const targetEnv = subId || vlabState.envSub || "watershed";
+      vlabState.envSub = targetEnv;
+      ["watershed", "ocean", "leaching", "smog"].forEach(function(id) {
+        const p = document.getElementById("envPanel-" + id);
+        if (p) p.style.display = id === targetEnv ? "block" : "none";
+      });
+      const envHead = document.getElementById("envSidebarHeading");
+      if (envHead && VLAB_META_MAP.envchem[targetEnv]) {
+        envHead.textContent = VLAB_META_MAP.envchem[targetEnv].full;
+      }
+    }
+
+    else if (labId === "emerging") {
+      const targetEm = subId || vlabState.emSub || "compchem";
+      vlabState.emSub = targetEm;
+      ["compchem", "nano", "chembio", "greenchem"].forEach(function(id) {
+        const p = document.getElementById("emPanel-" + id);
+        if (p) p.style.display = id === targetEm ? "block" : "none";
+      });
+      const emHead = document.getElementById("emSidebarHeading");
+      if (emHead && VLAB_META_MAP.emerging[targetEm]) {
+        emHead.textContent = VLAB_META_MAP.emerging[targetEm].full;
+      }
+      resetEmSimulation();
+    }
+
+    if (!hasVLabViz(labId)) vlabState.mode = "graph";
+    vlabState.eqExpanded = window.innerWidth > 640;
+    const eqPop = document.getElementById("vlabEqPopover");
+    const eqBtn = document.getElementById("vlabEqBtn");
+    if (eqPop) eqPop.classList.remove("open");
+    if (eqBtn) { eqBtn.classList.remove("open"); eqBtn.setAttribute("aria-expanded", "false"); }
+    
+    const activeSub = labId === "biomolecules"
+      ? vlabState.bioSub
+      : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null));
+    
+    const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
+    const activeHub = meta ? meta.hub : "analytical";
+
+    Object.keys(VLAB_HUB_DEFAULTS).forEach(function(hubKey) {
+      const btn = document.getElementById("vlabHubBtn-" + hubKey);
+      const lbl = document.getElementById("vlabHubLabel-" + hubKey);
+      const isAct = hubKey === activeHub;
+      if (btn) btn.classList.toggle("active", isAct);
+      if (lbl) lbl.textContent = isAct && meta ? (VLAB_HUB_DEFAULTS[hubKey] + ": " + meta.short) : VLAB_HUB_DEFAULTS[hubKey];
+    });
+    const titleEl = document.getElementById("vlabPlotTitle");
+    if (titleEl && meta) titleEl.textContent = meta.full || meta.short;
+
+    document.querySelectorAll("#vlabTabs .subtab-dropdown-item").forEach(function(item) {
+      const matchLab = item.dataset.vlab === labId;
+      const matchSub = !item.dataset.vlabSub || item.dataset.vlabSub === activeSub;
+      item.classList.toggle("active", matchLab && matchSub);
+    });
+
+    ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation", "emerging"].forEach(function(id) {
+      const ctrl = document.getElementById("vlabControls-" + id);
+      if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
+    });
+
+    syncVlabToolbarMode();
+    vlabState.hoverPt = null;
+    vlabState.hoverSolver = null;
+    vlabState.clickSolver = null;
+    vlabState.ghost = null;
+    vlabState.ghostCandidate = null;
+    syncVlabPinBtn();
+    setLabDynamicEq("");
+    setLabChallenge("", "", null);
+
+    const burBox = document.getElementById("buretteVisualBox");
+    if (burBox) {
+      const showStage = labId === "titration" || labId === "beer" || labId === "speciation";
+      burBox.style.display = showStage ? "flex" : "none";
+    }
+    const magBtnEl = document.getElementById("buretteMagBtn");
+    const magPopEl = document.getElementById("buretteMagPopover");
+    const visTitleEl = document.getElementById("labVisualTitle");
+    if (visTitleEl) visTitleEl.classList.toggle("burette-title-left", labId === "titration");
+    if (magBtnEl) {
+      magBtnEl.classList.toggle("visible", labId === "titration");
+      if (labId !== "titration") {
+        magBtnEl.classList.remove("active");
+        magBtnEl.setAttribute("aria-pressed", "false");
+        vlabState.magPinned = false;
+      }
+    }
+    if (magPopEl && labId !== "titration") magPopEl.classList.remove("open");
+    resizeLabCanvas();
+    syncEmPlayBtn();
+    if (isVLabAnimating()) startVLabLoop();
+    else renderActiveVLab();
+    if (typeof window.refreshAllScrollCues === "function") {
+      requestAnimationFrame(window.refreshAllScrollCues);
+    }
+  }
+  
+  function computeTitrationPH(acidType, ca, va, cb, vb) {
+    const kw = 1e-14;
+    const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
+    const vTot = Math.max(1e-9, va + vb);
+    const caDil = (ca * va) / vTot;
+    const cbDil = (cb * vb) / vTot;
+
+    if (acidType === "strong") {
+      const diff = caDil - cbDil;
+      const h = 0.5 * (diff + Math.sqrt(diff * diff + 4 * kw));
+      return Math.max(0, Math.min(14, -Math.log10(Math.max(1e-14, h))));
+    }
+
+    const pka = pkaMap[acidType] || 4.76;
+    const ka = Math.pow(10, -pka);
+    let lo = 0.0, hi = 14.0;
+    for (let i = 0; i < 52; i++) {
+      const mid = 0.5 * (lo + hi);
+      const h = Math.pow(10, -mid);
+      const netCharge = h + cbDil - kw / h - (caDil * ka) / (ka + h);
+      if (netCharge > 0) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function getIndicatorHexColor(indicator, ph) {
+    if (indicator === "phenolphthalein") {
+      if (ph < 8.2) return "rgba(226, 232, 240, 0.45)";
+      if (ph < 9.5) return "rgba(244, 114, 182, 0.55)";
+      return "rgba(219, 39, 119, 0.85)";
+    }
+    if (indicator === "bromothymol") {
+      if (ph < 6.0) return "rgba(250, 204, 21, 0.78)";
+      if (ph <= 7.6) return "rgba(34, 197, 94, 0.75)";
+      return "rgba(37, 99, 235, 0.82)";
+    }
+    if (ph < 3.1) return "rgba(239, 68, 68, 0.82)";
+    if (ph <= 4.4) return "rgba(249, 115, 22, 0.78)";
+    return "rgba(250, 204, 21, 0.78)";
+  }
+
+  function renderBuretteMeniscusLoupe(vb) {
+    const svg = document.getElementById("buretteMagSvg");
+    const readout = document.getElementById("buretteMagReadout");
+    if (!svg) return;
+    if (readout) readout.textContent = Math.max(0, vb).toFixed(2) + " mL";
+
+    const clamped = Math.max(0, Math.min(50, vb));
+    const pxPerMl = 22;
+    const centerY = 58;
+    const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
+    const ringCol = ptState.darkMode ? "rgba(148, 163, 184, 0.45)" : "rgba(148, 163, 184, 0.58)";
+    const bgCol = ptState.darkMode ? "#0b1120" : "#f8fafc";
+
+    const parts = [
+      '<defs><clipPath id="magClip"><circle cx="58" cy="58" r="54"/></clipPath></defs>',
+      '<circle cx="58" cy="58" r="54" fill="' + bgCol + '"/>',
+      '<g clip-path="url(#magClip)">'
+    ];
+
+    const topMl = Math.floor((clamped - 2.6) * 10) / 10;
+    const botMl = Math.ceil((clamped + 2.6) * 10) / 10;
+    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + ' L78,116 L44,116 Z" fill="rgba(56, 189, 248, 0.52)"/>');
+    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + '" fill="none" stroke="rgba(14, 165, 233, 0.92)" stroke-width="1.6"/>');
+    parts.push('<rect x="44" y="0" width="34" height="116" fill="none" stroke="' + strokeCol + '" stroke-width="1.8"/>');
+
+    for (let m10 = Math.round(topMl * 10); m10 <= Math.round(botMl * 10); m10++) {
+      const mVal = m10 / 10;
+      if (mVal < 0 || mVal > 50) continue;
+      const y = centerY + (mVal - clamped) * pxPerMl;
+      if (m10 % 10 === 0) {
+        parts.push('<line x1="45" y1="' + y.toFixed(1) + '" x2="64" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.6"/>');
+        parts.push('<text x="29" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '">' + (m10 / 10) + "</text>");
+      } else if (m10 % 5 === 0) {
+        parts.push('<line x1="45" y1="' + y.toFixed(1) + '" x2="57" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.2"/>');
+      } else {
+        parts.push('<line x1="45" y1="' + y.toFixed(1) + '" x2="51" y2="' + y.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.9" opacity="0.68"/>');
+      }
+    }
+
+    parts.push('<polygon points="33,' + (centerY - 4.2) + " 41," + centerY + " 33," + (centerY + 4.2) + '" fill="#dc2626"/>');
+    parts.push('<polygon points="89,' + (centerY - 4.2) + " 81," + centerY + " 89," + (centerY + 4.2) + '" fill="#dc2626"/>');
+    parts.push("</g>");
+    parts.push('<circle cx="58" cy="58" r="54" fill="none" stroke="' + ringCol + '" stroke-width="1.6"/>');
+    svg.innerHTML = parts.join("");
+  }
+
+  function renderBuretteGraphic(vb, ph, indicator, isDripping) {
+    const svg = document.getElementById("buretteSvg");
+    const phLabel = document.getElementById("buretteFlaskPh");
+    const visTitle = document.getElementById("labVisualTitle");
+    if (!svg) return;
+    if (phLabel) phLabel.textContent = "pH " + ph.toFixed(2);
+    if (visTitle) visTitle.classList.add("burette-title-left");
+
+    const clamped = Math.max(0, Math.min(50, vb));
+    const scaleTop = 22, scaleH = 128;
+    const liqY = scaleTop + (clamped / 50) * scaleH;
+    const flaskColor = getIndicatorHexColor(indicator, ph);
+    const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
+    const dp = vlabState.dripPhase || 0;
+
+    let ticksSvg = "";
+    for (let m = 0; m <= 50; m++) {
+      const ty = scaleTop + (m / 50) * scaleH;
+      if (m % 10 === 0) {
+        ticksSvg += '<line x1="43.5" y1="' + ty.toFixed(1) + '" x2="52" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="1.15"/>';
+        ticksSvg += '<text x="38.5" y="' + (ty + 2.9).toFixed(1) + '" text-anchor="end" font-size="8.2" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '">' + m + "</text>";
+      } else if (m % 5 === 0) {
+        ticksSvg += '<line x1="43.5" y1="' + ty.toFixed(1) + '" x2="49" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.9"/>';
+      } else {
+        ticksSvg += '<line x1="43.5" y1="' + ty.toFixed(1) + '" x2="46.8" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.6" opacity="0.62"/>';
+      }
+    }
+
+    let dropsSvg = "";
+    if (isDripping) {
+      [dp, (dp + 0.5) % 1].forEach(function(phase) {
+        const dy = 202 + phase * 42;
+        dropsSvg += '<path d="M50,' + (dy - 4).toFixed(1) + " Q53," + (dy + 1).toFixed(1) + " 50," + (dy + 3.5).toFixed(1) + " Q47," + (dy + 1).toFixed(1) + ' 50,' + (dy - 4).toFixed(1) + ' Z" fill="#38bdf8"/>';
+      });
+      const rAmp = 4 + dp * 14;
+      const rOp = Math.max(0, 1 - dp);
+      dropsSvg += '<ellipse cx="50" cy="246" rx="' + rAmp.toFixed(1) + '" ry="' + (rAmp * 0.22).toFixed(1) + '" fill="none" stroke="rgba(255,255,255,' + rOp.toFixed(2) + ')" stroke-width="1.3"/>';
+    }
+
+    const scCol = isDripping ? "#16a34a" : "#7b1113";
+    const scPath = isDripping
+      ? '<rect x="47" y="168.5" width="6" height="15" rx="2.2" fill="' + scCol + '"/>'
+      : '<rect x="37" y="173" width="26" height="6" rx="2.2" fill="' + scCol + '"/>';
+
+    const buretteBodyPath = "M41,7 L43,14 L43,160 C43,166 47,168 47,172 L47,181 L48.8,199 L51.2,199 L53,181 L53,172 C53,168 57,166 57,160 L57,14 L59,7";
+    const flaskTicks =
+      '<line x1="25" y1="260" x2="31" y2="260" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
+      '<line x1="29" y1="250" x2="37.5" y2="250" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>' +
+      '<line x1="33.5" y1="240" x2="39.5" y2="240" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
+      '<line x1="38" y1="230" x2="45.5" y2="230" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>';
+
+    svg.innerHTML =
+      "<defs>" +
+        '<clipPath id="burTubeClip"><path d="' + buretteBodyPath + ' Z"/></clipPath>' +
+      "</defs>" +
+      '<g clip-path="url(#burTubeClip)">' +
+        '<path d="M43,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 57," + (liqY - 1.5).toFixed(1) + ' L57,200 L43,200 Z" fill="rgba(56, 189, 248, 0.50)"/>' +
+      "</g>" +
+      '<path d="M43.5,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 56.5," + (liqY - 1.5).toFixed(1) + '" fill="none" stroke="rgba(14, 165, 233, 0.92)" stroke-width="1.3"/>' +
+      '<path d="M41,7 Q50,9.5 59,7" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
+      '<path d="' + buretteBodyPath + '" fill="none" stroke="' + strokeCol + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<line x1="54.5" y1="16" x2="54.5" y2="156" stroke="#ffffff" stroke-width="1.5" opacity="0.30" stroke-linecap="round"/>' +
+      ticksSvg +
+      '<rect x="42" y="172" width="16" height="8" rx="2.5" fill="' + (ptState.darkMode ? "rgba(30,41,59,0.7)" : "rgba(241,245,249,0.85)") + '" stroke="' + strokeCol + '" stroke-width="1.3"/>' +
+      '<g id="buretteStopcockHit" style="cursor:pointer;">' +
+        '<rect x="31" y="165" width="38" height="22" fill="transparent"/>' +
+        scPath +
+        '<circle cx="50" cy="176" r="2.4" fill="#ffffff" opacity="0.88"/>' +
+        '<text x="67" y="178.5" font-size="7.5" font-weight="800" fill="' + scCol + '">' + (isDripping ? "ON" : "OFF") + "</text>" +
+      "</g>" +
+      dropsSvg +
+      '<path d="M40,204 Q50,206.5 60,204" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
+      '<path d="M42,205 L42,219 L22,264 Q19,272 29,272 L71,272 Q81,272 78,264 L58,219 L58,205" fill="none" stroke="' + strokeCol + '" stroke-width="1.9" stroke-linejoin="round"/>' +
+      '<path d="M30,246 L70,246 L77,264 Q79,270 70,270 L30,270 Q21,270 23,264 Z" fill="' + flaskColor + '"/>' +
+      flaskTicks +
+      '<line x1="36" y1="228" x2="29" y2="258" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round"/>';
+
+    const magPop = document.getElementById("buretteMagPopover");
+    if (magPop && magPop.classList.contains("open")) {
+      renderBuretteMeniscusLoupe(vb);
+    }
+  }
+  
+  function renderActiveVLab() {
+    const canvas = document.getElementById("labCanvas");
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = parseFloat(canvas.dataset.cssW) || canvas.clientWidth || 600;
+    const H = parseFloat(canvas.dataset.cssH) || canvas.clientHeight || 330;
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const textColor = ptState.darkMode ? "#cbd5e1" : "#334155";
+    const gridColor = ptState.darkMode ? "rgba(148, 163, 184, 0.18)" : "rgba(100, 116, 139, 0.2)";
+
+    ctx.save();
+    ctx.translate(W / 2 + vlabState.panX, H / 2 + vlabState.panY);
+    ctx.scale(vlabState.zoom, vlabState.zoom);
+    ctx.translate(-W / 2, -H / 2);
+    vlabState.hoverSolver = null;
+    vlabState.clickSolver = null;
+    vlabState.dragSolver = null;
+    vlabState.ghostCandidate = null;
+
+    if (vlabState.active === "emerging") renderEmergingLab(ctx, W, H, textColor, gridColor);
+    else if (hasVLabViz(vlabState.active) && vlabState.mode === "viz") renderVLabViz(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "titration") renderTitrationLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "beer") renderBeerLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "biomolecules") renderBiomoleculesLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "soil") renderSoilLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "envchem") renderEnvChemLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "chrom") renderChromatographyLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "kinetics") renderKineticsLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "cft") renderCftLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "electrochem") renderElectrochemLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "phase") renderPhaseLab(ctx, W, H, textColor, gridColor);
+    else if (vlabState.active === "speciation") renderSpeciationLab(ctx, W, H, textColor, gridColor);
+    if (vlabState.hoverPt && typeof vlabState.hoverSolver === "function") {
+      const hoverInfo = vlabState.hoverSolver(vlabState.hoverPt.x, vlabState.hoverPt.y);
+      if (hoverInfo) drawLabHoverTooltip(ctx, W, hoverInfo.padL || 52, hoverInfo.padR || 24, hoverInfo.padT || 28, hoverInfo.padB || 38, H, hoverInfo);
+    }
+
+    ctx.restore();
+  }
+
+  function drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, xTitle, yTitle, textColor) {
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    ctx.save();
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (xTitle) ctx.fillText(xTitle, padL + plotW / 2, H - 9);
+    if (yTitle) {
+      ctx.translate(13, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yTitle, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  function syncVlabPinBtn() {
+    const btn = document.getElementById("vlabPinBtn");
+    const pinned = Boolean(vlabState.ghost);
+    if (btn) {
+      btn.classList.toggle("pin-active", pinned);
+      const tip = pinned
+        ? ("Pinned: " + (vlabState.ghost.label || "Baseline") + " (click to unpin)")
+        : "Pin baseline curve";
+      btn.title = tip;
+      btn.setAttribute("aria-label", tip);
+    }
+  }
+
+  function hasVLabViz(labId) {
+    return labId === "biomolecules" || labId === "soil" || labId === "envchem";
+  }
+
+  function isVLabAnimating() {
+    return Boolean(vlabState.animPlaying && (vlabState.active === "emerging" || (hasVLabViz(vlabState.active) && vlabState.mode === "viz")));
+  }
+
+  function syncVlabToolbarMode() {
+    const supportsViz = hasVLabViz(vlabState.active);
+    const isVizView = vlabState.active === "emerging" || (supportsViz && vlabState.mode === "viz");
+
+    const modeGrp = document.getElementById("vlabModeToggleGroup");
+    if (modeGrp) {
+      modeGrp.style.display = supportsViz ? "inline-flex" : "none";
+      modeGrp.querySelectorAll("[data-vlab-mode]").forEach(function(b) {
+        b.classList.toggle("active", b.dataset.vlabMode === vlabState.mode);
+      });
+    }
+
+    const vizPlayWrap = document.getElementById("vlabVizPlayWrap");
+    if (vizPlayWrap) vizPlayWrap.style.display = (supportsViz && vlabState.mode === "viz") ? "inline-flex" : "none";
+
+    const zoomGrp = document.getElementById("vlabZoomResetBtn")?.closest(".org-tool-group");
+    if (zoomGrp) zoomGrp.classList.toggle("lab-zoom-hide-viz", isVizView);
+
+    const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
+    if (pinGroup) pinGroup.style.display = isVizView ? "none" : "";
+
+    const expSel = document.getElementById("vlabExportFormatSelect");
+    const csvOpt = expSel?.querySelector('option[value="csv"]');
+    if (csvOpt) {
+      csvOpt.disabled = isVizView;
+      csvOpt.hidden = isVizView;
+    }
+    if (expSel && isVizView) expSel.value = "png";
+  }
+
+  function syncVlabEqExpandUi() {
+    const extraEl = document.getElementById("vlabEqExtra");
+    const moreBtn = document.getElementById("vlabEqMoreBtn");
+    const hasExtra = Boolean(extraEl && extraEl.textContent.trim());
+    if (moreBtn) {
+      moreBtn.style.display = hasExtra ? "inline-flex" : "none";
+      moreBtn.innerHTML = vlabState.eqExpanded ? ("Less " + UI_ICONS.arrowUp) : ("More " + UI_ICONS.chevronDown);
+    }
+    if (extraEl) extraEl.style.display = (hasExtra && vlabState.eqExpanded) ? "block" : "none";
+  }
+
+  function setLabDynamicEq(htmlStr) {
+    const btn = document.getElementById("vlabEqBtn");
+    const pop = document.getElementById("vlabEqPopover");
+    const priEl = document.getElementById("vlabEqPrimary");
+    const extEl = document.getElementById("vlabEqExtra");
+    if (!btn || !pop || !priEl || !extEl) return;
+
+    if (!htmlStr) {
+      btn.classList.remove("visible", "open");
+      btn.setAttribute("aria-expanded", "false");
+      pop.classList.remove("open");
+      priEl.innerHTML = "";
+      extEl.innerHTML = "";
+      return;
+    }
+
+    btn.classList.add("visible");
+    const tmp = document.createElement("div");
+    tmp.innerHTML = htmlStr;
+    const parts = Array.from(tmp.children);
+    if (parts.length >= 2) {
+      priEl.innerHTML = parts[0].innerHTML;
+      extEl.innerHTML = parts.slice(1).map(function(el) { return el.innerHTML; }).join(" &nbsp;•&nbsp; ");
+    } else {
+      priEl.innerHTML = htmlStr;
+      extEl.innerHTML = "";
+    }
+    syncVlabEqExpandUi();
+  }
+  
+  function setLabChallenge(promptHtml, btnLabel, onAction) {
+    const det = document.getElementById("labChallengeDetails");
+    const txt = document.getElementById("labChallengeText");
+    const btn = document.getElementById("labChallengeActionBtn");
+    vlabState.challengeAction = onAction || null;
+    if (!det) return;
+    if (!promptHtml) {
+      det.style.display = "none";
+      det.removeAttribute("open");
+      return;
+    }
+    det.style.display = "block";
+    if (txt) txt.innerHTML = promptHtml;
+    if (btn) {
+      btn.style.display = btnLabel && onAction ? "inline-flex" : "none";
+      btn.textContent = (btnLabel && onAction) ? "Try!" : "";
+      btn.title = btnLabel || "";
+      btn.setAttribute("aria-label", btnLabel || "Try challenge");
+    }
+  }
+
+  function drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, minY2, maxY2, title2, col, ticks) {
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const xRight = padL + plotW;
+    const nTicks = ticks || 4;
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.textAlign = "left";
+    for (let i = 0; i <= nTicks; i++) {
+      const v = minY2 + ((maxY2 - minY2) / nTicks) * i;
+      const y = padT + plotH - (i / nTicks) * plotH;
+      ctx.beginPath(); ctx.moveTo(xRight, y); ctx.lineTo(xRight + 4, y); ctx.stroke();
+      ctx.fillText(Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1), xRight + 6, y + 3.5);
+    }
+    if (title2) {
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.translate(W - 10, padT + plotH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(title2, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  function drawLabGhostCurve(ctx, toX, toY) {
+    const g = vlabState.ghost;
+    if (!g || g.lab !== vlabState.active || !g.points || !g.points.length) return;
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.72)" : "rgba(100, 116, 139, 0.65)";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    g.points.forEach(function(pt, idx) {
+      const x = toX(pt.x), y = toY(pt.y);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLabHoverTooltip(ctx, W, padL, padR, padT, padB, H, info) {
+    if (!info) return;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const x = Math.max(padL, Math.min(padL + plotW, info.x));
+    const y = Math.max(padT, Math.min(padT + plotH, info.y));
+
+    ctx.save();
+    if (!info.noLine) {
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = ptState.darkMode ? "rgba(248, 250, 252, 0.45)" : "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = info.dotColor || "#d97706";
+      ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    
+    const lines = Array.isArray(info.lines) ? info.lines : [String(info.lines || "")];
+    ctx.font = "600 10.5px JetBrains Mono, monospace";
+    let boxW = 0;
+    lines.forEach(function(ln) { boxW = Math.max(boxW, ctx.measureText(ln).width); });
+    boxW += 16;
+    const boxH = lines.length * 15 + 10;
+    let bx = x + 10;
+    if (bx + boxW > padL + plotW) bx = x - boxW - 10;
+    if (bx < padL) bx = padL + 4;
+    let by = Math.max(padT + 4, Math.min(padT + plotH - boxH - 4, y - boxH / 2));
+
+    ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.94)" : "rgba(255, 255, 255, 0.96)";
+    ctx.strokeStyle = ptState.darkMode ? "#475569" : "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 6);
+    else ctx.rect(bx, by, boxW, boxH);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = ptState.darkMode ? "#f8fafc" : "#0f172a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    lines.forEach(function(ln, idx) {
+      ctx.fillText(ln, bx + 8, by + 6 + idx * 15);
+    });
+    ctx.restore();
+  }
+
+  function renderCuvetteGraphic(abs, dilFactor) {
+    const titleEl = document.getElementById("labVisualTitle");
+    const svg = document.getElementById("buretteSvg");
+    const subEl = document.getElementById("buretteFlaskPh");
+    if (!svg) return;
+    if (titleEl) titleEl.textContent = "CUVETTE";
+    const clampedA = Math.max(0, Math.min(2.5, isNaN(abs) ? 0 : abs));
+    const transPct = Math.pow(10, -clampedA) * 100;
+    const beamAlpha = Math.max(0.08, Math.min(1.0, transPct / 100));
+    const solAlpha = Math.min(0.88, 0.16 + (clampedA / 1.8) * 0.70);
+    const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
+
+    if (subEl) subEl.textContent = "A = " + clampedA.toFixed(3) + (dilFactor > 1 ? " (×" + dilFactor + ")" : "");
+    svg.innerHTML =
+      "<defs>" +
+        '<linearGradient id="cuvBeamGrad" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="rgba(245,158,11,0.75)"/>' +
+          '<stop offset="100%" stop-color="rgba(245,158,11,' + (beamAlpha * 0.75).toFixed(2) + ')"/>' +
+        "</linearGradient>" +
+      "</defs>" +
+      '<line x1="6" y1="126" x2="29" y2="126" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>' +
+      '<polygon points="26,120 33,126 26,132" fill="#f59e0b"/>' +
+      '<text x="17" y="113" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + strokeCol + '">I₀</text>' +
+      '<rect x="34" y="34" width="32" height="184" rx="2.5" fill="none" stroke="' + strokeCol + '" stroke-width="2.2"/>' +
+      '<rect x="36" y="72" width="28" height="144" fill="rgba(37, 99, 235, ' + solAlpha.toFixed(2) + ')"/>' +
+      '<rect x="36" y="123" width="28" height="6" fill="url(#cuvBeamGrad)"/>' +
+      '<line x1="40" y1="78" x2="40" y2="206" stroke="#ffffff" stroke-width="2.2" opacity="0.26" stroke-linecap="round"/>' +
+      '<line x1="68" y1="126" x2="88" y2="126" stroke="rgba(245,158,11,' + beamAlpha.toFixed(2) + ')" stroke-width="5.5" stroke-linecap="round"/>' +
+      '<polygon points="86,120 94,126 86,132" fill="rgba(245,158,11,' + beamAlpha.toFixed(2) + ')"/>' +
+      '<text x="81" y="113" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + strokeCol + '">I</text>' +
+      '<text x="50" y="242" text-anchor="middle" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + strokeCol + '">%T = ' + transPct.toFixed(1) + "%</text>";
+  }
+
+  function renderSepFunnelGraphic(pctExt, ph) {
+    const titleEl = document.getElementById("labVisualTitle");
+    const svg = document.getElementById("buretteSvg");
+    const subEl = document.getElementById("buretteFlaskPh");
+    if (!svg) return;
+    if (titleEl) titleEl.textContent = "SEP. FUNNEL";
+    const orgFrac = Math.max(0, Math.min(1, pctExt / 100));
+    const aqFrac = 1 - orgFrac;
+    const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
+    const lblCol = ptState.darkMode ? "#f8fafc" : "#0f172a";
+    if (subEl) subEl.textContent = "pH " + ph.toFixed(1);
+
+    const bulbPath = "M43,32 L57,32 L57,46 C73,62 85,84 82,112 C79,144 62,172 56,196 L56,242 L44,242 L44,196 C38,172 21,144 18,112 C15,84 27,62 43,46 Z";
+    svg.innerHTML =
+      "<defs>" +
+        '<clipPath id="sepFunnelInnerClip"><path d="' + bulbPath + '"/></clipPath>' +
+      "</defs>" +
+      '<g clip-path="url(#sepFunnelInnerClip)">' +
+        '<rect x="14" y="84" width="72" height="46" fill="rgba(22, 163, 74, ' + (0.16 + orgFrac * 0.72).toFixed(2) + ')"/>' +
+        '<path d="M14,84 Q50,90 86,84 L86,80 L14,80 Z" fill="rgba(22, 163, 74, 0.25)"/>' +
+        '<rect x="14" y="130" width="72" height="68" fill="rgba(37, 99, 235, ' + (0.16 + aqFrac * 0.72).toFixed(2) + ')"/>' +
+        '<line x1="16" y1="130" x2="84" y2="130" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>' +
+      "</g>" +
+      '<path d="M42,16 L58,16 L56,32 L44,32 Z" fill="' + strokeCol + '" opacity="0.82"/>' +
+      '<circle cx="50" cy="12" r="5" fill="' + strokeCol + '"/>' +
+      '<path d="' + bulbPath + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M31,72 C24,90 25,112 31,134" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.28" stroke-linecap="round"/>' +
+      '<rect x="33" y="210" width="34" height="7" rx="3" fill="#7b1113"/>' +
+      '<circle cx="50" cy="213.5" r="3.2" fill="#f8fafc" opacity="0.85"/>' +
+      '<text x="50" y="113" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + lblCol + '">ORG ' + pctExt.toFixed(0) + "%</text>" +
+      '<text x="50" y="154" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + lblCol + '">AQ ' + (100 - pctExt).toFixed(0) + "%</text>";
+  }
