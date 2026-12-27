@@ -777,6 +777,7 @@ function onEl(id, event, fn) {
         html += '<div class="search-group-label">' + escapeHtml(grp.label) + "</div>";
         grp.items.forEach(function(it) {
           const idx = itemActions.length;
+          itemActions.push(it.onPick);
           html += '<div class="search-result-item" data-ac-idx="' + idx + '" role="option">' +
             '<div class="search-result-main">' +
               '<span class="search-result-title">' + escapeHtml(it.title) + "</span>" +
