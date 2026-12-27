@@ -851,6 +851,24 @@
     padding: 24px 24px 40px;
   }
 
+  #view-home.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #view-home > .container {
+    width: 100%;
+    margin: auto;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  body:not(:has(#setShowRecent:checked)) #recentToolsLabel,
+  body:not(:has(#setShowRecent:checked)) #recentToolsStrip,
+  body:not(:has(#setShowNews:checked)) .news-panel {
+    display: none;
+  }
+
   /* ================= HOME WORKSPACE ================= */
   .workspace-top {
     background: var(--bg-secondary);
@@ -876,6 +894,23 @@
     border-radius: var(--radius-md);
     padding: 6px 8px 6px 16px;
     transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .home-search-input-wrap > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .home-search-input-wrap > span:first-child .ui-icon,
+  .home-search-input-wrap > span:first-child svg {
+    width: 18px;
+    height: 18px;
+    vertical-align: 0;
   }
 
   .home-search-input-wrap:focus-within {
@@ -1151,7 +1186,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 0px;
   }
 
   .launcher-card {
@@ -1197,6 +1232,7 @@
 
   /* Monthly Top 5 Chemistry Highlights Feed (Horizontal) */
   .news-panel {
+    margin-top: 24px;
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
@@ -1394,9 +1430,22 @@
   .search-icon {
     position: absolute;
     left: 10px;
-    font-size: 0.78rem;
-    opacity: 0.6;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    line-height: 1;
+    opacity: 0.65;
     pointer-events: none;
+  }
+
+  .search-icon .ui-icon,
+  .search-icon svg {
+    width: 15px;
+    height: 15px;
+    vertical-align: 0;
   }
 
   .search-input {
@@ -4458,15 +4507,22 @@
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 999px;
-    padding: 11px 18px;
+    padding: 10px 13px;
+    min-width: 44px;
+    min-height: 44px;
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
     box-shadow: var(--shadow-lg);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .feedback-fab span:last-child {
+    display: none;
   }
 
   .feedback-fab:hover {
@@ -4482,10 +4538,6 @@
     .feedback-fab {
       right: 14px;
       bottom: 14px;
-      padding: 10px 13px;
-    }
-    .feedback-fab span:last-child {
-      display: none;
     }
   }
 
