@@ -1400,7 +1400,7 @@
   .pt-toolbar {
     background-color: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
-    padding: 12px 24px;
+    padding: 10px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1411,14 +1411,14 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
   }
 
   .toolbar-left-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
   }
 
   .search-wrapper {
@@ -1451,7 +1451,7 @@
   .search-input {
     padding-left: 28px !important;
     padding-right: 26px !important;
-    width: 195px;
+    width: clamp(140px, 12.5vw, 170px);
   }
 
   .search-clear-btn {
@@ -1486,10 +1486,11 @@
     background-color: transparent;
     color: var(--text-secondary);
     border: 1px solid transparent;
-    padding: 5px 11px;
+    padding: 5px 9px;
     border-radius: 7px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.15s, color 0.15s;
   }
@@ -1512,7 +1513,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .control-cluster {
@@ -1522,25 +1523,27 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     padding: 2px 4px;
-    gap: 4px;
+    gap: 3px;
   }
 
   .cluster-label {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-muted);
-    padding-left: 6px;
+    padding-left: 5px;
   }
 
   .cluster-select {
     background: transparent;
     color: var(--text-primary);
     border: none;
-    padding: 4px 6px;
-    font-size: 0.78rem;
+    padding: 4px 4px;
+    font-size: 0.75rem;
     font-weight: 600;
+    max-width: 148px;
+    text-overflow: ellipsis;
     outline: none;
     cursor: pointer;
   }
@@ -1565,14 +1568,15 @@
     background-color: var(--bg-tertiary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
-    padding: 6px 11px;
+    padding: 5px 9px;
     border-radius: var(--radius-sm);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   .calc-drawer-toggle.open {
@@ -4892,6 +4896,7 @@
     .cluster-select {
       min-width: 0;
       width: 100%;
+      max-width: none;
       flex: 1;
       text-overflow: ellipsis;
     }
