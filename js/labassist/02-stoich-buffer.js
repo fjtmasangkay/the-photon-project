@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabStoichBuffer() {
     // 2. Stoichiometry & Yield (Merged Balancer + Yield & Purity)
     function populateYieldTargetProducts() {
       const sel = document.getElementById("yldTargetProductSelect");
@@ -1285,3 +1286,4 @@
       constUnitSelect.addEventListener("change", renderConstantValue);
       updateConstantUnits();
     }
+}
