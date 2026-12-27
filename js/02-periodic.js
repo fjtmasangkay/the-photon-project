@@ -955,11 +955,6 @@
         ptSearchInput.focus();
       });
     }
-
-    document.getElementById("searchInput").addEventListener("input", function(e) {
-      ptState.searchQuery = e.target.value;
-      renderGrid();
-    });
     
     document.addEventListener("keydown", function(e) {
       if (e.key === "Escape" && inspectorPanel.classList.contains("open")) {
