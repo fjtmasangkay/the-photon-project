@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabTechnical() {
     // 7. Technical Analysis — Shared state & interpretation helper
     const techFoodsSync = { moist: 11.00, ash: 4.70, prot: 24.34, fat: 17.00, fiber: 8.50 };
     const techWaterSync = { tds: 340.0, cah: 103.1, alk: 146.0 };
@@ -985,3 +986,4 @@
       techPanelEl.addEventListener("input", handleTechLive);
       techPanelEl.addEventListener("change", handleTechLive);
     }
+}
