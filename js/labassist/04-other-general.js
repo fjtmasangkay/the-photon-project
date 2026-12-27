@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabOtherGeneral() {
     // 8. Other Calculators — Part 1: ICE Table & Green Chemistry
     let iceSpeciesList = [];
     let iceStepsOpen = false;
@@ -1289,3 +1290,4 @@
       if (e.target.closest("#eeConvMode, #eeInputVal")) runEeConv(false);
       else runPolarimetry(false);
     });
+}
