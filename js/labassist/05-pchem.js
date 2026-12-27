@@ -1,5 +1,6 @@
 "use strict";
 
+function setupLabPhysChem() {
     const PCHEM_C = {
       R: 8.314462618,
       R_L_atm: 0.08205736608,
@@ -986,3 +987,4 @@
     syncPchemPhaseUi(); runPchemPhase(false);
     syncPchemEcUi(); runPchemEc(false);
     syncPchemQmUi(); runPchemQm(false);
+}
