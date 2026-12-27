@@ -9,8 +9,8 @@
     rrlStyle: "apa7",
     touchLock: "auto",
     textScale: "md",
-    showRecent: true,
-    showNews: true
+    showRecent: false,
+    showNews: false
   };
   let photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS);
 
@@ -42,6 +42,10 @@
 
     const news = document.querySelector(".news-panel");
     if (news) news.style.display = photonSettings.showNews ? "" : "none";
+    const cbRecent = document.getElementById("setShowRecent");
+    const cbNews = document.getElementById("setShowNews");
+    if (cbRecent) cbRecent.checked = Boolean(photonSettings.showRecent);
+    if (cbNews) cbNews.checked = Boolean(photonSettings.showNews);
 
     const rrlSel = document.getElementById("rrlCiteStyle");
     if (rrlSel && photonSettings.rrlStyle && rrlSel.value !== photonSettings.rrlStyle) {
