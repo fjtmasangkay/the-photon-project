@@ -142,6 +142,14 @@
   }
 
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
+    if (vlabState.chromSub && vlabState.chromSub !== "tlc_hplc") {
+      ctx.fillStyle = textColor;
+      ctx.font = "700 13px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText((VLAB_META_MAP.chrom[vlabState.chromSub]?.full || "Chromatography") + " — Coming in Phases B & C", W / 2, H / 2);
+      ctx.textAlign = "left";
+      return;
+    }
     const cd = computeChromData();
     const isGrad = cd.isGrad, platesN = cd.platesN, computed = cd.computed, sortedByTr = cd.sortedByTr, rs = cd.rs;
     const flow = cd.flow, t0 = cd.t0;
