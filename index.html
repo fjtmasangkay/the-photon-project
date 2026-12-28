@@ -279,7 +279,9 @@
         <div class="pt-legend" id="legendContainer"></div>
         <div class="pt-mobile-hint">Swipe horizontally to view all 18 groups ↔</div>
         <div id="ptDymBanner" class="pt-dym-banner" role="status" aria-live="polite"></div>
-        <div class="periodic-grid" id="periodicGrid" role="grid" aria-label="Periodic Table of Elements"></div>
+        <div class="pt-grid-scroll">
+          <div class="periodic-grid" id="periodicGrid" role="grid" aria-label="Periodic Table of Elements"></div>
+        </div>
       </div>
 
       <div id="ptInspectorBackdrop" class="pt-inspector-backdrop" aria-hidden="true"></div>
@@ -294,9 +296,9 @@
             <span class="inspector-cat-badge" id="inspCat">—</span>
           </div>
           <div class="insp-header-actions">
-            <button class="btn-small" id="inspPrevBtn" type="button" title="Previous Element (←)" aria-label="Previous Element" style="padding:4px 7px;">←</button>
-            <button class="btn-small" id="inspNextBtn" type="button" title="Next Element (→)" aria-label="Next Element" style="padding:4px 7px;">→</button>
-            <button class="close-inspector-mobile" id="closeInspectorBtn" type="button" style="margin-left:0;">✕</button>
+            <button class="btn-small" id="inspPrevBtn" type="button" title="Previous Element (←)" aria-label="Previous Element">←</button>
+            <button class="btn-small" id="inspNextBtn" type="button" title="Next Element (→)" aria-label="Next Element">→</button>
+            <button class="close-inspector-mobile" id="closeInspectorBtn" type="button" aria-label="Close Element Inspector">✕</button>
           </div>
         </div>
 
