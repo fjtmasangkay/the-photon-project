@@ -1942,7 +1942,7 @@ const SEC_RESINS = {
       return v0 + kavOf(mw) * (vt - v0);
     }
 
-    const sigma = 0.026 * vt * (0.75 + 0.35 * flow);
+    const sigma = 0.026 * vt * (0.28 / flow + 0.45 + 0.32 * flow);
     // 4 standard unified species across BOTH Graph and Visualize:
     const rawList = [
       { name: "Blue Dextran (V₀)",       mw: 2000, col: "#2563eb", isUnk: false, lbl: "2000 kDa (V₀)" },
@@ -2121,8 +2121,8 @@ const SEC_RESINS = {
     });
 
     // Dynamic SEC Playhead synchronized with column migration
-    if (typeof secVizState !== "undefined" && secVizState.runT > 0) {
-      const curV = Math.min(maxV, (secVizState.runT / 1.15) * maxV);
+    if (typeof secVizState !== "undefined" && secVizState.elutedVol > 0) {
+      const curV = Math.min(maxV, secVizState.elutedVol);
       const px = toX1(curV);
       ctx.save();
       ctx.setLineDash([3, 2]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.4;
