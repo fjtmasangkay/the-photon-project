@@ -348,6 +348,7 @@
     const SCROLL_CUE_SELECTORS = [
       ".nav-tabs",
       "#filterPills",
+      "#legendContainer",
       ".pt-grid-scroll",
       "#labSubtabs",
       "#vlabTabs",
@@ -393,6 +394,14 @@
           const ro = new ResizeObserver(function() { updateScrollCueEl(ptScroll); });
           ro.observe(ptGrid);
           ro.observe(ptScroll);
+        }
+        const ptLegend = document.getElementById("legendContainer");
+        if (ptLegend) {
+          const roLegend = new ResizeObserver(function() { updateScrollCueEl(ptLegend); });
+          roLegend.observe(ptLegend);
+          if ("MutationObserver" in window) {
+            new MutationObserver(function() { updateScrollCueEl(ptLegend); }).observe(ptLegend, { childList: true });
+          }
         }
       }
     }
