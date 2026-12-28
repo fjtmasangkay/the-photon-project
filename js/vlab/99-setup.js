@@ -884,16 +884,36 @@
 
     bindRangeAndNumber("affWash", "affWashNum", renderActiveVLab);
     bindRangeAndNumber("affElute", "affEluteNum", renderActiveVLab);
-    ["affSystem", "affElutionMode"].forEach(function(id) {
-      onEl(id, "change", function() {
-        if (id === "affSystem") {
-          const wEl = document.getElementById("affWash"), wnEl = document.getElementById("affWashNum");
-          if (wEl && wnEl) { wEl.value = "10"; wnEl.value = "10"; }
-        }
-        vlabState.ghost = null;
-        syncVlabPinBtn();
-        renderActiveVLab();
-      });
+    const AFF_SLIDER_RANGES = {
+      his_ni: { wName: "Wash Concentration (mM)", wMin: 0, wMax: 80, wStep: 1, wDef: 20, eName: "Eluent Concentration (mM)", eMin: 50, eMax: 400, eStep: 5, eDef: 250 },
+      gst:    { wName: "Wash Concentration (mM)", wMin: 0, wMax: 5,  wStep: 0.2, wDef: 1.0, eName: "Eluent Concentration (mM)", eMin: 5,  eMax: 25,  eStep: 0.5, eDef: 15 },
+      igg:    { wName: "Wash Buffer (pH)",         wMin: 5.0, wMax: 7.4, wStep: 0.1, wDef: 6.5, eName: "Elution Buffer (pH)",     eMin: 2.6, eMax: 4.5, eStep: 0.1, eDef: 3.0 },
+      cona:   { wName: "Wash Concentration (mM)", wMin: 0, wMax: 60, wStep: 1, wDef: 15, eName: "Eluent Concentration (mM)", eMin: 50, eMax: 300, eStep: 5, eDef: 200 }
+    };
+    onEl("affSystem", "change", function() {
+      const key = document.getElementById("affSystem").value;
+      const cfg = AFF_SLIDER_RANGES[key] || AFF_SLIDER_RANGES.his_ni;
+      const wEl = document.getElementById("affWash"), wnEl = document.getElementById("affWashNum");
+      const eEl = document.getElementById("affElute"), enEl = document.getElementById("affEluteNum");
+      const wLbl = document.getElementById("affWashLabel"), eLbl = document.getElementById("affEluteLabel");
+      if (wLbl) wLbl.textContent = cfg.wName;
+      if (eLbl) eLbl.textContent = cfg.eName;
+      if (wEl && wnEl) {
+        wEl.min = String(cfg.wMin); wEl.max = String(cfg.wMax); wEl.step = String(cfg.wStep); wEl.value = String(cfg.wDef);
+        wnEl.min = String(cfg.wMin); wnEl.max = String(cfg.wMax); wnEl.step = String(cfg.wStep); wnEl.value = String(cfg.wDef);
+      }
+      if (eEl && enEl) {
+        eEl.min = String(cfg.eMin); eEl.max = String(cfg.eMax); eEl.step = String(cfg.eStep); eEl.value = String(cfg.eDef);
+        enEl.min = String(cfg.eMin); enEl.max = String(cfg.eMax); enEl.step = String(cfg.eStep); enEl.value = String(cfg.eDef);
+      }
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    onEl("affElutionMode", "change", function() {
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
     });
     onEl("affKd", "input", renderActiveVLab);
 
