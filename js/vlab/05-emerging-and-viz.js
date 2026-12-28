@@ -5494,31 +5494,6 @@ const emSimState = {
     };
   }
 
-  function drawShadedBead(ctx, bx, by, br, gridColor, poreScale) {
-    const grad = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.15, bx, by, br);
-    grad.addColorStop(0, ptState.darkMode ? "rgba(203, 213, 225, 0.30)" : "rgba(255, 255, 255, 0.95)");
-    grad.addColorStop(1, ptState.darkMode ? "rgba(71, 85, 105, 0.32)" : "rgba(203, 213, 225, 0.72)");
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = gridColor;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    if (poreScale > 0) {
-      ctx.save();
-      ctx.beginPath(); ctx.arc(bx, by, br - 1.5, 0, Math.PI * 2); ctx.clip();
-      ctx.strokeStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.30)" : "rgba(37, 99, 235, 0.22)";
-      ctx.lineWidth = Math.max(1.1, 1.9 * poreScale);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(bx - br * 0.75, by - br * 0.22);
-      ctx.bezierCurveTo(bx - br * 0.2, by + br * 0.35, bx + br * 0.2, by - br * 0.35, bx + br * 0.75, by + br * 0.18);
-      ctx.moveTo(bx - br * 0.45, by + br * 0.48);
-      ctx.quadraticCurveTo(bx + br * 0.05, by - br * 0.15, bx + br * 0.55, by + br * 0.42);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
   function getPackedBeads(colX, colW, colY, colH, rows, cols) {
     const out = [];
     for (let r = 0; r < rows; r++) {
@@ -5782,7 +5757,8 @@ const emSimState = {
 
     // Bottom Collector Tubes (leave space at bottom-right for fx button)
     const rackW = colW - 44;
-    const tubeY = colY + colH + 10, tubeH = 32, tubeW = Math.min(82, (rackW - 16) / 3);
+    // const tubeY = colY + colH + 10, tubeH = 32, tubeW = Math.min(82, (rackW - 16) / 3);
+    const tubeW = Math.min(82, (rackW - 16) / 3);
     const tubeStart = colX + (rackW - (tubeW * 3 + 16)) / 2;
     [
       { lbl: "Flow-Thru", fill: stIdx >= 0 ? "#64748b" : null, x: tubeStart },
