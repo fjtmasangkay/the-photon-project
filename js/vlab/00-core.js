@@ -7,6 +7,8 @@
     active: "titration",
     bioSub: "carbs",
     envSub: "watershed",
+    specSub: "uvvis",
+    chromSub: "tlc_hplc",
     titTimer: null,
     chromTimer: null,
     chromProgress: 1.0,
@@ -151,8 +153,16 @@
 
   const VLAB_META_MAP = {
     titration:  { hub: "analytical",   short: "Titration" },
-    beer:       { hub: "analytical",   short: "UV-Vis" },
-    chrom:      { hub: "analytical",   short: "Chromatography" },
+    beer: {
+      uvvis:      { hub: "analytical", short: "UV-Vis",       full: "Spectroscopy — UV-Vis" },
+      ftir_raman: { hub: "analytical", short: "FTIR + Raman", full: "Spectroscopy — FTIR + Raman" }
+    },
+    chrom: {
+      tlc_hplc:   { hub: "analytical", short: "TLC & HPLC",   full: "Chromatography — TLC & HPLC" },
+      gc:         { hub: "analytical", short: "GC",           full: "Gas Chromatography (GC)" },
+      sec:        { hub: "analytical", short: "SEC",          full: "Gel Filtration (SEC)" },
+      affinity:   { hub: "analytical", short: "Affinity",     full: "Affinity Chromatography" }
+    },
     speciation: { hub: "analytical",   short: "Speciation" },
     kinetics:   { hub: "physinorg",    short: "Kinetics" },
     phase:      { hub: "physinorg",    short: "Phase Diagram" },
@@ -183,6 +193,18 @@
     stopAllVLabAnimations();
     resetVLabViewport();
     vlabState.active = labId;
+
+    if (labId === "beer") {
+      const targetSpec = subId || vlabState.specSub || "uvvis";
+      vlabState.specSub = targetSpec;
+      ["uvvis", "ftir_raman"].forEach(function(id) {
+        const p = document.getElementById("specPanel-" + id);
+        if (p) p.style.display = id === targetSpec ? "block" : "none";
+      });
+    } else if (labId === "chrom") {
+      const targetChrom = subId || vlabState.chromSub || "tlc_hplc";
+      vlabState.chromSub = targetChrom;
+    }
 
     if (labId === "biomolecules") {
       const targetBio = subId || vlabState.bioSub || "carbs";
@@ -229,9 +251,13 @@
     if (eqPop) eqPop.classList.remove("open");
     if (eqBtn) { eqBtn.classList.remove("open"); eqBtn.setAttribute("aria-expanded", "false"); }
     
-    const activeSub = labId === "biomolecules"
-      ? vlabState.bioSub
-      : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null));
+    const activeSub = labId === "beer"
+      ? vlabState.specSub
+      : (labId === "chrom"
+        ? vlabState.chromSub
+        : (labId === "biomolecules"
+          ? vlabState.bioSub
+          : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null))));
     
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
@@ -251,6 +277,10 @@
       const matchSub = !item.dataset.vlabSub || item.dataset.vlabSub === activeSub;
       item.classList.toggle("active", matchLab && matchSub);
     });
+      document.querySelectorAll("#vlabTabs .subtab-flyout-trigger").forEach(function(trig) {
+      const grp = trig.closest(".subtab-flyout-group");
+      trig.classList.toggle("has-active", Boolean(grp && grp.querySelector(".subtab-dropdown-item.active")));
+    });
 
     ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation", "emerging"].forEach(function(id) {
       const ctrl = document.getElementById("vlabControls-" + id);
@@ -269,7 +299,7 @@
 
     const burBox = document.getElementById("buretteVisualBox");
     if (burBox) {
-      const showStage = labId === "titration" || labId === "beer" || labId === "speciation";
+      const showStage = labId === "titration" || (labId === "beer" && vlabState.specSub === "uvvis") || labId === "speciation";
       burBox.style.display = showStage ? "flex" : "none";
     }
     const magBtnEl = document.getElementById("buretteMagBtn");
