@@ -5324,6 +5324,8 @@
                 <select id="vlabExportFormatSelect" class="mol-export-select" aria-label="Virtual Lab Export Format">
                   <option value="png" selected>PNG (Plot)</option>
                   <option value="csv">CSV (Data)</option>
+                  <option value="xyz" hidden disabled>XYZ (3D Coords)</option>
+                  <option value="xyz_traj" hidden disabled>XYZ (Trajectory)</option>
                 </select>
                 <button type="button" class="tool-chip" id="vlabExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
                   <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -6389,6 +6391,10 @@
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowForces" checked> Forces</label>
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowHb" checked> H-Bonds</label>
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowCharges"> Charges δ±</label>
+              </div>
+              <div id="emCompReplayBox" class="slider-group" style="margin-bottom:10px;">
+                <div class="slider-header"><span>Trajectory Replay</span><span class="mono" id="emCompReplayLbl" style="font-size:0.72rem;color:var(--text-muted);">Live</span></div>
+                <input type="range" id="emCompReplay" min="0" max="0" step="1" value="0">
               </div>
               <div style="display:flex;gap:6px;margin-bottom:10px;">
                 <button type="button" class="secondary-btn" id="emCompDistortBtn" style="flex:1;">Strain / Perturb</button>
