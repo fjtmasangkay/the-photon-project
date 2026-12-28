@@ -6337,7 +6337,7 @@
               <div class="field-group">
                 <label for="emCompMode">Simulation Mode</label>
                 <select id="emCompMode" class="input-box">
-                  <option value="opt" selected>Geometry Optimization (Damped FIRE)</option>
+                  <option value="opt" selected>Geometry Optimization (3D FIRE)</option>
                   <option value="md">Molecular Dynamics (Velocity-Verlet)</option>
                 </select>
               </div>
@@ -6353,21 +6353,44 @@
                 <div class="field-group">
                   <label for="emCompSolv">Environment</label>
                   <select id="emCompSolv" class="input-box">
-                    <option value="vacuum" selected>Gas Phase (Vacuum)</option>
-                    <option value="water">Implicit H₂O (ε = 78.4)</option>
+                    <option value="vacuum" selected>Vacuum (ε = 1.0)</option>
+                    <option value="chloroform">CHCl₃ (ε = 4.8)</option>
+                    <option value="ethanol">Ethanol (ε = 24.5)</option>
+                    <option value="water">Water (ε = 78.4)</option>
+                    <option value="custom">Custom ε</option>
                   </select>
                 </div>
               </div>
-              <div id="emCompTempBox" class="slider-group" style="display:none;">
-                <div class="slider-header"><span>Thermostat Temp. (K)</span><input type="number" id="emCompTempNum" class="num-inline" min="50" max="600" step="10" value="300"></div>
-                <input type="range" id="emCompTemp" min="50" max="600" step="10" value="300">
+              <div class="slider-group">
+                <div class="slider-header"><span>Dielectric Constant (ε)</span><input type="number" id="emCompEpsNum" class="num-inline" min="1.0" max="80.0" step="0.5" value="1.0"></div>
+                <input type="range" id="emCompEps" min="1.0" max="80.0" step="0.5" value="1.0">
+              </div>
+              <div id="emCompMdBox" style="display:none;">
+                <div class="field-group">
+                  <label for="emCompEns">MD Ensemble</label>
+                  <select id="emCompEns" class="input-box">
+                    <option value="nvt" selected>NVT (Canonical Thermostat)</option>
+                    <option value="nve">NVE (Microcanonical Const. E)</option>
+                  </select>
+                </div>
+                <div id="emCompTempWrap" class="slider-group">
+                  <div class="slider-header"><span>Target Temp. (K)</span><input type="number" id="emCompTempNum" class="num-inline" min="50" max="600" step="10" value="300"></div>
+                  <input type="range" id="emCompTemp" min="50" max="600" step="10" value="300">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Time-Step Δt (fs)</span><input type="number" id="emCompDtNum" class="num-inline" min="0.5" max="5.0" step="0.25" value="1.0"></div>
+                  <input type="range" id="emCompDt" min="0.5" max="5.0" step="0.25" value="1.0">
+                </div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.74rem;font-weight:600;margin-bottom:10px;">
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowForces" checked> Forces</label>
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowHb" checked> H-Bonds</label>
                 <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowCharges"> Charges δ±</label>
               </div>
-              <button type="button" class="secondary-btn" id="emCompDistortBtn" style="width:100%;margin-bottom:10px;">Apply Steric Strain / Perturb</button>
+              <div style="display:flex;gap:6px;margin-bottom:10px;">
+                <button type="button" class="secondary-btn" id="emCompDistortBtn" style="flex:1;">Strain / Perturb</button>
+                <button type="button" class="secondary-btn" id="emCompResetCamBtn">Reset View</button>
+              </div>
             </div>
             <div id="emPanel-nano" style="display:none;">
               <div class="field-group">
