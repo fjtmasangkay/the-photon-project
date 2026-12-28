@@ -456,10 +456,10 @@ const VR_PRESETS = {
       bands: [
         { wn: 3062, ir: 0.00, raman: 0.72, rho: 0.14, w: 12, mode: "A₁g C–H sym. stretch (Raman)", tag: "" },
         { wn: 3038, ir: 0.56, raman: 0.00, rho: 0.75, w: 14, mode: "E₁u C–H stretch (IR)", tag: "" },
-        { wn: 1596, ir: 0.00, raman: 0.36, rho: 0.75, mode: "E₂g Ring C=C (Raman)", tag: "" },
-        { wn: 1479, ir: 0.68, raman: 0.00, rho: 0.75, mode: "E₁u Ring C=C (IR)", tag: "" },
-        { wn: 1178, ir: 0.00, raman: 0.32, rho: 0.75, mode: "E₂g C–H bend (Raman)", tag: "" },
-        { wn: 1036, ir: 0.45, raman: 0.00, rho: 0.75, mode: "E₁u C–H bend (IR)", tag: "" },
+        { wn: 1596, ir: 0.00, raman: 0.36, rho: 0.75, w: 12, mode: "E₂g Ring C=C (Raman)", tag: "" },
+        { wn: 1479, ir: 0.68, raman: 0.00, rho: 0.75, w: 14, mode: "E₁u Ring C=C (IR)", tag: "" },
+        { wn: 1178, ir: 0.00, raman: 0.32, rho: 0.75, w: 12, mode: "E₂g C–H bend (Raman)", tag: "" },
+        { wn: 1036, ir: 0.45, raman: 0.00, rho: 0.75, w: 14, mode: "E₁u C–H bend (IR)", tag: "" },
         { wn: 992,  ir: 0.00, raman: 0.98, rho: 0.03, w: 9,  mode: "A₁g Ring breathing (Raman)", tag: "" },
         { wn: 673,  ir: 0.94, raman: 0.00, rho: 0.75, w: 12, mode: "A₂u C–H oop wag (IR)", tag: "" },
         { wn: 606,  ir: 0.00, raman: 0.28, rho: 0.75, w: 10, mode: "E₂g Ring deform (Raman)", tag: "" }
@@ -592,12 +592,14 @@ const VR_PRESETS = {
       let a = 0.015;
       sample.bands.forEach(function(b) {
         if (b.ir > 0) {
-          const g = b.w + gammaAdd;
+          const bw = typeof b.w === "number" ? b.w : 14;
+          const g = bw + gammaAdd;
           a += b.ir * 1.15 * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
         }
       });
       extraIrBands.forEach(function(b) {
-        const g = b.w + gammaAdd;
+        const bw = typeof b.w === "number" ? b.w : 14;
+        const g = bw + gammaAdd;
         a += b.ir * 0.9 * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
       });
       return Math.min(2.2, a);
@@ -610,7 +612,8 @@ const VR_PRESETS = {
         const absW = Math.abs(w);
         sample.bands.forEach(function(b) {
           if (b.raman > 0 && b.wn <= 1250) {
-            const g = b.w + gammaAdd * 0.7;
+            const bw = typeof b.w === "number" ? b.w : 12;
+            const g = bw + gammaAdd * 0.7;
             const lor = (g * g) / ((absW - b.wn) * (absW - b.wn) + g * g);
             if (w >= 0) {
               val += b.raman * effLaserDisp * lor;
@@ -629,13 +632,14 @@ const VR_PRESETS = {
       }
       sample.bands.forEach(function(b) {
         if (b.raman > 0) {
-          const g = b.w + gammaAdd * 0.7;
+          const bw = typeof b.w === "number" ? b.w : 12;
+          const g = bw + gammaAdd * 0.7;
           val += b.raman * effLaserDisp * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
         }
       });
       return Math.min(1.25, val);
     }
-
+      
     return {
       presetKey: presetKey, sample: sample, viewMode: viewMode, irYMode: irYMode,
       resCm: resCm, tieLines: tieLines, atmBg: atmBg, aqMode: aqMode,
@@ -752,10 +756,12 @@ const VR_PRESETS = {
     ctx.fillRect(toX(1500), padT, toX(100) - toX(1500), plotH);
 
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
-    ctx.textAlign = "center";
     [4000, 3500, 3000, 2500, 2000, 1500, 1000, 400, 100].forEach(function(w) {
       const x = toX(w);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      if (w === 4000) ctx.textAlign = "left";
+      else if (w === 100) ctx.textAlign = "right";
+      else ctx.textAlign = "center";
       ctx.fillText(String(w), x, padT + plotH + 15);
     });
     ctx.textAlign = "left";
