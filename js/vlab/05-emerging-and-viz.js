@@ -1060,6 +1060,7 @@ const emSimState = {
         emSimState.phase = (emSimState.phase + dt * 1.4) % (Math.PI * 2);
         if (vlabState.active === "biomolecules" && typeof stepBioViz === "function") stepBioViz(dt);
         else if ((vlabState.active === "soil" || vlabState.active === "envchem") && typeof stepEnvSoilViz === "function") stepEnvSoilViz(dt);
+        else if (vlabState.active === "chrom" && vlabState.chromSub === "affinity" && typeof stepAffViz === "function") stepAffViz(dt);
       }
       vlabState.isRafRender = true;
       renderActiveVLab();
@@ -5490,6 +5491,223 @@ const emSimState = {
       }
       updateSmogHourFromPointer(px, envSoilVizState.smogDragFromSlider ? sliderY : by + 10);
       return true;
+    };
+  }
+
+  const affVizState = {
+    ready: false,
+    stage: 0, // 0..3 continuous cycle (0-1 Load, 1-2 Wash, 2-3 Elute)
+    autoCycle: true,
+    mols: [],
+    eluents: []
+  };
+
+  function initAffViz() {
+    affVizState.ready = true;
+    affVizState.stage = 0.2;
+    affVizState.mols = [];
+    for (let i = 0; i < 18; i++) {
+      const kind = i % 3 === 0 ? "host" : (i % 3 === 1 ? "imp" : "target");
+      affVizState.mols.push({
+        kind: kind,
+        x: 0.22 + ((i * 0.17) % 0.56),
+        y: (i * 0.11) % 1,
+        spd: 0.20 + (i % 4) * 0.04,
+        slot: i % 6
+      });
+    }
+    affVizState.eluents = [];
+    for (let i = 0; i < 14; i++) {
+      affVizState.eluents.push({ x: 0.20 + ((i * 0.21) % 0.60), y: (i * 0.13) % 1, spd: 0.34 + (i % 3) * 0.05 });
+    }
+  }
+
+  function stepAffViz(dt) {
+    if (!affVizState.ready) initAffViz();
+    if (affVizState.autoCycle) {
+      affVizState.stage = (affVizState.stage + dt * 0.22) % 3.0;
+    }
+    const stIdx = Math.floor(affVizState.stage);
+    affVizState.mols.forEach(function(m) {
+      if (m.kind === "host" || (m.kind === "imp" && stIdx >= 1) || (m.kind === "target" && stIdx === 2)) {
+        m.y += m.spd * dt;
+        if (m.y > 1.0) m.y = 0.04;
+      }
+    });
+    affVizState.eluents.forEach(function(el) {
+      el.y += el.spd * dt;
+      if (el.y > 1.0) el.y = 0.02;
+    });
+  }
+
+  function renderAffViz(ctx, W, H, textColor, gridColor) {
+    if (!affVizState.ready) initAffViz();
+    const af = computeAffinityData();
+    const stIdx = Math.floor(affVizState.stage);
+    const stNames = ["1. Load / Flow-Through", "2. Wash Buffer", "3. Competitive / pH Elution"];
+    const now = performance.now();
+
+    if (!vlabState.isRafRender || now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const badge = af.targPrematureWash > 0.25
+        ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Harsh Wash — Target Lost</span>"
+        : (af.purityPct < 88 ? '<span class="lab-status-pill warn">Weak Wash — Impurity Carryover</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " " + stNames[stIdx] + "</span>");
+      document.getElementById("affReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Stage View</span>' + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + '%</div><div class="res-metric-sub">' + af.sys.name + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + '%</div><div class="res-metric-sub">K<sub>d</sub> = ' + af.kdUm.toFixed(1) + " µM</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>" + af.sys.name + ":</strong> " + stNames[stIdx] + "</span>" +
+        '<span class="mono">Purity ' + af.purityPct.toFixed(1) + "% • Yield " + af.yieldPct.toFixed(1) + "%</span>"
+      );
+    }
+
+    document.getElementById("labConceptTitle").textContent = "Lock-and-Key Capture & Competitive Displacement";
+    document.getElementById("labConceptText").textContent =
+      "Immobilized " + af.sys.resLbl + " ligands capture " + af.sys.tagLbl + "-tagged target proteins while untagged host proteins wash straight through; click Load / Wash / Elute tabs below to inspect any stage.";
+
+    const colX = Math.max(24, W * 0.24), colW = Math.min(260, W * 0.52);
+    const colY = 30, colH = H - 104;
+    const beads = [
+      [0.26, 0.22], [0.72, 0.24],
+      [0.48, 0.46], [0.24, 0.68],
+      [0.74, 0.70], [0.50, 0.88]
+    ];
+
+    ctx.fillStyle = stIdx === 2 ? "rgba(168, 85, 247, 0.08)" : (stIdx === 1 ? "rgba(245, 158, 11, 0.07)" : "rgba(56, 189, 248, 0.07)");
+    ctx.fillRect(colX, colY, colW, colH);
+    ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+    ctx.strokeRect(colX, colY, colW, colH);
+
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText(af.sys.name + " Resin Column — " + stNames[stIdx], colX, colY - 8);
+
+    // Draw porous agarose beads + surface ligands
+    beads.forEach(function(b) {
+      const bx = colX + b[0] * colW, by = colY + b[1] * colH;
+      const br = Math.min(24, colW * 0.11);
+      ctx.fillStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.22)" : "rgba(226, 232, 240, 0.85)";
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      for (let a = 0; a < 4; a++) {
+        const ang = (a * Math.PI) / 2 + 0.35;
+        const lx = bx + Math.cos(ang) * (br + 5), ly = by + Math.sin(ang) * (br + 5);
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx + Math.cos(ang) * br, by + Math.sin(ang) * br); ctx.lineTo(lx, ly); ctx.stroke();
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(lx, ly, 3.0, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // Eluent molecules during Wash (low) or Elute (high)
+    if (stIdx >= 1) {
+      const nElu = stIdx === 2 ? Math.round((af.elutePct / 100) * 14) : Math.round((af.washPct / 80) * 6);
+      affVizState.eluents.slice(0, nElu).forEach(function(el) {
+        ctx.fillStyle = "#a855f7";
+        ctx.beginPath(); ctx.arc(colX + el.x * colW, colY + el.y * colH, 3.4, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Protein molecules (Host = gray, Weak Impurity = amber, Target = green)
+    affVizState.mols.forEach(function(m) {
+      const b = beads[m.slot];
+      const bx = colX + b[0] * colW, by = colY + b[1] * colH;
+      const br = Math.min(24, colW * 0.11);
+      const isBoundImp = m.kind === "imp" && (stIdx === 0 || (stIdx === 1 && af.impCarryToElute > 0.35));
+      const isBoundTarg = m.kind === "target" && (stIdx === 0 || (stIdx === 1 && af.targPrematureWash < 0.35) || (stIdx === 2 && af.targEluteEff < 0.35));
+
+      let mx, my;
+      if (isBoundImp || isBoundTarg) {
+        const ang = (m.slot % 4) * (Math.PI / 2) + 0.35;
+        mx = bx + Math.cos(ang) * (br + 10);
+        my = by + Math.sin(ang) * (br + 10);
+      } else {
+        mx = colX + m.x * colW;
+        my = colY + 12 + m.y * (colH - 24);
+      }
+      ctx.fillStyle = m.kind === "host" ? "#64748b" : (m.kind === "imp" ? "#d97706" : "#16a34a");
+      ctx.beginPath(); ctx.arc(mx, my, m.kind === "target" ? 6.2 : 4.8, 0, Math.PI * 2); ctx.fill();
+      if (m.kind === "target") {
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(mx - 2, my - 2, 4, 4);
+      }
+    });
+
+    // Bottom Collector Tubes (FT, Wash, Elute)
+    const tubeY = colY + colH + 10, tubeH = 32, tubeW = Math.min(72, colW * 0.30);
+    [
+      { lbl: "Flow-Thru", fill: stIdx >= 0 ? "#64748b" : null, x: colX },
+      { lbl: "Wash",      fill: stIdx >= 1 ? (af.targPrematureWash > 0.25 ? "#16a34a" : "#d97706") : null, x: colX + colW * 0.35 },
+      { lbl: "Elution",   fill: stIdx === 2 ? (af.purityPct < 88 ? "#d97706" : "#16a34a") : null, x: colX + colW * 0.70 }
+    ].forEach(function(tb, idx) {
+      ctx.strokeStyle = stIdx === idx ? "#7b1113" : gridColor;
+      ctx.lineWidth = stIdx === idx ? 2 : 1.2;
+      ctx.strokeRect(tb.x, tubeY, tubeW, tubeH);
+      if (tb.fill) {
+        ctx.fillStyle = tb.fill;
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(tb.x + 2, tubeY + 10, tubeW - 4, tubeH - 12);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(tb.lbl, tb.x + tubeW / 2, tubeY + tubeH - 6);
+    });
+    ctx.textAlign = "left";
+
+    // Clickable Stage Buttons on Right
+    const btnX = colX + colW + 16, btnW = Math.max(66, W - btnX - 16), btnH = 26;
+    const stageBtns = [
+      { label: "1. Load", st: 0.3 },
+      { label: "2. Wash", st: 1.3 },
+      { label: "3. Elute", st: 2.3 },
+      { label: affVizState.autoCycle ? "Auto ✓" : "↻ Auto", st: -1 }
+    ];
+    if (btnW >= 54) {
+      stageBtns.forEach(function(sb, i) {
+        const by = colY + i * (btnH + 8);
+        const active = sb.st < 0 ? affVizState.autoCycle : (stIdx === i);
+        ctx.fillStyle = active ? "rgba(123, 17, 19, 0.16)" : (ptState.darkMode ? "rgba(30,41,59,0.7)" : "rgba(241,245,249,0.9)");
+        ctx.strokeStyle = active ? "#7b1113" : gridColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(btnX, by, btnW, btnH, 6); else ctx.rect(btnX, by, btnW, btnH);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(sb.label, btnX + btnW / 2, by + 16);
+      });
+      ctx.textAlign = "left";
+    }
+
+    drawLegendPill(ctx, colX, colY + colH, colW, [
+      { color: "#64748b", label: "Host" },
+      { color: "#d97706", label: "Imp." },
+      { color: "#16a34a", label: af.sys.tagLbl },
+      { color: "#a855f7", label: af.sys.eluentName }
+    ], textColor);
+
+    vlabState.clickSolver = function(px, py) {
+      if (px >= btnX && px <= btnX + btnW) {
+        stageBtns.forEach(function(sb, i) {
+          const by = colY + i * (btnH + 8);
+          if (py >= by && py <= by + btnH) {
+            if (sb.st < 0) {
+              affVizState.autoCycle = true;
+              vlabState.animPlaying = true;
+              syncEmPlayBtn();
+              startVLabLoop();
+            } else {
+              affVizState.autoCycle = false;
+              affVizState.stage = sb.st;
+            }
+            renderActiveVLab();
+          }
+        });
+      }
     };
   }
 
