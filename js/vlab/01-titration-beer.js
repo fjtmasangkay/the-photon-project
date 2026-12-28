@@ -667,16 +667,16 @@ const VR_PRESETS = {
         '<span class="res-metric-label" style="margin:0;">Selection Rules</span>' + badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">IR vs. Raman Bands</div><div class="res-metric-val">' + (irOnlyCnt + bothCnt) + " / " + (ramOnlyCnt + bothCnt) + '</div><div class="res-metric-sub">Res. ' + d.resCm + " cm⁻¹ • Cutoff 400 cm⁻¹</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">IR vs. Raman Bands</div><div class="res-metric-val">' + (irOnlyCnt + bothCnt) + " / " + (ramOnlyCnt + bothCnt) + '</div><div class="res-metric-sub">Resolution: ' + d.resCm + " cm⁻¹</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">' + (vm === "antistokes" ? ("I_AS / I_S (" + asSampleWn + ")") : "Raman Laser (λ₀)") + '</div><div class="res-metric-val">' + (vm === "antistokes" ? (boltzPct.toFixed(1) + "%") : (d.laserNm + " nm")) + '</div><div class="res-metric-sub">' + (vm === "antistokes" ? ("T = " + d.tempK + " K") : ("Scatter: " + d.laserScale.toFixed(2) + "×" + (d.fluoro && d.laserNm === 532 ? " • Fluoro Bg" : ""))) + "</div></div>" +
       "</div>" +
       '<div class="res-note">' + d.sample.note + "</div>";
 
     setLabDynamicEq(
-      "<span><strong>IR:</strong> Δμ ≠ 0 (4000–400 cm⁻¹) &nbsp;|&nbsp; <strong>Raman:</strong> Δα ≠ 0 (I ∝ 1/λ₀⁴)</span>" +
+      "<span><strong>IR:</strong> Δμ ≠ 0 &nbsp;|&nbsp; <strong>Raman:</strong> Δα ≠ 0 (I ∝ 1/λ₀⁴)</span>" +
       '<span class="mono">I<sub>AS</sub>/I<sub>S</sub> = e<sup>−hcν̃/kT</sup></span>'
     );
-
+      
     setLabChallenge(
       "Select <strong>CO₂ (Mutual Excl.)</strong> to see zero shared bands in Dual view, or switch to <strong>Ethanol</strong> + <strong>Aqueous (H₂O)</strong> to watch water blind IR while Raman stays clear.",
       "Load CO₂ Mutual Exclusion",
@@ -691,7 +691,7 @@ const VR_PRESETS = {
     document.getElementById("labConceptText").textContent =
       "IR detects dipole changes down to the ~400 cm⁻¹ KBr cutoff; Raman detects polarizable symmetric/heavy-atom modes down to 100 cm⁻¹ and is unaffected by H₂O. Hover any band to inspect its vibrational mode and depolarization ratio ρ.";
 
-    const padL = 48, padR = 20, padT = 24, padB = 38;
+    const padL = 46, padR = 36, padT = 26, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const irCol = ptState.darkMode ? "#4ade80" : "#15803d";
     const ramCol = ptState.darkMode ? "#f87171" : "#dc2626";
@@ -787,20 +787,39 @@ const VR_PRESETS = {
       ctx.setLineDash([2.5, 3]);
       ctx.strokeStyle = tieCol;
       ctx.lineWidth = 1.6;
-      bands.forEach(function(b) {
-        if (b.wn >= 400 && b.ir >= 0.08 && b.raman >= 0.08) {
-          const x = toX(b.wn);
-          const y1 = toIrY(d.evalIrAbs(b.wn));
-          const y2 = toRamY(d.evalRaman(b.wn));
-          ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
-          if (b.tag) {
-            ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-            ctx.fillText(b.tag, x, padT + plotH * 0.50 + 3);
+      const shared = bands.filter(function(b) { return b.wn >= 400 && b.ir >= 0.08 && b.raman >= 0.08; })
+        .slice().sort(function(a, b) { return toX(a.wn) - toX(b.wn); });
+      let lastTagX = -999, lastTagStr = "";
+      const tagLabels = [];
+      shared.forEach(function(b) {
+        const x = toX(b.wn);
+        const y1 = toIrY(d.evalIrAbs(b.wn));
+        const y2 = toRamY(d.evalRaman(b.wn));
+        ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+        if (b.tag) {
+          const tooClose = Math.abs(x - lastTagX) < 38;
+          if (!(tooClose && b.tag === lastTagStr)) {
+            const yOff = tooClose ? 13 : 0;
+            tagLabels.push({ x: x, y: padT + plotH * 0.50 + yOff, tag: b.tag });
+            lastTagX = x;
+            lastTagStr = b.tag;
           }
         }
       });
+      ctx.setLineDash([]);
+      ctx.font = "700 8.5px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      tagLabels.forEach(function(tl) {
+        const tw = ctx.measureText(tl.tag).width + 8;
+        ctx.fillStyle = ptState.darkMode ? "rgba(11, 17, 32, 0.85)" : "rgba(248, 250, 252, 0.88)";
+        ctx.fillRect(tl.x - tw / 2, tl.y - 6, tw, 12);
+        ctx.fillStyle = textColor;
+        ctx.fillText(tl.tag, tl.x, tl.y);
+      });
       ctx.restore();
       ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
     }
 
     // Plot IR curve (4000 -> 400 cm-1)
@@ -820,13 +839,12 @@ const VR_PRESETS = {
       ctx.stroke();
       if (vm === "ftir") vlabState.ghostCandidate = { lab: "beer", label: "Baseline IR", points: irPts };
 
-      // 400 cm-1 KBr cutoff marker
       const x400 = toX(400);
       ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(148,163,184,0.65)";
       ctx.beginPath(); ctx.moveTo(x400, irTop); ctx.lineTo(x400, irTop + irH); ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
-      ctx.fillText("IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")", padL + 6, irTop + 12);
+      ctx.fillStyle = irCol; ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")", padL + 4, 14);
     }
 
     // Plot Raman curve (4000 -> 100 cm-1)
@@ -844,13 +862,15 @@ const VR_PRESETS = {
       ctx.stroke();
       if (vm === "raman") vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: ramPts };
 
-      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
-      ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 6, ramTop + 12);
+      ctx.fillStyle = ramCol; ctx.font = "700 9.5px Inter, sans-serif";
+      if (vm === "dual") ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 68, 14);
+      else ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 4, 14);
     }
 
-    ctx.fillStyle = "rgba(100,116,139,0.75)"; ctx.font = "600 8.5px Inter, sans-serif";
-    ctx.fillText("Fingerprint", toX(1470), padT + 11);
-
+    ctx.fillStyle = "rgba(100,116,139,0.85)"; ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.fillText("Fingerprint (<1500)", toX(100), 14);
+    ctx.textAlign = "left";
+      
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const hw = Math.max(minW, Math.min(maxW, maxW - ((px - padL) / plotW) * (maxW - minW)));
