@@ -1170,6 +1170,13 @@
     ["emGreenSolvent", "emGreenLight", "emGreenCat"].forEach(function(id) {
       onEl(id, "change", onEmParamChange);
     });
+    onEl("emGreenRespikeBtn", "click", function() {
+      emSimState.photoC = 1.0;
+      emSimState.photoHistory = [{ t: 0, c: 1.0 }];
+      emSimState.photoDyes.forEach(function(d) { d.fade = 1.0; });
+      onEmParamChange();
+    });
+
     onEl("emCbMode", "change", function() {
       const isClick = document.getElementById("emCbMode").value === "click";
       document.getElementById("emCbClickBox").style.display = isClick ? "block" : "none";
@@ -1177,8 +1184,15 @@
       resetEmSimulation();
       onEmParamChange();
     });
-    onEl("emCbClickType", "change", function() { resetEmSimulation(); onEmParamChange(); });
+    onEl("emCbClickType", "change", function() {
+      const thptaWrap = document.getElementById("emCbThptaWrap");
+      if (thptaWrap) thptaWrap.style.display = document.getElementById("emCbClickType").value === "cuaac" ? "flex" : "none";
+      resetEmSimulation();
+      onEmParamChange();
+    });
     onEl("emCbEnv", "change", function() { resetEmSimulation(); onEmParamChange(); });
+    onEl("emCbThpta", "change", function() { resetEmSimulation(); onEmParamChange(); });
+    onEl("emCbResetRxnBtn", "click", function() { resetEmSimulation(); onEmParamChange(); });
     bindRangeAndNumber("emCbProbe", "emCbProbeNum", onEmParamChange);
     bindRangeAndNumber("emCbDose", "emCbDoseNum", onEmParamChange);
     onEl("emCbLinker", "change", onEmParamChange);
