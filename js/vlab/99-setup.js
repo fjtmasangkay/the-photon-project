@@ -331,6 +331,12 @@
           for (let v = 0; v <= 30; v += 0.5) {
             rows.push(v.toFixed(1) + "," + af.signalAt(v).toFixed(4) + "," + af.eluentAt(v).toFixed(2));
           }
+        } else if (vlabState.chromSub === "sec" && typeof computeSecData === "function") {
+          const sc = computeSecData();
+          rows.push("Species,MW_kDa,Kav,Elution_Vol_mL");
+          sc.peaks.forEach(function(pk) {
+            rows.push('"' + pk.name + '",' + pk.mw + "," + pk.kav.toFixed(4) + "," + pk.ve.toFixed(3));
+          });
         } else {
           const cd = computeChromData();
           rows.push("Analyte,Polarity_Index,Elution_Mode,TLC_Rf,Retention_Time_min");
@@ -886,6 +892,18 @@
       });
     });
     onEl("affKd", "input", renderActiveVLab);
+
+    bindRangeAndNumber("secUnkMw", "secUnkMwNum", renderActiveVLab);
+    ["secResin", "secColVol", "secOligo"].forEach(function(id) {
+      onEl(id, "change", function() {
+        if (id === "secResin" || id === "secColVol") {
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+        }
+        renderActiveVLab();
+      });
+    });
+    onEl("secFlow", "input", renderActiveVLab);
 
     bindRangeAndNumber("kinK", "kinKNum", renderActiveVLab);
     bindRangeAndNumber("kinTemp", "kinTempNum", renderActiveVLab);
