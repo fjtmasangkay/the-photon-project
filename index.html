@@ -6430,7 +6430,7 @@
               <div class="field-group">
                 <label for="emCbMode">Mechanism</label>
                 <select id="emCbMode" class="input-box">
-                  <option value="click" selected>Bioorthogonal Click (CuAAC vs. SPAAC)</option>
+                  <option value="click" selected>Bioorthogonal Click (CuAAC / SPAAC / IEDDA)</option>
                   <option value="protac">PROTAC Degradation &amp; Hook Effect</option>
                 </select>
               </div>
@@ -6441,6 +6441,7 @@
                     <select id="emCbClickType" class="input-box">
                       <option value="cuaac" selected>CuAAC (Cu⁺ + Alkyne)</option>
                       <option value="spaac">SPAAC (DBCO, Cu-Free)</option>
+                      <option value="iedda">IEDDA (Tetrazine–TCO)</option>
                     </select>
                   </div>
                   <div class="field-group">
@@ -6451,21 +6452,26 @@
                     </select>
                   </div>
                 </div>
+                <label id="emCbThptaWrap" style="display:flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                  <input type="checkbox" id="emCbThpta"> <span>THPTA Ligand (Scavenges Cu⁺ ROS)</span>
+                </label>
                 <div class="slider-group">
                   <div class="slider-header"><span>Probe Conc. (%)</span><input type="number" id="emCbProbeNum" class="num-inline" min="20" max="100" step="5" value="70"></div>
                   <input type="range" id="emCbProbe" min="20" max="100" step="5" value="70">
                 </div>
+                <button type="button" class="secondary-btn" id="emCbResetRxnBtn" style="width:100%;margin-bottom:10px;">Re-dose Unlabeled Targets</button>
               </div>
               <div id="emCbProtacBox" style="display:none;">
                 <div class="slider-group">
-                  <div class="slider-header"><span>PROTAC Dose (%)</span><input type="number" id="emCbDoseNum" class="num-inline" min="5" max="100" step="5" value="25"></div>
-                  <input type="range" id="emCbDose" min="5" max="100" step="5" value="25">
+                  <div class="slider-header"><span>PROTAC Dose (%)</span><input type="number" id="emCbDoseNum" class="num-inline" min="5" max="100" step="5" value="30"></div>
+                  <input type="range" id="emCbDose" min="5" max="100" step="5" value="30">
                 </div>
                 <div class="field-group">
-                  <label for="emCbLinker">Linker Cooperativity</label>
+                  <label for="emCbLinker">Linker Cooperativity (α)</label>
                   <select id="emCbLinker" class="input-box">
-                    <option value="opt" selected>Optimal Linker (α &gt; 1)</option>
-                    <option value="poor">Steric Clash (α &lt; 1)</option>
+                    <option value="opt" selected>Positive Coop. (α = 20)</option>
+                    <option value="neutral">Neutral Linker (α = 3.0)</option>
+                    <option value="poor">Steric Clash (α = 0.4)</option>
                   </select>
                 </div>
               </div>
@@ -6502,6 +6508,7 @@
                     <label for="emGreenLight">Light Source</label>
                     <select id="emGreenLight" class="input-box">
                       <option value="uv" selected>UV (365 nm)</option>
+                      <option value="solar">Sunlight (AM 1.5G)</option>
                       <option value="vis">Visible (&gt;420 nm)</option>
                     </select>
                   </div>
@@ -6509,14 +6516,16 @@
                     <label for="emGreenCat">Photocatalyst</label>
                     <select id="emGreenCat" class="input-box">
                       <option value="tio2" selected>TiO₂ (3.2 eV)</option>
+                      <option value="gcn">g-C₃N₄ (2.7 eV)</option>
                       <option value="ntio2">N-TiO₂ (2.5 eV)</option>
                     </select>
                   </div>
                 </div>
                 <div class="slider-group">
-                  <div class="slider-header"><span>Dye Load (%)</span><input type="number" id="emGreenPollNum" class="num-inline" min="20" max="100" step="5" value="75"></div>
+                  <div class="slider-header"><span>Initial Dye Load (%)</span><input type="number" id="emGreenPollNum" class="num-inline" min="20" max="100" step="5" value="75"></div>
                   <input type="range" id="emGreenPoll" min="20" max="100" step="5" value="75">
                 </div>
+                <button type="button" class="secondary-btn" id="emGreenRespikeBtn" style="width:100%;margin-bottom:10px;">Re-spike Dye (C₀)</button>
               </div>
             </div>            
             <div class="result-banner" id="emReadout"></div>
