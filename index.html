@@ -5561,11 +5561,6 @@
                     </select>
                   </div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.74rem;font-weight:600;margin-bottom:10px;">
-                  <label id="vrTieWrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrTieLines" checked> Tie-Lines</label>
-                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAtmBg"> Atm. CO₂/H₂O</label>
-                  <label id="vrAqueousWrap" style="display:none;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAqueous"> Aqueous (H₂O)</label>
-                </div>
                 <div id="vrDilutionWrap" class="slider-group" style="display:none;">
                   <div class="slider-header"><span>Dilution in CCl₄ (Free O–H %)</span><input type="number" id="vrDilNum" class="num-inline" min="0" max="100" step="5" value="0"></div>
                   <input type="range" id="vrDil" min="0" max="100" step="5" value="0">
@@ -5586,11 +5581,15 @@
                     <input type="number" id="vrTempNum" class="input-box mono" min="150" max="800" step="25" value="298">
                   </div>
                 </div>
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.74rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
-                  <input type="checkbox" id="vrFluoro"> <span>Trace Dye Fluorescence (532 nm Bg)</span>
-                </label>
               </div>
 
+              <div style="display:flex;flex-wrap:wrap;gap:8px 12px;font-size:0.74rem;font-weight:600;margin-bottom:10px;">
+                <label id="vrTieWrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrTieLines" checked> Tie-Lines</label>
+                <label id="vrAtmBgWrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAtmBg"> Atmospheric CO₂ / H₂O</label>
+                <label id="vrFluoroWrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrFluoro"> Dye Fluorescence</label>
+                <label id="vrAqueousWrap" style="display:none;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAqueous"> Aqueous (H₂O)</label>
+              </div>
+              
               <div class="result-banner" id="vrReadout"></div>
             </div>
           </div>
