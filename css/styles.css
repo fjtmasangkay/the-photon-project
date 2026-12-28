@@ -2808,8 +2808,17 @@
     outline: none;
   }
 
-  .unit-select:focus {
+  .unit-select:focus,
+  .unit-select:focus-visible {
+    outline: none;
     border-color: var(--brand-maroon);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
+  }
+
+  [data-theme="dark"] .unit-select:focus,
+  [data-theme="dark"] .unit-select:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
   }
 
   .primary-btn {
@@ -2851,7 +2860,6 @@
   }
 
   .cluster-select:focus-visible,
-  .unit-select:focus-visible,
   .mol-export-select:focus-visible {
     outline: 2px solid var(--brand-maroon);
     outline-offset: 1px;
@@ -2859,7 +2867,6 @@
   }
 
   [data-theme="dark"] .cluster-select:focus-visible,
-  [data-theme="dark"] .unit-select:focus-visible,
   [data-theme="dark"] .mol-export-select:focus-visible {
     outline-color: #f87171;
   }
@@ -4352,8 +4359,17 @@
     outline: none;
   }
 
-  .num-inline:focus {
+  .num-inline:focus,
+  .num-inline:focus-visible {
+    outline: none;
     border-color: var(--brand-maroon);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
+  }
+
+  [data-theme="dark"] .num-inline:focus,
+  [data-theme="dark"] .num-inline:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
   }
 
   input[type="range"] {
@@ -4480,6 +4496,23 @@
     color: var(--text-primary);
     border: 1px solid var(--border-color);
     border-radius: 5px;
+  }
+
+  .cal-table input:focus,
+  .cal-table input:focus-visible,
+  .cal-table select:focus,
+  .cal-table select:focus-visible {
+    outline: none;
+    border-color: var(--brand-maroon);
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.14);
+  }
+
+  [data-theme="dark"] .cal-table input:focus,
+  [data-theme="dark"] .cal-table input:focus-visible,
+  [data-theme="dark"] .cal-table select:focus,
+  [data-theme="dark"] .cal-table select:focus-visible {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
   }
 
   .photon-footer {
