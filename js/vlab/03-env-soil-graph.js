@@ -26,13 +26,13 @@
         '<span class="res-metric-label" style="margin:0;">Liming Status</span>' + phBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + '</div><div class="res-metric-sub">' + baseSat + "% Base Sat.</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + ' t/ha</div><div class="res-metric-sub">' + fertRec + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + " t/ha</div></div>" +
       "</div>";
 
     setLabDynamicEq(
       "<span><strong>Neutralization:</strong> 2 Soil–H<sup>+</sup> + CaCO<sub>3</sub> → Soil–Ca<sup>2+</sup> + H<sub>2</sub>O + CO<sub>2</sub>↑</span>" +
-      '<span class="mono">CEC = ' + cec + " cmol(+)/kg • Req: " + reqLime.toFixed(2) + " t/ha</span>"
+      '<span class="mono">CEC = ' + cec + " cmol(+)/kg • Base Sat. " + baseSat + "% • " + fertRec + "</span>"
     );
 
     setLabChallenge(
@@ -425,13 +425,13 @@
             '<span class="res-metric-label" style="margin:0;">Stream Health</span>' + statusBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + ' mg/L</div><div class="res-metric-sub">x<sub>c</sub> = ' + d.critKm.toFixed(1) + " km • D<sub>c</sub> = " + critDeficit.toFixed(2) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + ' mg/L</div><div class="res-metric-sub">L<sub>0</sub> = ' + d.l0.toFixed(1) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + " mg/L</div></div>" +
           "</div>";
 
         setLabDynamicEq(
           "<span><strong>Streeter–Phelps:</strong> D(t) = [k<sub>1</sub>L<sub>0</sub>/(k<sub>2</sub>−k<sub>1</sub>)](e<sup>−k₁t</sup> − e<sup>−k₂t</sup>) + D<sub>0</sub>e<sup>−k₂t</sup></span>" +
-          '<span class="mono">k₁=' + d.k1.toFixed(2) + " d⁻¹ • k₂=" + d.k2.toFixed(2) + " d⁻¹</span>"
+          '<span class="mono">k₁=' + d.k1.toFixed(2) + " d⁻¹ • k₂=" + d.k2.toFixed(2) + " d⁻¹ • x<sub>c</sub>=" + d.critKm.toFixed(1) + " km • D<sub>c</sub>=" + critDeficit.toFixed(2) + " • L₀=" + d.l0.toFixed(1) + " mg/L</span>"
         );
 
         setLabChallenge(
@@ -576,13 +576,13 @@
             '<span class="res-metric-label" style="margin:0;">Treatment Target (' + ion + "²⁺)</span>" + mBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + ' mg/L</div><div class="res-metric-sub">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">MCL / Carbon q<sub>e</sub></div><div class="res-metric-val">' + meta.mcl + ' mg/L</div><div class="res-metric-sub">q<sub>e</sub> = ' + qe.toFixed(2) + " mg/g</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">MCL / Carbon q<sub>e</sub></div><div class="res-metric-val">' + meta.mcl + " mg/L</div></div>" +
           "</div>";
 
         setLabDynamicEq(
           "<span><strong>Two-Stage:</strong> M<sup>2+</sup> + 2 OH<sup>−</sup> ⇌ M(OH)<sub>2</sub>(s)  |  q<sub>e</sub> = q<sub>max</sub>K<sub>L</sub>C<sub>e</sub> / (1 + K<sub>L</sub>C<sub>e</sub>)</span>" +
-          '<span class="mono">C<sub>e</sub> = ' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</span>"
+          '<span class="mono">Precip: ' + (afterPrecip < 0.01 ? formatLabNumberHtml(afterPrecip, 2) : afterPrecip.toFixed(2)) + " mg/L • q<sub>e</sub> = " + qe.toFixed(2) + " mg/g</span>"
         );
 
         setLabChallenge(
@@ -749,13 +749,13 @@
           '<span class="res-metric-label" style="margin:0;">Watershed Status</span>' + arBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + '</div><div class="res-metric-sub">Cap: ' + capMeq.toFixed(2) + " meq/L</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Granite Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + '</div><div class="res-metric-sub">Total Alk: ' + alkMg + " mg/L</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Granite Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
         "<span><strong>Neutralization:</strong> HCO<sub>3</sub><sup>−</sup> + H<sup>+</sup> → H<sub>2</sub>CO<sub>3</sub> → H<sub>2</sub>O + CO<sub>2</sub>↑</span>" +
-        '<span class="mono">Remaining Cap: ' + Math.max(0, capMeq - loadMeq).toFixed(2) + " meq/L</span>"
+        '<span class="mono">Rem. Cap: ' + Math.max(0, capMeq - loadMeq).toFixed(2) + " / " + capMeq.toFixed(2) + " meq/L • Alk: " + alkMg + " mg/L</span>"
       );
 
       setLabChallenge(
@@ -877,13 +877,13 @@
           '<span class="res-metric-label" style="margin:0;">Calcifier Health</span>' + omegaBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + '</div><div class="res-metric-sub">[CO<sub>3</sub><sup>2−</sup>] = ' + st.co3.toFixed(0) + " µmol/kg</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + '</div><div class="res-metric-sub">CO₂*: ' + ((st.co2Aq / dic) * 100).toFixed(1) + "% • CO₃²⁻: " + ((st.co3 / dic) * 100).toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
         "<span><strong>Le Chatelier:</strong> CO<sub>2</sub>(aq) + H<sub>2</sub>O + CO<sub>3</sub><sup>2−</sup> ⇌ 2 HCO<sub>3</sub><sup>−</sup></span>" +
-        '<span class="mono">HCO₃⁻ ' + ((st.hco3 / dic) * 100).toFixed(1) + "% • CO₃²⁻ " + ((st.co3 / dic) * 100).toFixed(1) + "%</span>"
+        '<span class="mono">CO₂* ' + ((st.co2Aq / dic) * 100).toFixed(1) + "% • HCO₃⁻ " + ((st.hco3 / dic) * 100).toFixed(1) + "% • CO₃²⁻ " + ((st.co3 / dic) * 100).toFixed(1) + "% • [CO₃²⁻] = " + st.co3.toFixed(0) + " µmol/kg</span>"
       );
 
       setLabChallenge(
@@ -1064,8 +1064,8 @@
           '<span class="res-metric-label" style="margin:0;">Contaminant Fate (' + metal + ")</span>" + riskBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + '%</div><div class="res-metric-sub">Sorbed: ' + (100 - mobPct).toFixed(1) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + '% left</div><div class="res-metric-sub">Extracted: ' + (100 - remPhyto).toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + "% left</div></div>" +
         "</div>";
 
       const soilEq = (metal === "Cr" || metal === "As")
@@ -1073,7 +1073,7 @@
         : "Soil–CEC<sup>−</sup> + M<sup>2+</sup> ⇌ Soil–M (Immobilized at high pH / SOM)";
       setLabDynamicEq(
         "<span><strong>Sorption:</strong> " + soilEq + "</span>" +
-        '<span class="mono">k<sub>phyto</sub> = ' + kPhyto.toFixed(2) + " yr⁻¹</span>"
+        '<span class="mono">k<sub>phyto</sub> = ' + kPhyto.toFixed(2) + " yr⁻¹ • Sorbed: " + (100 - mobPct).toFixed(1) + "% • Extracted: " + (100 - remPhyto).toFixed(1) + "%</span>"
       );
 
       setLabChallenge(
@@ -1212,13 +1212,13 @@
         '<span class="res-metric-label" style="margin:0;">Air Quality (' + sm.regime + ")</span>" + o3Badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + ' ppb</div><div class="res-metric-sub">Peak ~' + Math.floor(sm.peakHr) + ":00" + (sm.isWeekend ? " • Weekend" : "") + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + '</div><div class="res-metric-sub">Eff. NO<sub>x</sub> = ' + sm.noxEff.toFixed(0) + " ppb/d</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + " ppb</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + "</div></div>" +
       "</div>";
 
     setLabDynamicEq(
       "<span><strong>Leighton + VOC:</strong> NO<sub>2</sub> + hν → NO + O  |  O + O<sub>2</sub> → O<sub>3</sub>  |  RO<sub>2</sub>• + NO → NO<sub>2</sub></span>" +
-      '<span class="mono">' + sm.regime + " (Ratio " + sm.ratio.toFixed(1) + ")</span>"
+      '<span class="mono">' + sm.regime + " • Peak ~" + Math.floor(sm.peakHr) + ":00" + (sm.isWeekend ? " (Weekend)" : "") + " • Eff. NOₓ = " + sm.noxEff.toFixed(0) + " ppb/d</span>"
     );
 
     setLabChallenge(
