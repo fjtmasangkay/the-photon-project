@@ -236,7 +236,12 @@ function onEl(id, event, fn) {
         }
       });
     });
-    
+    document.querySelectorAll("[data-flyout-target]").forEach(function(el) {
+      if (el.innerHTML.indexOf("▸") !== -1) {
+        el.innerHTML = el.innerHTML.replace(/\s*▸/g, " " + UI_ICONS.chevronRight);
+      }
+    });
+      
     const molFileBtn = document.getElementById("molImportFileBtn");
     if (molFileBtn) molFileBtn.innerHTML = UI_ICONS.upload + " File";
     const mol3dImport = document.getElementById("mol3dImportBtn");
