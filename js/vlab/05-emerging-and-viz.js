@@ -5533,6 +5533,58 @@ const emSimState = {
     return out;
   }
 
+  function drawIntricatePorousBead(ctx, bx, by, br, gridColor, poreScale) {
+    // 3D Translucent Gel Bead Volume
+    const grad = ctx.createRadialGradient(bx - br * 0.35, by - br * 0.35, br * 0.12, bx, by, br);
+    grad.addColorStop(0, ptState.darkMode ? "rgba(148, 163, 184, 0.38)" : "rgba(255, 255, 255, 0.95)");
+    grad.addColorStop(0.7, ptState.darkMode ? "rgba(51, 65, 85, 0.40)" : "rgba(226, 232, 240, 0.85)");
+    grad.addColorStop(1, ptState.darkMode ? "rgba(30, 41, 59, 0.55)" : "rgba(148, 163, 184, 0.65)");
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    if (poreScale > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(bx, by, br - 1.2, 0, Math.PI * 2); ctx.clip();
+
+      // Intricate interconnected labyrinth pore channels
+      ctx.strokeStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.55)" : "rgba(30, 64, 175, 0.45)";
+      ctx.lineWidth = Math.max(1.3, 2.3 * poreScale);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.beginPath();
+      // Primary horizontal tortuous channel
+      ctx.moveTo(bx - br * 0.95, by - br * 0.18);
+      ctx.bezierCurveTo(bx - br * 0.4, by + br * 0.45, bx + br * 0.15, by - br * 0.45, bx + br * 0.95, by + br * 0.15);
+
+      // Branching cross-capillaries
+      ctx.moveTo(bx - br * 0.25, by + br * 0.15);
+      ctx.quadraticCurveTo(bx - br * 0.55, by - br * 0.55, bx - br * 0.15, by - br * 0.92);
+
+      ctx.moveTo(bx + br * 0.10, by - br * 0.12);
+      ctx.quadraticCurveTo(bx + br * 0.45, by + br * 0.55, bx + br * 0.35, by + br * 0.92);
+
+      ctx.moveTo(bx - br * 0.60, by + br * 0.65);
+      ctx.lineTo(bx - br * 0.10, by + br * 0.35);
+      ctx.stroke();
+
+      // Surface pore mouths (entrances)
+      ctx.fillStyle = ptState.darkMode ? "rgba(14, 165, 233, 0.65)" : "rgba(30, 64, 175, 0.55)";
+      [
+        [bx - br * 0.92, by - br * 0.18],
+        [bx + br * 0.92, by + br * 0.15],
+        [bx - br * 0.15, by - br * 0.88],
+        [bx + br * 0.35, by + br * 0.88]
+      ].forEach(function(pt) {
+        ctx.beginPath(); ctx.arc(pt[0], pt[1], 1.8 * poreScale, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.restore();
+    }
+  }
+
   const AFF_BEAD_FRACS = getPackedBeads(0, 1, 0, 1, 3, 4);
 
   const affVizState = {
@@ -5612,8 +5664,11 @@ const emSimState = {
     document.getElementById("labConceptText").textContent =
       "Immobilized " + af.sys.resLbl + " ligands capture " + af.sys.tagLbl + "-tagged proteins while host proteins flow through interstitial gaps; click the stage pills above to inspect or toggle Auto.";
 
-    const colX = 18, colW = W - 36, colY = 30, colH = H - 102;
     const isNarrow = W < 440;
+    const colX = 18, colW = W - 36, colY = 30;
+    const tubeH = 32;
+    const tubeY = H - tubeH - 10;
+    const colH = tubeY - colY - 8;
 
     // Compact stage pill strip along top-right header
     const pillSpecs = [
@@ -5674,7 +5729,7 @@ const emSimState = {
     ctx.beginPath(); ctx.rect(colX + 1, colY + 1, colW - 2, colH - 2); ctx.clip();
 
     beadPts.forEach(function(bp) {
-      drawShadedBead(ctx, bp.x, bp.y, beadR, gridColor, 0);
+      drawIntricatePorousBead(ctx, bp.x, bp.y, beadR, gridColor, 0);
       for (let a = 0; a < 4; a++) {
         const ang = (a * Math.PI) / 2 + 0.4;
         const x0 = bp.x + Math.cos(ang) * beadR, y0 = bp.y + Math.sin(ang) * beadR;
@@ -5685,7 +5740,7 @@ const emSimState = {
         ctx.beginPath(); ctx.arc(lx, ly, 2.3, 0, Math.PI * 2); ctx.fill();
       }
     });
-
+      
     if (stIdx >= 1) {
       const nElu = stIdx === 2 ? Math.round((af.elutePct / 100) * 18) : Math.round((af.washPct / 80) * 7);
       affVizState.eluents.slice(0, nElu).forEach(function(el) {
@@ -5786,14 +5841,13 @@ const emSimState = {
     secVizState.ready = true;
     secVizState.runT = 0;
     secVizState.dots = [];
-    // 4 matched species: void (2000 kDa), std (45 kDa), unk (subMw * oligo), small (1.35 kDa)
     for (let i = 0; i < 28; i++) {
       const kind = i < 7 ? "void" : (i < 14 ? "std" : (i < 21 ? "unk" : "small"));
       const subIdx = i % 7;
       secVizState.dots.push({
         kind: kind,
-        lane: 0.10 + ((subIdx * 0.13 + (kind === "unk" ? 0.05 : (kind === "std" ? 0.02 : 0))) % 0.80),
-        y: 0.02 + (subIdx % 4) * 0.012,
+        lane: 0.08 + ((subIdx * 0.133 + (kind === "unk" ? 0.04 : (kind === "std" ? 0.02 : 0))) % 0.84),
+        y: 0.01 + (subIdx % 4) * 0.024,
         phase: i * 1.37,
         spdVar: 0.94 + (subIdx % 3) * 0.06
       });
@@ -5804,8 +5858,10 @@ const emSimState = {
     if (!secVizState.ready) initSecViz();
     const sc = computeSecData();
     const flowFactor = 0.65 + sc.flow * 0.45;
-    secVizState.runT += dt * 0.13 * flowFactor;
-    if (secVizState.runT > 1.35) {
+    secVizState.runT += dt * 0.14 * flowFactor;
+
+    // Seamless loop: when the slow small-molecule band finishes, re-inject immediately
+    if (secVizState.runT > 1.15) {
       initSecViz();
       return;
     }
@@ -5818,7 +5874,7 @@ const emSimState = {
     secVizState.dots.forEach(function(d) {
       const baseSpd = d.kind === "void" ? vVoid : (d.kind === "std" ? vStd : (d.kind === "unk" ? vUnk : vSmall));
       const spd = baseSpd * d.spdVar;
-      d.y = Math.min(1.06, d.y + dt * 0.16 * flowFactor * spd);
+      d.y = Math.min(1.05, d.y + dt * 0.18 * flowFactor * spd);
       d.phase += dt * (d.kind === "small" ? 6.8 : (d.kind === "void" ? 3.5 : 4.8));
     });
   }
@@ -5854,21 +5910,24 @@ const emSimState = {
     document.getElementById("labConceptText").textContent =
       "Large macromolecules (blue) cannot enter resin bead pores and bypass straight through interstitial voids to elute first; small solutes (red) meander inside every porous bead and elute last.";
 
-    const colX = 18, colW = W - 36, colY = 30, colH = H - 102;
     const isNarrow = W < 440;
-    const pillBox = { x: colX + colW - 78, y: 5, w: 78, h: 20 };
+    const colX = 18, colW = W - 36, colY = 30;
+    const tubeH = 32;
+    const tubeY = H - tubeH - 10;
+    const colH = tubeY - colY - 8;
+    const pillBox = { x: colX + colW - 74, y: 5, w: 74, h: 20 };
 
     ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
     ctx.fillText(isNarrow ? (sc.resin.name + " (" + sc.resin.minKda + "–" + sc.resin.maxKda + " kDa)") : (sc.resin.name + " Porous Bead Column (" + sc.resin.minKda + "–" + sc.resin.maxKda + " kDa)"), colX, 18);
 
-    // Sleek compact Re-inject pill aligned in header
-    ctx.fillStyle = "rgba(123, 17, 19, 0.14)";
-    ctx.strokeStyle = "#7b1113"; ctx.lineWidth = 1.1;
+    // Clean neutral secondary Re-inject pill (no red/maroon)
+    ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.75)" : "rgba(241, 245, 249, 0.92)";
+    ctx.strokeStyle = gridColor; ctx.lineWidth = 1.1;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(pillBox.x, pillBox.y, pillBox.w, pillBox.h, 10); else ctx.rect(pillBox.x, pillBox.y, pillBox.w, pillBox.h);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = textColor; ctx.font = "700 9px Inter, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("↻ Re-inject", pillBox.x + pillBox.w / 2, pillBox.y + 13);
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("↻ Re-inject", pillBox.x + pillBox.w / 2, pillBox.y + 13.5);
     ctx.textAlign = "left";
 
     ctx.fillStyle = "rgba(56, 189, 248, 0.05)";
@@ -5897,11 +5956,12 @@ const emSimState = {
     ctx.save();
     ctx.beginPath(); ctx.rect(colX + 1, colY + 1, colW - 2, colH - 2); ctx.clip();
 
+    // 1. Draw beads with prominent internal pore labyrinth
     beadPts.forEach(function(bp) {
-      drawShadedBead(ctx, bp.x, bp.y, beadR, gridColor, poreScale);
+      drawIntricatePorousBead(ctx, bp.x, bp.y, beadR, gridColor, poreScale);
     });
 
-    // Draw migrating molecules: small red & intermediate species meander INSIDE beads
+    // 2. Draw migrating molecules (Small molecules permeate through channels inside beads)
     const voidDone = [], stdDone = [], unkDone = [], smallDone = [];
     secVizState.dots.forEach(function(d) {
       if (d.y >= 1.0) {
@@ -5917,7 +5977,7 @@ const emSimState = {
       let px = Math.max(colX + 8, Math.min(colX + colW - 8, rawX));
       let py = rawY;
 
-      // Only large excluded molecules deflect around bead boundaries
+      // Only excluded macromolecules strictly route around bead borders
       if (d.kind === "void" || (d.kind === "unk" && sc.unkPeak.kav < 0.08)) {
         const routed = routeAroundBeads(px, py, 6);
         px = routed[0]; py = routed[1];
@@ -5936,11 +5996,11 @@ const emSimState = {
       }
     });
 
-    // Draw translucent bead gloss layer over small internal molecules to render them truly inside
+    // 3. Draw soft translucent gloss layer on beads so internal molecules appear inside the matrix
     beadPts.forEach(function(bp) {
       const innerGrad = ctx.createRadialGradient(bp.x - beadR * 0.35, bp.y - beadR * 0.35, beadR * 0.1, bp.x, bp.y, beadR);
-      innerGrad.addColorStop(0, "rgba(255, 255, 255, 0.28)");
-      innerGrad.addColorStop(1, "rgba(203, 213, 225, 0.18)");
+      innerGrad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+      innerGrad.addColorStop(1, ptState.darkMode ? "rgba(30, 41, 59, 0.24)" : "rgba(203, 213, 225, 0.20)");
       ctx.fillStyle = innerGrad;
       ctx.beginPath(); ctx.arc(bp.x, bp.y, beadR - 0.5, 0, Math.PI * 2); ctx.fill();
     });
@@ -5952,9 +6012,9 @@ const emSimState = {
     ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
     ctx.strokeRect(colX, colY, colW, colH);
 
-    // Bottom Fraction Collector Rack (F1..F6)
+    // Bottom Fraction Collector Rack anchored directly below column
     const rackW = colW - 44;
-    const tubeY = colY + colH + 10, tubeH = 32, nTubes = 6, gapT = 6;
+    const nTubes = 6, gapT = 6;
     const tubeW = Math.min(54, (rackW - (nTubes - 1) * gapT) / nTubes);
     const tubeStart = colX + (rackW - (tubeW * nTubes + gapT * (nTubes - 1))) / 2;
     const unkTubeIdx = Math.min(5, Math.max(0, Math.round(sc.unkPeak.kav * 5)));
@@ -5980,16 +6040,15 @@ const emSimState = {
     }
     ctx.textAlign = "left";
 
-    // 4 matched species in SEC legend
     drawLegendPill(ctx, colX, colY + colH - 4, colW, [
       { color: "#2563eb", label: "Blue Dextran (V₀)" },
       { color: "#0891b2", label: "Ovalbumin (45k)" },
       { color: "#d97706", label: "Unknown (" + sc.unkMw + "k)" },
       { color: "#dc2626", label: "Vit B₁₂ (Vₜ)" }
     ], textColor);
-      
+
     vlabState.clickSolver = function(px, py) {
-      if (px >= pillBox.x && px <= pillBox.x + pillBox.w && py >= pillBox.y - 3 && py <= pillBox.y + pillBox.h + 3) {
+      if (px >= pillBox.x && px <= pillBox.x + pillBox.w && py >= pillBox.y - 4 && py <= pillBox.y + pillBox.h + 4) {
         initSecViz();
         renderActiveVLab();
       }
