@@ -7,6 +7,8 @@
       vlabTabsEl.querySelectorAll(".subtab-dropdown-menu").forEach(function(m) { m.classList.remove("open"); });
       vlabTabsEl.querySelectorAll("[data-vlab-hub]").forEach(function(b) { b.setAttribute("aria-expanded", "false"); });
       vlabTabsEl.classList.remove("menu-open");
+      vlabTabsEl.querySelectorAll(".subtab-flyout-group").forEach(function(g) { g.classList.remove("open"); });
+      vlabTabsEl.querySelectorAll("[data-flyout-target]").forEach(function(b) { b.setAttribute("aria-expanded", "false"); });
     }
     function positionVlabMenu(btn, menu) {
       if (!btn || !menu) return;
@@ -35,6 +37,22 @@
         if (item) {
           closeAllVlabMenus();
           activateVLab(item.dataset.vlab, item.dataset.vlabSub || null);
+          return;
+        }
+        const flyBtn = e.target.closest("[data-flyout-target]");
+        if (flyBtn) {
+          e.stopPropagation();
+          const group = flyBtn.closest(".subtab-flyout-group");
+          const willOpen = group && !group.classList.contains("open");
+          vlabTabsEl.querySelectorAll(".subtab-flyout-group").forEach(function(g) {
+            g.classList.remove("open");
+            const tb = g.querySelector("[data-flyout-target]");
+            if (tb) tb.setAttribute("aria-expanded", "false");
+          });
+          if (group && willOpen) {
+            group.classList.add("open");
+            flyBtn.setAttribute("aria-expanded", "true");
+          }
           return;
         }
         const hubBtn = e.target.closest("[data-vlab-hub]");
@@ -157,10 +175,24 @@
         rows.push("Titrant_mL,pH");
         for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeTitrationPH(acidType, ca, va, cb, v).toFixed(3));
       } else if (vlabState.active === "beer") {
-        rows.push("Standard_Conc,Absorbance");
-        document.querySelectorAll("#beerCalTbody tr").forEach(function(tr) {
-          rows.push((tr.querySelector(".cal-c").value || "") + "," + (tr.querySelector(".cal-a").value || ""));
-        });
+        if (vlabState.specSub === "ftir_raman" && typeof computeFtirRamanData === "function") {
+          const d = computeFtirRamanData();
+          rows.push("Wavenumber_cm-1,IR_Transmittance_Pct,IR_Absorbance,Raman_Intensity");
+          const step = d.viewMode === "antistokes" ? 20 : 40;
+          const minW = d.viewMode === "antistokes" ? -1200 : 100;
+          const maxW = d.viewMode === "antistokes" ? 1200 : 4000;
+          for (let w = maxW; w >= minW; w -= step) {
+            const irA = (w >= 400 && d.viewMode !== "antistokes") ? d.evalIrAbs(w) : "";
+            const irT = irA !== "" ? (Math.pow(10, -irA) * 100).toFixed(2) : "";
+            const ramI = d.evalRaman(w).toFixed(4);
+            rows.push([w, irT, irA !== "" ? irA.toFixed(4) : "", ramI].join(","));
+          }
+        } else {
+          rows.push("Standard_Conc,Absorbance");
+          document.querySelectorAll("#beerCalTbody tr").forEach(function(tr) {
+            rows.push((tr.querySelector(".cal-c").value || "") + "," + (tr.querySelector(".cal-a").value || ""));
+          });
+        }
       } else if (vlabState.active === "biomolecules") {
         if (vlabState.bioSub === "carbs") {
           const p = getBioCarbParams();
@@ -611,6 +643,35 @@
         renderActiveVLab();
       });
     });
+
+    function syncVrControlsVisibility() {
+      const preset = document.getElementById("vrPreset")?.value || "chcl3";
+      const vm = document.getElementById("vrDisplayMode")?.value || "dual";
+      const irRow = document.getElementById("vrIrRow");
+      const ramRow = document.getElementById("vrRamanRow");
+      const tieWrap = document.getElementById("vrTieWrap");
+      const dilWrap = document.getElementById("vrDilutionWrap");
+      const aqWrap = document.getElementById("vrAqueousWrap");
+      if (irRow) irRow.style.display = (vm === "dual" || vm === "ftir") ? "block" : "none";
+      if (ramRow) ramRow.style.display = vm === "ftir" ? "none" : "block";
+      if (tieWrap) tieWrap.style.display = vm === "dual" ? "inline-flex" : "none";
+      if (dilWrap) dilWrap.style.display = preset === "ethanol" ? "block" : "none";
+      if (aqWrap) aqWrap.style.display = preset === "ethanol" ? "inline-flex" : "none";
+    }
+    ["vrPreset", "vrDisplayMode", "vrIrYMode", "vrRes", "vrLaser", "vrTieLines", "vrAtmBg", "vrAqueous", "vrFluoro"].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", function() {
+        if (id === "vrPreset" || id === "vrDisplayMode") {
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+          syncVrControlsVisibility();
+        }
+        renderActiveVLab();
+      });
+    });
+    bindRangeAndNumber("vrDil", "vrDilNum", renderActiveVLab);
+    onEl("vrTempNum", "input", renderActiveVLab);
+    syncVrControlsVisibility();
 
     document.querySelectorAll(".chrom-solv-preset").forEach(function(btn) {
       btn.addEventListener("click", function() {
