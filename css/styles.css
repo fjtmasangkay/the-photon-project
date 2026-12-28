@@ -3143,6 +3143,19 @@
     color: #fca5a5;
   }
 
+  .subtab-flyout-trigger .ui-icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.3;
+    transition: transform 0.15s ease;
+  }
+
+  @media (max-width: 640px) {
+    .subtab-flyout-group.open > .subtab-flyout-trigger .ui-icon {
+      transform: rotate(90deg);
+    }
+  }
+
   .subtab-flyout-menu {
     display: none;
     flex-direction: column;
