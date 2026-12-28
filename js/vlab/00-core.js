@@ -204,6 +204,10 @@
     } else if (labId === "chrom") {
       const targetChrom = subId || vlabState.chromSub || "tlc_hplc";
       vlabState.chromSub = targetChrom;
+      ["tlc_hplc", "gc", "sec", "affinity"].forEach(function(id) {
+        const p = document.getElementById("chromPanel-" + id);
+        if (p) p.style.display = id === targetChrom ? "block" : "none";
+      });
     }
 
     if (labId === "biomolecules") {
@@ -568,7 +572,7 @@
   }
 
   function hasVLabViz(labId) {
-    return labId === "biomolecules" || labId === "soil" || labId === "envchem";
+    return labId === "biomolecules" || labId === "soil" || labId === "envchem" || (labId === "chrom" && (vlabState.chromSub === "sec" || vlabState.chromSub === "affinity"));
   }
 
   function isVLabAnimating() {
