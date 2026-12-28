@@ -319,11 +319,25 @@
           sm.series.forEach(function(pt) { rows.push([pt.h.toFixed(1), pt.no.toFixed(2), pt.no2.toFixed(2), pt.o3.toFixed(2)].join(",")); });
         }
       } else if (vlabState.active === "chrom") {
-        const cd = computeChromData();
-        rows.push("Analyte,Polarity_Index,Elution_Mode,TLC_Rf,Retention_Time_min");
-        cd.computed.forEach(function(an) {
-          rows.push('"' + an.name + '",' + an.pol + "," + cd.elutionMode + "," + an.rf.toFixed(3) + "," + an.tr.toFixed(3));
-        });
+        if (vlabState.chromSub === "gc" && typeof computeGcData === "function") {
+          const gc = computeGcData();
+          rows.push("Analyte,Boiling_Point_C,Retention_Time_min,Peak_Width_min,Plates_N");
+          gc.peaks.forEach(function(pk) {
+            rows.push('"' + pk.name + '",' + pk.bp + "," + pk.tr.toFixed(3) + "," + (4 * pk.sigma).toFixed(3) + "," + gc.platesN);
+          });
+        } else if (vlabState.chromSub === "affinity" && typeof computeAffinityData === "function") {
+          const af = computeAffinityData();
+          rows.push("Volume_mL,UV280_Signal,Eluent_Profile");
+          for (let v = 0; v <= 30; v += 0.5) {
+            rows.push(v.toFixed(1) + "," + af.signalAt(v).toFixed(4) + "," + af.eluentAt(v).toFixed(2));
+          }
+        } else {
+          const cd = computeChromData();
+          rows.push("Analyte,Polarity_Index,Elution_Mode,TLC_Rf,Retention_Time_min");
+          cd.computed.forEach(function(an) {
+            rows.push('"' + an.name + '",' + an.pol + "," + cd.elutionMode + "," + an.rf.toFixed(3) + "," + an.tr.toFixed(3));
+          });
+        }
       } else if (vlabState.active === "kinetics") {
         const kp = getKineticsParams();
         rows.push("Time_s,Concentration_M");
@@ -845,6 +859,34 @@
       renderActiveVLab();
     });
 
+    onEl("gcOvenMode", "change", function() {
+      const isProg = document.getElementById("gcOvenMode").value === "prog";
+      document.getElementById("gcIsoBox").style.display = isProg ? "none" : "block";
+      document.getElementById("gcProgBox").style.display = isProg ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    bindRangeAndNumber("gcIsoTemp", "gcIsoTempNum", renderActiveVLab);
+    bindRangeAndNumber("gcRamp", "gcRampNum", renderActiveVLab);
+    ["gcMixture", "gcPhase", "gcCarrier", "gcLen"].forEach(function(id) { onEl(id, "change", renderActiveVLab); });
+    ["gcStartT", "gcEndT", "gcFlowNum"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
+
+    bindRangeAndNumber("affWash", "affWashNum", renderActiveVLab);
+    bindRangeAndNumber("affElute", "affEluteNum", renderActiveVLab);
+    ["affSystem", "affElutionMode"].forEach(function(id) {
+      onEl(id, "change", function() {
+        if (id === "affSystem") {
+          const wEl = document.getElementById("affWash"), wnEl = document.getElementById("affWashNum");
+          if (wEl && wnEl) { wEl.value = "10"; wnEl.value = "10"; }
+        }
+        vlabState.ghost = null;
+        syncVlabPinBtn();
+        renderActiveVLab();
+      });
+    });
+    onEl("affKd", "input", renderActiveVLab);
+
     bindRangeAndNumber("kinK", "kinKNum", renderActiveVLab);
     bindRangeAndNumber("kinTemp", "kinTempNum", renderActiveVLab);
     bindRangeAndNumber("kinA0", "kinA0Num", renderActiveVLab);
@@ -1098,6 +1140,7 @@
       if (vlabState.animPlaying) {
         envSoilVizState.smogAutoCycle = true;
         bioVizState.naAutoSweep = true;
+        if (typeof affVizState !== "undefined") affVizState.autoCycle = true;
         if (typeof emSimState !== "undefined" && emSimState.ccReplayIdx >= 0) {
           emSimState.ccTrajFrames = emSimState.ccTrajFrames.slice(0, emSimState.ccReplayIdx + 1);
           emSimState.ccReplayIdx = -1;
