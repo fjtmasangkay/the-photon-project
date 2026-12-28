@@ -3106,6 +3106,69 @@
   .subtab-dropdown-item {
     background: transparent;
     border: none;
+    @media (min-width: 641px) {
+    #vlabHubMenu-analytical {
+      overflow: visible;
+      max-height: none;
+    }
+  }
+
+  .subtab-flyout-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .subtab-flyout-trigger.has-active {
+    background: rgba(123, 17, 19, 0.12);
+    color: var(--brand-maroon);
+    font-weight: 700;
+  }
+
+  [data-theme="dark"] .subtab-flyout-trigger.has-active {
+    background: rgba(248, 113, 113, 0.16);
+    color: #fca5a5;
+  }
+
+  .subtab-flyout-menu {
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 5px;
+    min-width: 235px;
+    z-index: 55;
+  }
+
+  @media (min-width: 641px) {
+    .subtab-flyout-menu {
+      position: absolute;
+      top: -5px;
+      left: calc(100% + 4px);
+    }
+    .subtab-flyout-group:hover > .subtab-flyout-menu,
+    .subtab-flyout-group.open > .subtab-flyout-menu {
+      display: flex;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .subtab-flyout-group.open > .subtab-flyout-menu {
+      display: flex;
+      position: static;
+      box-shadow: none;
+      border: none;
+      border-left: 2px solid var(--brand-maroon);
+      border-radius: 0;
+      margin: 2px 0 4px 12px;
+      padding: 2px 0 2px 8px;
+      min-width: 0;
+      background: transparent;
+    }
+  }
     color: var(--text-primary);
     text-align: left;
     padding: 8px 11px;
