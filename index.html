@@ -6337,7 +6337,7 @@
               <div class="field-group">
                 <label for="emCompMode">Simulation Mode</label>
                 <select id="emCompMode" class="input-box">
-                  <option value="opt" selected>Geometry Optimization (Steepest Descent)</option>
+                  <option value="opt" selected>Geometry Optimization (Damped FIRE)</option>
                   <option value="md">Molecular Dynamics (Velocity-Verlet)</option>
                 </select>
               </div>
@@ -6346,7 +6346,8 @@
                   <label for="emCompSys">Molecular System</label>
                   <select id="emCompSys" class="input-box">
                     <option value="water_cluster" selected>4 × H₂O H-Bond Cluster</option>
-                    <option value="strained_chain">Strained Alkane Chain</option>
+                    <option value="salt_bridge">NH₃⁺···⁻OOC Salt Bridge</option>
+                    <option value="strained_chain">1-Br-4-Cl-Butane (C₄)</option>
                   </select>
                 </div>
                 <div class="field-group">
@@ -6361,40 +6362,67 @@
                 <div class="slider-header"><span>Thermostat Temp. (K)</span><input type="number" id="emCompTempNum" class="num-inline" min="50" max="600" step="10" value="300"></div>
                 <input type="range" id="emCompTemp" min="50" max="600" step="10" value="300">
               </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.74rem;font-weight:600;margin-bottom:10px;">
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowForces" checked> Forces</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowHb" checked> H-Bonds</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="emCompShowCharges"> Charges δ±</label>
+              </div>
               <button type="button" class="secondary-btn" id="emCompDistortBtn" style="width:100%;margin-bottom:10px;">Apply Steric Strain / Perturb</button>
             </div>
             <div id="emPanel-nano" style="display:none;">
               <div class="field-group">
                 <label for="emNanoMode">Nanomaterial System</label>
                 <select id="emNanoMode" class="input-box">
-                  <option value="qd" selected>Quantum Dots (CdSe Confinement)</option>
-                  <option value="lspr">Gold Nanoparticles (LSPR Biosensor)</option>
+                  <option value="qd" selected>Quantum Dots (Brus Confinement)</option>
+                  <option value="lspr">Metal Colloids (LSPR Biosensor)</option>
                 </select>
               </div>
               <div id="emNanoQdBox">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="emNanoMat">Semiconductor</label>
+                    <select id="emNanoMat" class="input-box">
+                      <option value="CdSe" selected>CdSe (1.74 eV)</option>
+                      <option value="CdS">CdS (2.42 eV)</option>
+                      <option value="InP">InP (1.35 eV)</option>
+                      <option value="CsPbBr3">CsPbBr₃ (2.25 eV)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="emNanoExcite">Excitation</label>
+                    <select id="emNanoExcite" class="input-box">
+                      <option value="365" selected>365 nm UV</option>
+                      <option value="488">488 nm Blue</option>
+                    </select>
+                  </div>
+                </div>
                 <div class="slider-group">
-                  <div class="slider-header"><span>Core Radius (nm)</span><input type="number" id="emNanoRadiusNum" class="num-inline" min="1.4" max="6.0" step="0.1" value="2.3"></div>
-                  <input type="range" id="emNanoRadius" min="1.4" max="5.5" step="0.1" value="2.3">
+                  <div class="slider-header"><span>Core Radius (nm)</span><input type="number" id="emNanoRadiusNum" class="num-inline" min="1.5" max="5.5" step="0.1" value="2.3"></div>
+                  <input type="range" id="emNanoRadius" min="1.5" max="5.5" step="0.1" value="2.3">
                 </div>
                 <div class="field-group">
                   <label for="emNanoShell">Surface Passivation</label>
                   <select id="emNanoShell" class="input-box">
-                    <option value="bare">Bare CdSe Core (Trap States)</option>
-                    <option value="zns" selected>CdSe/ZnS Core–Shell (High QY)</option>
+                    <option value="bare">Bare Core (Surface Traps)</option>
+                    <option value="zns" selected>Core–Shell (High QY)</option>
                   </select>
                 </div>
               </div>
               <div id="emNanoLsprBox" style="display:none;">
+                <div class="field-group">
+                  <label for="emNanoMetal">Nanoparticle Metal</label>
+                  <select id="emNanoMetal" class="input-box">
+                    <option value="Au" selected>AuNP (Gold, ~520 nm)</option>
+                    <option value="Ag">AgNP (Silver, ~402 nm)</option>
+                  </select>
+                </div>
                 <div class="slider-group">
                   <div class="slider-header"><span>Particle Diameter (nm)</span><input type="number" id="emNanoDiamNum" class="num-inline" min="15" max="90" step="1" value="20"></div>
                   <input type="range" id="emNanoDiam" min="15" max="90" step="1" value="20">
                 </div>
-                <div class="field-group">
-                  <label for="emNanoState">Colloid State</label>
-                  <select id="emNanoState" class="input-box">
-                    <option value="dispersed" selected>Citrate-Stabilized (Dispersed)</option>
-                    <option value="aggregated">Salt-Aggregated (NaCl Added)</option>
-                  </select>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Aggregation / [NaCl] (%)</span><input type="number" id="emNanoAggNum" class="num-inline" min="0" max="100" step="5" value="0"></div>
+                  <input type="range" id="emNanoAgg" min="0" max="100" step="5" value="0">
                 </div>
               </div>
             </div>
