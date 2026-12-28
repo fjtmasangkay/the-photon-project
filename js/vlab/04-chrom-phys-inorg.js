@@ -142,11 +142,13 @@
   }
 
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
-    if (vlabState.chromSub && vlabState.chromSub !== "tlc_hplc") {
+    if (vlabState.chromSub === "gc") { renderGcLab(ctx, W, H, textColor, gridColor); return; }
+    if (vlabState.chromSub === "affinity") { renderAffinityLab(ctx, W, H, textColor, gridColor); return; }
+    if (vlabState.chromSub === "sec") {
       ctx.fillStyle = textColor;
       ctx.font = "700 13px Inter, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText((VLAB_META_MAP.chrom[vlabState.chromSub]?.full || "Chromatography") + " — Coming in Phases B & C", W / 2, H / 2);
+      ctx.fillText("Gel Filtration (SEC) — Coming in Phase C", W / 2, H / 2);
       ctx.textAlign = "left";
       return;
     }
@@ -1477,6 +1479,420 @@
       return {
         x: toX(hp), y: toY(ex), dotColor: "#1b5e20", padL: padL, padR: padR, padT: padT, padB: padB,
         lines: ["pH = " + hp.toFixed(2) + " • Ext = " + (ex * 100).toFixed(1) + "%", "α₀=" + (r.a0 * 100).toFixed(0) + "% α₁=" + (r.a1 * 100).toFixed(0) + "% logD=" + r.logD.toFixed(2)]
+      };
+    };
+  }
+
+const GC_MIXTURES = {
+    alkanes: [
+      { name: "n-Pentane", bp: 36.1, pol: 0.00, col: "#2563eb" },
+      { name: "n-Hexane",  bp: 68.7, pol: 0.00, col: "#16a34a" },
+      { name: "n-Heptane", bp: 98.4, pol: 0.00, col: "#d97706" },
+      { name: "n-Octane",  bp: 125.7, pol: 0.00, col: "#dc2626" }
+    ],
+    alcohols: [
+      { name: "Methanol",    bp: 64.7,  pol: 0.90, col: "#2563eb" },
+      { name: "Ethanol",     bp: 78.4,  pol: 0.78, col: "#16a34a" },
+      { name: "Isopropanol", bp: 82.6,  pol: 0.65, col: "#d97706" },
+      { name: "n-Butanol",   bp: 117.7, pol: 0.58, col: "#dc2626" }
+    ],
+    btex: [
+      { name: "Benzene",      bp: 80.1,  pol: 0.30, col: "#2563eb" },
+      { name: "Toluene",      bp: 110.6, pol: 0.28, col: "#16a34a" },
+      { name: "Ethylbenzene", bp: 136.2, pol: 0.25, col: "#d97706" },
+      { name: "o-Xylene",     bp: 144.4, pol: 0.32, col: "#dc2626" }
+    ],
+    terpenes: [
+      { name: "α-Pinene", bp: 156.0, pol: 0.10, col: "#2563eb" },
+      { name: "Limonene", bp: 176.0, pol: 0.14, col: "#16a34a" },
+      { name: "Linalool", bp: 198.0, pol: 0.55, col: "#d97706" },
+      { name: "Eugenol",  bp: 254.0, pol: 0.72, col: "#dc2626" }
+    ]
+  };
+
+  function computeGcData() {
+    const mixKey = document.getElementById("gcMixture")?.value || "alkanes";
+    const phase = document.getElementById("gcPhase")?.value || "db1";
+    const carrier = document.getElementById("gcCarrier")?.value || "He";
+    const ovenMode = document.getElementById("gcOvenMode")?.value || "iso";
+    const isoT = parseFloat(document.getElementById("gcIsoTempNum")?.value) || 85;
+    const startT = parseFloat(document.getElementById("gcStartT")?.value) || 45;
+    const endT = Math.max(startT + 10, parseFloat(document.getElementById("gcEndT")?.value) || 200);
+    const ramp = Math.max(2, parseFloat(document.getElementById("gcRampNum")?.value) || 16);
+    const colLenM = parseFloat(document.getElementById("gcLen")?.value) || 30;
+    const flow = Math.max(0.4, parseFloat(document.getElementById("gcFlowNum")?.value) || 1.5);
+
+    const isProg = ovenMode === "prog";
+    const t0 = (colLenM * 0.042) / flow;
+
+    // Van Deemter H(u) in mm: H = B/u + C*u
+    const vd = {
+      H2: { B: 0.09, C: 0.035, uOpt: 2.4 },
+      He: { B: 0.07, C: 0.065, uOpt: 1.5 },
+      N2: { B: 0.04, C: 0.240, uOpt: 0.6 }
+    }[carrier] || { B: 0.07, C: 0.065, uOpt: 1.5 };
+    const plateH = vd.B / flow + vd.C * flow;
+    const platesN = Math.round((colLenM * 1000) / Math.max(0.15, plateH));
+
+    function tempAt(tMin) {
+      if (!isProg) return isoT;
+      return Math.min(endT, startT + ramp * tMin);
+    }
+
+    function kAtTemp(teffC, tOvenC) {
+      const ratio = (teffC + 273.15) / (tOvenC + 273.15);
+      return Math.max(0.05, Math.min(180, Math.exp(10.5 * (ratio - 0.86))));
+    }
+
+    const mix = GC_MIXTURES[mixKey] || GC_MIXTURES.alkanes;
+    const peaks = mix.map(function(m) {
+      const tEff = phase === "wax" ? (m.bp + 48 * m.pol) : m.bp;
+      let tr = t0, wScale = 1.0;
+      if (!isProg) {
+        const k = kAtTemp(tEff, isoT);
+        tr = t0 * (1 + k);
+      } else {
+        let dist = 0, t = 0;
+        const dt = 0.025;
+        while (dist < 1.0 && t < 60) {
+          const k = kAtTemp(tEff, tempAt(t + dt * 0.5));
+          dist += (1 / (t0 * (1 + k))) * dt;
+          t += dt;
+        }
+        tr = t;
+        const kElute = kAtTemp(tEff, tempAt(tr));
+        const kInit = kAtTemp(tEff, startT);
+        wScale = Math.max(0.32, Math.min(1.0, (1 + kElute) / Math.max(1.2, 0.5 * (1 + kInit))));
+      }
+      const sigma = Math.max(0.035, (tr / Math.sqrt(platesN)) * wScale);
+      const areaAmp = 0.14 / sigma;
+      return { name: m.name, bp: m.bp, pol: m.pol, col: m.col, tr: tr, sigma: sigma, amp: Math.min(1.25, areaAmp) };
+    });
+
+    peaks.sort(function(a, b) { return a.tr - b.tr; });
+    let minRs = Infinity;
+    for (let i = 0; i < peaks.length - 1; i++) {
+      const rs = (2 * (peaks[i + 1].tr - peaks[i].tr)) / (4 * (peaks[i].sigma + peaks[i + 1].sigma));
+      minRs = Math.min(minRs, rs);
+    }
+    if (!Number.isFinite(minRs)) minRs = 0;
+
+    return {
+      mixKey: mixKey, phase: phase, carrier: carrier, isProg: isProg,
+      isoT: isoT, startT: startT, endT: endT, ramp: ramp,
+      colLenM: colLenM, flow: flow, t0: t0, platesN: platesN, plateH: plateH, uOpt: vd.uOpt,
+      peaks: peaks, minRs: minRs, tempAt: tempAt
+    };
+  }
+
+  function renderGcLab(ctx, W, H, textColor, gridColor) {
+    const gc = computeGcData();
+    const maxT = Math.max(8, Math.min(45, gc.peaks[gc.peaks.length - 1].tr * 1.18));
+
+    const rsBadge = gc.minRs >= 1.5
+      ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Baseline Resolved (Rₛ ≥ 1.5)</span>"
+      : (gc.minRs >= 1.0 ? '<span class="lab-status-pill warn">Partial Co-Elution ⚠</span>' : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Overlapping Peaks (Rₛ &lt; 1.0)</span>");
+
+    document.getElementById("gcReadout").innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">GC Separation</span>' + rsBadge +
+      "</div>" +
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min R<sub>s</sub></div><div class="res-metric-val">' + gc.platesN.toLocaleString() + " / " + gc.minRs.toFixed(2) + '</div><div class="res-metric-sub">' + gc.carrier + " (u_opt ≈ " + gc.uOpt + " mL/min)</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Last Peak / Dead t₀</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + ' min</div><div class="res-metric-sub">t₀ = ' + gc.t0.toFixed(2) + " min • H = " + gc.plateH.toFixed(2) + " mm</div></div>" +
+      "</div>" +
+      '<div class="res-note">' + gc.peaks.map(function(p) {
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + p.col + ';margin-right:3px;"></span><strong>' + p.name + "</strong> " + p.tr.toFixed(2) + "m";
+      }).join(" &nbsp;•&nbsp; ") + "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>Van Deemter (" + gc.carrier + "):</strong> H = B/u + Cu = " + gc.plateH.toFixed(2) + " mm</span>" +
+      '<span class="mono">' + (gc.isProg ? ("Ramp " + gc.startT + "→" + gc.endT + "°C @" + gc.ramp + "°/m") : ("Isothermal " + gc.isoT + " °C")) + "</span>"
+    );
+
+    setLabChallenge(
+      "Run <strong>Terpenes</strong> at <strong>Isothermal 140 °C</strong> (pin it!), then switch to <strong>Temp. Program (80 → 240 °C @ 15 °C/min)</strong> to solve the General Elution Problem.",
+      "Load Terpenes Challenge",
+      function() {
+        document.getElementById("gcMixture").value = "terpenes";
+        document.getElementById("gcPhase").value = "db1";
+        document.getElementById("gcOvenMode").value = "iso";
+        document.getElementById("gcIsoBox").style.display = "block";
+        document.getElementById("gcProgBox").style.display = "none";
+        document.getElementById("gcIsoTemp").value = "140";
+        document.getElementById("gcIsoTempNum").value = "140";
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Gas Chromatography, Van Deemter Gas Choice & Temperature Programming";
+    document.getElementById("labConceptText").textContent =
+      "Low isothermal temperatures broaden late-eluting peaks, while high temperatures merge volatile early peaks. Temperature programming elutes all peaks sharply; H₂/He maintain efficiency at higher flows than N₂.";
+
+    const padL = 50, padR = gc.isProg ? 46 : 20, padT = 28, padB = 40;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const toX = function(t) { return padL + (t / maxT) * plotW; };
+    const toY = function(s) { return padT + plotH - (Math.min(1.25, s) / 1.25) * plotH; };
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    for (let i = 0; i <= 5; i++) {
+      const tv = (maxT / 5) * i, x = toX(tv);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(tv.toFixed(1), x, padT + plotH + 15);
+    }
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Retention Time (min)", "FID Signal", textColor);
+
+    if (gc.isProg) {
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 4) {
+        const t = (px / plotW) * maxT;
+        const y = padT + plotH - ((gc.tempAt(t) - 20) / 280) * plotH;
+        if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+      }
+      ctx.stroke(); ctx.restore();
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 20, 300, "Oven (°C)", "#d97706", 4);
+    }
+
+    drawLabGhostCurve(ctx, toX, toY);
+
+    // Dead time marker (CH4)
+    const x0 = toX(gc.t0);
+    ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = textColor;
+    ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + plotH); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillText("t₀", x0 + 3, padT + 10);
+
+    const signalAt = function(t) {
+      let s = 0;
+      gc.peaks.forEach(function(pk) {
+        s += pk.amp * Math.exp(-0.5 * Math.pow((t - pk.tr) / pk.sigma, 2));
+      });
+      return s;
+    };
+
+    const gPts = [];
+    for (let i = 0; i <= 140; i++) {
+      const t = (maxT / 140) * i;
+      gPts.push({ x: t, y: signalAt(t) });
+    }
+    vlabState.ghostCandidate = { lab: "chrom", label: "Baseline GC", points: gPts };
+
+    // Individual colored peaks + composite outline
+    gc.peaks.forEach(function(pk) {
+      ctx.strokeStyle = pk.col; ctx.lineWidth = 2.0; ctx.beginPath();
+      let started = false;
+      for (let px = 0; px <= plotW; px += 1.5) {
+        const t = (px / plotW) * maxT;
+        if (Math.abs(t - pk.tr) > pk.sigma * 4.5) continue;
+        const y = toY(pk.amp * Math.exp(-0.5 * Math.pow((t - pk.tr) / pk.sigma, 2)));
+        if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
+      }
+      ctx.stroke();
+    });
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const ht = Math.max(0, Math.min(maxT, ((px - padL) / plotW) * maxT));
+      let best = gc.peaks[0], bestD = Infinity;
+      gc.peaks.forEach(function(pk) { const d = Math.abs(pk.tr - ht); if (d < bestD) { bestD = d; best = pk; } });
+      return {
+        x: toX(ht), y: toY(signalAt(ht)), dotColor: best.col, padL: padL, padR: padR, padT: padT, padB: padB,
+        lines: ["t = " + ht.toFixed(2) + " min • Oven " + gc.tempAt(ht).toFixed(0) + " °C", best.name + " (bp " + best.bp + "°C, tr=" + best.tr.toFixed(2) + "m)"]
+      };
+    };
+  }
+
+  const AFF_SYSTEMS = {
+    his_ni: { name: "His₆-Tag / Ni²⁺-NTA", eluentName: "Imidazole", unit: "mM", maxConc: 400, optWash: 25, impKd: 18, isPh: false, tagLbl: "His₆", resLbl: "Ni²⁺" },
+    gst:    { name: "GST-Tag / Glutathione", eluentName: "GSH", unit: "mM", maxConc: 20, optWash: 1.5, impKd: 1.8, isPh: false, tagLbl: "GST", resLbl: "GSH" },
+    igg:    { name: "IgG / Protein A", eluentName: "Glycine pH", unit: "pH", maxConc: 7.4, minPh: 2.6, optWash: 6.2, impKd: 2.0, isPh: true, tagLbl: "Fc", resLbl: "ProA" },
+    cona:   { name: "Con A / Mannose", eluentName: "α-Me-Man", unit: "mM", maxConc: 300, optWash: 15, impKd: 12, isPh: false, tagLbl: "Gly", resLbl: "Man" }
+  };
+
+  function computeAffinityData() {
+    const sysKey = document.getElementById("affSystem")?.value || "his_ni";
+    const sys = AFF_SYSTEMS[sysKey] || AFF_SYSTEMS.his_ni;
+    const eluMode = document.getElementById("affElutionMode")?.value || "step";
+    const washPct = Math.max(0, Math.min(80, parseFloat(document.getElementById("affWashNum")?.value) || 10));
+    const elutePct = Math.max(20, Math.min(100, parseFloat(document.getElementById("affEluteNum")?.value) || 75));
+    const kdUm = Math.max(0.2, Math.min(20, parseFloat(document.getElementById("affKd")?.value) || 1.5));
+
+    const washVal = sys.isPh ? (7.4 - (washPct / 100) * (7.4 - sys.minPh)) : ((washPct / 100) * sys.maxConc);
+    const eluteVal = sys.isPh ? (7.4 - (elutePct / 100) * (7.4 - sys.minPh)) : ((elutePct / 100) * sys.maxConc);
+
+    const wLbl = document.getElementById("affWashLabel");
+    const eLbl = document.getElementById("affEluteLabel");
+    if (wLbl) wLbl.textContent = sys.isPh ? ("Wash pH (" + washVal.toFixed(1) + ")") : ("Wash (" + washVal.toFixed(0) + " " + sys.unit + ")");
+    if (eLbl) eLbl.textContent = sys.isPh ? ("Elute pH (" + eluteVal.toFixed(1) + ")") : ("Elute (" + eluteVal.toFixed(0) + " " + sys.unit + ")");
+
+    // Partition fractions across Load (0-10 mL), Wash (10-18 mL), Elute (18-30 mL)
+    const tightFactor = Math.max(0.4, Math.min(2.2, 2.0 / Math.sqrt(kdUm)));
+    const impStripInWash = 1 / (1 + Math.exp(-(washPct - 8) / 3.5));
+    const impCarryToElute = 1 - impStripInWash;
+    const targPrematureWash = Math.max(0, Math.min(0.95, 1 / (1 + Math.exp(-(washPct - 32 * tightFactor) / 6.5))));
+    const targRemaining = 1 - targPrematureWash;
+    const targEluteEff = Math.max(0.05, Math.min(0.99, 1 / (1 + Math.exp(-(elutePct - 34 * tightFactor) / 8))));
+    const targEluted = targRemaining * targEluteEff;
+
+    const totalEluteMass = targEluted + 0.35 * impCarryToElute;
+    const purityPct = totalEluteMass > 1e-4 ? (targEluted / totalEluteMass) * 100 : 0;
+    const yieldPct = targEluted * 100;
+
+    const eluentAt = function(v) {
+      if (v < 10) return sys.isPh ? 7.4 : 0;
+      if (v < 18) return washVal;
+      if (eluMode === "step") return eluteVal;
+      const frac = Math.min(1, (v - 18) / 10);
+      return washVal + (eluteVal - washVal) * frac;
+    };
+
+    const ftCenter = 4.2, washImpCenter = 13.4, washTargCenter = 14.8;
+    const eluteCenter = eluMode === "step" ? 20.8 : (19.5 + 4.5 * Math.min(1.4, tightFactor / (elutePct / 70)));
+    const eluteSig = eluMode === "step" ? (0.65 + (1 - targEluteEff) * 1.4) : 1.15;
+
+    const hostAt = function(v) {
+      return 0.92 * Math.exp(-0.5 * Math.pow((v - ftCenter) / 1.35, 2));
+    };
+    const weakImpAt = function(v) {
+      const inW = (0.45 * impStripInWash) * Math.exp(-0.5 * Math.pow((v - washImpCenter) / 1.15, 2));
+      const inE = (0.42 * impCarryToElute) * Math.exp(-0.5 * Math.pow((v - (eluteCenter - 0.8)) / 1.0, 2));
+      return inW + inE;
+    };
+    const targetAt = function(v) {
+      const inW = (0.85 * targPrematureWash) * Math.exp(-0.5 * Math.pow((v - washTargCenter) / 1.25, 2));
+      const inE = (1.05 * targEluted / Math.max(0.65, eluteSig)) * Math.exp(-0.5 * Math.pow((v - eluteCenter) / eluteSig, 2));
+      return inW + inE;
+    };
+    const signalAt = function(v) {
+      return hostAt(v) + weakImpAt(v) + targetAt(v);
+    };
+
+    return {
+      sysKey: sysKey, sys: sys, eluMode: eluMode, washPct: washPct, elutePct: elutePct, kdUm: kdUm,
+      washVal: washVal, eluteVal: eluteVal, purityPct: purityPct, yieldPct: yieldPct,
+      targPrematureWash: targPrematureWash, impCarryToElute: impCarryToElute, targEluteEff: targEluteEff,
+      eluentAt: eluentAt, hostAt: hostAt, weakImpAt: weakImpAt, targetAt: targetAt, signalAt: signalAt
+    };
+  }
+
+  function renderAffinityLab(ctx, W, H, textColor, gridColor) {
+    const af = computeAffinityData();
+
+    const badge = af.targPrematureWash > 0.25
+      ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Harsh Wash — Target Lost</span>"
+      : (af.purityPct < 88
+        ? '<span class="lab-status-pill warn">Weak Wash — Impurity Carryover</span>'
+        : (af.yieldPct < 70
+          ? '<span class="lab-status-pill warn">Incomplete Elution (&lt;70%)</span>'
+          : '<span class="lab-status-pill ok">' + UI_ICONS.check + " High Purity &amp; Yield</span>"));
+
+    document.getElementById("affReadout").innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Purification</span>' + badge +
+      "</div>" +
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + '%</div><div class="res-metric-sub">Carryover: ' + (af.impCarryToElute * 100).toFixed(0) + "%</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + '%</div><div class="res-metric-sub">K<sub>d</sub> = ' + af.kdUm.toFixed(1) + " µM</div></div>" +
+      "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>" + af.sys.name + ":</strong> Tagged Target + Resin ⇌ [Complex] &nbsp;|&nbsp; +" + af.sys.eluentName + " → Elute</span>" +
+      '<span class="mono">Purity ' + af.purityPct.toFixed(1) + "% • Yield " + af.yieldPct.toFixed(1) + "%</span>"
+    );
+
+    setLabChallenge(
+      "Set <strong>Wash Stringency</strong> to <strong>0%</strong> on <strong>His₆ / Ni²⁺-NTA</strong> to see weak host binders contaminate the elution peak, then tune Wash to <strong>14%</strong> to purge them without stripping target.",
+      "Load Weak-Wash Case",
+      function() {
+        document.getElementById("affSystem").value = "his_ni";
+        document.getElementById("affWash").value = "0";
+        document.getElementById("affWashNum").value = "0";
+        document.getElementById("affElute").value = "75";
+        document.getElementById("affEluteNum").value = "75";
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Affinity Capture, Wash Stringency & Competitive / pH Elution";
+    document.getElementById("labConceptText").textContent =
+      "Unbound host proteins exit in Flow-Through (0–10 mL). Moderate Wash (10–18 mL) strips weakly bound impurities while keeping the tagged target locked until high Eluent (18–30 mL) displaces it.";
+
+    const padL = 50, padR = 48, padT = 28, padB = 40;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxV = 30;
+    const toX = function(v) { return padL + (v / maxV) * plotW; };
+    const toY = function(s) { return padT + plotH - (Math.min(1.4, s) / 1.4) * plotH; };
+
+    // Stage background shading
+    ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+    ctx.fillRect(toX(0), padT, toX(10) - toX(0), plotH);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.06)";
+    ctx.fillRect(toX(10), padT, toX(18) - toX(10), plotH);
+    ctx.fillStyle = "rgba(22, 163, 74, 0.07)";
+    ctx.fillRect(toX(18), padT, toX(30) - toX(18), plotH);
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    for (let v = 0; v <= 30; v += 5) {
+      const x = toX(v);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(String(v), x, padT + plotH + 15);
+    }
+    ctx.font = "700 9px Inter, sans-serif";
+    ctx.fillText("Load / FT", toX(5), padT + 12);
+    ctx.fillText("Wash", toX(14), padT + 12);
+    ctx.fillText("Elution", toX(24), padT + 12);
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Elution Volume (mL)", "UV₂₈₀ (AU)", textColor);
+
+    // Secondary Y-axis: Eluent profile
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let v = 0; v <= 30; v += 0.25) {
+      const ev = af.eluentAt(v);
+      const frac = af.sys.isPh ? ((7.4 - ev) / (7.4 - af.sys.minPh)) : (ev / af.sys.maxConc);
+      const y = padT + plotH - Math.max(0, Math.min(1, frac)) * (plotH * 0.85);
+      if (v === 0) ctx.moveTo(toX(v), y); else ctx.lineTo(toX(v), y);
+    }
+    ctx.stroke(); ctx.restore();
+    drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, af.sys.isPh ? 7.4 : 0, af.sys.isPh ? af.sys.minPh : af.sys.maxConc, af.sys.eluentName, "#a855f7", 4);
+
+    drawLabGhostCurve(ctx, toX, toY);
+    const gPts = [];
+    for (let v = 0; v <= 30; v += 0.25) gPts.push({ x: v, y: af.signalAt(v) });
+    vlabState.ghostCandidate = { lab: "chrom", label: "Baseline Affinity", points: gPts };
+
+    function plotComp(fn, col) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let v = 0; v <= 30; v += 0.2) {
+        const y = toY(fn(v));
+        if (v === 0) ctx.moveTo(toX(v), y); else ctx.lineTo(toX(v), y);
+      }
+      ctx.stroke();
+    }
+    plotComp(af.hostAt, "#64748b");
+    plotComp(af.weakImpAt, "#d97706");
+    plotComp(af.targetAt, "#16a34a");
+
+    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.fillStyle = "#64748b"; ctx.fillText("— Host", padL + 4, 14);
+    ctx.fillStyle = "#d97706"; ctx.fillText("— Weak Imp.", padL + 56, 14);
+    ctx.fillStyle = "#16a34a"; ctx.fillText("— Target", padL + 132, 14);
+    ctx.fillStyle = "#a855f7"; ctx.fillText("--- " + af.sys.eluentName, padL + 190, 14);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const hv = Math.max(0, Math.min(30, ((px - padL) / plotW) * 30));
+      const sig = af.signalAt(hv);
+      const ev = af.eluentAt(hv);
+      const stage = hv < 10 ? "Load / Flow-Through" : (hv < 18 ? "Wash Stage" : "Elution Stage");
+      return {
+        x: toX(hv), y: toY(sig), dotColor: "#16a34a", padL: padL, padR: padR, padT: padT, padB: padB,
+        lines: [stage + " (" + hv.toFixed(1) + " mL)", "UV₂₈₀ = " + sig.toFixed(2) + " • " + af.sys.eluentName + " = " + (af.sys.isPh ? ev.toFixed(1) : ev.toFixed(0) + " " + af.sys.unit)]
       };
     };
   }
