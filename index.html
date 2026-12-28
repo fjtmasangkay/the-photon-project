@@ -5201,12 +5201,38 @@
             <button type="button" class="subtab-dropdown-item active" data-vlab="titration" role="menuitem">
               <span>Titration</span><span style="font-size:0.68rem;opacity:0.75;">Acid–Base</span>
             </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="beer" role="menuitem">
-              <span>UV-Vis</span><span style="font-size:0.68rem;opacity:0.75;">Calibration</span>
-            </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="chrom" role="menuitem">
-              <span>Chromatography</span><span style="font-size:0.68rem;opacity:0.75;">TLC &amp; Column</span>
-            </button>
+            <div class="subtab-flyout-group" id="vlabFlyout-spec">
+              <button type="button" class="subtab-dropdown-item subtab-flyout-trigger" data-flyout-target="spec" aria-expanded="false" role="menuitem">
+                <span>Spectroscopy</span><span style="font-size:0.68rem;opacity:0.75;">UV-Vis / IR / Raman ▸</span>
+              </button>
+              <div class="subtab-flyout-menu" role="menu">
+                <button type="button" class="subtab-dropdown-item" data-vlab="beer" data-vlab-sub="uvvis" role="menuitem">
+                  <span>UV-Vis</span><span style="font-size:0.68rem;opacity:0.75;">Beer–Lambert</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="beer" data-vlab-sub="ftir_raman" role="menuitem">
+                  <span>FTIR + Raman</span><span style="font-size:0.68rem;opacity:0.75;">Vibrational</span>
+                </button>
+              </div>
+            </div>
+            <div class="subtab-flyout-group" id="vlabFlyout-chrom">
+              <button type="button" class="subtab-dropdown-item subtab-flyout-trigger" data-flyout-target="chrom" aria-expanded="false" role="menuitem">
+                <span>Chromatography</span><span style="font-size:0.68rem;opacity:0.75;">TLC / GC / SEC ▸</span>
+              </button>
+              <div class="subtab-flyout-menu" role="menu">
+                <button type="button" class="subtab-dropdown-item" data-vlab="chrom" data-vlab-sub="tlc_hplc" role="menuitem">
+                  <span>TLC &amp; HPLC</span><span style="font-size:0.68rem;opacity:0.75;">Partition</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="chrom" data-vlab-sub="gc" role="menuitem">
+                  <span>Gas Chromatography</span><span style="font-size:0.68rem;opacity:0.75;">GC / Oven</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="chrom" data-vlab-sub="sec" role="menuitem">
+                  <span>Gel Filtration (SEC)</span><span style="font-size:0.68rem;opacity:0.75;">Size Exclusion</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="chrom" data-vlab-sub="affinity" role="menuitem">
+                  <span>Affinity Chrom.</span><span style="font-size:0.68rem;opacity:0.75;">Tag / Ligand</span>
+                </button>
+              </div>
+            </div>
             <button type="button" class="subtab-dropdown-item" data-vlab="speciation" role="menuitem">
               <span>Speciation &amp; Extraction</span><span style="font-size:0.68rem;opacity:0.75;">pH α / log D</span>
             </button>
@@ -5437,58 +5463,138 @@
 
           <!-- Lab 2: UV-Vis -->
           <div id="vlabControls-beer" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <h4 style="font-size:0.95rem;">UV-Vis Standard Curve</h4>
-              <div style="display:flex;gap:4px;">
-                <button type="button" class="btn-small" id="beerAddRowBtn">+ Row</button>
-                <button type="button" class="btn-small" id="beerRemRowBtn">− Row</button>
+            <div id="specPanel-uvvis">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h4 style="font-size:0.95rem;">UV-Vis Standard Curve</h4>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="btn-small" id="beerAddRowBtn">+ Row</button>
+                  <button type="button" class="btn-small" id="beerRemRowBtn">− Row</button>
+                </div>
               </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
-              <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="phosphate">Phosphate 880 nm</button>
-              <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="bradford">Bradford 595 nm</button>
-              <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="highabs">High-Abs. Test</button>
-            </div>
-            <div class="field-row">
-              <div class="field-group">
-                <label for="beerConcUnit">Conc. Unit</label>
-                <select id="beerConcUnit" class="input-box">
-                  <option value="µM" selected>µM (µmol/L)</option>
-                  <option value="mg/L">ppm (mg/L)</option>
-                  <option value="mM">mM (mmol/L)</option>
-                </select>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="phosphate">Phosphate 880 nm</button>
+                <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="bradford">Bradford 595 nm</button>
+                <button type="button" class="chip-btn beer-preset-btn" data-beer-preset="highabs">High-Abs. Test</button>
               </div>
-              <div class="field-group">
-                <label for="beerPathLen">Path Length b (cm)</label>
-                <input type="number" id="beerPathLen" class="input-box mono" min="0.1" max="10" step="0.1" value="1.0">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="beerConcUnit">Conc. Unit</label>
+                  <select id="beerConcUnit" class="input-box">
+                    <option value="µM" selected>µM (µmol/L)</option>
+                    <option value="mg/L">ppm (mg/L)</option>
+                    <option value="mM">mM (mmol/L)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="beerPathLen">Path Length b (cm)</label>
+                  <input type="number" id="beerPathLen" class="input-box mono" min="0.1" max="10" step="0.1" value="1.0">
+                </div>
               </div>
-            </div>
-            <div class="cal-table-wrap">
-              <table class="cal-table" id="beerCalTable">
-                <thead>
-                  <tr>
-                    <th style="width:36px;">#</th>
-                    <th>Std Conc.</th>
-                    <th>Absorbance</th>
-                  </tr>
-                </thead>
-                <tbody id="beerCalTbody"></tbody>
-              </table>
-            </div>
-            <div class="field-row">
-              <div class="field-group">
-                <label for="beerUnkAbsNum">Unknown Absorbance</label>
-                <input type="number" id="beerUnkAbsNum" class="input-box mono" min="0" max="3.5" step="0.001" value="0.485">
+              <div class="cal-table-wrap">
+                <table class="cal-table" id="beerCalTable">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;">#</th>
+                      <th>Std Conc.</th>
+                      <th>Absorbance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="beerCalTbody"></tbody>
+                </table>
               </div>
-              <div class="field-group">
-                <label for="beerDilFactor">Dilution Factor</label>
-                <input type="number" id="beerDilFactor" class="input-box mono" min="1" max="10000" step="1" value="1">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="beerUnkAbsNum">Unknown Absorbance</label>
+                  <input type="number" id="beerUnkAbsNum" class="input-box mono" min="0" max="3.5" step="0.001" value="0.485">
+                </div>
+                <div class="field-group">
+                  <label for="beerDilFactor">Dilution Factor</label>
+                  <input type="number" id="beerDilFactor" class="input-box mono" min="1" max="10000" step="1" value="1">
+                </div>
               </div>
+              <div class="result-banner" id="beerReadout"></div>
+              <button type="button" class="vlab-linker-btn" id="beerToUnitBtn">Convert / Dilute Conc.</button>
             </div>
-            <div class="result-banner" id="beerReadout"></div>
-            <button type="button" class="vlab-linker-btn" id="beerToUnitBtn">Convert / Dilute Conc.</button>
-          </div>
 
+            <div id="specPanel-ftir_raman" style="display:none;">
+              <h4 style="margin-bottom:10px;font-size:0.95rem;">FTIR + Raman Spectroscopy</h4>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="vrPreset">Sample</label>
+                  <select id="vrPreset" class="input-box">
+                    <option value="chcl3" selected>Chloroform (CHCl₃)</option>
+                    <option value="ccl4">CCl₄ (Symmetry)</option>
+                    <option value="co2">CO₂ (Mutual Excl.)</option>
+                    <option value="benzene">Benzene (Ring)</option>
+                    <option value="ethanol">Ethanol (H-Bond / Aq.)</option>
+                    <option value="hexyne">1-Hexyne (C≡C)</option>
+                    <option value="cystine">Cystine (S–S 508)</option>
+                    <option value="drawn">From Structure Builder</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="vrDisplayMode">View Mode</label>
+                  <select id="vrDisplayMode" class="input-box">
+                    <option value="dual" selected>Dual (FTIR + Raman)</option>
+                    <option value="ftir">FTIR Only</option>
+                    <option value="raman">Raman (Stokes)</option>
+                    <option value="antistokes">Anti-Stokes / Stokes</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="vrIrRow">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="vrIrYMode">IR Y-Axis</label>
+                    <select id="vrIrYMode" class="input-box">
+                      <option value="T" selected>% Transmittance (%T)</option>
+                      <option value="A">Absorbance (A)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="vrRes">Resolution</label>
+                    <select id="vrRes" class="input-box">
+                      <option value="2">2 cm⁻¹ (High)</option>
+                      <option value="8" selected>8 cm⁻¹ (Std)</option>
+                      <option value="18">18 cm⁻¹ (Coarse)</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.74rem;font-weight:600;margin-bottom:10px;">
+                  <label id="vrTieWrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrTieLines" checked> Tie-Lines</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAtmBg"> Atm. CO₂/H₂O</label>
+                  <label id="vrAqueousWrap" style="display:none;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="vrAqueous"> Aqueous (H₂O)</label>
+                </div>
+                <div id="vrDilutionWrap" class="slider-group" style="display:none;">
+                  <div class="slider-header"><span>Dilution in CCl₄ (Free O–H %)</span><input type="number" id="vrDilNum" class="num-inline" min="0" max="100" step="5" value="0"></div>
+                  <input type="range" id="vrDil" min="0" max="100" step="5" value="0">
+                </div>
+              </div>
+
+              <div id="vrRamanRow">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="vrLaser">Raman Laser (λ₀)</label>
+                    <select id="vrLaser" class="input-box">
+                      <option value="532" selected>532 nm (Green)</option>
+                      <option value="785">785 nm (NIR)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="vrTempNum">Sample T (K)</label>
+                    <input type="number" id="vrTempNum" class="input-box mono" min="150" max="800" step="25" value="298">
+                  </div>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.74rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                  <input type="checkbox" id="vrFluoro"> <span>Trace Dye Fluorescence (532 nm Bg)</span>
+                </label>
+              </div>
+
+              <div class="result-banner" id="vrReadout"></div>
+            </div>
+          </div>
+          
           <!-- Lab 2B: Biomolecules Lab (4 Toggleable Sub-Labs) -->
           <div id="vlabControls-biomolecules" style="display:none;">
             <h4 id="bioSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Carbohydrates</h4>
