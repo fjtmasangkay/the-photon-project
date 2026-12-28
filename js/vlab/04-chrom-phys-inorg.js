@@ -145,13 +145,6 @@
     if (vlabState.chromSub === "gc") { renderGcLab(ctx, W, H, textColor, gridColor); return; }
     if (vlabState.chromSub === "affinity") { renderAffinityLab(ctx, W, H, textColor, gridColor); return; }
     if (vlabState.chromSub === "sec") { renderSecLab(ctx, W, H, textColor, gridColor); return; }
-      ctx.fillStyle = textColor;
-      ctx.font = "700 13px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Gel Filtration (SEC) — Coming in Phase C", W / 2, H / 2);
-      ctx.textAlign = "left";
-      return;
-    }
     const cd = computeChromData();
     const isGrad = cd.isGrad, platesN = cd.platesN, computed = cd.computed, sortedByTr = cd.sortedByTr, rs = cd.rs;
     const flow = cd.flow, t0 = cd.t0;
