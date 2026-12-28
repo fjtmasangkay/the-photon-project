@@ -282,10 +282,14 @@ function onEl(id, event, fn) {
     const emResetBtn = document.getElementById("emResetSimBtn");
     if (emResetBtn) emResetBtn.innerHTML = UI_ICONS.rotate + " Reset";
     if (typeof syncEmPlayBtn === "function") syncEmPlayBtn();
-    ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn", "vlabEqCloseBtn"].forEach(function(id) {
+    ["feedbackCloseBtn", "ptPreviewCloseBtn", "ptCustomizeCloseBtn", "shortcutsCloseBtn", "vlabEqCloseBtn", "closeInspectorBtn"].forEach(function(id) {
       const btn = document.getElementById(id);
       if (btn) btn.innerHTML = UI_ICONS.close;
     });
+    const inspPrev = document.getElementById("inspPrevBtn");
+    if (inspPrev) inspPrev.innerHTML = UI_ICONS.arrowLeft;
+    const inspNext = document.getElementById("inspNextBtn");
+    if (inspNext) inspNext.innerHTML = UI_ICONS.arrowRight;
     const pinIcon = document.getElementById("vlabPinIcon");
     if (pinIcon) pinIcon.innerHTML = UI_ICONS.pin;
     const chIcon = document.getElementById("labChallengeIcon");
