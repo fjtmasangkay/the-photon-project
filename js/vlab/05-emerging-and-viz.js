@@ -1173,9 +1173,10 @@ const emSimState = {
         }
       );
 
-      const s1 = isNarrow ? { x: 18, y: 26, w: (W - 44) * 0.48, h: (H - 68) * 0.48 } : { x: 18, y: 28, w: W * 0.34, h: H - 54 };
-      const s2 = isNarrow ? { x: s1.x + s1.w + 10, y: 26, w: (W - 44) * 0.52, h: (H - 68) * 0.48 } : { x: W * 0.39, y: 28, w: W * 0.27, h: H - 54 };
-      const s3 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 68) * 0.48 } : { x: W * 0.69, y: 28, w: W * 0.28, h: H - 54 };
+      const qdRowH = (H - 60) * 0.50;
+      const s1 = isNarrow ? { x: 18, y: 24, w: (W - 44) * 0.48, h: qdRowH } : { x: 18, y: 26, w: W * 0.34, h: H - 38 };
+      const s2 = isNarrow ? { x: s1.x + s1.w + 10, y: 24, w: (W - 44) * 0.52, h: qdRowH } : { x: W * 0.39, y: 26, w: W * 0.27, h: H - 38 };
+      const s3 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: qdRowH } : { x: W * 0.69, y: 26, w: W * 0.28, h: H - 38 };
 
       ctx.fillStyle = textColor;
       ctx.font = "700 10px Inter, sans-serif";
@@ -1383,8 +1384,8 @@ const emSimState = {
       }
     );
 
-    const s1 = isNarrow ? { x: 18, y: 26, w: W - 36, h: (H - 64) * 0.45 } : { x: 20, y: 30, w: W * 0.40, h: H - 56 };
-    const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 64) * 0.50 } : { x: W * 0.45, y: 30, w: W * 0.51, h: H - 56 };
+    const s1 = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.46 } : { x: 20, y: 26, w: W * 0.40, h: H - 38 };
+    const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.54 } : { x: W * 0.45, y: 26, w: W * 0.51, h: H - 38 };
 
     ctx.fillStyle = textColor;
     ctx.font = "700 10.5px Inter, sans-serif";
@@ -1536,9 +1537,9 @@ const emSimState = {
         }
       );
 
-      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.42, h: H - 56 };
-      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.48, y: 30, w: W * 0.48, h: H - 56 };
-
+      const s1 = isNarrow ? { x: 20, y: 24, w: W - 40, h: (H - 60) * 0.50 } : { x: 20, y: 26, w: W * 0.42, h: H - 38 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 60) * 0.50 } : { x: W * 0.48, y: 26, w: W * 0.48, h: H - 38 };
+        
       ctx.fillStyle = textColor;
       ctx.font = "700 10.5px Inter, sans-serif";
       ctx.fillText("Stirred Batch (Hot-Spot • Sel. " + batchSel + "%)", s1.x, s1.y - 8);
@@ -1717,9 +1718,9 @@ const emSimState = {
       }
     );
 
-    const s1 = isNarrow ? { x: 18, y: 26, w: W - 36, h: (H - 64) * 0.50 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
-    const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 64) * 0.45 } : { x: W * 0.63, y: 30, w: W * 0.33, h: H - 56 };
-
+    const s1 = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.52 } : { x: 20, y: 26, w: W * 0.58, h: H - 38 };
+    const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.48 } : { x: W * 0.63, y: 26, w: W * 0.33, h: H - 38 };
+      
     ctx.fillStyle = textColor;
     ctx.font = "700 10.5px Inter, sans-serif";
     ctx.fillText(catName + " Reactor (" + lightLbl + ")", s1.x, s1.y - 8);
@@ -1806,7 +1807,7 @@ const emSimState = {
       ctx.stroke();
     }
     ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
-    ctx.fillText("Time →", ox + cw - 34, oy + ch + 14);
+    ctx.fillText("Time →", ox + 4, oy + ch + 14);
 
     vlabState.hoverSolver = function(px, py) {
       if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
@@ -1871,8 +1872,8 @@ const emSimState = {
         }
       );
 
-      const s1 = isNarrow ? { x: 18, y: 26, w: W - 36, h: (H - 64) * 0.56 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
-      const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 64) * 0.39 } : { x: W * 0.67, y: 30, w: W * 0.29, h: H - 56 };
+      const s1 = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.58 } : { x: 20, y: 26, w: W * 0.62, h: H - 38 };
+      const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.42 } : { x: W * 0.67, y: 26, w: W * 0.29, h: H - 38 };
 
       ctx.fillStyle = textColor;
       ctx.font = "700 10.5px Inter, sans-serif";
@@ -2058,9 +2059,9 @@ const emSimState = {
       }
     );
 
-    const arena = isNarrow ? { x: 18, y: 26, w: W - 36, h: (H - 64) * 0.50 } : { x: 20, y: 30, w: W * 0.56, h: H - 56 };
-    const bellBox = isNarrow ? { x: 18, y: arena.y + arena.h + 26, w: W - 36, h: (H - 64) * 0.44 } : { x: W * 0.61, y: 30, w: W * 0.35, h: H - 56 };
-
+    const arena = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.52 } : { x: 20, y: 26, w: W * 0.56, h: H - 38 };
+    const bellBox = isNarrow ? { x: 18, y: arena.y + arena.h + 24, w: W - 36, h: (H - 60) * 0.48 } : { x: W * 0.61, y: 26, w: W * 0.35, h: H - 38 };
+      
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(arena.x, arena.y, arena.w, arena.h);
     ctx.strokeRect(bellBox.x, bellBox.y, bellBox.w, bellBox.h);
@@ -2318,12 +2319,15 @@ const emSimState = {
       }
     );
 
-    const boxSize = isNarrow ? Math.min(W - 40, H * 0.50) : Math.min(W * 0.52, H - 56);
-    const box = { x: isNarrow ? (W - boxSize) / 2 : 20, y: 28, w: boxSize, h: boxSize };
+    const panelH = H - 38;
+    const boxSize = isNarrow ? Math.min(W - 40, H * 0.50) : Math.min(W * 0.48, panelH);
+    const box = isNarrow
+      ? { x: (W - boxSize) / 2, y: 24, w: boxSize, h: boxSize }
+      : { x: 20, y: 26, w: boxSize, h: panelH };
     const gauge = isNarrow
       ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: H - (box.y + box.h + 36) }
-      : { x: box.x + box.w + 20, y: 28, w: W - (box.x + box.w + 38), h: boxSize };
-
+      : { x: box.x + box.w + 20, y: 26, w: W - (box.x + box.w + 38), h: panelH };
+      
     ctx.fillStyle = epsR >= 20 ? "rgba(56, 189, 248, 0.08)" : (epsR >= 4 ? "rgba(168, 85, 247, 0.06)" : "rgba(148, 163, 184, 0.05)");
     ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.strokeStyle = emSimState.ccUnstable ? "#ef4444" : gridColor;
