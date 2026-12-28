@@ -359,6 +359,7 @@
       window.addEventListener("mouseup", function() {
         vlabState.dragStart = null;
         vlabState.activeDragSlider = false;
+        if (typeof emSimState !== "undefined") emSimState.ccDragIdx = -1;
       });
 
       labCanvas.addEventListener("touchstart", function(e) {
@@ -410,6 +411,7 @@
         vlabState.dragStart = null;
         vlabState.pinchDist = null;
         vlabState.activeDragSlider = false;
+        if (typeof emSimState !== "undefined") emSimState.ccDragIdx = -1;
       });
     }
 
