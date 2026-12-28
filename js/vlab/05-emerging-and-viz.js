@@ -44,6 +44,10 @@ const emSimState = {
     ccEkin: 0,
     ccEtot: 0,
     ccUnstable: false,
+    ccMeasSel: [],
+    ccTrajFrames: [],
+    ccReplayIdx: -1,
+    ccLastSnapT: -1,
     photoC: 1.0,
     photoHistory: [],
     cbClickHistory: [],
@@ -84,6 +88,10 @@ const emSimState = {
     emSimState.ccPitch = 0.28;
     emSimState.ccOrbiting = false;
     emSimState.ccUnstable = false;
+    emSimState.ccMeasSel = [];
+    emSimState.ccTrajFrames = [];
+    emSimState.ccReplayIdx = -1;
+    emSimState.ccLastSnapT = -1;
     vlabState.lastFrameMs = 0;
     vlabState.lastDomSyncMs = 0;
     emSimState.photoC = 1.0;
@@ -537,6 +545,10 @@ const emSimState = {
     emSimState.ccHistory = [];
     emSimState.ccDragIdx = -1;
     emSimState.ccUnstable = false;
+    emSimState.ccMeasSel = [];
+    emSimState.ccTrajFrames = [];
+    emSimState.ccReplayIdx = -1;
+    emSimState.ccLastSnapT = -1;
 
     if (sys === "water_cluster") {
       const centers = strained
@@ -970,6 +982,55 @@ const emSimState = {
       });
       if (emSimState.ccHistory.length > 110) emSimState.ccHistory.shift();
     }
+      if (emSimState.ccReplayIdx < 0 && (dt === 0 || emSimState.t - emSimState.ccLastSnapT >= 0.08 || !emSimState.ccTrajFrames.length)) {
+      emSimState.ccLastSnapT = emSimState.t;
+      const coords = [];
+      const vel = [];
+      atoms.forEach(function(a) {
+        coords.push(a.x, a.y, a.z);
+        vel.push(a.vx, a.vy, a.vz);
+      });
+      emSimState.ccTrajFrames.push({
+        coords: coords,
+        vel: vel,
+        ep: emSimState.ccEpot,
+        ek: emSimState.ccEkin,
+        et: emSimState.ccEtot,
+        eb: emSimState.ccEbonded,
+        ev: emSimState.ccEvdw,
+        ee: emSimState.ccEelec,
+        etor: emSimState.ccEtorsion || 0,
+        f: emSimState.ccFrms,
+        tInst: emSimState.ccTinst,
+        hb: emSimState.ccHBonds,
+        cl: emSimState.ccClashes
+      });
+      if (emSimState.ccTrajFrames.length > 120) emSimState.ccTrajFrames.shift();
+    }
+  }
+
+  function loadCompReplayFrame(idx) {
+    const frames = emSimState.ccTrajFrames || [];
+    if (!frames.length) return;
+    const clamped = Math.max(0, Math.min(frames.length - 1, idx));
+    const fr = frames[clamped];
+    emSimState.ccReplayIdx = clamped;
+    emSimState.ccAtoms.forEach(function(a, i) {
+      a.x = fr.coords[i * 3]; a.y = fr.coords[i * 3 + 1]; a.z = fr.coords[i * 3 + 2];
+      a.vx = fr.vel[i * 3]; a.vy = fr.vel[i * 3 + 1]; a.vz = fr.vel[i * 3 + 2];
+    });
+    computeCompForces();
+    emSimState.ccEpot = fr.ep;
+    emSimState.ccEkin = fr.ek;
+    emSimState.ccEtot = fr.et;
+    emSimState.ccEbonded = fr.eb;
+    emSimState.ccEvdw = fr.ev;
+    emSimState.ccEelec = fr.ee;
+    emSimState.ccEtorsion = fr.etor;
+    emSimState.ccFrms = fr.f;
+    emSimState.ccTinst = fr.tInst;
+    emSimState.ccHBonds = fr.hb;
+    emSimState.ccClashes = fr.cl;
   }
   
   function stepEmSimulation(dt) {
@@ -2220,6 +2281,19 @@ const emSimState = {
         "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>torsion</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
         '<span class="mono">' + liveAngleTxt + "</span>"
       );
+        const repEl = document.getElementById("emCompReplay");
+      const repLbl = document.getElementById("emCompReplayLbl");
+      const nFr = (emSimState.ccTrajFrames || []).length;
+      if (repEl && nFr > 0) {
+        repEl.max = String(nFr - 1);
+        const curFr = emSimState.ccReplayIdx >= 0 ? emSimState.ccReplayIdx : (nFr - 1);
+        repEl.value = String(curFr);
+        if (repLbl) {
+          repLbl.textContent = emSimState.ccReplayIdx >= 0
+            ? ("Frame " + (curFr + 1) + "/" + nFr)
+            : ("Live (" + nFr + ")");
+        }
+      }
     }
 
     syncEmStaticText(
@@ -2371,6 +2445,85 @@ const emSimState = {
         ctx.textAlign = "left";
       }
     });
+      // Live Geometry Measurement Overlay (2 atoms = Distance, 3 = Angle, 4 = Dihedral)
+    const sel = (emSimState.ccMeasSel || []).filter(function(idx) { return idx >= 0 && idx < atoms.length; });
+    const measPill = { x: box.x + 8, y: box.y + box.h - 24, w: 72, h: 17 };
+    if (sel.length > 0) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.2;
+      if (sel.length >= 2) {
+        ctx.beginPath();
+        sel.forEach(function(idx, k) {
+          const pt = proj[idx];
+          if (k === 0) ctx.moveTo(pt.sx, pt.sy); else ctx.lineTo(pt.sx, pt.sy);
+        });
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      if (sel.length === 3) {
+        const pA = proj[sel[0]], pB = proj[sel[1]], pC = proj[sel[2]];
+        const ang1 = Math.atan2(pA.sy - pB.sy, pA.sx - pB.sx);
+        const ang2 = Math.atan2(pC.sy - pB.sy, pC.sx - pB.sx);
+        let diff = ang2 - ang1;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(pB.sx, pB.sy, 17, ang1, ang1 + diff, diff < 0);
+        ctx.stroke();
+      }
+
+      sel.forEach(function(idx, k) {
+        const pt = proj[idx];
+        const rH = (baseRad[atoms[idx].el] || 9.8) * pt.persp + 3.5;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(pt.sx, pt.sy, rH, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath(); ctx.arc(pt.sx + rH * 0.72, pt.sy - rH * 0.72, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 7.5px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(k + 1), pt.sx + rH * 0.72, pt.sy - rH * 0.72 + 2.6);
+      });
+
+      let measTxt = "Pick 2–4 atoms (" + sel.length + "/4)";
+      if (sel.length === 2) {
+        const a1 = atoms[sel[0]], a2 = atoms[sel[1]];
+        const dist = Math.hypot(a2.x - a1.x, a2.y - a1.y, a2.z - a1.z);
+        measTxt = "d(1–2) = " + dist.toFixed(3) + " Å";
+      } else if (sel.length === 3) {
+        const a1 = atoms[sel[0]], a2 = atoms[sel[1]], a3 = atoms[sel[2]];
+        const ux = a1.x - a2.x, uy = a1.y - a2.y, uz = a1.z - a2.z;
+        const vx = a3.x - a2.x, vy = a3.y - a2.y, vz = a3.z - a2.z;
+        const cosT = Math.max(-1, Math.min(1, (ux * vx + uy * vy + uz * vz) / ((Math.hypot(ux, uy, uz) * Math.hypot(vx, vy, vz)) || 1)));
+        const deg = (Math.acos(cosT) * 180) / Math.PI;
+        measTxt = "∠(1–2–3) = " + deg.toFixed(1) + "°";
+      } else if (sel.length === 4) {
+        const phi = computeDihedralDeg(atoms[sel[0]], atoms[sel[1]], atoms[sel[2]], atoms[sel[3]]);
+        measTxt = "φ(1–4) = " + phi.toFixed(1) + "°";
+      }
+
+      ctx.font = "700 9.5px JetBrains Mono, monospace";
+      const badgeW = ctx.measureText(measTxt).width + 32;
+      measPill.w = Math.min(box.w - 16, badgeW);
+      ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.88)" : "rgba(255, 255, 255, 0.92)";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(measPill.x, measPill.y, measPill.w, measPill.h, 8);
+      else ctx.rect(measPill.x, measPill.y, measPill.w, measPill.h);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = "left";
+      ctx.fillText(measTxt + " ✕", measPill.x + 8, measPill.y + 11.5);
+      ctx.restore();
+    }
     ctx.restore();
 
     // Right Panel: Energy Decomposition Bars + Multi-Trace Plot
@@ -2494,6 +2647,30 @@ const emSimState = {
         return true;
       }
       return false;
+    };
+      vlabState.clickSolver = function(px, py) {
+      if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return;
+      if (sel.length > 0 && px >= measPill.x && px <= measPill.x + measPill.w && py >= measPill.y && py <= measPill.y + measPill.h) {
+        emSimState.ccMeasSel = [];
+        renderActiveVLab();
+        return;
+      }
+      let bestIdx = -1, bestZ = -Infinity;
+      for (let i = 0; i < atoms.length; i++) {
+        const d = Math.hypot(px - proj[i].sx, py - proj[i].sy);
+        if (d < 20 && proj[i].zc > bestZ) { bestZ = proj[i].zc; bestIdx = i; }
+      }
+      if (bestIdx >= 0) {
+        const cur = emSimState.ccMeasSel || [];
+        const existingPos = cur.indexOf(bestIdx);
+        if (existingPos >= 0) cur.splice(existingPos, 1);
+        else if (cur.length >= 4) emSimState.ccMeasSel = [bestIdx];
+        else cur.push(bestIdx);
+        if (cur.length < 4 && existingPos < 0 && emSimState.ccMeasSel !== cur) emSimState.ccMeasSel = cur;
+      } else {
+        emSimState.ccMeasSel = [];
+      }
+      renderActiveVLab();
     };
   }
 
