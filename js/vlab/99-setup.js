@@ -1151,9 +1151,11 @@
     });
     bindRangeAndNumber("emNanoRadius", "emNanoRadiusNum", onEmParamChange);
     bindRangeAndNumber("emNanoDiam", "emNanoDiamNum", onEmParamChange);
-    onEl("emNanoShell", "change", onEmParamChange);
-    onEl("emNanoState", "change", onEmParamChange);
-
+    bindRangeAndNumber("emNanoAgg", "emNanoAggNum", onEmParamChange);
+    ["emNanoMat", "emNanoExcite", "emNanoShell", "emNanoMetal"].forEach(function(id) {
+      onEl(id, "change", onEmParamChange);
+    });
+    
     onEl("emGreenMode", "change", function() {
       const isFlow = document.getElementById("emGreenMode").value === "flow";
       document.getElementById("emGreenFlowBox").style.display = isFlow ? "block" : "none";
@@ -1190,6 +1192,9 @@
     });
     onEl("emCompSolv", "change", onEmParamChange);
     bindRangeAndNumber("emCompTemp", "emCompTempNum", onEmParamChange);
+    ["emCompShowForces", "emCompShowHb", "emCompShowCharges"].forEach(function(id) {
+      onEl(id, "change", onEmParamChange);
+    });
     onEl("emCompDistortBtn", "click", function() {
       initEmCompChem(true);
       onEmParamChange();
