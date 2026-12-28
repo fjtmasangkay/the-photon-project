@@ -5786,16 +5786,16 @@ const emSimState = {
     secVizState.ready = true;
     secVizState.runT = 0;
     secVizState.dots = [];
-    // Organic Gaussian-dispersed injection band across 3 size classes
-    for (let i = 0; i < 24; i++) {
-      const kind = i < 8 ? "void" : (i < 16 ? "unk" : "small");
-      const subIdx = i % 8;
+    // 4 matched species: void (2000 kDa), std (45 kDa), unk (subMw * oligo), small (1.35 kDa)
+    for (let i = 0; i < 28; i++) {
+      const kind = i < 7 ? "void" : (i < 14 ? "std" : (i < 21 ? "unk" : "small"));
+      const subIdx = i % 7;
       secVizState.dots.push({
         kind: kind,
-        lane: 0.08 + ((subIdx * 0.123 + (kind === "unk" ? 0.04 : 0.01)) % 0.84),
-        y: 0.02 + (subIdx % 4) * 0.014,
+        lane: 0.10 + ((subIdx * 0.13 + (kind === "unk" ? 0.05 : (kind === "std" ? 0.02 : 0))) % 0.80),
+        y: 0.02 + (subIdx % 4) * 0.012,
         phase: i * 1.37,
-        spdVar: 0.92 + (subIdx % 3) * 0.08
+        spdVar: 0.94 + (subIdx % 3) * 0.06
       });
     }
   }
@@ -5811,13 +5811,15 @@ const emSimState = {
     }
 
     const vVoid = 2.45;
+    const vStd = 1.0 / (0.41 + 0.59 * sc.kavOf(45));
     const vUnk = 1.0 / (0.41 + 0.59 * sc.unkPeak.kav);
     const vSmall = 1.0;
 
     secVizState.dots.forEach(function(d) {
-      const spd = (d.kind === "void" ? vVoid : (d.kind === "unk" ? vUnk : vSmall)) * d.spdVar;
+      const baseSpd = d.kind === "void" ? vVoid : (d.kind === "std" ? vStd : (d.kind === "unk" ? vUnk : vSmall));
+      const spd = baseSpd * d.spdVar;
       d.y = Math.min(1.06, d.y + dt * 0.16 * flowFactor * spd);
-      d.phase += dt * (d.kind === "small" ? 6.8 : 4.0);
+      d.phase += dt * (d.kind === "small" ? 6.8 : (d.kind === "void" ? 3.5 : 4.8));
     });
   }
 
@@ -5900,28 +5902,48 @@ const emSimState = {
     });
 
     const voidDone = [], unkDone = [], smallDone = [];
+    // Draw migrating molecules: small red & intermediate species meander INSIDE beads
+    const voidDone = [], stdDone = [], unkDone = [], smallDone = [];
     secVizState.dots.forEach(function(d) {
       if (d.y >= 1.0) {
         if (d.kind === "void") voidDone.push(d);
+        else if (d.kind === "std") stdDone.push(d);
         else if (d.kind === "unk") unkDone.push(d);
         else smallDone.push(d);
         return;
       }
-      const rawX = colX + d.lane * colW + Math.sin(d.phase) * (d.kind === "void" ? 4 : (d.kind === "unk" ? 5 + sc.unkPeak.kav * 16 : 20));
+      const amp = d.kind === "void" ? 4 : (d.kind === "small" ? 22 : 12);
+      const rawX = colX + d.lane * colW + Math.sin(d.phase) * amp;
       const rawY = colY + 8 + d.y * (colH - 16);
       let px = Math.max(colX + 8, Math.min(colX + colW - 8, rawX));
       let py = rawY;
-      if (d.kind === "void" || (d.kind === "unk" && sc.unkPeak.kav < 0.18)) {
+
+      // Only large excluded molecules deflect around bead boundaries
+      if (d.kind === "void" || (d.kind === "unk" && sc.unkPeak.kav < 0.08)) {
         const routed = routeAroundBeads(px, py, 6);
         px = routed[0]; py = routed[1];
       }
-      const rad = d.kind === "void" ? 6.6 : (d.kind === "unk" ? Math.max(3.4, Math.min(6.4, 3.0 + Math.log10(sc.unkMw) * 1.25)) : 2.9);
-      ctx.fillStyle = d.kind === "void" ? "#2563eb" : (d.kind === "unk" ? "#d97706" : "#dc2626");
+
+      let col = "#2563eb", rad = 6.2;
+      if (d.kind === "std") { col = "#0891b2"; rad = 4.6; }
+      else if (d.kind === "unk") { col = "#d97706"; rad = Math.max(3.8, Math.min(6.2, 3.2 + Math.log10(sc.unkMw) * 1.2)); }
+      else if (d.kind === "small") { col = "#dc2626"; rad = 3.0; }
+
+      ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
       if (d.kind === "unk") {
         ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
         ctx.lineWidth = 1.1; ctx.stroke();
       }
+    });
+
+    // Draw translucent bead gloss layer over small internal molecules to render them truly inside
+    beadPts.forEach(function(bp) {
+      const innerGrad = ctx.createRadialGradient(bp.x - beadR * 0.35, bp.y - beadR * 0.35, beadR * 0.1, bp.x, bp.y, beadR);
+      innerGrad.addColorStop(0, "rgba(255, 255, 255, 0.28)");
+      innerGrad.addColorStop(1, "rgba(203, 213, 225, 0.18)");
+      ctx.fillStyle = innerGrad;
+      ctx.beginPath(); ctx.arc(bp.x, bp.y, beadR - 0.5, 0, Math.PI * 2); ctx.fill();
     });
 
     ctx.fillStyle = ptState.darkMode ? "rgba(148,163,184,0.28)" : "rgba(100,116,139,0.22)";
@@ -5931,16 +5953,19 @@ const emSimState = {
     ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
     ctx.strokeRect(colX, colY, colW, colH);
 
-    // Bottom Fraction Collector Rack (leave bottom-right clear for fx button)
+    // Bottom Fraction Collector Rack (F1..F6)
     const rackW = colW - 44;
     const tubeY = colY + colH + 10, tubeH = 32, nTubes = 6, gapT = 6;
     const tubeW = Math.min(54, (rackW - (nTubes - 1) * gapT) / nTubes);
     const tubeStart = colX + (rackW - (tubeW * nTubes + gapT * (nTubes - 1))) / 2;
     const unkTubeIdx = Math.min(5, Math.max(0, Math.round(sc.unkPeak.kav * 5)));
+    const stdTubeIdx = Math.min(5, Math.max(0, Math.round(sc.kavOf(45) * 5)));
+
     for (let t = 0; t < nTubes; t++) {
       const tx = tubeStart + t * (tubeW + gapT);
       let fillCol = null;
       if (t === 0 && voidDone.length) fillCol = "#2563eb";
+      if (t === stdTubeIdx && stdDone.length) fillCol = "#0891b2";
       if (t === unkTubeIdx && unkDone.length) fillCol = "#d97706";
       if (t === 5 && smallDone.length) fillCol = "#dc2626";
       ctx.strokeStyle = fillCol || gridColor;
@@ -5956,12 +5981,14 @@ const emSimState = {
     }
     ctx.textAlign = "left";
 
+    // 4 matched species in SEC legend
     drawLegendPill(ctx, colX, colY + colH - 4, colW, [
-      { color: "#2563eb", label: "2000 kDa (V₀)" },
-      { color: "#d97706", label: "Unk (" + sc.unkMw + " kDa)" },
-      { color: "#dc2626", label: "1.35 kDa (Vₜ)" }
+      { color: "#2563eb", label: "Blue Dextran (V₀)" },
+      { color: "#0891b2", label: "Ovalbumin (45k)" },
+      { color: "#d97706", label: "Unknown (" + sc.unkMw + "k)" },
+      { color: "#dc2626", label: "Vit B₁₂ (Vₜ)" }
     ], textColor);
-
+      
     vlabState.clickSolver = function(px, py) {
       if (px >= pillBox.x && px <= pillBox.x + pillBox.w && py >= pillBox.y - 3 && py <= pillBox.y + pillBox.h + 3) {
         initSecViz();
