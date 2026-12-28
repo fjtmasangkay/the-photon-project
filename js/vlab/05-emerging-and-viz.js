@@ -22,6 +22,10 @@ const emSimState = {
     ccAngles: [],
     ccEpot: 0,
     ccFrms: 0,
+    ccTorsions: [],
+    ccExcl: null,
+    ccOneFour: null,
+    ccEtorsion: 0,
     ccTinst: 300,
     ccHBonds: 0,
     ccClashes: 0,
@@ -397,17 +401,115 @@ const emSimState = {
     N:  { sig: 3.25, eps: 0.71 },
     C:  { sig: 3.40, eps: 0.45 },
     H:  { sig: 0.55, eps: 0.12 },
-    Hn: { sig: 2.35, eps: 0.12 },
+    Hn: { sig: 2.30, eps: 0.12 },
+    Na: { sig: 2.15, eps: 0.38 },
     Cl: { sig: 3.60, eps: 1.10 },
     Br: { sig: 3.85, eps: 1.35 }
   };
+
+  function pairKey(i, j) {
+    return i < j ? (i + ":" + j) : (j + ":" + i);
+  }
+
+  function buildCompTopologySets() {
+    const n = emSimState.ccAtoms.length;
+    const adj = Array.from({ length: n }, function() { return []; });
+    emSimState.ccBonds.forEach(function(b) {
+      adj[b.a].push(b.b);
+      adj[b.b].push(b.a);
+    });
+    const excl = new Set();
+    const oneFour = new Set();
+    for (let i = 0; i < n; i++) {
+      adj[i].forEach(function(j) {
+        excl.add(pairKey(i, j));
+        adj[j].forEach(function(k) {
+          if (k !== i) {
+            excl.add(pairKey(i, k));
+            adj[k].forEach(function(l) {
+              if (l !== j && l !== i) oneFour.add(pairKey(i, l));
+            });
+          }
+        });
+      });
+    }
+    excl.forEach(function(k) { oneFour.delete(k); });
+    emSimState.ccExcl = excl;
+    emSimState.ccOneFour = oneFour;
+  }
+
+  function computeDihedralDeg(a1, a2, a3, a4) {
+    const b1x = a2.x - a1.x, b1y = a2.y - a1.y, b1z = a2.z - a1.z;
+    const b2x = a3.x - a2.x, b2y = a3.y - a2.y, b2z = a3.z - a2.z;
+    const b3x = a4.x - a3.x, b3y = a4.y - a3.y, b3z = a4.z - a3.z;
+    const mx = b1y * b2z - b1z * b2y, my = b1z * b2x - b1x * b2z, mz = b1x * b2y - b1y * b2x;
+    const nx = b2y * b3z - b2z * b3y, ny = b2z * b3x - b2x * b3z, nz = b2x * b3y - b2y * b3x;
+    const mLen = Math.hypot(mx, my, mz), nLen = Math.hypot(nx, ny, nz), b2Len = Math.hypot(b2x, b2y, b2z);
+    if (mLen < 1e-5 || nLen < 1e-5 || b2Len < 1e-5) return 0;
+    const cosPhi = Math.max(-1, Math.min(1, (mx * nx + my * ny + mz * nz) / (mLen * nLen)));
+    const cx = my * nz - mz * ny, cy = mz * nx - mx * nz, cz = mx * ny - my * nx;
+    const sinPhi = (b2x * cx + b2y * cy + b2z * cz) / (b2Len * mLen * nLen);
+    return (Math.atan2(sinPhi, cosPhi) * 180) / Math.PI;
+  }
+
+  function addTetraHsToAtom(cIdx, backIdx, rCH, phaseOff, count) {
+    const c = emSimState.ccAtoms[cIdx], bk = emSimState.ccAtoms[backIdx];
+    const ux = c.x - bk.x, uy = c.y - bk.y, uz = c.z - bk.z;
+    const uLen = Math.hypot(ux, uy, uz) || 1;
+    const ax = ux / uLen, ay = uy / uLen, az = uz / uLen;
+    let rx = Math.abs(ax) < 0.8 ? 1 : 0, ry = Math.abs(ax) < 0.8 ? 0 : 1, rz = 0;
+    const dot = rx * ax + ry * ay + rz * az;
+    rx -= dot * ax; ry -= dot * ay; rz -= dot * az;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    const v1x = rx / rLen, v1y = ry / rLen, v1z = rz / rLen;
+    const v2x = ay * v1z - az * v1y, v2y = az * v1x - ax * v1z, v2z = ax * v1y - ay * v1x;
+    const out = [];
+    for (let k = 0; k < count; k++) {
+      const th = phaseOff + (k * 2 * Math.PI) / 3;
+      const dx = 0.3333 * ax + 0.9428 * (Math.cos(th) * v1x + Math.sin(th) * v2x);
+      const dy = 0.3333 * ay + 0.9428 * (Math.cos(th) * v1y + Math.sin(th) * v2y);
+      const dz = 0.3333 * az + 0.9428 * (Math.cos(th) * v1z + Math.sin(th) * v2z);
+      const hIdx = emSimState.ccAtoms.length;
+      emSimState.ccAtoms.push({
+        el: "H", lj: "Hn", m: 1.008, mol: c.mol, q: 0.05,
+        x: c.x + rCH * dx, y: c.y + rCH * dy, z: c.z + rCH * dz,
+        vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0
+      });
+      emSimState.ccBonds.push({ a: cIdx, b: hIdx, r0: rCH, k: 2850 });
+      out.push(hIdx);
+    }
+    return out;
+  }
+
+  function addAllAnglesFromBonds(sp2Set, kAng) {
+    const atoms = emSimState.ccAtoms;
+    const bondLenMap = {};
+    const adj = Array.from({ length: atoms.length }, function() { return []; });
+    emSimState.ccBonds.forEach(function(b) {
+      adj[b.a].push(b.b); adj[b.b].push(b.a);
+      bondLenMap[pairKey(b.a, b.b)] = b.r0;
+    });
+    for (let j = 0; j < atoms.length; j++) {
+      const deg = sp2Set.has(j) ? 120 : 109.5;
+      const cosT = Math.cos((deg * Math.PI) / 180);
+      const nbrs = adj[j];
+      for (let a = 0; a < nbrs.length; a++) {
+        for (let b = a + 1; b < nbrs.length; b++) {
+          const i = nbrs[a], k = nbrs[b];
+          const r1 = bondLenMap[pairKey(i, j)], r2 = bondLenMap[pairKey(j, k)];
+          const r13 = Math.sqrt(r1 * r1 + r2 * r2 - 2 * r1 * r2 * cosT);
+          emSimState.ccAngles.push({ a: i, b: k, r0: r13, k: kAng || 400 });
+        }
+      }
+    }
+  }
 
   function seedCompVelocities(targetT) {
     const atoms = emSimState.ccAtoms;
     const RkJ = 8.3144626e-3;
     let px = 0, py = 0, pz = 0, totM = 0;
     atoms.forEach(function(a, i) {
-      const sigV = Math.sqrt((RkJ * targetT) / a.m) * 0.01; // Å/fs
+      const sigV = Math.sqrt((RkJ * targetT) / a.m) * 0.01;
       const th = (i * 2.39996 + 0.7) % (Math.PI * 2);
       const ph = ((i * 1.17) % Math.PI) - Math.PI / 2;
       a.vx = sigV * Math.cos(ph) * Math.cos(th);
@@ -431,6 +533,7 @@ const emSimState = {
     emSimState.ccAtoms = [];
     emSimState.ccBonds = [];
     emSimState.ccAngles = [];
+    emSimState.ccTorsions = [];
     emSimState.ccHistory = [];
     emSimState.ccDragIdx = -1;
     emSimState.ccUnstable = false;
@@ -460,7 +563,6 @@ const emSimState = {
         emSimState.ccAngles.push({ a: base + 1, b: base + 2, r0: rHH, k: 420 });
       });
     } else if (sys === "salt_bridge") {
-      // 3D Methylammonium (+1) ··· Acetate (-1)
       const rCN = 1.47, rNH = 1.02, rCC = 1.51, rCO = 1.26;
       const cx1 = strained ? -2.90 : -1.95, cy1 = strained ? -0.60 : 0.0, cz1 = strained ? -0.70 : -0.25;
       const cx2 = strained ? 2.95 : 2.15, cy2 = strained ? 0.55 : 0.0, cz2 = strained ? 0.70 : 0.25;
@@ -495,6 +597,80 @@ const emSimState = {
       emSimState.ccAngles.push({ a: 5, b: 7, r0: 2.38, k: 420 });
       emSimState.ccAngles.push({ a: 5, b: 8, r0: 2.38, k: 420 });
       emSimState.ccAngles.push({ a: 7, b: 8, r0: 2.22, k: 480 });
+    } else if (sys === "butane") {
+      const rCC = 1.53, rCH = 1.09;
+      const phi0 = (strained ? 16 : 64) * (Math.PI / 180);
+      const angRad = (69 * Math.PI) / 180;
+      const c1x = -0.765 - rCC * Math.cos(angRad), c1y = rCC * Math.sin(angRad);
+      const c4x = 0.765 + rCC * Math.cos(angRad), c4y = rCC * Math.sin(angRad) * Math.cos(phi0), c4z = rCC * Math.sin(angRad) * Math.sin(phi0);
+
+      emSimState.ccAtoms.push({ el: "C", m: 12.011, mol: 0, q: -0.15, x: c1x, y: c1y, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+      emSimState.ccAtoms.push({ el: "C", m: 12.011, mol: 0, q: -0.10, x: -0.765, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+      emSimState.ccAtoms.push({ el: "C", m: 12.011, mol: 0, q: -0.10, x: 0.765, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+      emSimState.ccAtoms.push({ el: "C", m: 12.011, mol: 0, q: -0.15, x: c4x, y: c4y, z: c4z, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+
+      emSimState.ccBonds.push({ a: 0, b: 1, r0: rCC, k: 2600 });
+      emSimState.ccBonds.push({ a: 1, b: 2, r0: rCC, k: 2600 });
+      emSimState.ccBonds.push({ a: 2, b: 3, r0: rCC, k: 2600 });
+
+      const h1 = addTetraHsToAtom(0, 1, rCH, Math.PI, 3);
+      const h2 = addTetraHsToAtom(1, 0, rCH, 2.09, 2);
+      const h3 = addTetraHsToAtom(2, 3, rCH, 2.09 + phi0, 2);
+      const h4 = addTetraHsToAtom(3, 2, rCH, Math.PI + phi0, 3);
+      addAllAnglesFromBonds(new Set(), 380);
+
+      // C1-C2-C3-C4 torsional profile (anti min, gauche +3.4 kJ/mol, eclipsed ~15 kJ/mol)
+      emSimState.ccTorsions.push({ i: 0, j: 1, k: 2, l: 3, n: 1, v: 2.8, g: 0 });
+      emSimState.ccTorsions.push({ i: 0, j: 1, k: 2, l: 3, n: 2, v: -1.2, g: 0 });
+      emSimState.ccTorsions.push({ i: 0, j: 1, k: 2, l: 3, n: 3, v: 13.5, g: 0 });
+      h1.forEach(function(hi) { emSimState.ccTorsions.push({ i: hi, j: 0, k: 1, l: 2, n: 3, v: 1.4, g: 0 }); });
+      h4.forEach(function(hi) { emSimState.ccTorsions.push({ i: 1, j: 2, k: 3, l: hi, n: 3, v: 1.4, g: 0 }); });
+      h2.forEach(function(hi) {
+        h3.forEach(function(hj) { emSimState.ccTorsions.push({ i: hi, j: 1, k: 2, l: hj, n: 3, v: 1.2, g: 0 }); });
+      });
+    } else if (sys === "nacl") {
+      const sep = strained ? 3.85 : 2.55;
+      emSimState.ccAtoms.push({ el: "Na", m: 22.99, mol: 0, q: 1.0, x: -sep * 0.5, y: 0.12, z: -0.15, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+      emSimState.ccAtoms.push({ el: "Cl", m: 35.45, mol: 1, q: -1.0, x: sep * 0.5, y: -0.12, z: 0.15, vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0 });
+    } else if (sys === "ala_dipeptide") {
+      const pShift = strained ? 0.35 : 0;
+      const coords = [
+        ["C", 15.035, -0.05, -3.75, 0.45, 0.25],
+        ["C", 12.011,  0.60, -2.35, -0.05, 0.10],
+        ["O", 15.999, -0.55, -2.15, -1.25 + pShift, 0.25],
+        ["N", 14.007, -0.42, -1.30, 0.78, -0.15],
+        ["H",  1.008,  0.32, -1.48, 1.77, -0.25],
+        ["C", 13.019,  0.10,  0.05, 0.25, -0.25],
+        ["C", 15.035,  0.00,  0.35, -0.60 - pShift, -1.48],
+        ["C", 12.011,  0.60,  1.10, 1.35, 0.05],
+        ["O", 15.999, -0.55,  0.85, 2.52, -0.15],
+        ["N", 14.007, -0.42,  2.28, 0.95, 0.52],
+        ["H",  1.008,  0.32,  2.45, -0.02, 0.72],
+        ["C", 15.035,  0.05,  3.35, 1.90 + pShift, 0.80]
+      ];
+      coords.forEach(function(c) {
+        emSimState.ccAtoms.push({
+          el: c[0], m: c[1], mol: 0, q: c[2], x: c[3], y: c[4], z: c[5],
+          vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0
+        });
+      });
+      [
+        [0, 1, 1.51, 2600], [1, 2, 1.23, 3800], [1, 3, 1.34, 3400], [3, 4, 1.01, 3600],
+        [3, 5, 1.46, 2700], [5, 6, 1.53, 2600], [5, 7, 1.52, 2600], [7, 8, 1.23, 3800],
+        [7, 9, 1.34, 3400], [9, 10, 1.01, 3600], [9, 11, 1.46, 2700]
+      ].forEach(function(b) {
+        emSimState.ccBonds.push({ a: b[0], b: b[1], r0: b[2], k: b[3] });
+      });
+      addAllAnglesFromBonds(new Set([1, 3, 7, 9]), 430);
+
+      // Keep trans peptide planes (ω = 180°), flexible Ramachandran (φ = 1-3-5-7, ψ = 3-5-7-9)
+      [[0, 1, 3, 5], [2, 1, 3, 4], [5, 7, 9, 11], [8, 7, 9, 10]].forEach(function(t) {
+        emSimState.ccTorsions.push({ i: t[0], j: t[1], k: t[2], l: t[3], n: 2, v: 34.0, g: Math.PI });
+      });
+      [[1, 3, 5, 7], [3, 5, 7, 9]].forEach(function(t) {
+        emSimState.ccTorsions.push({ i: t[0], j: t[1], k: t[2], l: t[3], n: 1, v: 2.2, g: 0 });
+        emSimState.ccTorsions.push({ i: t[0], j: t[1], k: t[2], l: t[3], n: 3, v: 2.8, g: 0 });
+      });
     } else {
       // 3D 1-Bromo-4-chlorobutane
       const pts = strained
@@ -513,8 +689,13 @@ const emSimState = {
       for (let i = 0; i < 5; i++) emSimState.ccBonds.push({ a: i, b: i + 1, r0: rBonds[i], k: 2400 });
       const rAngs = [2.85, 2.54, 2.54, 2.74];
       for (let i = 0; i < 4; i++) emSimState.ccAngles.push({ a: i, b: i + 2, r0: rAngs[i], k: 380 });
+      [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5]].forEach(function(t) {
+        emSimState.ccTorsions.push({ i: t[0], j: t[1], k: t[2], l: t[3], n: 3, v: 11.5, g: 0 });
+        emSimState.ccTorsions.push({ i: t[0], j: t[1], k: t[2], l: t[3], n: 1, v: 2.2, g: 0 });
+      });
     }
 
+    buildCompTopologySets();
     if (mode === "md") seedCompVelocities(targetT);
     stepEmCompChem(0);
   }
@@ -523,12 +704,14 @@ const emSimState = {
     const atoms = emSimState.ccAtoms;
     const bonds = emSimState.ccBonds;
     const angles = emSimState.ccAngles;
+    const torsions = emSimState.ccTorsions || [];
+    const excl = emSimState.ccExcl || new Set();
+    const oneFour = emSimState.ccOneFour || new Set();
     const mode = document.getElementById("emCompMode")?.value || "opt";
-    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
     const epsR = Math.max(1.0, parseFloat(document.getElementById("emCompEpsNum")?.value) || 1.0);
     const kCoul = 1389.354 / epsR;
 
-    let eBond = 0, eAngle = 0, eVdw = 0, eElec = 0, hBonds = 0, clashes = 0;
+    let eBond = 0, eAngle = 0, eTorsion = 0, eVdw = 0, eElec = 0, hBonds = 0, clashes = 0;
     atoms.forEach(function(a) { a.fx = 0; a.fy = 0; a.fz = 0; });
 
     bonds.forEach(function(b) {
@@ -553,20 +736,59 @@ const emSimState = {
       a2.fx -= dx * f; a2.fy -= dy * f; a2.fz -= dz * f;
     });
 
+    torsions.forEach(function(tor) {
+      const ai = atoms[tor.i], aj = atoms[tor.j], ak = atoms[tor.k], al = atoms[tor.l];
+      const b1x = aj.x - ai.x, b1y = aj.y - ai.y, b1z = aj.z - ai.z;
+      const b2x = ak.x - aj.x, b2y = ak.y - aj.y, b2z = ak.z - aj.z;
+      const b3x = al.x - ak.x, b3y = al.y - ak.y, b3z = al.z - ak.z;
+
+      const mx = b1y * b2z - b1z * b2y, my = b1z * b2x - b1x * b2z, mz = b1x * b2y - b1y * b2x;
+      const nx = b2y * b3z - b2z * b3y, ny = b2z * b3x - b2x * b3z, nz = b2x * b3y - b2y * b3x;
+      const m2 = mx * mx + my * my + mz * mz;
+      const n2 = nx * nx + ny * ny + nz * nz;
+      const b2 = Math.hypot(b2x, b2y, b2z);
+      if (m2 < 1e-6 || n2 < 1e-6 || b2 < 1e-5) return;
+
+      const mLen = Math.sqrt(m2), nLen = Math.sqrt(n2);
+      const cosPhi = Math.max(-1, Math.min(1, (mx * nx + my * ny + mz * nz) / (mLen * nLen)));
+      const cx = my * nz - mz * ny, cy = mz * nx - mx * nz, cz = mx * ny - my * nx;
+      const sinPhi = (b2x * cx + b2y * cy + b2z * cz) / (b2 * mLen * nLen);
+      const phi = Math.atan2(sinPhi, cosPhi);
+
+      eTorsion += 0.5 * tor.v * (1 + Math.cos(tor.n * phi - tor.g));
+      const dVdPhi = -0.5 * tor.v * tor.n * Math.sin(tor.n * phi - tor.g);
+
+      // Exact zero-force, zero-torque torsional gradients
+      const gix = -(b2 / m2) * mx, giy = -(b2 / m2) * my, giz = -(b2 / m2) * mz;
+      const glx = (b2 / n2) * nx, gly = (b2 / n2) * ny, glz = (b2 / n2) * nz;
+      const b2Sq = b2 * b2;
+      const p = (b1x * b2x + b1y * b2y + b1z * b2z) / b2Sq;
+      const q = (b3x * b2x + b3y * b2y + b3z * b2z) / b2Sq;
+
+      const gjx = (-p - 1) * gix + q * glx, gjy = (-p - 1) * giy + q * gly, gjz = (-p - 1) * giz + q * glz;
+      const gkx = p * gix - (q + 1) * glx, gky = p * giy - (q + 1) * gly, gkz = p * giz - (q + 1) * glz;
+
+      ai.fx -= dVdPhi * gix; ai.fy -= dVdPhi * giy; ai.fz -= dVdPhi * giz;
+      aj.fx -= dVdPhi * gjx; aj.fy -= dVdPhi * gjy; aj.fz -= dVdPhi * gjz;
+      ak.fx -= dVdPhi * gkx; ak.fy -= dVdPhi * gky; ak.fz -= dVdPhi * gkz;
+      al.fx -= dVdPhi * glx; al.fy -= dVdPhi * gly; al.fz -= dVdPhi * glz;
+    });
+
     for (let i = 0; i < atoms.length; i++) {
       for (let j = i + 1; j < atoms.length; j++) {
-        const a1 = atoms[i], a2 = atoms[j];
-        if ((sys === "water_cluster" || sys === "salt_bridge") && a1.mol === a2.mol) continue;
-        if (sys === "strained_chain" && Math.abs(i - j) <= 2) continue;
+        const key = i + ":" + j;
+        if (excl.has(key)) continue;
 
+        const a1 = atoms[i], a2 = atoms[j];
+        const scale14 = oneFour.has(key) ? 0.5 : 1.0;
         const dx = a2.x - a1.x, dy = a2.y - a1.y, dz = a2.z - a1.z;
         const d = Math.hypot(dx, dy, dz) || 1e-4;
-        const p1 = CC_LJ_PARAMS[a1.el] || CC_LJ_PARAMS.C;
-        const p2 = CC_LJ_PARAMS[a2.el] || CC_LJ_PARAMS.C;
+        const p1 = CC_LJ_PARAMS[a1.lj || a1.el] || CC_LJ_PARAMS.C;
+        const p2 = CC_LJ_PARAMS[a2.lj || a2.el] || CC_LJ_PARAMS.C;
         const sigma = 0.5 * (p1.sig + p2.sig);
-        const epsLj = Math.sqrt(p1.eps * p2.eps);
+        const epsLj = Math.sqrt(p1.eps * p2.eps) * scale14;
 
-        if (d < sigma * 0.94) clashes++;
+        if (!oneFour.has(key) && d < sigma * 0.94) clashes++;
 
         const dCap = mode === "opt" ? Math.max(d, 0.78 * sigma) : Math.max(d, 0.52 * sigma);
         const u = sigma / dCap;
@@ -581,18 +803,18 @@ const emSimState = {
         const qq = a1.q * a2.q;
         if (Math.abs(qq) > 1e-4) {
           const dEl = Math.max(d, 1.35);
-          eElec += kCoul * (qq / dEl);
-          const fEl = kCoul * (qq / (dEl * dEl));
+          const kElEff = kCoul * scale14;
+          eElec += kElEff * (qq / dEl);
+          const fEl = kElEff * (qq / (dEl * dEl));
           const fxEl = (dx / d) * fEl, fyEl = (dy / d) * fEl, fzEl = (dz / d) * fEl;
           a1.fx -= fxEl; a1.fy -= fyEl; a1.fz -= fzEl;
           a2.fx += fxEl; a2.fy += fyEl; a2.fz += fzEl;
 
-          if (qq < -0.15 && (a1.el === "H" || a2.el === "H") && d < 2.65) hBonds++;
+          if (!oneFour.has(key) && qq < -0.15 && (a1.el === "H" || a2.el === "H") && d < 2.65) hBonds++;
         }
       }
     }
 
-    // Soft spherical containment wall outside r = 4.9 Å
     atoms.forEach(function(a) {
       const r = Math.hypot(a.x, a.y, a.z);
       if (r > 4.9) {
@@ -605,10 +827,11 @@ const emSimState = {
     });
 
     return {
-      eBonded: eBond + eAngle,
+      eBonded: eBond + eAngle + eTorsion,
+      eTorsion: eTorsion,
       eVdw: eVdw,
       eElec: eElec,
-      ePot: eBond + eAngle + eVdw + eElec,
+      ePot: eBond + eAngle + eTorsion + eVdw + eElec,
       hBonds: hBonds,
       clashes: clashes
     };
@@ -731,6 +954,7 @@ const emSimState = {
     emSimState.ccEelec = metrics.eElec;
     emSimState.ccEpot = metrics.ePot;
     emSimState.ccEkin = mode === "opt" ? 0 : kinTot;
+    emSimState.ccEtorsion = metrics.eTorsion || 0;
     emSimState.ccEtot = emSimState.ccEpot + emSimState.ccEkin;
     emSimState.ccFrms = Math.sqrt(fSqSum / Math.max(1, atoms.length));
     emSimState.ccTinst = mode === "opt" ? 0 : Math.max(1, (2 * kinTot) / (Math.max(3, 3 * atoms.length) * RkJ));
@@ -1957,6 +2181,20 @@ const emSimState = {
     const now = performance.now();
     const converged = mode === "opt" && emSimState.ccFrms < 8.0 && emSimState.ccClashes === 0;
     const nonBonded = emSimState.ccEvdw + emSimState.ccEelec;
+    let liveAngleTxt = "ε = " + epsR.toFixed(1) + " • H-Bonds: " + emSimState.ccHBonds + " • Clashes: " + emSimState.ccClashes;
+    if (sys === "butane" && emSimState.ccAtoms.length >= 4) {
+      const phi = computeDihedralDeg(emSimState.ccAtoms[0], emSimState.ccAtoms[1], emSimState.ccAtoms[2], emSimState.ccAtoms[3]);
+      const absP = Math.abs(phi);
+      const conf = absP > 145 ? "anti" : (absP < 35 ? "eclipsed" : "gauche");
+      liveAngleTxt = "φ(C₁–C₄) = " + phi.toFixed(0) + "° (" + conf + ") • E_tor = " + (emSimState.ccEtorsion || 0).toFixed(1) + " kJ";
+    } else if (sys === "ala_dipeptide" && emSimState.ccAtoms.length >= 10) {
+      const phi = computeDihedralDeg(emSimState.ccAtoms[1], emSimState.ccAtoms[3], emSimState.ccAtoms[5], emSimState.ccAtoms[7]);
+      const psi = computeDihedralDeg(emSimState.ccAtoms[3], emSimState.ccAtoms[5], emSimState.ccAtoms[7], emSimState.ccAtoms[9]);
+      liveAngleTxt = "φ = " + phi.toFixed(0) + "°, ψ = " + psi.toFixed(0) + "° • H-Bonds: " + emSimState.ccHBonds;
+    } else if (sys === "nacl" && emSimState.ccAtoms.length >= 2) {
+      const dIon = Math.hypot(emSimState.ccAtoms[1].x - emSimState.ccAtoms[0].x, emSimState.ccAtoms[1].y - emSimState.ccAtoms[0].y, emSimState.ccAtoms[1].z - emSimState.ccAtoms[0].z);
+      liveAngleTxt = "r(Na⁺···Cl⁻) = " + dIon.toFixed(2) + " Å • ε = " + epsR.toFixed(1);
+    }
 
     if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
       vlabState.lastDomSyncMs = now;
@@ -1979,7 +2217,8 @@ const emSimState = {
 
       setLabDynamicEq(
         "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
-        '<span class="mono">ε = ' + epsR.toFixed(1) + " • H-Bonds: " + emSimState.ccHBonds + " • Clashes: " + emSimState.ccClashes + "</span>"
+        "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>torsion</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
+        '<span class="mono">' + liveAngleTxt + "</span>"
       );
     }
 
@@ -2032,8 +2271,11 @@ const emSimState = {
     if (showHb && sys !== "strained_chain") {
       for (let i = 0; i < atoms.length; i++) {
         for (let j = i + 1; j < atoms.length; j++) {
+          const key = i + ":" + j;
+          if (emSimState.ccExcl && emSimState.ccExcl.has(key)) continue;
+          if (emSimState.ccOneFour && emSimState.ccOneFour.has(key)) continue;
           const a1 = atoms[i], a2 = atoms[j];
-          if (a1.mol !== a2.mol && a1.q * a2.q < -0.15 && (a1.el === "H" || a2.el === "H")) {
+          if (a1.q * a2.q < -0.15 && (a1.el === "H" || a2.el === "H")) {
             const d = Math.hypot(a2.x - a1.x, a2.y - a1.y, a2.z - a1.z);
             if (d < 2.65) {
               drawQueue.push({ kind: "hb", z: 0.5 * (proj[i].zc + proj[j].zc), i: i, j: j });
@@ -2053,8 +2295,8 @@ const emSimState = {
 
     drawQueue.sort(function(p, q) { return p.z - q.z; });
 
-    const elCol = { O: [220, 38, 38], N: [37, 99, 235], H: [226, 232, 240], C: ptState.darkMode ? [56, 189, 248] : [51, 65, 85], Br: [153, 27, 27], Cl: [22, 163, 74] };
-    const baseRad = { H: 6.2, O: 9.8, N: 9.8, C: 10.2, Cl: 11.4, Br: 12.2 };
+    const elCol = { O: [220, 38, 38], N: [37, 99, 235], H: [226, 232, 240], C: ptState.darkMode ? [56, 189, 248] : [51, 65, 85], Na: [139, 92, 246], Br: [153, 27, 27], Cl: [22, 163, 74] };
+    const baseRad = { H: 6.0, O: 9.8, N: 9.8, C: 10.2, Na: 10.8, Cl: 11.4, Br: 12.2 };
 
     ctx.save();
     ctx.beginPath();
