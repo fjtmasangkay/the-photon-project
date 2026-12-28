@@ -1591,13 +1591,13 @@ const GC_MIXTURES = {
         '<span class="res-metric-label" style="margin:0;">GC Separation</span>' + rsBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min R<sub>s</sub></div><div class="res-metric-val">' + gc.platesN.toLocaleString() + " / " + gc.minRs.toFixed(2) + '</div><div class="res-metric-sub">' + gc.carrier + " (u_opt ≈ " + gc.uOpt + " mL/min)</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Last Peak / Dead t₀</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + ' min</div><div class="res-metric-sub">t₀ = ' + gc.t0.toFixed(2) + " min • H = " + gc.plateH.toFixed(2) + " mm</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Min. Resolution (R<sub>s</sub>)</div><div class="res-metric-val">' + gc.minRs.toFixed(2) + '</div><div class="res-metric-sub">N = ' + gc.platesN.toLocaleString() + " plates</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Last Peak (t<sub>r</sub>)</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + ' min</div><div class="res-metric-sub">t₀ = ' + gc.t0.toFixed(2) + " min (" + gc.carrier + ")</div></div>" +
       "</div>" +
-      '<div class="res-note">' + gc.peaks.map(function(p) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + p.col + ';margin-right:3px;"></span><strong>' + p.name + "</strong> " + p.tr.toFixed(2) + "m";
-      }).join(" &nbsp;•&nbsp; ") + "</div>";
-
+      '<div class="res-note" style="display:flex;flex-wrap:wrap;gap:4px 10px;">' + gc.peaks.map(function(p) {
+        return '<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:' + p.col + ';flex-shrink:0;"></span><strong>' + p.name + "</strong> " + p.tr.toFixed(2) + "m</span>";
+      }).join("") + "</div>";
+    
     setLabDynamicEq(
       "<span><strong>Van Deemter (" + gc.carrier + "):</strong> H = B/u + Cu = " + gc.plateH.toFixed(2) + " mm</span>" +
       '<span class="mono">' + (gc.isProg ? ("Ramp " + gc.startT + "→" + gc.endT + "°C @" + gc.ramp + "°/m") : ("Isothermal " + gc.isoT + " °C")) + "</span>"
@@ -1970,10 +1970,10 @@ const SEC_RESINS = {
         '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + secBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + " • MW " + sc.unkMw + " kDa</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + ' mL</div><div class="res-metric-sub">' + sc.resin.name + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
       "</div>";
-
+    
     setLabDynamicEq(
       "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) ∝ −log₁₀(MW)</span>" +
       '<span class="mono">V<sub>e</sub> = ' + sc.unkPeak.ve.toFixed(2) + " mL (K<sub>av</sub> = " + sc.unkPeak.kav.toFixed(2) + ")</span>"
@@ -1999,27 +1999,26 @@ const SEC_RESINS = {
     const maxV = sc.vt * 1.15;
 
     const g1 = isNarrow
-      ? { pL: 44, pR: 16, pT: 24, pH: (H - 86) * 0.50, pW: W - 60 }
-      : { pL: 48, pR: W * 0.43, pT: 28, pH: H - 68, pW: W * 0.57 - 66 };
+      ? { pL: 42, pR: 18, pT: 28, pH: (H - 96) * 0.49, pW: W - 60 }
+      : { pL: 44, pR: W * 0.42, pT: 32, pH: H - 72, pW: W * 0.58 - 58 };
     const g2 = isNarrow
-      ? { pL: 44, pR: 16, pT: g1.pT + g1.pH + 40, pH: (H - 86) * 0.42, pW: W - 60 }
-      : { pL: g1.pL + g1.pW + 52, pR: 18, pT: 28, pH: H - 68, pW: W - (g1.pL + g1.pW + 70) };
+      ? { pL: 42, pR: 18, pT: g1.pT + g1.pH + 46, pH: (H - 96) * 0.43, pW: W - 60 }
+      : { pL: g1.pL + g1.pW + 48, pR: 20, pT: 32, pH: H - 72, pW: W - (g1.pL + g1.pW + 68) };
 
-    // Left Plot: UV280 Chromatogram vs Ve
     const toX1 = function(v) { return g1.pL + (v / maxV) * g1.pW; };
     const toY1 = function(s) { return g1.pT + g1.pH - (Math.min(1.5, s) / 1.5) * g1.pH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
-    ctx.fillText("SEC Chromatogram (Largest → Smallest)", g1.pL, g1.pT - 10);
-    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Chromatogram (UV₂₈₀)", g1.pL, g1.pT - 12);
+    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center";
     for (let i = 0; i <= 4; i++) {
       const v = (maxV / 4) * i, x = toX1(v);
       ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
-      ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 14);
+      ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 15);
     }
+    ctx.fillText("Elution Volume Vₑ (mL)", g1.pL + g1.pW / 2, g1.pT + g1.pH + 30);
     ctx.textAlign = "left";
-    ctx.fillText("Elution Vol. Vₑ (mL)", g1.pL + g1.pW * 0.36, g1.pT + g1.pH + 28);
-
+    
     // V0 and Vt dashed lines
     [[sc.v0, "V₀", "#2563eb"], [sc.vt, "Vₜ", "#dc2626"]].forEach(function(mk) {
       const mx = toX1(mk[0]);
@@ -2060,23 +2059,23 @@ const SEC_RESINS = {
     const toX2 = function(lm) { return g2.pL + ((lm - logMinPlot) / (logMaxPlot - logMinPlot)) * g2.pW; };
     const toY2 = function(kav) { return g2.pT + g2.pH - kav * g2.pH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
-    ctx.fillText("Calibration (Kₐᵥ vs log₁₀MW)", g2.pL, g2.pT - 10);
-    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Selectivity (Kₐᵥ vs log MW)", g2.pL, g2.pT - 12);
+    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
     [0, 0.5, 1.0].forEach(function(kv) {
       const y = toY2(kv);
       ctx.beginPath(); ctx.moveTo(g2.pL, y); ctx.lineTo(g2.pL + g2.pW, y); ctx.stroke();
-      ctx.fillText(kv.toFixed(1), g2.pL - 5, y + 3);
+      ctx.fillText(kv.toFixed(1), g2.pL - 6, y + 3.5);
     });
     ctx.textAlign = "center";
     [0, 1, 2, 3].forEach(function(lm) {
       const x = toX2(lm);
       ctx.beginPath(); ctx.moveTo(x, g2.pT); ctx.lineTo(x, g2.pT + g2.pH); ctx.stroke();
-      ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 14);
+      ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 15);
     });
+    ctx.fillText("MW (kDa, log)", g2.pL + g2.pW / 2, g2.pT + g2.pH + 30);
     ctx.textAlign = "left";
-    ctx.fillText("MW (kDa, log)", g2.pL + g2.pW * 0.25, g2.pT + g2.pH + 28);
-
+    
     ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#475569"; ctx.lineWidth = 2.0;
     ctx.beginPath();
     for (let i = 0; i <= 40; i++) {
