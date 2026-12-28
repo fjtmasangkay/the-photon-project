@@ -137,21 +137,6 @@
     margin: 0;
   }
 
-  .pt-mobile-hint {
-    display: none;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    margin-bottom: 6px;
-    align-items: center;
-    gap: 5px;
-  }
-
-  @media (max-width: 920px) {
-    .pt-mobile-hint {
-      display: flex;
-    }
-  }
-
   /* Beta Access Gate Overlay */
   .beta-overlay {
     position: fixed;
@@ -2583,7 +2568,6 @@
     body.pt-printing .pt-paint-pill,
     body.pt-printing #ptExportPreviewOverlay,
     body.pt-printing #inspectorPanel,
-    body.pt-printing .pt-mobile-hint,
     body.pt-printing .view-section:not(#view-periodic) {
       display: none !important;
     }
@@ -4946,11 +4930,13 @@
     }
 
     .pt-legend {
-      flex-wrap: wrap;
-      overflow-x: visible;
-      gap: 6px 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px;
       margin-bottom: 8px;
-      padding-bottom: 0;
+      padding-bottom: 4px;
     }
 
     .legend-item {
