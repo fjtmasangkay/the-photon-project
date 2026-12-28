@@ -348,7 +348,7 @@
     const SCROLL_CUE_SELECTORS = [
       ".nav-tabs",
       "#filterPills",
-      "#legendContainer",
+      ".pt-grid-scroll",
       "#labSubtabs",
       "#vlabTabs",
       ".tech-domain-pills",
@@ -386,6 +386,15 @@
       window.addEventListener("resize", function() {
         requestAnimationFrame(refreshAllScrollCues);
       });
+      if ("ResizeObserver" in window) {
+        const ptScroll = document.querySelector(".pt-grid-scroll");
+        const ptGrid = document.getElementById("periodicGrid");
+        if (ptScroll && ptGrid) {
+          const ro = new ResizeObserver(function() { updateScrollCueEl(ptScroll); });
+          ro.observe(ptGrid);
+          ro.observe(ptScroll);
+        }
+      }
     }
 
     renderQuickSuggestions();
