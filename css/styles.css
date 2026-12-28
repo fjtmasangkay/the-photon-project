@@ -3106,7 +3106,20 @@
   .subtab-dropdown-item {
     background: transparent;
     border: none;
-    @media (min-width: 641px) {
+    color: var(--text-primary);
+    text-align: left;
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  @media (min-width: 641px) {
     #vlabHubMenu-analytical {
       overflow: visible;
       max-height: none;
@@ -3149,6 +3162,14 @@
       top: -5px;
       left: calc(100% + 4px);
     }
+    .subtab-flyout-menu::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -8px;
+      width: 8px;
+      height: 100%;
+    }
     .subtab-flyout-group:hover > .subtab-flyout-menu,
     .subtab-flyout-group.open > .subtab-flyout-menu {
       display: flex;
@@ -3168,18 +3189,6 @@
       min-width: 0;
       background: transparent;
     }
-  }
-    color: var(--text-primary);
-    text-align: left;
-    padding: 8px 11px;
-    border-radius: 6px;
-    font-size: 0.79rem;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
   }
 
   .subtab-dropdown-item > span:first-child {
