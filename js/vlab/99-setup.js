@@ -359,7 +359,7 @@
       window.addEventListener("mouseup", function() {
         vlabState.dragStart = null;
         vlabState.activeDragSlider = false;
-        if (typeof emSimState !== "undefined") emSimState.ccDragIdx = -1;
+        if (typeof emSimState !== "undefined") { emSimState.ccDragIdx = -1; emSimState.ccOrbiting = false; }
       });
 
       labCanvas.addEventListener("touchstart", function(e) {
@@ -411,7 +411,7 @@
         vlabState.dragStart = null;
         vlabState.pinchDist = null;
         vlabState.activeDragSlider = false;
-        if (typeof emSimState !== "undefined") emSimState.ccDragIdx = -1;
+        if (typeof emSimState !== "undefined") { emSimState.ccDragIdx = -1; emSimState.ccOrbiting = false; }
       });
     }
 
@@ -1198,7 +1198,8 @@
     onEl("emCbLinker", "change", onEmParamChange);
     onEl("emCompMode", "change", function() {
       const isMd = document.getElementById("emCompMode").value === "md";
-      document.getElementById("emCompTempBox").style.display = isMd ? "block" : "none";
+      const mdBox = document.getElementById("emCompMdBox");
+      if (mdBox) mdBox.style.display = isMd ? "block" : "none";
       initEmCompChem(!isMd);
       onEmParamChange();
     });
@@ -1206,13 +1207,39 @@
       initEmCompChem();
       onEmParamChange();
     });
-    onEl("emCompSolv", "change", onEmParamChange);
+    onEl("emCompSolv", "change", function() {
+      const epsMap = { vacuum: "1.0", chloroform: "4.8", ethanol: "24.5", water: "78.4" };
+      const val = epsMap[document.getElementById("emCompSolv").value];
+      if (val) {
+        document.getElementById("emCompEps").value = val;
+        document.getElementById("emCompEpsNum").value = val;
+      }
+      onEmParamChange();
+    });
+    function onCompEpsSlide() {
+      const solvSel = document.getElementById("emCompSolv");
+      if (solvSel) solvSel.value = "custom";
+      onEmParamChange();
+    }
+    bindRangeAndNumber("emCompEps", "emCompEpsNum", onCompEpsSlide);
+    onEl("emCompEns", "change", function() {
+      const isNvt = document.getElementById("emCompEns").value === "nvt";
+      const tw = document.getElementById("emCompTempWrap");
+      if (tw) tw.style.display = isNvt ? "block" : "none";
+      onEmParamChange();
+    });
     bindRangeAndNumber("emCompTemp", "emCompTempNum", onEmParamChange);
+    bindRangeAndNumber("emCompDt", "emCompDtNum", onEmParamChange);
     ["emCompShowForces", "emCompShowHb", "emCompShowCharges"].forEach(function(id) {
       onEl(id, "change", onEmParamChange);
     });
     onEl("emCompDistortBtn", "click", function() {
       initEmCompChem(true);
       onEmParamChange();
+    });
+    onEl("emCompResetCamBtn", "click", function() {
+      emSimState.ccYaw = 0.38;
+      emSimState.ccPitch = 0.28;
+      renderActiveVLab();
     });
   }
