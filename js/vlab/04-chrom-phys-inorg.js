@@ -1710,25 +1710,24 @@ const GC_MIXTURES = {
     const sysKey = document.getElementById("affSystem")?.value || "his_ni";
     const sys = AFF_SYSTEMS[sysKey] || AFF_SYSTEMS.his_ni;
     const eluMode = document.getElementById("affElutionMode")?.value || "step";
-    const washPct = Math.max(0, Math.min(80, parseFloat(document.getElementById("affWashNum")?.value) || 10));
-    const elutePct = Math.max(20, Math.min(100, parseFloat(document.getElementById("affEluteNum")?.value) || 75));
+    const washVal = parseFloat(document.getElementById("affWashNum")?.value) ?? (sys.isPh ? 6.5 : 20);
+    const eluteVal = parseFloat(document.getElementById("affEluteNum")?.value) ?? (sys.isPh ? 3.0 : 250);
     const kdUm = Math.max(0.2, Math.min(20, parseFloat(document.getElementById("affKd")?.value) || 1.5));
 
-    const washVal = sys.isPh ? (7.4 - (washPct / 100) * (7.4 - sys.minPh)) : ((washPct / 100) * sys.maxConc);
-    const eluteVal = sys.isPh ? (7.4 - (elutePct / 100) * (7.4 - sys.minPh)) : ((elutePct / 100) * sys.maxConc);
+    // Normalized stringency fractions (0..1)
+    const washNorm = sys.isPh
+      ? Math.max(0, Math.min(1, (7.4 - washVal) / (7.4 - sys.minPh)))
+      : Math.max(0, Math.min(1, washVal / sys.maxConc));
+    const eluteNorm = sys.isPh
+      ? Math.max(0, Math.min(1, (7.4 - eluteVal) / (7.4 - sys.minPh)))
+      : Math.max(0, Math.min(1, eluteVal / sys.maxConc));
 
-    const wLbl = document.getElementById("affWashLabel");
-    const eLbl = document.getElementById("affEluteLabel");
-    if (wLbl) wLbl.textContent = sys.isPh ? ("Wash pH (" + washVal.toFixed(1) + ")") : ("Wash (" + washVal.toFixed(0) + " " + sys.unit + ")");
-    if (eLbl) eLbl.textContent = sys.isPh ? ("Elute pH (" + eluteVal.toFixed(1) + ")") : ("Elute (" + eluteVal.toFixed(0) + " " + sys.unit + ")");
-
-    // Partition fractions across Load (0-10 mL), Wash (10-18 mL), Elute (18-30 mL)
     const tightFactor = Math.max(0.4, Math.min(2.2, 2.0 / Math.sqrt(kdUm)));
-    const impStripInWash = 1 / (1 + Math.exp(-(washPct - 8) / 3.5));
+    const impStripInWash = 1 / (1 + Math.exp(-(washNorm - 0.10) / 0.045));
     const impCarryToElute = 1 - impStripInWash;
-    const targPrematureWash = Math.max(0, Math.min(0.95, 1 / (1 + Math.exp(-(washPct - 32 * tightFactor) / 6.5))));
+    const targPrematureWash = Math.max(0, Math.min(0.95, 1 / (1 + Math.exp(-(washNorm - 0.32 * tightFactor) / 0.07))));
     const targRemaining = 1 - targPrematureWash;
-    const targEluteEff = Math.max(0.05, Math.min(0.99, 1 / (1 + Math.exp(-(elutePct - 34 * tightFactor) / 8))));
+    const targEluteEff = Math.max(0.05, Math.min(0.99, 1 / (1 + Math.exp(-(eluteNorm - 0.36 * tightFactor) / 0.08))));
     const targEluted = targRemaining * targEluteEff;
 
     const totalEluteMass = targEluted + 0.35 * impCarryToElute;
@@ -1744,7 +1743,7 @@ const GC_MIXTURES = {
     };
 
     const ftCenter = 4.2, washImpCenter = 13.4, washTargCenter = 14.8;
-    const eluteCenter = eluMode === "step" ? 20.8 : (19.5 + 4.5 * Math.min(1.4, tightFactor / (elutePct / 70)));
+    const eluteCenter = eluMode === "step" ? 20.8 : (19.5 + 4.5 * Math.min(1.4, tightFactor / Math.max(0.2, eluteNorm)));
     const eluteSig = eluMode === "step" ? (0.65 + (1 - targEluteEff) * 1.4) : 1.15;
 
     const hostAt = function(v) {
@@ -1765,8 +1764,9 @@ const GC_MIXTURES = {
     };
 
     return {
-      sysKey: sysKey, sys: sys, eluMode: eluMode, washPct: washPct, elutePct: elutePct, kdUm: kdUm,
-      washVal: washVal, eluteVal: eluteVal, purityPct: purityPct, yieldPct: yieldPct,
+      sysKey: sysKey, sys: sys, eluMode: eluMode,
+      washVal: washVal, eluteVal: eluteVal, kdUm: kdUm,
+      purityPct: purityPct, yieldPct: yieldPct,
       targPrematureWash: targPrematureWash, impCarryToElute: impCarryToElute, targEluteEff: targEluteEff,
       eluentAt: eluentAt, hostAt: hostAt, weakImpAt: weakImpAt, targetAt: targetAt, signalAt: signalAt
     };
@@ -1814,7 +1814,7 @@ const GC_MIXTURES = {
     document.getElementById("labConceptText").textContent =
       "Unbound host proteins exit in Flow-Through (0–10 mL). Moderate Wash (10–18 mL) strips weakly bound impurities while keeping the tagged target locked until high Eluent (18–30 mL) displaces it.";
 
-    const padL = 50, padR = 48, padT = 28, padB = 40;
+    const padL = 54, padR = 48, padT = 28, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxV = 30;
     const toX = function(v) { return padL + (v / maxV) * plotW; };
@@ -1839,10 +1839,20 @@ const GC_MIXTURES = {
     ctx.fillText("Load / FT", toX(5), padT + 12);
     ctx.fillText("Wash", toX(14), padT + 12);
     ctx.fillText("Elution", toX(24), padT + 12);
-    ctx.textAlign = "left";
-    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Elution Volume (mL)", "UV₂₈₀ (AU)", textColor);
 
-    // Secondary Y-axis: Eluent profile
+    // Left Y-axis ticks in mAU
+    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+    [0, 350, 700, 1050, 1400].forEach(function(mau) {
+      const y = toY(mau / 1000);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL - 4, y); ctx.stroke();
+      ctx.fillText(String(mau), padL - 6, y + 3.5);
+    });
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Elution Volume (mL)", "UV₂₈₀ (mAU)", textColor);
+
+    // Secondary Y-axis: Matching Eluent Curve & Axis Title
+    const eluMin = af.sys.isPh ? 7.4 : 0;
+    const eluMax = af.sys.isPh ? af.sys.minPh : af.sys.maxConc;
     ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 1.8;
     ctx.beginPath();
     for (let v = 0; v <= 30; v += 0.25) {
@@ -1852,7 +1862,7 @@ const GC_MIXTURES = {
       if (v === 0) ctx.moveTo(toX(v), y); else ctx.lineTo(toX(v), y);
     }
     ctx.stroke(); ctx.restore();
-    drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, af.sys.isPh ? 7.4 : 0, af.sys.isPh ? af.sys.minPh : af.sys.maxConc, af.sys.eluentName, "#a855f7", 4);
+    drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, eluMin, eluMax, af.sys.eluentName + " (" + af.sys.unit + ")", "#a855f7", 4);
 
     drawLabGhostCurve(ctx, toX, toY);
     const gPts = [];
@@ -1870,6 +1880,18 @@ const GC_MIXTURES = {
     plotComp(af.hostAt, "#64748b");
     plotComp(af.weakImpAt, "#d97706");
     plotComp(af.targetAt, "#16a34a");
+
+    // Dynamic Playhead in Graph mode (linked to stage animation)
+    if (typeof affVizState !== "undefined") {
+      const st = affVizState.stage;
+      const curV = st < 1.0 ? (st * 10) : (st < 2.0 ? (10 + (st - 1) * 8) : (18 + (st - 2) * 12));
+      const px = toX(curV);
+      ctx.save();
+      ctx.setLineDash([3, 2]); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH); ctx.stroke();
+      ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(px, toY(af.signalAt(curV)), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     ctx.font = "600 9.5px Inter, sans-serif";
     ctx.fillStyle = "#64748b"; ctx.fillText("— Host", padL + 4, 14);
@@ -1918,26 +1940,25 @@ const SEC_RESINS = {
     }
 
     const sigma = 0.026 * vt * (0.75 + 0.35 * flow);
+    // 4 standard unified species across BOTH Graph and Visualize:
     const rawList = [
-      { name: "Blue Dextran (V₀)", mw: 2000, col: "#2563eb", isUnk: false },
-      { name: "Aldolase",          mw: 158,  col: "#7c3aed", isUnk: false },
-      { name: "BSA",               mw: 66.5, col: "#16a34a", isUnk: false },
-      { name: "Cytochrome c",      mw: 12.4, col: "#0891b2", isUnk: false },
-      { name: "Vitamin B₁₂ (Vₜ)",  mw: 1.35, col: "#dc2626", isUnk: false },
-      { name: "Unknown (" + oligo + "×" + subMw + ")", mw: unkMw, col: "#d97706", isUnk: true }
+      { name: "Blue Dextran (V₀)",       mw: 2000, col: "#2563eb", isUnk: false, lbl: "2000 kDa (V₀)" },
+      { name: "Ovalbumin (Std)",         mw: 45,   col: "#0891b2", isUnk: false, lbl: "Ovalbumin (45 kDa)" },
+      { name: "Unknown (" + oligo + "×" + subMw + ")", mw: unkMw, col: "#d97706", isUnk: true,  lbl: "Unknown (" + unkMw + " kDa)" },
+      { name: "Vitamin B₁₂ (Vₜ)",        mw: 1.35, col: "#dc2626", isUnk: false, lbl: "Vit B₁₂ (1.35 kDa, Vₜ)" }
     ];
 
     const peaks = rawList.map(function(item) {
       const kav = kavOf(item.mw);
       const ve = v0 + kav * (vt - v0);
       return {
-        name: item.name, mw: item.mw, kav: kav, ve: ve,
+        name: item.name, mw: item.mw, kav: kav, ve: ve, lbl: item.lbl,
         col: item.col, isUnk: item.isUnk, sigma: sigma,
-        amp: item.isUnk ? 0.96 : 0.72
+        amp: item.isUnk ? 1.05 : 0.78
       };
     });
 
-    const unkPeak = peaks[peaks.length - 1];
+    const unkPeak = peaks[2];
     const inRange = unkMw >= resin.minKda && unkMw <= resin.maxKda;
     const signalAt = function(v) {
       let s = 0;
@@ -2017,8 +2038,16 @@ const SEC_RESINS = {
       ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 15);
     }
     ctx.fillText("Elution Volume Vₑ (mL)", g1.pL + g1.pW / 2, g1.pT + g1.pH + 30);
+    // Explicit UV280 mAU Y-Axis Ticks
+    ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
+    [0, 375, 750, 1125, 1500].forEach(function(mau) {
+      const y = toY1(mau / 1000);
+      ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL - 4, y); ctx.stroke();
+      ctx.fillText(String(mau), g1.pL - 6, y + 3.5);
+    });
     ctx.textAlign = "left";
-    
+    drawLabAxesTitles(ctx, W, H, g1.pL, g1.pR, g1.pT, H - (g1.pT + g1.pH), "", "UV₂₈₀ (mAU)", textColor);
+
     // V0 and Vt dashed lines
     [[sc.v0, "V₀", "#2563eb"], [sc.vt, "Vₜ", "#dc2626"]].forEach(function(mk) {
       const mx = toX1(mk[0]);
@@ -2054,6 +2083,24 @@ const SEC_RESINS = {
       ctx.restore();
     });
 
+    // Top legend on chromatogram
+    ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— V₀", g1.pL + 4, g1.pT - 2);
+    ctx.fillStyle = "#0891b2"; ctx.fillText("— Std (45k)", g1.pL + 38, g1.pT - 2);
+    ctx.fillStyle = "#d97706"; ctx.fillText("--- Unk (" + sc.unkMw + "k)", g1.pL + 96, g1.pT - 2);
+    ctx.fillStyle = "#dc2626"; ctx.fillText("— Vₜ", g1.pL + 168, g1.pT - 2);
+
+    // Dynamic SEC Playhead synchronized with column migration
+    if (typeof secVizState !== "undefined" && secVizState.runT > 0) {
+      const curV = Math.min(maxV, (secVizState.runT / 1.32) * maxV);
+      const px = toX1(curV);
+      ctx.save();
+      ctx.setLineDash([3, 2]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, g1.pT); ctx.lineTo(px, g1.pT + g1.pH); ctx.stroke();
+      ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(px, toY1(sc.signalAt(curV)), 4.0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    
     // Right Plot: Kav vs log10(MW) Calibration Curve
     const logMinPlot = 0, logMaxPlot = 3.5; // 1 kDa to ~3160 kDa
     const toX2 = function(lm) { return g2.pL + ((lm - logMinPlot) / (logMaxPlot - logMinPlot)) * g2.pW; };
