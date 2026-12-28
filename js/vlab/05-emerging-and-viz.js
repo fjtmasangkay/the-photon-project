@@ -24,7 +24,10 @@ const emSimState = {
     ccFrms: 0,
     ccTinst: 300,
     ccHBonds: 0,
-    ccClashes: 0
+    ccClashes: 0,
+    ccHistory: [],
+    ccDragIdx: -1,
+    lastConceptKey: ""
   };
 
   function syncEmPlayBtn() {
@@ -39,11 +42,24 @@ const emSimState = {
     }
   }
 
+  function syncEmStaticText(key, titleHtml, textHtml, chPrompt, chLabel, chAction) {
+    if (emSimState.lastConceptKey === key) return;
+    emSimState.lastConceptKey = key;
+    const tEl = document.getElementById("labConceptTitle");
+    const bEl = document.getElementById("labConceptText");
+    if (tEl) tEl.innerHTML = titleHtml;
+    if (bEl) bEl.innerHTML = textHtml;
+    setLabChallenge(chPrompt, chLabel, chAction);
+  }
+
   function resetEmSimulation() {
     emSimState.t = 0;
     emSimState.phase = 0;
     emSimState.batchWaste = 0.22;
     emSimState.flowWaste = 0.06;
+    emSimState.lastConceptKey = "";
+    emSimState.ccDragIdx = -1;
+    emSimState.ccHistory = [];
     vlabState.lastFrameMs = 0;
     vlabState.lastDomSyncMs = 0;
 
@@ -165,17 +181,20 @@ const emSimState = {
 
   function stepEmNano(dt) {
     const mode = document.getElementById("emNanoMode")?.value || "qd";
-    const agg = mode === "lspr" && document.getElementById("emNanoState")?.value === "aggregated";
+    const aggPct = mode === "lspr" ? Math.max(0, Math.min(100, parseFloat(document.getElementById("emNanoAggNum")?.value) || 0)) : 0;
+    const aggFrac = aggPct / 100;
+    const nClustered = Math.round(aggFrac * emSimState.nanoDots.length);
     const centers = [[0.28, 0.36], [0.68, 0.42], [0.46, 0.72]];
 
     emSimState.nanoDots.forEach(function(p, idx) {
-      if (agg) {
+      if (idx < nClustered) {
         const c = centers[p.cluster];
         const offA = idx * 1.45 + emSimState.t * 0.25;
-        const tx = c[0] + Math.cos(offA) * 0.042;
-        const ty = c[1] + Math.sin(offA) * 0.042;
-        p.x += (tx - p.x) * Math.min(1, dt * 3.5);
-        p.y += (ty - p.y) * Math.min(1, dt * 3.5);
+        const spread = 0.042 + (1 - aggFrac) * 0.055;
+        const tx = c[0] + Math.cos(offA) * spread;
+        const ty = c[1] + Math.sin(offA) * spread;
+        p.x += (tx - p.x) * Math.min(1, dt * (2.5 + aggFrac * 2.5));
+        p.y += (ty - p.y) * Math.min(1, dt * (2.5 + aggFrac * 2.5));
       } else {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
@@ -339,6 +358,8 @@ const emSimState = {
     emSimState.ccAtoms = [];
     emSimState.ccBonds = [];
     emSimState.ccAngles = [];
+    emSimState.ccHistory = [];
+    emSimState.ccDragIdx = -1;
 
     if (sys === "water_cluster") {
       const centers = strained
@@ -355,31 +376,227 @@ const emSimState = {
         const l1 = strained ? rOH * (mIdx % 2 === 0 ? 1.32 : 0.76) : rOH;
         const l2 = strained ? rOH * (mIdx % 2 === 0 ? 0.78 : 1.28) : rOH;
 
-        emSimState.ccAtoms.push({ el: "O", mol: mIdx, q: -0.82, x: c[0], y: c[1], vx: (mIdx % 2 === 0 ? 0.08 : -0.08), vy: (mIdx < 2 ? 0.07 : -0.07), fx: 0, fy: 0 });
-        emSimState.ccAtoms.push({ el: "H", mol: mIdx, q: 0.41, x: c[0] + l1 * Math.cos(h1Ang), y: c[1] + l1 * Math.sin(h1Ang), vx: -0.05, vy: 0.06, fx: 0, fy: 0 });
-        emSimState.ccAtoms.push({ el: "H", mol: mIdx, q: 0.41, x: c[0] + l2 * Math.cos(h2Ang), y: c[1] + l2 * Math.sin(h2Ang), vx: 0.06, vy: -0.05, fx: 0, fy: 0 });
+        emSimState.ccAtoms.push({ el: "O", m: 1.0, mol: mIdx, q: -0.82, x: c[0], y: c[1], vx: (mIdx % 2 === 0 ? 0.07 : -0.07), vy: (mIdx < 2 ? 0.06 : -0.06), fx: 0, fy: 0 });
+        emSimState.ccAtoms.push({ el: "H", m: 0.4, mol: mIdx, q: 0.41, x: c[0] + l1 * Math.cos(h1Ang), y: c[1] + l1 * Math.sin(h1Ang), vx: -0.06, vy: 0.07, fx: 0, fy: 0 });
+        emSimState.ccAtoms.push({ el: "H", m: 0.4, mol: mIdx, q: 0.41, x: c[0] + l2 * Math.cos(h2Ang), y: c[1] + l2 * Math.sin(h2Ang), vx: 0.07, vy: -0.06, fx: 0, fy: 0 });
 
-        emSimState.ccBonds.push({ a: base, b: base + 1, r0: rOH, k: 220 });
-        emSimState.ccBonds.push({ a: base, b: base + 2, r0: rOH, k: 220 });
-        emSimState.ccAngles.push({ a: base + 1, b: base + 2, r0: rHH, k: 110 });
+        emSimState.ccBonds.push({ a: base, b: base + 1, r0: rOH, k: 240 });
+        emSimState.ccBonds.push({ a: base, b: base + 2, r0: rOH, k: 240 });
+        emSimState.ccAngles.push({ a: base + 1, b: base + 2, r0: rHH, k: 120 });
       });
+    } else if (sys === "salt_bridge") {
+      const rCN = 0.095, rNH = 0.064, rCO = 0.088;
+      const rCH = 2 * rCN * Math.sin((109.5 * Math.PI) / 360);
+      const rOO = 2 * rCO * Math.sin((125 * Math.PI) / 360);
+      const cx1 = strained ? 0.24 : 0.34, cy1 = strained ? 0.42 : 0.48;
+      const cx2 = strained ? 0.78 : 0.68, cy2 = strained ? 0.56 : 0.50;
+
+      // Cation fragment: C - N - H2 (+1.0 net charge)
+      emSimState.ccAtoms.push({ el: "C", m: 1.0, mol: 0, q: 0.18, x: cx1 - 0.09, y: cy1, vx: 0.04, vy: -0.03, fx: 0, fy: 0 });
+      emSimState.ccAtoms.push({ el: "N", m: 1.0, mol: 0, q: -0.10, x: cx1, y: cy1, vx: 0.05, vy: 0.03, fx: 0, fy: 0 });
+      emSimState.ccAtoms.push({ el: "H", m: 0.4, mol: 0, q: 0.46, x: cx1 + 0.055, y: cy1 - (strained ? 0.058 : 0.044), vx: -0.05, vy: 0.06, fx: 0, fy: 0 });
+      emSimState.ccAtoms.push({ el: "H", m: 0.4, mol: 0, q: 0.46, x: cx1 + 0.055, y: cy1 + (strained ? 0.058 : 0.044), vx: 0.05, vy: -0.06, fx: 0, fy: 0 });
+
+      emSimState.ccBonds.push({ a: 0, b: 1, r0: rCN, k: 220 });
+      emSimState.ccBonds.push({ a: 1, b: 2, r0: rNH, k: 240 });
+      emSimState.ccBonds.push({ a: 1, b: 3, r0: rNH, k: 240 });
+      emSimState.ccAngles.push({ a: 0, b: 2, r0: rCH * 0.78, k: 100 });
+      emSimState.ccAngles.push({ a: 0, b: 3, r0: rCH * 0.78, k: 100 });
+      emSimState.ccAngles.push({ a: 2, b: 3, r0: rNH * 1.63, k: 110 });
+
+      // Anion fragment: C - O2 (-1.0 net charge)
+      emSimState.ccAtoms.push({ el: "C", m: 1.0, mol: 1, q: 0.52, x: cx2 + 0.08, y: cy2, vx: -0.04, vy: 0.03, fx: 0, fy: 0 });
+      emSimState.ccAtoms.push({ el: "O", m: 1.0, mol: 1, q: -0.76, x: cx2 - 0.045, y: cy2 - 0.065, vx: -0.05, vy: -0.03, fx: 0, fy: 0 });
+      emSimState.ccAtoms.push({ el: "O", m: 1.0, mol: 1, q: -0.76, x: cx2 - 0.045, y: cy2 + 0.065, vx: -0.03, vy: 0.05, fx: 0, fy: 0 });
+
+      emSimState.ccBonds.push({ a: 4, b: 5, r0: rCO, k: 240 });
+      emSimState.ccBonds.push({ a: 4, b: 6, r0: rCO, k: 240 });
+      emSimState.ccAngles.push({ a: 5, b: 6, r0: rOO, k: 130 });
     } else {
       const rCC = 0.115;
       const r13 = 2 * rCC * Math.sin((111 * Math.PI) / 360);
       const pts = strained
-        ? [[0.44, 0.36], [0.35, 0.48], [0.42, 0.62], [0.56, 0.62], [0.63, 0.48], [0.52, 0.36]]
-        : [[0.20, 0.54], [0.32, 0.44], [0.44, 0.54], [0.56, 0.44], [0.68, 0.54], [0.80, 0.44]];
+        ? [[0.44, 0.34], [0.34, 0.48], [0.42, 0.63], [0.56, 0.63], [0.64, 0.48], [0.53, 0.34]]
+        : [[0.18, 0.54], [0.31, 0.45], [0.44, 0.54], [0.56, 0.45], [0.69, 0.54], [0.82, 0.45]];
       const elems = ["Br", "C", "C", "C", "C", "Cl"];
+      const masses = [2.2, 1.0, 1.0, 1.0, 1.0, 1.6];
+      const charges = [-0.28, 0.28, 0.0, 0.0, 0.26, -0.26];
       pts.forEach(function(p, idx) {
         emSimState.ccAtoms.push({
-          el: elems[idx], mol: 0, q: idx === 0 || idx === 5 ? -0.25 : 0.1,
-          x: p[0], y: p[1], vx: (idx % 2 === 0 ? 0.06 : -0.06), vy: (idx % 3 === 0 ? 0.05 : -0.05), fx: 0, fy: 0
+          el: elems[idx], m: masses[idx], mol: 0, q: charges[idx],
+          x: p[0], y: p[1], vx: (idx % 2 === 0 ? 0.05 : -0.05), vy: (idx % 3 === 0 ? 0.04 : -0.04), fx: 0, fy: 0
         });
       });
-      for (let i = 0; i < 5; i++) emSimState.ccBonds.push({ a: i, b: i + 1, r0: rCC, k: 200 });
-      for (let i = 0; i < 4; i++) emSimState.ccAngles.push({ a: i, b: i + 2, r0: r13, k: 90 });
+      for (let i = 0; i < 5; i++) emSimState.ccBonds.push({ a: i, b: i + 1, r0: rCC, k: 220 });
+      for (let i = 0; i < 4; i++) emSimState.ccAngles.push({ a: i, b: i + 2, r0: r13, k: 105 });
     }
     stepEmCompChem(0);
+  }
+
+  function computeCompForces() {
+    const atoms = emSimState.ccAtoms;
+    const bonds = emSimState.ccBonds;
+    const angles = emSimState.ccAngles;
+    const solv = document.getElementById("emCompSolv")?.value || "vacuum";
+    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
+    const elecScale = solv === "water" ? 0.14 : 1.0;
+
+    let ePot = 0, hBonds = 0, clashes = 0;
+    atoms.forEach(function(a) { a.fx = 0; a.fy = 0; });
+
+    bonds.forEach(function(b) {
+      const a1 = atoms[b.a], a2 = atoms[b.b];
+      const dx = a2.x - a1.x, dy = a2.y - a1.y;
+      const d = Math.hypot(dx, dy) || 1e-4;
+      const diff = d - b.r0;
+      ePot += 0.5 * b.k * diff * diff;
+      const f = (b.k * diff) / d;
+      a1.fx += dx * f; a1.fy += dy * f;
+      a2.fx -= dx * f; a2.fy -= dy * f;
+    });
+
+    angles.forEach(function(ang) {
+      const a1 = atoms[ang.a], a2 = atoms[ang.b];
+      const dx = a2.x - a1.x, dy = a2.y - a1.y;
+      const d = Math.hypot(dx, dy) || 1e-4;
+      const diff = d - ang.r0;
+      ePot += 0.5 * ang.k * diff * diff;
+      const f = (ang.k * diff) / d;
+      a1.fx += dx * f; a1.fy += dy * f;
+      a2.fx -= dx * f; a2.fy -= dy * f;
+    });
+
+    for (let i = 0; i < atoms.length; i++) {
+      for (let j = i + 1; j < atoms.length; j++) {
+        const a1 = atoms[i], a2 = atoms[j];
+        if (sys === "water_cluster" && a1.mol === a2.mol) continue;
+        if (sys === "salt_bridge" && a1.mol === a2.mol) continue;
+        if (sys === "strained_chain" && Math.abs(i - j) <= 2) continue;
+
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const d = Math.hypot(dx, dy) || 1e-4;
+        const hasH = a1.el === "H" || a2.el === "H";
+        const bothH = a1.el === "H" && a2.el === "H";
+        const sigma = bothH ? 0.095 : (hasH ? 0.118 : 0.175);
+
+        if (d < sigma) clashes++;
+
+        // Soft-core Lennard-Jones 12-6
+        const dLj = Math.max(d, 0.80 * sigma);
+        const u = sigma / dLj;
+        const u6 = Math.pow(u, 6);
+        const u12 = u6 * u6;
+        const epsLj = 0.004;
+        ePot += 4 * epsLj * (u12 - u6);
+        const fLj = (24 * epsLj / dLj) * (2 * u12 - u6);
+        const fxLj = (dx / d) * fLj, fyLj = (dy / d) * fLj;
+        a1.fx -= fxLj; a1.fy -= fyLj;
+        a2.fx += fxLj; a2.fy += fyLj;
+
+        // Screened Coulomb electrostatics (q1 * q2 / (eps * r))
+        const qq = a1.q * a2.q;
+        if (Math.abs(qq) > 1e-4 && d < 0.72) {
+          const dEl = Math.max(d, 0.115);
+          const kE = 0.085 * elecScale;
+          ePot += kE * (qq / dEl);
+          const fEl = kE * (qq / (dEl * dEl));
+          const fxEl = (dx / d) * fEl, fyEl = (dy / d) * fEl;
+          a1.fx -= fxEl; a1.fy -= fyEl;
+          a2.fx += fxEl; a2.fy += fyEl;
+
+          if (qq < -0.15 && hasH && d >= sigma * 0.90 && d < 0.22) hBonds++;
+        }
+      }
+    }
+
+    return { ePot: ePot, hBonds: hBonds, clashes: clashes };
+  }
+
+  function stepEmCompChem(dt) {
+    if (!emSimState.ccAtoms.length) initEmCompChem();
+    const atoms = emSimState.ccAtoms;
+    const mode = document.getElementById("emCompMode")?.value || "opt";
+    const targetT = Math.max(50, Math.min(600, parseFloat(document.getElementById("emCompTempNum")?.value) || 300));
+    const dragIdx = emSimState.ccDragIdx;
+
+    let metrics = computeCompForces();
+    if (dt > 0) {
+      const substeps = 4;
+      const dtSub = Math.min(0.011, dt / substeps);
+      for (let s = 0; s < substeps; s++) {
+        if (mode === "opt") {
+          // Damped FIRE-style relaxation
+          let pDot = 0, fNormSq = 0, vNormSq = 0;
+          atoms.forEach(function(a, idx) {
+            if (idx === dragIdx) { a.vx = 0; a.vy = 0; return; }
+            pDot += a.fx * a.vx + a.fy * a.vy;
+            fNormSq += a.fx * a.fx + a.fy * a.fy;
+            vNormSq += a.vx * a.vx + a.vy * a.vy;
+          });
+          if (pDot <= 0) {
+            atoms.forEach(function(a) { a.vx = 0; a.vy = 0; });
+          } else if (fNormSq > 1e-8) {
+            const mix = 0.14;
+            const scale = Math.sqrt(vNormSq / fNormSq);
+            atoms.forEach(function(a, idx) {
+              if (idx === dragIdx) return;
+              a.vx = (1 - mix) * a.vx + mix * scale * a.fx;
+              a.vy = (1 - mix) * a.vy + mix * scale * a.fy;
+            });
+          }
+          atoms.forEach(function(a, idx) {
+            if (idx === dragIdx) return;
+            a.vx = (a.vx + (a.fx / a.m) * dtSub) * 0.90;
+            a.vy = (a.vy + (a.fy / a.m) * dtSub) * 0.90;
+            const dx = Math.max(-0.0045, Math.min(0.0045, a.vx * dtSub));
+            const dy = Math.max(-0.0045, Math.min(0.0045, a.vy * dtSub));
+            a.x = Math.max(0.08, Math.min(0.92, a.x + dx));
+            a.y = Math.max(0.08, Math.min(0.92, a.y + dy));
+          });
+          metrics = computeCompForces();
+        } else {
+          // Two-pass Velocity-Verlet integration
+          atoms.forEach(function(a, idx) {
+            if (idx === dragIdx) { a.vx = 0; a.vy = 0; return; }
+            const ax = a.fx / a.m, ay = a.fy / a.m;
+            a.x += a.vx * dtSub + 0.5 * ax * dtSub * dtSub;
+            a.y += a.vy * dtSub + 0.5 * ay * dtSub * dtSub;
+            a.vx += 0.5 * ax * dtSub;
+            a.vy += 0.5 * ay * dtSub;
+            if (a.x < 0.08) { a.x = 0.08; a.vx = Math.abs(a.vx); }
+            if (a.x > 0.92) { a.x = 0.92; a.vx = -Math.abs(a.vx); }
+            if (a.y < 0.08) { a.y = 0.08; a.vy = Math.abs(a.vy); }
+            if (a.y > 0.92) { a.y = 0.92; a.vy = -Math.abs(a.vy); }
+          });
+
+          metrics = computeCompForces();
+
+          let vSq = 0;
+          atoms.forEach(function(a, idx) {
+            if (idx === dragIdx) return;
+            a.vx += 0.5 * (a.fx / a.m) * dtSub;
+            a.vy += 0.5 * (a.fy / a.m) * dtSub;
+            vSq += a.m * (a.vx * a.vx + a.vy * a.vy);
+          });
+          const instT = Math.max(10, (vSq / Math.max(1, atoms.length)) * 20800);
+          emSimState.ccTinst = instT;
+          const lam = Math.sqrt(Math.max(0.25, 1 + 0.10 * (targetT / instT - 1)));
+          atoms.forEach(function(a, idx) { if (idx !== dragIdx) { a.vx *= lam; a.vy *= lam; } });
+        }
+      }
+    }
+
+    let fSqSum = 0;
+    atoms.forEach(function(a) { fSqSum += a.fx * a.fx + a.fy * a.fy; });
+    emSimState.ccEpot = metrics.ePot * 42;
+    emSimState.ccFrms = Math.sqrt(fSqSum / Math.max(1, atoms.length));
+    emSimState.ccHBonds = metrics.hBonds;
+    emSimState.ccClashes = metrics.clashes;
+
+    if (dt > 0 || !emSimState.ccHistory.length) {
+      emSimState.ccHistory.push({ e: emSimState.ccEpot, f: emSimState.ccFrms, t: emSimState.ccTinst });
+      if (emSimState.ccHistory.length > 100) emSimState.ccHistory.shift();
+    }
   }
 
   function stepEmCompChem(dt) {
@@ -539,276 +756,397 @@ const emSimState = {
     return "hsl(" + hue + ", 90%, 54%)";
   }
 
+  const QD_MATERIALS = {
+    CdSe:    { name: "CdSe",    egBulk: 1.74, me: 0.13, mh: 0.45, eps: 10.2 },
+    CdS:     { name: "CdS",     egBulk: 2.42, me: 0.21, mh: 0.80, eps: 8.9 },
+    InP:     { name: "InP",     egBulk: 1.35, me: 0.08, mh: 0.60, eps: 12.5 },
+    CsPbBr3: { name: "CsPbBr₃", egBulk: 2.25, me: 0.15, mh: 0.14, eps: 22.0 }
+  };
+
+  const LSPR_METALS = {
+    Au: { name: "AuNP", baseNm: 518, slope: 0.42, shiftMax: 122, col: "#f59e0b", stroke: "#92400e" },
+    Ag: { name: "AgNP", baseNm: 400, slope: 0.48, shiftMax: 115, col: "#cbd5e1", stroke: "#475569" }
+  };
+
+  function drawRainbowBar(ctx, x, y, w, h, minNm, maxNm) {
+    const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+    [
+      [380, "rgba(139,92,246,0.65)"],
+      [450, "rgba(59,130,246,0.70)"],
+      [500, "rgba(6,182,212,0.70)"],
+      [540, "rgba(34,197,94,0.70)"],
+      [580, "rgba(234,179,8,0.75)"],
+      [620, "rgba(249,115,22,0.75)"],
+      [700, "rgba(220,38,38,0.70)"]
+    ].forEach(function(st) {
+      const f = Math.max(0, Math.min(1, (st[0] - minNm) / (maxNm - minNm)));
+      grad.addColorStop(f, st[1]);
+    });
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w, h);
+  }
+
   function renderEmNano(ctx, W, H, textColor, gridColor) {
     const mode = document.getElementById("emNanoMode")?.value || "qd";
     const isNarrow = W < 460;
     const now = performance.now();
 
     if (mode === "qd") {
-      const radius = Math.max(1.4, Math.min(6.0, parseFloat(document.getElementById("emNanoRadiusNum")?.value) || 2.3));
+      const matKey = document.getElementById("emNanoMat")?.value || "CdSe";
+      const mat = QD_MATERIALS[matKey] || QD_MATERIALS.CdSe;
+      const exciteNm = parseFloat(document.getElementById("emNanoExcite")?.value) || 365;
+      const eExcite = 1239.84 / exciteNm;
+      const radius = Math.max(1.5, Math.min(5.5, parseFloat(document.getElementById("emNanoRadiusNum")?.value) || 2.3));
       const shell = document.getElementById("emNanoShell")?.value || "zns";
-      const eg = 1.74 + 1.85 / (radius * radius);
+
+      // Full Brus Equation: Eg(R) = E_bulk + 0.37603*(1/me + 1/mh)/R^2 - 2.5919/(eps*R)
+      const kinTerm = (0.37603 * (1 / mat.me + 1 / mat.mh)) / (radius * radius);
+      const coulTerm = 2.5919 / (mat.eps * radius);
+      const eg = Math.max(mat.egBulk + 0.05, mat.egBulk + kinTerm - coulTerm);
       const lambdaEm = 1239.84 / eg;
-      const emCol = emWavelengthColor(lambdaEm);
-      const qy = shell === "zns" ? 84 : 22;
+      const isExcited = eExcite >= eg;
+      const emCol = lambdaEm < 395 ? "hsl(265, 82%, 60%)" : (lambdaEm > 680 ? "hsl(0, 82%, 52%)" : emWavelengthColor(lambdaEm));
+      const qy = isExcited ? (shell === "zns" ? 84 : 22) : 0;
+      const trapNm = Math.min(735, lambdaEm + 125);
 
       if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
         vlabState.lastDomSyncMs = now;
-        const badge = shell === "zns"
-          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Passivated (QY ~84%)</span>"
-          : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Surface Traps (QY ~22%)</span>";
+        const badge = !isExcited
+          ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " No Absorption (E_hν &lt; E_g)</span>"
+          : (shell === "zns"
+            ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Passivated (QY ~84%)</span>"
+            : '<span class="lab-status-pill warn">' + UI_ICONS.alertTriangle + " Surface Traps (QY ~22%)</span>");
+
         document.getElementById("emReadout").innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-            '<span class="res-metric-label" style="margin:0;">CdSe Quantum Dot</span>' + badge +
+            '<span class="res-metric-label" style="margin:0;">' + mat.name + " Quantum Dot</span>" + badge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Bandgap E<sub>g</sub></div><div class="res-metric-val">' + eg.toFixed(2) + ' eV</div><div class="res-metric-sub">Bulk CdSe = 1.74 eV</div></div>' +
-            '<div class="res-metric"><div class="res-metric-label">Emission λ<sub>em</sub></div><div class="res-metric-val">' + lambdaEm.toFixed(0) + ' nm</div><div class="res-metric-sub">Radius = ' + radius.toFixed(1) + " nm</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Bandgap E<sub>g</sub></div><div class="res-metric-val">' + eg.toFixed(2) + ' eV</div><div class="res-metric-sub">Bulk = ' + mat.egBulk.toFixed(2) + " eV</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Emission λ<sub>em</sub></div><div class="res-metric-val">' + (isExcited ? (lambdaEm.toFixed(0) + " nm") : "Off") + '</div><div class="res-metric-sub">R = ' + radius.toFixed(1) + " nm • hν = " + eExcite.toFixed(2) + " eV</div></div>" +
           "</div>";
+
         setLabDynamicEq(
-          "<span><strong>Brus Confinement:</strong> E<sub>g</sub>(R) ≈ E<sub>bulk</sub> + ℏ²π²/(2μR²)</span>" +
-          '<span class="mono">λ<sub>em</sub> = ' + lambdaEm.toFixed(0) + " nm (QY " + qy + "%)</span>"
+          "<span><strong>Brus:</strong> E<sub>g</sub> = E<sub>bulk</sub> + (h²/8R²)(1/m<sub>e</sub>* + 1/m<sub>h</sub>*) − 1.8e²/(4πε₀ε<sub>r</sub>R)</span>" +
+          '<span class="mono">ΔE<sub>conf</sub> = +' + (kinTerm - coulTerm).toFixed(2) + " eV (" + mat.name + ")</span>"
         );
       }
 
-      setLabChallenge(
-        "Shrink the core radius to <strong>1.5 nm</strong> for blue quantum-confined emission, then grow to <strong>4.5 nm</strong> to watch the bandgap narrow and shift red.",
+      syncEmStaticText(
+        "nano:qd",
+        "Quantum Confinement, Surface Traps &amp; Brus Equation",
+        "Squeezing excitons below the Bohr radius widens E<sub>g</sub>; a core–shell blocks mid-gap surface trap recombination, while excitation requires E<sub>hν</sub> ≥ E<sub>g</sub>.",
+        "Shrink <strong>CdSe</strong> to <strong>1.7 nm</strong> and switch Excitation to <strong>488 nm Blue</strong> to see emission turn off when E<sub>hν</sub> &lt; E<sub>g</sub>.",
         "Try!",
         function() {
           document.getElementById("emNanoMode").value = "qd";
           document.getElementById("emNanoQdBox").style.display = "block";
           document.getElementById("emNanoLsprBox").style.display = "none";
-          document.getElementById("emNanoRadius").value = "1.5";
-          document.getElementById("emNanoRadiusNum").value = "1.5";
+          document.getElementById("emNanoMat").value = "CdSe";
+          document.getElementById("emNanoExcite").value = "488";
+          document.getElementById("emNanoRadius").value = "1.7";
+          document.getElementById("emNanoRadiusNum").value = "1.7";
           document.getElementById("emNanoShell").value = "zns";
           vlabState.lastDomSyncMs = 0;
           renderActiveVLab();
         }
       );
 
-      document.getElementById("labConceptTitle").innerHTML = "Quantum Confinement in Semiconductor Nanocrystals";
-      document.getElementById("labConceptText").innerHTML =
-        "Below the exciton Bohr radius, squeezing electrons into a smaller core widens the E<sub>g</sub> bandgap and blueshifts fluorescence; a ZnS shell eliminates surface traps.";
-
-      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.45, h: H - 56 };
-      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.52, y: 30, w: W * 0.44, h: H - 56 };
+      const s1 = isNarrow ? { x: 18, y: 26, w: (W - 44) * 0.48, h: (H - 68) * 0.48 } : { x: 18, y: 28, w: W * 0.34, h: H - 54 };
+      const s2 = isNarrow ? { x: s1.x + s1.w + 10, y: 26, w: (W - 44) * 0.52, h: (H - 68) * 0.48 } : { x: W * 0.39, y: 28, w: W * 0.27, h: H - 54 };
+      const s3 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 68) * 0.48 } : { x: W * 0.69, y: 28, w: W * 0.28, h: H - 54 };
 
       ctx.fillStyle = textColor;
-      ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText("UV-Excited Colloidal Vial (365 nm)", s1.x, s1.y - 8);
-      ctx.fillText("Confinement Bandgap (Eg = " + eg.toFixed(2) + " eV)", s2.x, s2.y - 8);
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText(mat.name + " Cuvette (" + exciteNm + " nm)", s1.x, s1.y - 8);
+      ctx.fillText("Bandgap (Eg = " + eg.toFixed(2) + " eV)", s2.x, s2.y - 8);
+      ctx.fillText("PL Emission Spectrum", s3.x, s3.y - 8);
 
-      const glowAlpha = shell === "zns" ? 0.24 : 0.08;
-      ctx.fillStyle = emCol.replace("54%)", "54%, " + glowAlpha + ")").replace("hsl(", "hsla(");
-      ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+      // Panel 1: Illuminated Colloidal Cuvette
+      const glowAlpha = !isExcited ? 0.04 : (shell === "zns" ? 0.26 : 0.09);
+      ctx.fillStyle = emCol.replace(/\d+%\)$/, "54%, " + glowAlpha + ")").replace("hsl(", "hsla(");
+      ctx.fillRect(s1.x, s1.y + 8, s1.w, s1.h - 8);
       ctx.strokeStyle = textColor;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
-      const uvBeamY = s1.y + s1.h * 0.3;
+      const beamY = s1.y + s1.h * 0.34;
       ctx.save();
-      ctx.strokeStyle = "rgba(139, 92, 246, 0.55)";
-      ctx.lineWidth = 12;
-      ctx.beginPath(); ctx.moveTo(s1.x - 10, uvBeamY); ctx.lineTo(s1.x + s1.w + 4, uvBeamY); ctx.stroke();
+      ctx.strokeStyle = exciteNm === 365 ? "rgba(139, 92, 246, 0.55)" : "rgba(56, 189, 248, 0.55)";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(s1.x - 6, beamY); ctx.lineTo(s1.x + s1.w + 4, beamY); ctx.stroke();
       ctx.restore();
 
-      const dotR = 3.5 + radius * 1.4;
+      const dotR = 3.0 + radius * 1.15;
       emSimState.nanoDots.forEach(function(d, idx) {
         const dx = s1.x + d.x * s1.w;
-        const dy = s1.y + d.y * s1.h;
-        const trapDim = shell === "bare" && (idx % 3 === 0);
-        if (!trapDim) {
-          ctx.fillStyle = emCol.replace("54%)", "58%, 0.35)").replace("hsl(", "hsla(");
-          ctx.beginPath(); ctx.arc(dx, dy, dotR + 5, 0, Math.PI * 2); ctx.fill();
+        const dy = s1.y + 8 + d.y * (s1.h - 12);
+        const trapped = isExcited && shell === "bare" && (idx % 3 === 0);
+        if (isExcited && !trapped) {
+          ctx.fillStyle = emCol.replace(/\d+%\)$/, "58%, 0.36)").replace("hsl(", "hsla(");
+          ctx.beginPath(); ctx.arc(dx, dy, dotR + 4.5, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = trapDim ? "#64748b" : emCol;
+        ctx.fillStyle = !isExcited ? "#64748b" : (trapped ? "#991b1b" : emCol);
         ctx.beginPath(); ctx.arc(dx, dy, dotR, 0, Math.PI * 2); ctx.fill();
         if (shell === "zns") {
           ctx.strokeStyle = ptState.darkMode ? "#f8fafc" : "#0f172a";
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.stroke();
         }
       });
 
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1.2;
+      // Panel 2: Bandgap + Trap States
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-      const gapNorm = Math.max(0.22, Math.min(0.72, (eg - 1.5) / 2.2));
-      const bandH = s2.h * (1 - gapNorm) * 0.42;
-      const cbBottom = s2.y + bandH + 12;
-      const vbTop = s2.y + s2.h - bandH - 12;
+      const gapNorm = Math.max(0.24, Math.min(0.68, (eg - 1.2) / 2.8));
+      const bandH = s2.h * (1 - gapNorm) * 0.40;
+      const cbBottom = s2.y + bandH + 10;
+      const vbTop = s2.y + s2.h - bandH - 10;
 
       ctx.fillStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.25)" : "rgba(37, 99, 235, 0.16)";
-      ctx.fillRect(s2.x + 18, s2.y + 12, s2.w - 36, bandH);
+      ctx.fillRect(s2.x + 12, s2.y + 10, s2.w - 24, bandH);
       ctx.strokeStyle = "#2563eb";
-      ctx.strokeRect(s2.x + 18, s2.y + 12, s2.w - 36, bandH);
+      ctx.strokeRect(s2.x + 12, s2.y + 10, s2.w - 24, bandH);
 
       ctx.fillStyle = ptState.darkMode ? "rgba(248, 113, 113, 0.25)" : "rgba(123, 17, 19, 0.14)";
-      ctx.fillRect(s2.x + 18, vbTop, s2.w - 36, bandH);
+      ctx.fillRect(s2.x + 12, vbTop, s2.w - 24, bandH);
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
-      ctx.strokeRect(s2.x + 18, vbTop, s2.w - 36, bandH);
+      ctx.strokeRect(s2.x + 12, vbTop, s2.w - 24, bandH);
 
       ctx.fillStyle = textColor;
-      ctx.font = "700 10px Inter, sans-serif";
+      ctx.font = "700 9.5px Inter, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Conduction Band (e⁻)", s2.x + s2.w / 2, s2.y + 12 + bandH / 2 + 3);
-      ctx.fillText("Valence Band (h⁺)", s2.x + s2.w / 2, vbTop + bandH / 2 + 3);
+      ctx.fillText("CB (e⁻)", s2.x + s2.w / 2, s2.y + 10 + bandH / 2 + 3);
+      ctx.fillText("VB (h⁺)", s2.x + s2.w / 2, vbTop + bandH / 2 + 3);
 
-      const cycle = (emSimState.t * 0.85) % 1;
       const midX = s2.x + s2.w / 2;
-      const exX = midX - 28;
-      const emX = midX + 28;
+      const exX = midX - 20, emX = midX + 20;
+      const excCol = exciteNm === 365 ? "#8b5cf6" : "#0ea5e9";
 
-      ctx.strokeStyle = "#8b5cf6";
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(exX, vbTop); ctx.lineTo(exX, cbBottom); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(exX - 4, cbBottom + 7); ctx.lineTo(exX, cbBottom); ctx.lineTo(exX + 4, cbBottom + 7); ctx.stroke();
+      if (shell === "bare") {
+        const trapY = cbBottom + (vbTop - cbBottom) * 0.42;
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(s2.x + 22, trapY); ctx.lineTo(s2.x + s2.w - 22, trapY); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#dc2626"; ctx.font = "700 8.5px Inter, sans-serif";
+        ctx.fillText("Surface Traps", midX, trapY - 5);
+      }
 
-      ctx.strokeStyle = emCol;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(emX, cbBottom); ctx.lineTo(emX, vbTop); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(emX - 4, vbTop - 7); ctx.lineTo(emX, vbTop); ctx.lineTo(emX + 4, vbTop - 7); ctx.stroke();
+      ctx.strokeStyle = excCol; ctx.lineWidth = 2;
+      const excTop = isExcited ? cbBottom : (vbTop - (vbTop - cbBottom) * 0.48);
+      ctx.beginPath(); ctx.moveTo(exX, vbTop); ctx.lineTo(exX, excTop); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(exX - 3.5, excTop + 6); ctx.lineTo(exX, excTop); ctx.lineTo(exX + 3.5, excTop + 6); ctx.stroke();
 
-      const eY = cycle < 0.45 ? (vbTop - (cycle / 0.45) * (vbTop - cbBottom)) : (cbBottom + ((cycle - 0.45) / 0.55) * (vbTop - cbBottom));
-      const eX = cycle < 0.45 ? exX : emX;
-      ctx.fillStyle = cycle < 0.45 ? "#8b5cf6" : emCol;
-      ctx.beginPath(); ctx.arc(eX, eY, 4.8, 0, Math.PI * 2); ctx.fill();
+      if (isExcited) {
+        ctx.strokeStyle = emCol; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(emX, cbBottom); ctx.lineTo(emX, vbTop); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(emX - 3.5, vbTop - 6); ctx.lineTo(emX, vbTop); ctx.lineTo(emX + 3.5, vbTop - 6); ctx.stroke();
+        const cycle = (emSimState.t * 0.85) % 1;
+        const eY = cycle < 0.45 ? (vbTop - (cycle / 0.45) * (vbTop - cbBottom)) : (cbBottom + ((cycle - 0.45) / 0.55) * (vbTop - cbBottom));
+        ctx.fillStyle = cycle < 0.45 ? excCol : emCol;
+        ctx.beginPath(); ctx.arc(cycle < 0.45 ? exX : emX, eY, 4.2, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = "#dc2626"; ctx.font = "700 9px Inter, sans-serif";
+        ctx.fillText("hν < Eg", midX, (cbBottom + vbTop) / 2);
+      }
+      ctx.textAlign = "left";
 
-      ctx.fillStyle = textColor;
-      ctx.font = "700 10px JetBrains Mono, monospace";
-      ctx.fillText(lambdaEm.toFixed(0) + " nm", emX + 28, (cbBottom + vbTop) / 2 + 3);
+      // Panel 3: Live PL Emission Spectrum (380 - 760 nm)
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+      ctx.strokeRect(s3.x, s3.y, s3.w, s3.h);
+      const spPadL = 10, spPadR = 10, spPadT = 12, spPadB = 24;
+      const spW = s3.w - spPadL - spPadR, spH = s3.h - spPadT - spPadB;
+      const baseLineY = s3.y + spPadT + spH;
+      drawRainbowBar(ctx, s3.x + spPadL, baseLineY + 2, spW, 5, 380, 760);
+
+      if (isExcited) {
+        const ampMain = shell === "zns" ? 0.92 : 0.34;
+        const sigMain = shell === "zns" ? 15 : 19;
+        const ampTrap = shell === "bare" ? 0.28 : 0;
+        ctx.strokeStyle = emCol;
+        ctx.fillStyle = emCol.replace(/\d+%\)$/, "54%, 0.22)").replace("hsl(", "hsla(");
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(s3.x + spPadL, baseLineY);
+        for (let k = 0; k <= 60; k++) {
+          const wl = 380 + (k / 60) * (760 - 380);
+          const gMain = ampMain * Math.exp(-0.5 * Math.pow((wl - lambdaEm) / sigMain, 2));
+          const gTrap = ampTrap * Math.exp(-0.5 * Math.pow((wl - trapNm) / 44, 2));
+          const px = s3.x + spPadL + (k / 60) * spW;
+          const py = baseLineY - Math.min(1, gMain + gTrap) * spH;
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(s3.x + spPadL + spW, baseLineY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("No PL Emission", s3.x + s3.w / 2, s3.y + s3.h * 0.48);
+      }
+      ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+      ctx.textAlign = "left"; ctx.fillText("380", s3.x + spPadL, baseLineY + 18);
+      ctx.textAlign = "right"; ctx.fillText("760 nm", s3.x + s3.w - spPadR, baseLineY + 18);
       ctx.textAlign = "left";
 
       vlabState.hoverSolver = function(px, py) {
-        if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: emCol, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["CdSe R = " + radius.toFixed(1) + " nm (" + (shell === "zns" ? "ZnS shell" : "Bare") + ")", "Emission = " + lambdaEm.toFixed(0) + " nm • QY ≈ " + qy + "%"] };
+        if (px >= s3.x && px <= s3.x + s3.w && py >= s3.y && py <= s3.y + s3.h) {
+          const wl = Math.max(380, Math.min(760, 380 + ((px - (s3.x + spPadL)) / spW) * 380));
+          return { x: px, y: py, noLine: true, dotColor: emCol, padL: s3.x, padR: W - (s3.x + s3.w), padT: s3.y, padB: H - (s3.y + s3.h), lines: ["λ = " + wl.toFixed(0) + " nm • Peak = " + lambdaEm.toFixed(0) + " nm", shell === "bare" ? "Broad trap emission ~" + trapNm.toFixed(0) + " nm" : "Narrow band-edge PL (QY " + qy + "%)"] };
         }
-        if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
-          return { x: midX, y: (cbBottom + vbTop) / 2, dotColor: emCol, padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["Bandgap Eg = " + eg.toFixed(2) + " eV", "ΔE(confinement) = +" + (eg - 1.74).toFixed(2) + " eV"] };
+        if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+          return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: emCol, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [mat.name + " R = " + radius.toFixed(1) + " nm", isExcited ? ("λ_em = " + lambdaEm.toFixed(0) + " nm • QY ≈ " + qy + "%") : "Blocked: hν (" + eExcite.toFixed(2) + " eV) < Eg"] };
         }
         return null;
       };
       return;
     }
 
+    // Mode 2: Metal Nanoparticles (AuNP / AgNP LSPR Biosensor)
+    const metalKey = document.getElementById("emNanoMetal")?.value || "Au";
+    const mMeta = LSPR_METALS[metalKey] || LSPR_METALS.Au;
     const diam = Math.max(15, Math.min(90, parseFloat(document.getElementById("emNanoDiamNum")?.value) || 20));
-    const state = document.getElementById("emNanoState")?.value || "dispersed";
-    const isAgg = state === "aggregated";
-    const lsprNm = isAgg ? (635 + 0.35 * (diam - 15)) : (518 + 0.42 * (diam - 15));
-    const solColor = isAgg
-      ? "rgba(37, 99, 235, 0.34)"
-      : (diam < 55 ? "rgba(220, 38, 38, 0.30)" : "rgba(162, 28, 175, 0.32)");
-    const solLabel = isAgg ? "Deep Blue (Coupled)" : (diam < 55 ? "Ruby Red" : "Purple-Violet");
+    const aggPct = Math.max(0, Math.min(100, parseFloat(document.getElementById("emNanoAggNum")?.value) || 0));
+    const aggFrac = aggPct / 100;
+    const lsprNm = mMeta.baseNm + mMeta.slope * (diam - 15) + mMeta.shiftMax * Math.pow(aggFrac, 1.15);
+
+    let solColor, solLabel;
+    if (metalKey === "Au") {
+      solColor = aggFrac < 0.25 ? "rgba(220, 38, 38, 0.36)" : (aggFrac < 0.65 ? "rgba(147, 51, 234, 0.36)" : "rgba(37, 99, 235, 0.38)");
+      solLabel = aggFrac < 0.25 ? "Ruby Red" : (aggFrac < 0.65 ? "Purple-Violet" : "Deep Blue (Coupled)");
+    } else {
+      solColor = aggFrac < 0.25 ? "rgba(234, 179, 8, 0.36)" : (aggFrac < 0.65 ? "rgba(249, 115, 22, 0.36)" : "rgba(185, 28, 28, 0.36)");
+      solLabel = aggFrac < 0.25 ? "Bright Yellow" : (aggFrac < 0.65 ? "Amber-Orange" : "Brick Red (Coupled)");
+    }
 
     if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
       vlabState.lastDomSyncMs = now;
-      const badge = isAgg
+      const badge = aggPct >= 55
         ? '<span class="lab-status-pill warn">Coupled Aggregates (Redshift)</span>'
-        : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Dispersed Colloid</span>";
+        : (aggPct >= 20 ? '<span class="lab-status-pill warn">Partial Dimers / Screening</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Citrate-Dispersed</span>");
       document.getElementById("emReadout").innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-          '<span class="res-metric-label" style="margin:0;">AuNP Colloid</span>' + badge +
+          '<span class="res-metric-label" style="margin:0;">' + mMeta.name + " Colloid</span>" + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">LSPR Peak λ<sub>max</sub></div><div class="res-metric-val">' + lsprNm.toFixed(0) + ' nm</div><div class="res-metric-sub">Diameter = ' + diam.toFixed(0) + " nm</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Observed Color</div><div class="res-metric-val" style="font-size:0.84rem;">' + solLabel + '</div><div class="res-metric-sub">' + (isAgg ? "Δλ ≈ +115 nm shift" : "Citrate repulsion") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">LSPR Peak λ<sub>max</sub></div><div class="res-metric-val">' + lsprNm.toFixed(0) + ' nm</div><div class="res-metric-sub">d = ' + diam.toFixed(0) + " nm • [NaCl] " + aggPct + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Observed Color</div><div class="res-metric-val" style="font-size:0.84rem;">' + solLabel + '</div><div class="res-metric-sub">' + (aggPct > 15 ? "Plasmon coupling active" : "DLVO repulsion intact") + "</div></div>" +
         "</div>";
       setLabDynamicEq(
-        "<span><strong>LSPR Sensor:</strong> Interparticle spacing &lt; d → plasmon coupling redshifts λ<sub>max</sub></span>" +
-        '<span class="mono">λ<sub>LSPR</sub> = ' + lsprNm.toFixed(0) + " nm (" + solLabel + ")</span>"
+        "<span><strong>LSPR Biosensor:</strong> Na⁺ screens citrate⁻ → dipole coupling redshifts λ<sub>max</sub></span>" +
+        '<span class="mono">λ<sub>LSPR</sub> = ' + lsprNm.toFixed(0) + " nm (" + mMeta.name + ")</span>"
       );
     }
 
-    setLabChallenge(
-      "Trigger salt-induced aggregation on <strong>20 nm AuNPs</strong> to observe plasmonic coupling shift the colloidal solution from ruby red to blue.",
+    syncEmStaticText(
+      "nano:lspr",
+      "Localized Surface Plasmon Resonance (LSPR) &amp; Colloidal Aggregation",
+      "Incoming light oscillates conduction electrons; adding NaCl screens citrate repulsion so nanoparticles cluster, coupling dipoles and redshifting the UV-Vis extinction band.",
+      "Increase <strong>Aggregation / [NaCl]</strong> to <strong>80%</strong> on <strong>AuNPs</strong> to watch the 520 nm plasmon peak shift past 620 nm as the solution turns blue.",
       "Try!",
       function() {
         document.getElementById("emNanoMode").value = "lspr";
         document.getElementById("emNanoQdBox").style.display = "none";
         document.getElementById("emNanoLsprBox").style.display = "block";
+        document.getElementById("emNanoMetal").value = "Au";
         document.getElementById("emNanoDiam").value = "20";
         document.getElementById("emNanoDiamNum").value = "20";
-        document.getElementById("emNanoState").value = "aggregated";
+        document.getElementById("emNanoAgg").value = "80";
+        document.getElementById("emNanoAggNum").value = "80";
         vlabState.lastDomSyncMs = 0;
         renderActiveVLab();
       }
     );
 
-    document.getElementById("labConceptTitle").textContent = "Localized Surface Plasmon Resonance (LSPR) in Gold Colloids";
-    document.getElementById("labConceptText").textContent =
-      "Incoming light drives collective oscillation of conduction electrons; electrolyte-induced aggregation couples neighboring dipoles and redshifts absorption from green to red, turning the solution blue.";
-
-    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.48 } : { x: 20, y: 30, w: W * 0.45, h: H - 56 };
-    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 64) * 0.48 } : { x: W * 0.52, y: 30, w: W * 0.44, h: H - 56 };
+    const s1 = isNarrow ? { x: 18, y: 26, w: W - 36, h: (H - 64) * 0.45 } : { x: 20, y: 30, w: W * 0.40, h: H - 56 };
+    const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 26, w: W - 36, h: (H - 64) * 0.50 } : { x: W * 0.45, y: 30, w: W * 0.51, h: H - 56 };
 
     ctx.fillStyle = textColor;
     ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText("Colloidal Solution (" + solLabel + ")", s1.x, s1.y - 8);
-    ctx.fillText("Electron Cloud Oscillation (LSPR)", s2.x, s2.y - 8);
+    ctx.fillText(mMeta.name + " Cuvette (" + solLabel + ")", s1.x, s1.y - 8);
+    ctx.fillText("UV-Vis Extinction Spectrum (360–780 nm)", s2.x, s2.y - 8);
 
+    // Panel 1: Colloidal Cuvette
     ctx.fillStyle = solColor;
-    ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+    ctx.fillRect(s1.x, s1.y + 10, s1.w, s1.h - 10);
     ctx.strokeStyle = textColor;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
-    const auR = 3.2 + (diam / 90) * 6.5;
-    emSimState.nanoDots.forEach(function(d) {
+    const auR = 3.0 + (diam / 90) * 5.8;
+    const nClust = Math.round(aggFrac * emSimState.nanoDots.length);
+    emSimState.nanoDots.forEach(function(d, idx) {
       const dx = s1.x + d.x * s1.w;
-      const dy = s1.y + d.y * s1.h;
-      if (!isAgg) {
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(dx, dy, auR + 4, 0, Math.PI * 2); ctx.stroke();
+      const dy = s1.y + 10 + d.y * (s1.h - 14);
+      if (idx >= nClust) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(dx, dy, auR + 3.5, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.fillStyle = "#f59e0b";
+      ctx.fillStyle = mMeta.col;
       ctx.beginPath(); ctx.arc(dx, dy, auR, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#92400e";
+      ctx.strokeStyle = mMeta.stroke;
       ctx.lineWidth = 1;
       ctx.stroke();
     });
 
-    ctx.strokeStyle = gridColor;
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-
-    const ocx = s2.x + s2.w / 2, ocy = s2.y + s2.h / 2;
-    const coreR = Math.min(s2.w, s2.h) * 0.22;
-    const osc = Math.sin(emSimState.t * (isAgg ? 3.5 : 6.0));
-    const shiftX = osc * coreR * 0.34;
-
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.6)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let px = s2.x + 12; px <= s2.x + s2.w - 12; px += 4) {
-      const wy = ocy + Math.sin((px - s2.x) * 0.08 - emSimState.t * 5) * 14;
-      if (px === s2.x + 12) ctx.moveTo(px, wy); else ctx.lineTo(px, wy);
+    const nSaltDots = Math.round(aggFrac * 10);
+    for (let k = 0; k < nSaltDots; k++) {
+      const sx = s1.x + 14 + ((k * 0.27 + emSimState.t * 0.05) % 0.85) * (s1.w - 28);
+      const sy = s1.y + 16 + ((k * 0.31) % 0.75) * (s1.h - 24);
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(sx, sy, 2.0, 0, Math.PI * 2); ctx.fill();
     }
+
+    // Panel 2: Live UV-Vis Extinction Spectrum (360 - 780 nm)
+    ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+    ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+    const spPadL = 14, spPadR = 14, spPadT = 16, spPadB = 26;
+    const spW = s2.w - spPadL - spPadR, spH = s2.h - spPadT - spPadB;
+    const baseY = s2.y + spPadT + spH;
+    drawRainbowBar(ctx, s2.x + spPadL, baseY + 2, spW, 5, 360, 780);
+
+    const monoPeakNm = mMeta.baseNm + mMeta.slope * (diam - 15);
+    const coupledPeakNm = monoPeakNm + mMeta.shiftMax;
+    const specCol = aggFrac < 0.25 ? (metalKey === "Au" ? "#dc2626" : "#eab308") : (aggFrac < 0.65 ? "#9333ea" : "#2563eb");
+
+    ctx.strokeStyle = specCol;
+    ctx.fillStyle = specCol.replace(")", ", 0.16)").replace("rgb", "rgba");
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(s2.x + spPadL, baseY);
+    for (let k = 0; k <= 70; k++) {
+      const wl = 360 + (k / 70) * (780 - 360);
+      const monoAmp = 0.88 * (1 - 0.58 * aggFrac);
+      const coupAmp = 0.78 * aggFrac;
+      const gMono = monoAmp * Math.exp(-0.5 * Math.pow((wl - monoPeakNm) / 24, 2));
+      const gCoup = coupAmp * Math.exp(-0.5 * Math.pow((wl - coupledPeakNm) / 48, 2));
+      const px = s2.x + spPadL + (k / 70) * spW;
+      const py = baseY - Math.min(1, gMono + gCoup) * spH;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(s2.x + spPadL + spW, baseY);
     ctx.stroke();
 
-    ctx.fillStyle = isAgg ? "rgba(37, 99, 235, 0.34)" : "rgba(56, 189, 248, 0.36)";
-    ctx.beginPath(); ctx.arc(ocx + shiftX, ocy, coreR * 1.12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath(); ctx.arc(ocx, ocy, coreR * 0.85, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = textColor;
-    ctx.font = "700 10px Inter, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("+", ocx, ocy + 3.5);
-    ctx.fillStyle = "#2563eb";
-    ctx.fillText("e⁻ cloud", ocx + shiftX, ocy - coreR - 10);
-    ctx.fillStyle = textColor;
-    ctx.font = "700 10px JetBrains Mono, monospace";
-    ctx.fillText("λₘₐₓ = " + lsprNm.toFixed(0) + " nm", ocx, s2.y + s2.h - 12);
+    const pkX = s2.x + spPadL + ((lsprNm - 360) / 420) * spW;
+    ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText("λₘₐₓ ≈ " + lsprNm.toFixed(0) + " nm", Math.max(s2.x + 52, Math.min(s2.x + s2.w - 52, pkX)), s2.y + 13);
+    ctx.font = "600 8.5px JetBrains Mono, monospace";
+    ctx.textAlign = "left"; ctx.fillText("360", s2.x + spPadL, baseY + 19);
+    ctx.textAlign = "right"; ctx.fillText("780 nm", s2.x + s2.w - spPadR, baseY + 19);
     ctx.textAlign = "left";
 
     vlabState.hoverSolver = function(px, py) {
-      if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
-        return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: "#f59e0b", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["AuNP d = " + diam.toFixed(0) + " nm (" + state + ")", "Color: " + solLabel] };
-      }
       if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
-        return { x: ocx, y: ocy, dotColor: "#2563eb", padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["LSPR Peak = " + lsprNm.toFixed(0) + " nm", isAgg ? "Coupled multipole mode" : "Dipolar surface plasmon"] };
+        const wl = Math.max(360, Math.min(780, 360 + ((px - (s2.x + spPadL)) / spW) * 420));
+        return { x: px, y: py, noLine: true, dotColor: specCol, padL: s2.x, padR: W - (s2.x + s2.w), padT: s2.y, padB: H - (s2.y + s2.h), lines: ["λ = " + wl.toFixed(0) + " nm • λ_LSPR = " + lsprNm.toFixed(0) + " nm", aggFrac > 0.2 ? "Coupled shoulder broadening" : "Sharp dipolar plasmon"] };
+      }
+      if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
+        return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: mMeta.col, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [mMeta.name + " d = " + diam.toFixed(0) + " nm • Agg. " + aggPct + "%", "Color: " + solLabel] };
       }
       return null;
     };
@@ -1354,9 +1692,12 @@ const emSimState = {
     const sys = document.getElementById("emCompSys")?.value || "water_cluster";
     const solv = document.getElementById("emCompSolv")?.value || "vacuum";
     const targetT = Math.max(50, Math.min(600, parseFloat(document.getElementById("emCompTempNum")?.value) || 300));
+    const showForces = document.getElementById("emCompShowForces") ? document.getElementById("emCompShowForces").checked : true;
+    const showHb = document.getElementById("emCompShowHb") ? document.getElementById("emCompShowHb").checked : true;
+    const showCharges = document.getElementById("emCompShowCharges") ? document.getElementById("emCompShowCharges").checked : false;
     const isNarrow = W < 460;
     const now = performance.now();
-    const converged = mode === "opt" && emSimState.ccFrms < 0.25 && emSimState.ccClashes === 0;
+    const converged = mode === "opt" && emSimState.ccFrms < 0.08 && emSimState.ccClashes === 0;
 
     if (now - vlabState.lastDomSyncMs > 200 || vlabState.lastDomSyncMs === 0) {
       vlabState.lastDomSyncMs = now;
@@ -1372,37 +1713,37 @@ const emSimState = {
         "</div>" +
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Potential Energy</div><div class="res-metric-val">' + emSimState.ccEpot.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">' + (solv === "water" ? "Implicit ε = 78.4" : "Vacuum ε = 1.0") + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">' + (sys === "water_cluster" ? "H-Bonds / Clashes" : "RMS Force / Clashes") + '</div><div class="res-metric-val">' + (sys === "water_cluster" ? (emSimState.ccHBonds + " / " + emSimState.ccClashes) : (emSimState.ccFrms.toFixed(2) + " / " + emSimState.ccClashes)) + '</div><div class="res-metric-sub">' + (mode === "md" ? "Target T = " + targetT + " K" : "Gradient ||F||") + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (sys !== "strained_chain" ? "H-Bonds / Clashes" : "RMS Force / Clashes") + '</div><div class="res-metric-val">' + (sys !== "strained_chain" ? (emSimState.ccHBonds + " / " + emSimState.ccClashes) : (emSimState.ccFrms.toFixed(2) + " / " + emSimState.ccClashes)) + '</div><div class="res-metric-sub">' + (mode === "md" ? "Target T = " + targetT + " K" : "Gradient ||F||") + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
-        "<span><strong>Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>LJ</sub> + E<sub>elec</sub></span>" +
+        "<span><strong>Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>LJ(12-6)</sub> + E<sub>elec</sub>/ε</span>" +
         '<span class="mono">||F|| = ' + emSimState.ccFrms.toFixed(2) + " • E<sub>pot</sub> = " + emSimState.ccEpot.toFixed(1) + " kJ/mol</span>"
       );
     }
 
-    setLabChallenge(
-      "Click <strong>Apply Steric Strain</strong> in <strong>Geometry Optimization</strong> to watch red gradient vectors relax the structure, then switch to <strong>MD</strong> at <strong>550 K</strong>.",
+    syncEmStaticText(
+      "compchem:" + mode + ":" + sys,
+      "Force-Field Geometry Optimization &amp; Velocity-Verlet MD",
+      "Drag any atom directly like molecular tweezers to test restoring forces. Vacuum preserves tight salt-bridge / H-bond attractions, whereas implicit H₂O (ε = 78.4) screens electrostatics.",
+      "Load the <strong>NH₃⁺···⁻OOC Salt Bridge</strong> in <strong>MD (300 K)</strong> and toggle between <strong>Vacuum</strong> and <strong>Implicit H₂O</strong> to see dielectric screening loosen the ion pair.",
       "Try!",
       function() {
-        document.getElementById("emCompMode").value = "opt";
-        document.getElementById("emCompTempBox").style.display = "none";
-        document.getElementById("emCompSys").value = "strained_chain";
-        initEmCompChem(true);
+        document.getElementById("emCompMode").value = "md";
+        document.getElementById("emCompTempBox").style.display = "block";
+        document.getElementById("emCompSys").value = "salt_bridge";
+        document.getElementById("emCompSolv").value = "vacuum";
+        initEmCompChem(false);
         vlabState.lastDomSyncMs = 0;
         renderActiveVLab();
       }
     );
 
-    document.getElementById("labConceptTitle").textContent = "Force-Field Geometry Optimization & Molecular Dynamics";
-    document.getElementById("labConceptText").textContent =
-      "Geometry optimization follows negative energy gradients (red arrows) down to a local minimum, whereas MD integrates Newton's equations under thermal kinetic energy.";
-
-    const boxSize = isNarrow ? Math.min(W - 40, H * 0.54) : Math.min(W * 0.54, H - 56);
+    const boxSize = isNarrow ? Math.min(W - 40, H * 0.50) : Math.min(W * 0.52, H - 56);
     const box = { x: isNarrow ? (W - boxSize) / 2 : 20, y: 28, w: boxSize, h: boxSize };
     const gauge = isNarrow
       ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: H - (box.y + box.h + 36) }
-      : { x: box.x + box.w + 22, y: 28, w: W - (box.x + box.w + 42), h: boxSize };
+      : { x: box.x + box.w + 20, y: 28, w: W - (box.x + box.w + 38), h: boxSize };
 
     ctx.fillStyle = solv === "water" ? "rgba(56, 189, 248, 0.08)" : "rgba(148, 163, 184, 0.05)";
     ctx.fillRect(box.x, box.y, box.w, box.h);
@@ -1412,14 +1753,14 @@ const emSimState = {
 
     ctx.fillStyle = textColor;
     ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText(mode === "opt" ? "Energy Minimization Box" : "MD Simulation Cell (" + targetT + " K)", box.x, box.y - 8);
-    ctx.fillText("Convergence & Energy Gauges", gauge.x, gauge.y - 8);
+    ctx.fillText(mode === "opt" ? "FIRE Minimization (Drag Atoms)" : "Velocity-Verlet MD (" + targetT + " K • Drag Atoms)", box.x, box.y - 8);
+    ctx.fillText("Energy & Trajectory Trace", gauge.x, gauge.y - 8);
 
     const atoms = emSimState.ccAtoms;
     const toBx = function(nx) { return box.x + nx * box.w; };
     const toBy = function(ny) { return box.y + ny * box.h; };
 
-    if (sys === "water_cluster") {
+    if (showHb && sys !== "strained_chain") {
       ctx.save();
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = "#06b6d4";
@@ -1427,9 +1768,9 @@ const emSimState = {
       for (let i = 0; i < atoms.length; i++) {
         for (let j = i + 1; j < atoms.length; j++) {
           const a1 = atoms[i], a2 = atoms[j];
-          if (a1.mol !== a2.mol && a1.el !== a2.el) {
+          if (a1.mol !== a2.mol && a1.q * a2.q < -0.15 && (a1.el === "H" || a2.el === "H")) {
             const d = Math.hypot(a2.x - a1.x, a2.y - a1.y);
-            if (d >= 0.105 && d < 0.21) {
+            if (d >= 0.105 && d < 0.22) {
               ctx.beginPath(); ctx.moveTo(toBx(a1.x), toBy(a1.y)); ctx.lineTo(toBx(a2.x), toBy(a2.y)); ctx.stroke();
             }
           }
@@ -1445,20 +1786,26 @@ const emSimState = {
       ctx.beginPath(); ctx.moveTo(toBx(a1.x), toBy(a1.y)); ctx.lineTo(toBx(a2.x), toBy(a2.y)); ctx.stroke();
     });
 
-    const elCol = { O: "#dc2626", H: "#e2e8f0", C: ptState.darkMode ? "#38bdf8" : "#1e293b", Br: "#991b1b", Cl: "#16a34a" };
-    atoms.forEach(function(a) {
+    const elCol = { O: "#dc2626", N: "#2563eb", H: "#e2e8f0", C: ptState.darkMode ? "#38bdf8" : "#1e293b", Br: "#991b1b", Cl: "#16a34a" };
+    atoms.forEach(function(a, idx) {
       const ax = toBx(a.x), ay = toBy(a.y);
       const r = a.el === "H" ? 6.5 : 10;
 
-      if (mode === "opt") {
+      if (showForces) {
         const fMag = Math.hypot(a.fx, a.fy);
-        if (fMag > 0.2) {
-          const len = Math.min(28, fMag * 2.2);
+        if (fMag > 0.08) {
+          const len = Math.min(28, fMag * 3.8);
           const tx = ax + (a.fx / fMag) * len, ty = ay + (a.fy / fMag) * len;
           ctx.strokeStyle = "#ef4444";
           ctx.lineWidth = 1.8;
           ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
         }
+      }
+
+      if (idx === emSimState.ccDragIdx) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(ax, ay, r + 4, 0, Math.PI * 2); ctx.stroke();
       }
 
       ctx.fillStyle = elCol[a.el] || "#64748b";
@@ -1471,31 +1818,79 @@ const emSimState = {
       ctx.font = "700 8.5px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(a.el, ax, ay + 3);
+
+      if (showCharges && Math.abs(a.q) >= 0.05) {
+        ctx.fillStyle = a.q > 0 ? "#2563eb" : "#dc2626";
+        ctx.font = "700 7.5px JetBrains Mono, monospace";
+        ctx.fillText((a.q > 0 ? "+" : "") + a.q.toFixed(2), ax, ay - r - 3);
+      }
       ctx.textAlign = "left";
     });
 
+    // Right Panel: Bars + Live Sparkline
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1.2;
     ctx.strokeRect(gauge.x, gauge.y, gauge.w, gauge.h);
 
     const bars = [
-      { label: "Potential Energy", val: Math.max(0, Math.min(1, (emSimState.ccEpot + 20) / 140)), text: emSimState.ccEpot.toFixed(1) + " kJ/mol", col: "#2563eb" },
-      { label: mode === "opt" ? "RMS Force ||F||" : "Instantaneous Temp", val: mode === "opt" ? Math.min(1, emSimState.ccFrms / 10) : Math.min(1, emSimState.ccTinst / 600), text: mode === "opt" ? emSimState.ccFrms.toFixed(2) : (Math.round(emSimState.ccTinst) + " K"), col: converged ? "#16a34a" : "#ef4444" },
-      { label: sys === "water_cluster" ? "H-Bond Network" : "Steric Clashes", val: sys === "water_cluster" ? Math.min(1, emSimState.ccHBonds / 6) : Math.min(1, emSimState.ccClashes / 4), text: sys === "water_cluster" ? (emSimState.ccHBonds + " active") : (emSimState.ccClashes + " clashes"), col: sys === "water_cluster" ? "#06b6d4" : "#f59e0b" }
+      { label: "E_pot", val: Math.max(0, Math.min(1, (emSimState.ccEpot + 25) / 140)), text: emSimState.ccEpot.toFixed(1) + " kJ/mol", col: "#2563eb" },
+      { label: mode === "opt" ? "||F||" : "T_inst", val: mode === "opt" ? Math.min(1, emSimState.ccFrms / 6) : Math.min(1, emSimState.ccTinst / 600), text: mode === "opt" ? emSimState.ccFrms.toFixed(2) : (Math.round(emSimState.ccTinst) + " K"), col: converged ? "#16a34a" : "#ef4444" }
     ];
 
-    const rowH = Math.min(48, (gauge.h - 16) / 3);
+    const barGap = isNarrow ? 28 : 34;
     bars.forEach(function(b, idx) {
-      const by = gauge.y + 14 + idx * rowH;
-      const bw = gauge.w - 28;
+      const by = gauge.y + 13 + idx * barGap;
+      const bw = gauge.w - 24;
       ctx.fillStyle = textColor;
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.fillText(b.label + ": " + b.text, gauge.x + 14, by);
+      ctx.font = "600 9.5px Inter, sans-serif";
+      ctx.fillText(b.label + ": " + b.text, gauge.x + 12, by);
       ctx.fillStyle = gridColor;
-      ctx.fillRect(gauge.x + 14, by + 6, bw, 9);
+      ctx.fillRect(gauge.x + 12, by + 5, bw, 7);
       ctx.fillStyle = b.col;
-      ctx.fillRect(gauge.x + 14, by + 6, Math.max(4, bw * b.val), 9);
+      ctx.fillRect(gauge.x + 12, by + 5, Math.max(4, bw * b.val), 7);
     });
+
+    // Live Sparkline Plot inside lower half of gauge box
+    const spX = gauge.x + 12, spY = gauge.y + 14 + bars.length * barGap + 6;
+    const spW = gauge.w - 24, spH = Math.max(36, gauge.y + gauge.h - spY - 14);
+    ctx.strokeStyle = gridColor;
+    ctx.strokeRect(spX, spY, spW, spH);
+    const hist = emSimState.ccHistory;
+    if (hist.length >= 2) {
+      let minE = Infinity, maxE = -Infinity;
+      hist.forEach(function(pt) {
+        if (pt.e < minE) minE = pt.e;
+        if (pt.e > maxE) maxE = pt.e;
+      });
+      if (maxE - minE < 2) { minE -= 1; maxE += 1; }
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      hist.forEach(function(pt, i) {
+        const px = spX + (i / Math.max(1, hist.length - 1)) * spW;
+        const py = spY + spH - ((pt.e - minE) / (maxE - minE)) * (spH - 6) - 3;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      if (mode === "md") {
+        ctx.save();
+        ctx.setLineDash([3, 2]);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        hist.forEach(function(pt, i) {
+          const px = spX + (i / Math.max(1, hist.length - 1)) * spW;
+          const py = spY + spH - Math.min(1, pt.t / 650) * (spH - 6) - 3;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = textColor;
+    ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillText(mode === "md" ? "E_pot (blue) & T (amber) trace" : "E_pot convergence trace", spX + 4, spY + spH + 10);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return null;
@@ -1508,8 +1903,31 @@ const emSimState = {
       const fMag = Math.hypot(best.fx, best.fy);
       return {
         x: toBx(best.x), y: toBy(best.y), dotColor: "#ef4444", padL: box.x, padR: W - (box.x + box.w), padT: box.y, padB: H - (box.y + box.h),
-        lines: ["Atom: " + best.el + " (q = " + best.q + ")", "Force ||F|| = " + fMag.toFixed(2)]
+        lines: ["Atom: " + best.el + " (q = " + (best.q > 0 ? "+" : "") + best.q + ") — Drag to move", "Force ||F|| = " + fMag.toFixed(2)]
       };
+    };
+
+    vlabState.dragSolver = function(px, py, isStart) {
+      if (isStart) {
+        if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return false;
+        let bestIdx = -1, bestD = 22;
+        atoms.forEach(function(a, idx) {
+          const d = Math.hypot(px - toBx(a.x), py - toBy(a.y));
+          if (d < bestD) { bestD = d; bestIdx = idx; }
+        });
+        emSimState.ccDragIdx = bestIdx;
+        return bestIdx >= 0;
+      }
+      if (emSimState.ccDragIdx >= 0 && atoms[emSimState.ccDragIdx]) {
+        const a = atoms[emSimState.ccDragIdx];
+        a.x = Math.max(0.08, Math.min(0.92, (px - box.x) / box.w));
+        a.y = Math.max(0.08, Math.min(0.92, (py - box.y) / box.h));
+        a.vx = 0; a.vy = 0;
+        stepEmCompChem(0);
+        renderActiveVLab();
+        return true;
+      }
+      return false;
     };
   }
 
