@@ -74,14 +74,14 @@
             '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + ' min⁻¹</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Arrhenius E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">α<sub>0</sub> → α<sub>eq</sub>: ' + obs0.toFixed(2) + "° → " + obsEq.toFixed(2) + "°</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Arrhenius E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
 
         setLabDynamicEq(
           p.showArrh
-            ? "<span><strong>Arrhenius:</strong> ln k<sub>obs</sub> = ln A − (E<sub>a</sub>/R)·(1/T)</span><span class='mono'>E<sub>a</sub> = " + p.eaKj.toFixed(1) + " kJ/mol</span>"
-            : "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ β-D-Glc (+18.7°)</span><span class='mono'>[α]<sub>eq</sub> = +52.7° (k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹)</span>"
+            ? "<span><strong>Arrhenius:</strong> ln k<sub>obs</sub> = ln A − (E<sub>a</sub>/R)·(1/T)</span><span class='mono'>t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + " min • α<sub>0</sub>→α<sub>eq</sub>: " + obs0.toFixed(2) + "°→" + obsEq.toFixed(2) + "°</span>"
+            : "<span><strong>Anomer Eq.:</strong> α-D-Glc (+112.2°) ⇌ β-D-Glc (+18.7°)</span><span class='mono'>[α]<sub>eq</sub> = +52.7° • t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + " min • α<sub>0</sub>→α<sub>eq</sub>: " + obs0.toFixed(2) + "°→" + obsEq.toFixed(2) + "°</span>"
         );
         conceptTitle.innerHTML = "Glucose Mutarotation &amp; Arrhenius Catalysis";
         conceptText.innerHTML =
@@ -98,14 +98,14 @@
             '<span class="res-metric-label" style="margin:0;">DNS Baseline</span>' + baseBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub>(0)</div><div class="res-metric-val">' + a0.toFixed(3) + '</div><div class="res-metric-sub">k<sub>obs</sub> = ' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Extracted E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + ' kJ/mol</div><div class="res-metric-sub">t<sub>1/2</sub> = ' + p.tHalf.toFixed(1) + " min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub>(0)</div><div class="res-metric-val">' + a0.toFixed(3) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Extracted E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
 
         setLabDynamicEq(
           p.showArrh
-            ? "<span><strong>Arrhenius Fit:</strong> ln k<sub>obs</sub> = " + p.slope.toFixed(2) + "·(1000/T) + " + p.intercept.toFixed(2) + "</span><span class='mono'>E<sub>a</sub> = " + p.eaKj.toFixed(1) + " kJ/mol</span>"
-            : "<span><strong>Hydrolysis:</strong> A<sub>540</sub>(t) = A<sub>0</sub> + (A<sub>max</sub> − A<sub>0</sub>)(1 − e<sup>−k·t</sup>)</span><span class='mono'>A<sub>0</sub> = " + a0.toFixed(3) + " • t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + "m</span>"
+            ? "<span><strong>Arrhenius Fit:</strong> ln k<sub>obs</sub> = " + p.slope.toFixed(2) + "·(1000/T) + " + p.intercept.toFixed(2) + "</span><span class='mono'>k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹ • t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + " min</span>"
+            : "<span><strong>Hydrolysis:</strong> A<sub>540</sub>(t) = A<sub>0</sub> + (A<sub>max</sub> − A<sub>0</sub>)(1 − e<sup>−k·t</sup>)</span><span class='mono'>k<sub>obs</sub> = " + p.kCur.toFixed(4) + " min⁻¹ • t<sub>1/2</sub> = " + p.tHalf.toFixed(1) + " min</span>"
         );
         conceptTitle.innerHTML = "DNS Reducing Sugar Assay &amp; Arrhenius E<sub>a</sub>";
         conceptText.innerHTML =
@@ -343,13 +343,13 @@
           '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔH<sub>vH</sub> = ' + (dHvH / 1000).toFixed(0) + " kJ/mol</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + '</div><div class="res-metric-sub">' + (fCur * 100).toFixed(0) + "% fluid</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
         "<span><strong>Cooperativity:</strong> f<sub>fluid</sub> = [1 + exp((ΔH<sub>vH</sub>/R)(1/T − 1/T<sub>m</sub>))]<sup>−1</sup></span>" +
-        '<span class="mono">C' + chain + ":" + db + " • Chol " + chol + " mol%</span>"
+        '<span class="mono">C' + chain + ":" + db + " • ΔH<sub>vH</sub> = " + (dHvH / 1000).toFixed(0) + " kJ/mol • Chol " + chol + " mol% • " + (fCur * 100).toFixed(0) + "% fluid</span>"
       );
 
       setLabChallenge(
@@ -488,8 +488,8 @@
           '<span class="res-metric-label" style="margin:0;">Enzyme Mode</span>' + enzBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + ' µM/min</div><div class="res-metric-sub">Uninh.: ' + vmax.toFixed(1) + " µM/min</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub> (K<sub>0.5</sub>)</div><div class="res-metric-val">' + kmApp.toFixed(2) + ' mM</div><div class="res-metric-sub">α=' + alpha.toFixed(2) + ", α'=" + alphaP.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + " µM/min</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub> (K<sub>0.5</sub>)</div><div class="res-metric-val">' + kmApp.toFixed(2) + " mM</div></div>"
         "</div>";
 
       const effApp = vmaxApp / kmApp;
@@ -499,7 +499,7 @@
       const aPrefix = Math.abs(alpha - 1.0) > 0.01 ? (alpha.toFixed(2) + "·") : "";
       setLabDynamicEq(
         "<span><strong>Rate Law:</strong> v<sub>0</sub> = V<sub>max</sub>" + sTerm + " / (" + apPrefix + sTerm + " + " + aPrefix + kTerm + ")</span>" +
-        '<span class="mono">V<sub>max</sub>/K<sub>m</sub> = ' + effApp.toFixed(1) + " min⁻¹</span>"
+        '<span class="mono">V<sub>max</sub>/K<sub>m</sub> = ' + effApp.toFixed(1) + " min⁻¹ • Uninh. V<sub>max</sub> = " + vmax.toFixed(1) + " • α=" + alpha.toFixed(2) + ", α'=" + alphaP.toFixed(2) + "</span>"
       );
       
       setLabChallenge(
@@ -708,13 +708,13 @@
         '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + ' °C</div><div class="res-metric-sub">ΔG°<sub>37</sub> = ' + dG37.toFixed(1) + " kJ/mol</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">[dsDNA] &amp; A<sub>260</sub>/A<sub>280</sub></div><div class="res-metric-val">' + dnaConc.toFixed(0) + ' µg/mL</div><div class="res-metric-sub">' + ratio260280.toFixed(2) + " (" + purityTag + ")</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">[dsDNA] &amp; A<sub>260</sub>/A<sub>280</sub></div><div class="res-metric-val">' + dnaConc.toFixed(0) + " µg/mL</div></div>" +
       "</div>";
 
     setLabDynamicEq(
       "<span><strong>T<sub>m</sub> =</strong> 81.5 + 16.6·log<sub>10</sub>[Na<sup>+</sup>] + 0.41(%GC) − 500/N − 0.63(%Form)</span>" +
-      '<span class="mono">T<sub>m</sub> = ' + tm.toFixed(1) + " °C • [dsDNA] = " + dnaConc.toFixed(0) + " µg/mL</span>"
+      '<span class="mono">ΔG°<sub>37</sub> = ' + dG37.toFixed(1) + " kJ/mol • A₂₆₀/A₂₈₀ = " + ratio260280.toFixed(2) + "</span>"
     );
 
     setLabChallenge(
