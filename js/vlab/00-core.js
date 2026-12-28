@@ -566,13 +566,26 @@
     const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
     if (pinGroup) pinGroup.style.display = isVizView ? "none" : "";
 
+    const isCompChem = vlabState.active === "emerging" && vlabState.emSub === "compchem";
     const expSel = document.getElementById("vlabExportFormatSelect");
     const csvOpt = expSel?.querySelector('option[value="csv"]');
+    const xyzOpt = expSel?.querySelector('option[value="xyz"]');
+    const xyzTrajOpt = expSel?.querySelector('option[value="xyz_traj"]');
     if (csvOpt) {
       csvOpt.disabled = isVizView;
       csvOpt.hidden = isVizView;
     }
-    if (expSel && isVizView) expSel.value = "png";
+    [xyzOpt, xyzTrajOpt].forEach(function(opt) {
+      if (opt) {
+        opt.disabled = !isCompChem;
+        opt.hidden = !isCompChem;
+      }
+    });
+    if (expSel) {
+      if ((expSel.value === "csv" && isVizView) || ((expSel.value === "xyz" || expSel.value === "xyz_traj") && !isCompChem)) {
+        expSel.value = "png";
+      }
+    }
   }
 
   function syncVlabEqExpandUi() {
