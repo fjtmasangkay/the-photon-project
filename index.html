@@ -6026,9 +6026,10 @@
           
           <!-- Lab 4: Chromatography Lab -->
           <div id="vlabControls-chrom" style="display:none;">
-            <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
-            <div class="field-row">
-              <div class="field-group">
+            <div id="chromPanel-tlc_hplc">
+              <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
+              <div class="field-row">
+               <div class="field-group">
                 <label for="chromStationary">Stationary Phase</label>
                 <select id="chromStationary" class="input-box">
                   <option value="normal" selected>Normal Phase (Silica)</option>
@@ -6168,6 +6169,121 @@
               <button type="button" class="secondary-btn" id="resetChromAnimBtn">Reset</button>
             </div>
             <div class="result-banner" id="chromReadout"></div>
+            </div>
+
+            <div id="chromPanel-gc" style="display:none;">
+              <h4 style="margin-bottom:10px;font-size:0.95rem;">Gas Chromatography (GC-FID)</h4>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="gcMixture">Volatile Mixture</label>
+                  <select id="gcMixture" class="input-box">
+                    <option value="alkanes" selected>n-Alkanes (C₅–C₈)</option>
+                    <option value="alcohols">Alcohols (C₁–C₄)</option>
+                    <option value="btex">BTEX Aromatics</option>
+                    <option value="terpenes">Terpenes (Essential Oils)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="gcPhase">Stationary Phase</label>
+                  <select id="gcPhase" class="input-box">
+                    <option value="db1" selected>DB-1 Non-Polar (PDMS)</option>
+                    <option value="wax">Wax Polar (PEG)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="gcCarrier">Carrier Gas</label>
+                  <select id="gcCarrier" class="input-box">
+                    <option value="H2">H₂ (Fastest u_opt)</option>
+                    <option value="He" selected>He (Standard)</option>
+                    <option value="N2">N₂ (Steep C-Term)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="gcOvenMode">Oven Mode</label>
+                  <select id="gcOvenMode" class="input-box">
+                    <option value="iso" selected>Isothermal</option>
+                    <option value="prog">Temp. Program</option>
+                  </select>
+                </div>
+              </div>
+              <div id="gcIsoBox" class="slider-group">
+                <div class="slider-header"><span>Oven Temp. (°C)</span><input type="number" id="gcIsoTempNum" class="num-inline" min="40" max="240" step="5" value="85"></div>
+                <input type="range" id="gcIsoTemp" min="40" max="240" step="5" value="85">
+              </div>
+              <div id="gcProgBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="gcStartT">Start T (°C)</label>
+                    <input type="number" id="gcStartT" class="input-box mono" min="35" max="150" step="5" value="45">
+                  </div>
+                  <div class="field-group">
+                    <label for="gcEndT">Final T (°C)</label>
+                    <input type="number" id="gcEndT" class="input-box mono" min="80" max="280" step="5" value="200">
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Ramp Rate (°C/min)</span><input type="number" id="gcRampNum" class="num-inline" min="2" max="40" step="1" value="16"></div>
+                  <input type="range" id="gcRamp" min="2" max="40" step="1" value="16">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="gcLen">Column (m)</label>
+                  <select id="gcLen" class="input-box">
+                    <option value="15">15 m (Fast)</option>
+                    <option value="30" selected>30 m (Std)</option>
+                    <option value="60">60 m (High N)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="gcFlowNum">Flow (mL/min)</label>
+                  <input type="number" id="gcFlowNum" class="input-box mono" min="0.4" max="5.0" step="0.1" value="1.5">
+                </div>
+              </div>
+              <div class="result-banner" id="gcReadout"></div>
+            </div>
+
+            <div id="chromPanel-affinity" style="display:none;">
+              <h4 style="margin-bottom:10px;font-size:0.95rem;">Affinity Chromatography</h4>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="affSystem">Tag / Ligand System</label>
+                  <select id="affSystem" class="input-box">
+                    <option value="his_ni" selected>His₆-Tag / Ni²⁺-NTA</option>
+                    <option value="gst">GST-Tag / Glutathione</option>
+                    <option value="igg">IgG / Protein A (pH)</option>
+                    <option value="cona">Con A / Mannose</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="affElutionMode">Elution Profile</label>
+                  <select id="affElutionMode" class="input-box">
+                    <option value="step" selected>Step Elution</option>
+                    <option value="grad">Linear Gradient</option>
+                  </select>
+                </div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span id="affWashLabel">Wash Stringency (20 mM)</span><input type="number" id="affWashNum" class="num-inline" min="0" max="80" step="2" value="10"></div>
+                <input type="range" id="affWash" min="0" max="80" step="2" value="10">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span id="affEluteLabel">Eluent Conc. (300 mM)</span><input type="number" id="affEluteNum" class="num-inline" min="20" max="100" step="5" value="75"></div>
+                <input type="range" id="affElute" min="20" max="100" step="5" value="75">
+              </div>
+              <div class="field-group">
+                <label for="affKd">Target–Ligand K<sub>d</sub> (µM)</label>
+                <input type="number" id="affKd" class="input-box mono" min="0.2" max="20" step="0.2" value="1.5">
+              </div>
+              <div class="result-banner" id="affReadout"></div>
+            </div>
+
+            <div id="chromPanel-sec" style="display:none;">
+              <h4 style="margin-bottom:10px;font-size:0.95rem;">Gel Filtration (SEC)</h4>
+              <div class="result-banner">SEC controls arrive in Phase C.</div>
+            </div>
           </div>
 
           <!-- Lab 5: Chemical Kinetics Lab -->
