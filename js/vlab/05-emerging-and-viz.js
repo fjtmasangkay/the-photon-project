@@ -624,121 +624,6 @@ const emSimState = {
       if (emSimState.ccHistory.length > 100) emSimState.ccHistory.shift();
     }
   }
-
-  function stepEmCompChem(dt) {
-    if (!emSimState.ccAtoms.length) initEmCompChem();
-    const atoms = emSimState.ccAtoms;
-    const bonds = emSimState.ccBonds;
-    const angles = emSimState.ccAngles;
-    const mode = document.getElementById("emCompMode")?.value || "opt";
-    const solv = document.getElementById("emCompSolv")?.value || "vacuum";
-    const sys = document.getElementById("emCompSys")?.value || "water_cluster";
-    const targetT = Math.max(50, Math.min(600, parseFloat(document.getElementById("emCompTempNum")?.value) || 300));
-    const elecScale = solv === "water" ? 0.42 : 1.0;
-
-    const substeps = dt > 0 ? 3 : 1;
-    const dtSub = dt / substeps;
-    let ePot = 0, fSqSum = 0, hBonds = 0, clashes = 0;
-
-    for (let s = 0; s < substeps; s++) {
-      ePot = 0; hBonds = 0; clashes = 0;
-      atoms.forEach(function(a) { a.fx = 0; a.fy = 0; });
-
-      bonds.forEach(function(b) {
-        const a1 = atoms[b.a], a2 = atoms[b.b];
-        const dx = a2.x - a1.x, dy = a2.y - a1.y;
-        const d = Math.hypot(dx, dy) || 1e-4;
-        const diff = d - b.r0;
-        ePot += 0.5 * b.k * diff * diff;
-        const f = b.k * diff / d;
-        a1.fx += dx * f; a1.fy += dy * f;
-        a2.fx -= dx * f; a2.fy -= dy * f;
-      });
-
-      angles.forEach(function(ang) {
-        const a1 = atoms[ang.a], a2 = atoms[ang.b];
-        const dx = a2.x - a1.x, dy = a2.y - a1.y;
-        const d = Math.hypot(dx, dy) || 1e-4;
-        const diff = d - ang.r0;
-        ePot += 0.5 * ang.k * diff * diff;
-        const f = ang.k * diff / d;
-        a1.fx += dx * f; a1.fy += dy * f;
-        a2.fx -= dx * f; a2.fy -= dy * f;
-      });
-
-      for (let i = 0; i < atoms.length; i++) {
-        for (let j = i + 1; j < atoms.length; j++) {
-          const a1 = atoms[i], a2 = atoms[j];
-          if (sys === "water_cluster" && a1.mol === a2.mol) continue;
-          if (sys === "strained_chain" && Math.abs(i - j) <= 2) continue;
-
-          const dx = a2.x - a1.x, dy = a2.y - a1.y;
-          const d = Math.hypot(dx, dy) || 1e-4;
-          const isOHPair = sys === "water_cluster" && a1.el !== a2.el;
-          const sigma = isOHPair ? 0.105 : (a1.el === "H" && a2.el === "H" ? 0.095 : 0.165);
-
-          if (d < sigma) {
-            clashes++;
-            const push = 85 * (sigma - d);
-            ePot += 42.5 * Math.pow(sigma - d, 2);
-            const fx = (dx / d) * push, fy = (dy / d) * push;
-            a1.fx -= fx; a1.fy -= fy;
-            a2.fx += fx; a2.fy += fy;
-          } else if (isOHPair && d < 0.21) {
-            hBonds++;
-            const pull = 12 * elecScale * (0.21 - d);
-            ePot -= 4.5 * elecScale * (0.21 - d);
-            const fx = (dx / d) * pull, fy = (dy / d) * pull;
-            a1.fx += fx; a1.fy += fy;
-            a2.fx -= fx; a2.fy -= fy;
-          } else if (sys === "water_cluster" && a1.el === "O" && a2.el === "O" && d < 0.26) {
-            const rep = 4.5 * elecScale * (0.26 - d);
-            const fx = (dx / d) * rep, fy = (dy / d) * rep;
-            a1.fx -= fx; a1.fy -= fy;
-            a2.fx += fx; a2.fy += fy;
-          }
-        }
-      }
-
-      if (dt > 0) {
-        if (mode === "opt") {
-          atoms.forEach(function(a) {
-            const fMag = Math.hypot(a.fx, a.fy);
-            const stepX = fMag > 30 ? (a.fx / fMag) * 30 : a.fx;
-            const stepY = fMag > 30 ? (a.fy / fMag) * 30 : a.fy;
-            a.x = Math.max(0.08, Math.min(0.92, a.x + Math.max(-0.006, Math.min(0.006, stepX * 0.0018))));
-            a.y = Math.max(0.08, Math.min(0.92, a.y + Math.max(-0.006, Math.min(0.006, stepY * 0.0018))));
-            a.vx = 0; a.vy = 0;
-          });
-        } else {
-          let vSq = 0;
-          atoms.forEach(function(a) {
-            const m = a.el === "H" ? 0.35 : 1.0;
-            a.vx = (a.vx + (a.fx / m) * dtSub * 0.032) * 0.995;
-            a.vy = (a.vy + (a.fy / m) * dtSub * 0.032) * 0.995;
-            a.x += a.vx * dtSub;
-            a.y += a.vy * dtSub;
-            if (a.x < 0.08) { a.x = 0.08; a.vx = Math.abs(a.vx); }
-            if (a.x > 0.92) { a.x = 0.92; a.vx = -Math.abs(a.vx); }
-            if (a.y < 0.08) { a.y = 0.08; a.vy = Math.abs(a.vy); }
-            if (a.y > 0.92) { a.y = 0.92; a.vy = -Math.abs(a.vy); }
-            vSq += m * (a.vx * a.vx + a.vy * a.vy);
-          });
-          const instT = Math.max(10, (vSq / atoms.length) * 18000);
-          emSimState.ccTinst = instT;
-          const lam = Math.sqrt(1 + 0.12 * (targetT / instT - 1));
-          atoms.forEach(function(a) { a.vx *= lam; a.vy *= lam; });
-        }
-      }
-    }
-
-    fSqSum = 0;
-    atoms.forEach(function(a) { fSqSum += a.fx * a.fx + a.fy * a.fy; });
-    emSimState.ccEpot = ePot * 42;
-    emSimState.ccFrms = Math.sqrt(fSqSum / Math.max(1, atoms.length));
-    emSimState.ccHBonds = hBonds;
-    emSimState.ccClashes = clashes;
-  }
   
   function stepEmSimulation(dt) {
     emSimState.t += dt;
@@ -1141,7 +1026,10 @@ const emSimState = {
     const specCol = aggFrac < 0.25 ? (metalKey === "Au" ? "#dc2626" : "#eab308") : (aggFrac < 0.65 ? "#9333ea" : "#2563eb");
 
     ctx.strokeStyle = specCol;
-    ctx.fillStyle = specCol.replace(")", ", 0.16)").replace("rgb", "rgba");
+    const specFill = aggFrac < 0.25
+      ? (metalKey === "Au" ? "rgba(220,38,38,0.16)" : "rgba(234,179,8,0.18)")
+      : (aggFrac < 0.65 ? "rgba(147,51,234,0.16)" : "rgba(37,99,235,0.18)");
+    ctx.fillStyle = specFill;
     ctx.lineWidth = 2.3;
     ctx.beginPath();
     ctx.moveTo(s2.x + spPadL, baseY);
@@ -1155,9 +1043,11 @@ const emSimState = {
       const py = baseY - Math.min(1, gMono + gCoup) * spH;
       ctx.lineTo(px, py);
     }
-    ctx.lineTo(s2.x + spPadL + spW, baseY);
     ctx.stroke();
-
+    ctx.lineTo(s2.x + spPadL + spW, baseY);
+    ctx.closePath();
+    ctx.fill();
+      
     const pkX = s2.x + spPadL + ((lsprNm - 360) / 420) * spW;
     ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
     ctx.fillText("λₘₐₓ ≈ " + lsprNm.toFixed(0) + " nm", Math.max(s2.x + 52, Math.min(s2.x + s2.w - 52, pkX)), s2.y + 13);
@@ -1411,7 +1301,7 @@ const emSimState = {
         document.getElementById("emGreenLight").value = "solar";
         document.getElementById("emGreenCat").value = "ntio2";
         emSimState.photoC = 1.0;
-        emSimState.photoHistory = [{ t: 0, c: 1.0 }];
+        emSimState.photoHistory = [{ t: emSimState.t, c: 1.0 }];
         vlabState.lastDomSyncMs = 0;
         renderActiveVLab();
       }
