@@ -1710,8 +1710,10 @@ const GC_MIXTURES = {
     const sysKey = document.getElementById("affSystem")?.value || "his_ni";
     const sys = AFF_SYSTEMS[sysKey] || AFF_SYSTEMS.his_ni;
     const eluMode = document.getElementById("affElutionMode")?.value || "step";
-    const washVal = parseFloat(document.getElementById("affWashNum")?.value) ?? (sys.isPh ? 6.5 : 20);
-    const eluteVal = parseFloat(document.getElementById("affEluteNum")?.value) ?? (sys.isPh ? 3.0 : 250);
+    const rawWash = parseFloat(document.getElementById("affWashNum")?.value);
+    const rawElute = parseFloat(document.getElementById("affEluteNum")?.value);
+    const washVal = Number.isFinite(rawWash) ? rawWash : (sys.isPh ? 6.5 : 20);
+    const eluteVal = Number.isFinite(rawElute) ? rawElute : (sys.isPh ? 3.0 : 250);
     const kdUm = Math.max(0.2, Math.min(20, parseFloat(document.getElementById("affKd")?.value) || 1.5));
 
     // Normalized stringency fractions (0..1)
@@ -1768,6 +1770,7 @@ const GC_MIXTURES = {
       washVal: washVal, eluteVal: eluteVal, kdUm: kdUm,
       purityPct: purityPct, yieldPct: yieldPct,
       targPrematureWash: targPrematureWash, impCarryToElute: impCarryToElute, targEluteEff: targEluteEff,
+      washPct: washNorm * 100, elutePct: eluteNorm * 100,
       eluentAt: eluentAt, hostAt: hostAt, weakImpAt: weakImpAt, targetAt: targetAt, signalAt: signalAt
     };
   }
@@ -1804,8 +1807,8 @@ const GC_MIXTURES = {
         document.getElementById("affSystem").value = "his_ni";
         document.getElementById("affWash").value = "0";
         document.getElementById("affWashNum").value = "0";
-        document.getElementById("affElute").value = "75";
-        document.getElementById("affEluteNum").value = "75";
+        document.getElementById("affElute").value = "250";
+        document.getElementById("affEluteNum").value = "250";
         renderActiveVLab();
       }
     );
@@ -2117,16 +2120,9 @@ const SEC_RESINS = {
       ctx.restore();
     });
 
-    // Top legend on chromatogram
-    ctx.font = "600 8.5px Inter, sans-serif";
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— V₀", g1.pL + 4, g1.pT - 2);
-    ctx.fillStyle = "#0891b2"; ctx.fillText("— Std (45k)", g1.pL + 38, g1.pT - 2);
-    ctx.fillStyle = "#d97706"; ctx.fillText("--- Unk (" + sc.unkMw + "k)", g1.pL + 96, g1.pT - 2);
-    ctx.fillStyle = "#dc2626"; ctx.fillText("— Vₜ", g1.pL + 168, g1.pT - 2);
-
     // Dynamic SEC Playhead synchronized with column migration
     if (typeof secVizState !== "undefined" && secVizState.runT > 0) {
-      const curV = Math.min(maxV, (secVizState.runT / 1.32) * maxV);
+      const curV = Math.min(maxV, (secVizState.runT / 1.15) * maxV);
       const px = toX1(curV);
       ctx.save();
       ctx.setLineDash([3, 2]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.4;
