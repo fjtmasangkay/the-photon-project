@@ -217,6 +217,10 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
   }
   
   function renderBeerLab(ctx, W, H, textColor, gridColor) {
+    if (vlabState.specSub === "ftir_raman") {
+      renderFtirRamanLab(ctx, W, H, textColor, gridColor);
+      return;
+    }
     const unit = document.getElementById("beerConcUnit").value;
     const unkAbs = parseFloat(document.getElementById("beerUnkAbsNum").value);
     const dilFactor = Math.max(1, parseFloat(document.getElementById("beerDilFactor").value) || 1);
@@ -408,5 +412,462 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
       const hc = Math.max(0, Math.min(maxC, ((px - padL) / plotW) * maxC));
       const ha = Math.max(0, slope * hc + intercept);
       return { x: toX(hc), y: toY(Math.min(maxA, ha)), dotColor: "#d97706", padL: padL, padR: padR, padT: padT, padB: padB, lines: ["C = " + (maxC < 5 ? hc.toFixed(3) : hc.toFixed(2)) + " " + unit, "A = " + ha.toFixed(3) + " AU"] };    
+    };
+  }
+
+const VR_PRESETS = {
+    chcl3: {
+      name: "Chloroform (CHCl₃)", sym: "C₃ᵥ",
+      note: "Polar C–H & C–Cl₃ modes appear in both IR and Raman, while low-frequency C–Cl₃ deformations (366, 261 cm⁻¹) sit below the 400 cm⁻¹ IR cutoff.",
+      bands: [
+        { wn: 3019, ir: 0.56, raman: 0.36, rho: 0.18, w: 12, mode: "C–H stretch", tag: "C–H" },
+        { wn: 2400, ir: 0.14, raman: 0.00, rho: 0.50, w: 12, mode: "Overtone / comb.", tag: "" },
+        { wn: 1216, ir: 0.72, raman: 0.09, rho: 0.75, w: 14, mode: "C–H bend", tag: "C–H" },
+        { wn: 758,  ir: 0.94, raman: 0.14, rho: 0.75, w: 18, mode: "C–Cl₃ asym. stretch", tag: "C–Cl" },
+        { wn: 668,  ir: 0.62, raman: 0.66, rho: 0.04, w: 12, mode: "C–Cl₃ sym. stretch", tag: "C–Cl" },
+        { wn: 366,  ir: 0.00, raman: 0.72, rho: 0.15, w: 10, mode: "C–Cl₃ sym. deform (Raman <400)", tag: "C–Cl" },
+        { wn: 261,  ir: 0.00, raman: 0.62, rho: 0.75, w: 10, mode: "C–Cl₃ deg. deform (Raman <400)", tag: "C–Cl" }
+      ]
+    },
+    ccl4: {
+      name: "Carbon Tetrachloride (CCl₄)", sym: "T_d",
+      note: "Totally symmetric A₁ breathing at 459 cm⁻¹ causes zero dipole change (IR-silent) yet gives the strongest polarized Raman peak.",
+      bands: [
+        { wn: 789, ir: 0.94, raman: 0.20, rho: 0.75, w: 15, mode: "T₂ C–Cl asym. stretch", tag: "C–Cl" },
+        { wn: 762, ir: 0.80, raman: 0.18, rho: 0.75, w: 14, mode: "Fermi C–Cl doublet", tag: "" },
+        { wn: 459, ir: 0.00, raman: 0.98, rho: 0.02, w: 9,  mode: "A₁ Breathing (IR-Silent!)", tag: "" },
+        { wn: 314, ir: 0.00, raman: 0.70, rho: 0.75, w: 10, mode: "T₂ C–Cl bend (<400)", tag: "" },
+        { wn: 218, ir: 0.00, raman: 0.64, rho: 0.75, w: 10, mode: "E C–Cl bend (<400)", tag: "" }
+      ]
+    },
+    co2: {
+      name: "Carbon Dioxide (CO₂)", sym: "D_∞h",
+      note: "Centrosymmetric Rule of Mutual Exclusion: asymmetric stretch (2349) & bend (667) are IR-only; symmetric Fermi dyad (1388/1285) is Raman-only.",
+      bands: [
+        { wn: 2349, ir: 0.98, raman: 0.00, rho: 0.75, w: 14, mode: "Σᵤ⁺ Asym. stretch (IR-only)", tag: "" },
+        { wn: 1388, ir: 0.00, raman: 0.92, rho: 0.08, w: 10, mode: "Σg⁺ Sym. Fermi upper (Raman-only)", tag: "" },
+        { wn: 1285, ir: 0.00, raman: 0.68, rho: 0.09, w: 10, mode: "Σg⁺ Sym. Fermi lower (Raman-only)", tag: "" },
+        { wn: 667,  ir: 0.76, raman: 0.00, rho: 0.75, w: 12, mode: "Πᵤ Bend (IR-only)", tag: "" }
+      ]
+    },
+    benzene: {
+      name: "Benzene (C₆H₆)", sym: "D_6h",
+      note: "Centrosymmetric ring: A₁g breathing (992 cm⁻¹) dominates Raman while A₂u C–H wag (673 cm⁻¹) and E₁u modes appear strictly in IR.",
+      bands: [
+        { wn: 3062, ir: 0.00, raman: 0.72, rho: 0.14, w: 12, mode: "A₁g C–H sym. stretch (Raman)", tag: "" },
+        { wn: 3038, ir: 0.56, raman: 0.00, rho: 0.75, w: 14, mode: "E₁u C–H stretch (IR)", tag: "" },
+        { wn: 1596, ir: 0.00, raman: 0.36, rho: 0.75, mode: "E₂g Ring C=C (Raman)", tag: "" },
+        { wn: 1479, ir: 0.68, raman: 0.00, rho: 0.75, mode: "E₁u Ring C=C (IR)", tag: "" },
+        { wn: 1178, ir: 0.00, raman: 0.32, rho: 0.75, mode: "E₂g C–H bend (Raman)", tag: "" },
+        { wn: 1036, ir: 0.45, raman: 0.00, rho: 0.75, mode: "E₁u C–H bend (IR)", tag: "" },
+        { wn: 992,  ir: 0.00, raman: 0.98, rho: 0.03, w: 9,  mode: "A₁g Ring breathing (Raman)", tag: "" },
+        { wn: 673,  ir: 0.94, raman: 0.00, rho: 0.75, w: 12, mode: "A₂u C–H oop wag (IR)", tag: "" },
+        { wn: 606,  ir: 0.00, raman: 0.28, rho: 0.75, w: 10, mode: "E₂g Ring deform (Raman)", tag: "" }
+      ]
+    },
+    hexyne: {
+      name: "1-Hexyne", sym: "C_s",
+      note: "Terminal ≡C–H stretch (3312 cm⁻¹) is strong in IR; nonpolar C≡C triple-bond stretch (2119 cm⁻¹) is weak in IR yet intense in Raman.",
+      bands: [
+        { wn: 3312, ir: 0.76, raman: 0.14, rho: 0.35, w: 14, mode: "≡C–H stretch", tag: "≡C–H" },
+        { wn: 2935, ir: 0.84, raman: 0.72, rho: 0.22, w: 22, mode: "sp³ C–H stretch", tag: "C–H" },
+        { wn: 2119, ir: 0.20, raman: 0.96, rho: 0.12, w: 10, mode: "C≡C stretch (Raman strong)", tag: "C≡C" },
+        { wn: 1465, ir: 0.42, raman: 0.24, rho: 0.75, w: 16, mode: "CH₂ scissor", tag: "CH₂" },
+        { wn: 632,  ir: 0.78, raman: 0.08, rho: 0.75, w: 16, mode: "≡C–H bend", tag: "" }
+      ]
+    },
+    cystine: {
+      name: "Cystine (Disulfide)", sym: "C₂",
+      note: "Disulfide S–S (508 cm⁻¹) has near-zero dipole moment (barely visible in IR) but is strongly polarizable, making Raman diagnostic for protein disulfide bridges.",
+      bands: [
+        { wn: 3020, ir: 0.54, raman: 0.38, rho: 0.25, w: 28, mode: "N–H₃⁺ / C–H stretch", tag: "C–H" },
+        { wn: 1610, ir: 0.86, raman: 0.12, rho: 0.75, w: 22, mode: "COO⁻ asym. stretch", tag: "COO⁻" },
+        { wn: 1410, ir: 0.62, raman: 0.34, rho: 0.20, w: 18, mode: "COO⁻ sym. stretch", tag: "COO⁻" },
+        { wn: 675,  ir: 0.24, raman: 0.46, rho: 0.25, w: 14, mode: "C–S stretch", tag: "C–S" },
+        { wn: 508,  ir: 0.05, raman: 0.96, rho: 0.06, w: 11, mode: "S–S disulfide stretch (Raman!)", tag: "S–S" },
+        { wn: 315,  ir: 0.00, raman: 0.42, rho: 0.45, w: 12, mode: "C–S–S bend (<400)", tag: "" }
+      ]
+    }
+  };
+
+  function buildDrawnVrSample() {
+    if (!molState.atoms.length) {
+      return { name: "Structure Builder (Empty)", sym: "—", note: "Draw a molecule in Structure Builder to inspect its IR + Raman bands.", bands: [] };
+    }
+    const adj = {}, atomMap = {}, bondSum = {};
+    molState.atoms.forEach(function(a) { atomMap[a.id] = a; adj[a.id] = []; bondSum[a.id] = 0; });
+    molState.bonds.forEach(function(b) {
+      const o = typeof b.order === "number" ? b.order : 1;
+      if (adj[b.a] && adj[b.b]) { adj[b.a].push({ to: b.b, order: o }); adj[b.b].push({ to: b.a, order: o }); bondSum[b.a] += o; bondSum[b.b] += o; }
+    });
+    const bands = [];
+    let hasOh = false, hasNh = false, hasCo = false, hasAlkene = false, hasAlkyne = false, hasNitrile = false, hasHalo = false, hasCh = false;
+    molState.atoms.forEach(function(a) {
+      const impH = Math.max(0, (VALENCES[a.element] || 4) - (bondSum[a.id] || 0) + (a.charge || 0));
+      if (a.element === "O" && impH > 0) hasOh = true;
+      if (a.element === "N" && impH > 0) hasNh = true;
+      if (a.element === "C" && impH > 0) hasCh = true;
+      if (a.element === "Cl" || a.element === "Br") hasHalo = true;
+      if (a.element === "C") {
+        adj[a.id].forEach(function(e) {
+          const nb = atomMap[e.to];
+          if (nb.element === "O" && e.order === 2) hasCo = true;
+          if (nb.element === "C" && e.order === 2) hasAlkene = true;
+          if (nb.element === "C" && e.order === 3) hasAlkyne = true;
+          if (nb.element === "N" && e.order === 3) hasNitrile = true;
+        });
+      }
+    });
+    if (hasOh) bands.push({ wn: 3360, ir: 0.88, raman: 0.14, rho: 0.30, w: 72, mode: "O–H stretch (H-bonded)", tag: "O–H" });
+    if (hasNh) bands.push({ wn: 3320, ir: 0.68, raman: 0.28, rho: 0.25, w: 28, mode: "N–H stretch", tag: "N–H" });
+    if (hasCh) bands.push({ wn: 2945, ir: 0.78, raman: 0.72, rho: 0.20, w: 24, mode: "C–H stretch", tag: "C–H" });
+    if (hasNitrile) bands.push({ wn: 2230, ir: 0.68, raman: 0.88, rho: 0.12, w: 12, mode: "C≡N stretch", tag: "C≡N" });
+    if (hasAlkyne) bands.push({ wn: 2120, ir: 0.22, raman: 0.96, rho: 0.10, w: 11, mode: "C≡C stretch", tag: "C≡C" });
+    if (hasCo) bands.push({ wn: 1715, ir: 0.95, raman: 0.26, rho: 0.22, w: 16, mode: "C=O stretch (IR strong)", tag: "C=O" });
+    if (hasAlkene) bands.push({ wn: 1645, ir: 0.22, raman: 0.90, rho: 0.10, w: 14, mode: "C=C / Ring stretch (Raman)", tag: "C=C" });
+    if (hasCh) bands.push({ wn: 1450, ir: 0.45, raman: 0.30, rho: 0.70, w: 18, mode: "CH₂ / CH₃ bend", tag: "" });
+    if (hasOh) bands.push({ wn: 1055, ir: 0.82, raman: 0.34, rho: 0.15, w: 20, mode: "C–O stretch", tag: "C–O" });
+    if (hasHalo) {
+      bands.push({ wn: 720, ir: 0.82, raman: 0.64, rho: 0.15, w: 16, mode: "C–X stretch", tag: "C–X" });
+      bands.push({ wn: 310, ir: 0.00, raman: 0.58, rho: 0.45, w: 12, mode: "C–X bend (<400)", tag: "" });
+    }
+    const nm = document.getElementById("iupacNameOut")?.textContent || "Drawn Molecule";
+    return { name: nm + " (★)", sym: "Custom", note: "Predicted IR + Raman modes from your Structure Builder drawing.", bands: bands };
+  }
+
+  function computeFtirRamanData() {
+    const presetKey = document.getElementById("vrPreset")?.value || "chcl3";
+    const viewMode = document.getElementById("vrDisplayMode")?.value || "dual";
+    const irYMode = document.getElementById("vrIrYMode")?.value || "T";
+    const resCm = parseFloat(document.getElementById("vrRes")?.value) || 8;
+    const tieLines = document.getElementById("vrTieLines") ? document.getElementById("vrTieLines").checked : true;
+    const atmBg = Boolean(document.getElementById("vrAtmBg")?.checked);
+    const aqMode = presetKey === "ethanol" && Boolean(document.getElementById("vrAqueous")?.checked);
+    const dilPct = presetKey === "ethanol" ? (parseFloat(document.getElementById("vrDilNum")?.value) || 0) : 0;
+    const laserNm = parseFloat(document.getElementById("vrLaser")?.value) || 532;
+    const tempK = Math.max(150, Math.min(800, parseFloat(document.getElementById("vrTempNum")?.value) || 298));
+    const fluoro = Boolean(document.getElementById("vrFluoro")?.checked);
+
+    let sample;
+    if (presetKey === "drawn") {
+      sample = buildDrawnVrSample();
+    } else if (presetKey === "ethanol") {
+      const dilFrac = dilPct / 100;
+      const bands = [
+        { wn: 2928, ir: 0.78, raman: 0.80, rho: 0.16, w: 24, mode: "CH₃ / CH₂ stretch", tag: "C–H" },
+        { wn: 1455, ir: 0.44, raman: 0.40, rho: 0.75, w: 18, mode: "CH₂ / CH₃ bend", tag: "" },
+        { wn: 1052, ir: 0.86, raman: 0.34, rho: 0.22, w: 18, mode: "C–O stretch", tag: "C–O" },
+        { wn: 883,  ir: 0.34, raman: 0.92, rho: 0.08, w: 12, mode: "C–C–O sym. stretch (Raman!)", tag: "C–C–O" },
+        { wn: 432,  ir: 0.18, raman: 0.28, rho: 0.32, w: 14, mode: "C–C–O bend", tag: "" }
+      ];
+      if (!aqMode) {
+        if (1 - dilFrac > 0.05) bands.unshift({ wn: 3340, ir: 0.90 * (1 - dilFrac * 0.85), raman: 0.12 * (1 - dilFrac), rho: 0.25, w: 92, mode: "H-bonded O–H stretch", tag: "O–H" });
+        if (dilFrac > 0.05) bands.unshift({ wn: 3628, ir: 0.65 * dilFrac, raman: 0.10 * dilFrac, rho: 0.20, w: 11, mode: "Free monomer O–H stretch", tag: "O–H" });
+      } else {
+        bands.unshift({ wn: 3400, ir: 0.98, raman: 0.08, rho: 0.20, w: 155, mode: "Solvent H₂O O–H (Swamps IR!)", tag: "" });
+        bands.push({ wn: 1640, ir: 0.76, raman: 0.04, rho: 0.60, w: 42, mode: "Solvent H₂O H–O–H bend", tag: "" });
+      }
+      sample = {
+        name: aqMode ? "Aqueous Ethanol (in H₂O)" : ("Ethanol (" + (dilPct > 0 ? dilPct + "% CCl₄ dil." : "Neat H-Bonded") + ")"),
+        sym: "C_s",
+        note: aqMode ? "H₂O saturates IR at 3400 & 1640 cm⁻¹, whereas Raman sees right through water to isolate Ethanol's 883 cm⁻¹ C–C–O stretch." : "Diluting neat Ethanol in CCl₄ breaks intermolecular H-bonds, collapsing broad 3340 cm⁻¹ into sharp monomer O–H at 3628 cm⁻¹.",
+        bands: bands
+      };
+    } else {
+      sample = VR_PRESETS[presetKey] || VR_PRESETS.chcl3;
+    }
+
+    const extraIrBands = atmBg ? [
+      { wn: 3740, ir: 0.34, w: 16, mode: "Atm. H₂O vapor" },
+      { wn: 2350, ir: 0.48, w: 12, mode: "Atm. CO₂" },
+      { wn: 1540, ir: 0.28, w: 18, mode: "Atm. H₂O vapor" }
+    ] : [];
+
+    const laserScale = Math.pow(532 / laserNm, 4); // 532 -> 1.0, 785 -> 0.21
+    const effLaserDisp = laserNm === 532 ? 1.0 : 0.34; // visually readable while preserving contrast
+    const gammaAdd = resCm * 0.65;
+
+    function evalIrAbs(w) {
+      if (w < 400) return 0;
+      let a = 0.015;
+      sample.bands.forEach(function(b) {
+        if (b.ir > 0) {
+          const g = b.w + gammaAdd;
+          a += b.ir * 1.15 * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
+        }
+      });
+      extraIrBands.forEach(function(b) {
+        const g = b.w + gammaAdd;
+        a += b.ir * 0.9 * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
+      });
+      return Math.min(2.2, a);
+    }
+
+    function evalRaman(w) {
+      if (viewMode === "antistokes") {
+        // Rayleigh at 0 + Stokes (+) + Anti-Stokes (-)
+        let val = 1.05 * ((16 * 16) / (w * w + 16 * 16));
+        const absW = Math.abs(w);
+        sample.bands.forEach(function(b) {
+          if (b.raman > 0 && b.wn <= 1250) {
+            const g = b.w + gammaAdd * 0.7;
+            const lor = (g * g) / ((absW - b.wn) * (absW - b.wn) + g * g);
+            if (w >= 0) {
+              val += b.raman * effLaserDisp * lor;
+            } else {
+              const boltz = Math.exp((-1.43878 * b.wn) / tempK);
+              val += b.raman * effLaserDisp * boltz * lor;
+            }
+          }
+        });
+        return Math.min(1.25, val);
+      }
+      let val = 0.01;
+      if (fluoro) {
+        const fAmp = laserNm === 532 ? 0.58 : 0.04;
+        val += fAmp * Math.exp(-Math.pow((w - 1850) / 1450, 2));
+      }
+      sample.bands.forEach(function(b) {
+        if (b.raman > 0) {
+          const g = b.w + gammaAdd * 0.7;
+          val += b.raman * effLaserDisp * ((g * g) / ((w - b.wn) * (w - b.wn) + g * g));
+        }
+      });
+      return Math.min(1.25, val);
+    }
+
+    return {
+      presetKey: presetKey, sample: sample, viewMode: viewMode, irYMode: irYMode,
+      resCm: resCm, tieLines: tieLines, atmBg: atmBg, aqMode: aqMode,
+      laserNm: laserNm, laserScale: laserScale, tempK: tempK, fluoro: fluoro,
+      evalIrAbs: evalIrAbs, evalRaman: evalRaman
+    };
+  }
+
+  function renderFtirRamanLab(ctx, W, H, textColor, gridColor) {
+    const d = computeFtirRamanData();
+    const vm = d.viewMode;
+    const bands = d.sample.bands;
+    const irOnlyCnt = bands.filter(function(b) { return b.ir >= 0.08 && b.raman < 0.08; }).length;
+    const ramOnlyCnt = bands.filter(function(b) { return b.raman >= 0.08 && b.ir < 0.08; }).length;
+    const bothCnt = bands.filter(function(b) { return b.ir >= 0.08 && b.raman >= 0.08; }).length;
+
+    const badge = d.aqMode
+      ? '<span class="lab-status-pill warn">H₂O Swamps IR • Raman Clear ✓</span>'
+      : (irOnlyCnt > 0 && ramOnlyCnt > 0 && bothCnt === 0
+        ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Strict Mutual Exclusion (" + d.sample.sym + ")</span>"
+        : '<span class="lab-status-pill ok">' + UI_ICONS.check + " " + d.sample.sym + " • " + bothCnt + " Shared / " + ramOnlyCnt + " Raman-Only</span>");
+
+    const asRatio = bands.find(function(b) { return b.raman > 0 && b.wn <= 900; });
+    const asSampleWn = asRatio ? asRatio.wn : 459;
+    const boltzPct = Math.exp((-1.43878 * asSampleWn) / d.tempK) * 100;
+
+    document.getElementById("vrReadout").innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Selection Rules</span>' + badge +
+      "</div>" +
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">IR vs. Raman Bands</div><div class="res-metric-val">' + (irOnlyCnt + bothCnt) + " / " + (ramOnlyCnt + bothCnt) + '</div><div class="res-metric-sub">Res. ' + d.resCm + " cm⁻¹ • Cutoff 400 cm⁻¹</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">' + (vm === "antistokes" ? ("I_AS / I_S (" + asSampleWn + ")") : "Raman Laser (λ₀)") + '</div><div class="res-metric-val">' + (vm === "antistokes" ? (boltzPct.toFixed(1) + "%") : (d.laserNm + " nm")) + '</div><div class="res-metric-sub">' + (vm === "antistokes" ? ("T = " + d.tempK + " K") : ("Scatter: " + d.laserScale.toFixed(2) + "×" + (d.fluoro && d.laserNm === 532 ? " • Fluoro Bg" : ""))) + "</div></div>" +
+      "</div>" +
+      '<div class="res-note">' + d.sample.note + "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>IR:</strong> Δμ ≠ 0 (4000–400 cm⁻¹) &nbsp;|&nbsp; <strong>Raman:</strong> Δα ≠ 0 (I ∝ 1/λ₀⁴)</span>" +
+      '<span class="mono">I<sub>AS</sub>/I<sub>S</sub> = e<sup>−hcν̃/kT</sup></span>'
+    );
+
+    setLabChallenge(
+      "Select <strong>CO₂ (Mutual Excl.)</strong> to see zero shared bands in Dual view, or switch to <strong>Ethanol</strong> + <strong>Aqueous (H₂O)</strong> to watch water blind IR while Raman stays clear.",
+      "Load CO₂ Mutual Exclusion",
+      function() {
+        document.getElementById("vrPreset").value = "co2";
+        document.getElementById("vrDisplayMode").value = "dual";
+        document.getElementById("vrPreset").dispatchEvent(new Event("change"));
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Vibrational Complementarity: Dipole (IR) vs. Polarizability (Raman)";
+    document.getElementById("labConceptText").textContent =
+      "IR detects dipole changes down to the ~400 cm⁻¹ KBr cutoff; Raman detects polarizable symmetric/heavy-atom modes down to 100 cm⁻¹ and is unaffected by H₂O. Hover any band to inspect its vibrational mode and depolarization ratio ρ.";
+
+    const padL = 48, padR = 20, padT = 24, padB = 38;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const irCol = ptState.darkMode ? "#4ade80" : "#15803d";
+    const ramCol = ptState.darkMode ? "#f87171" : "#dc2626";
+    const tieCol = ptState.darkMode ? "rgba(232, 121, 249, 0.72)" : "rgba(217, 70, 239, 0.75)";
+
+    if (vm === "antistokes") {
+      const minW = -1200, maxW = 1200;
+      const toX = function(w) { return padL + ((w - minW) / (maxW - minW)) * plotW; };
+      const toY = function(v) { return padT + plotH - (Math.min(1.25, Math.max(0, v)) / 1.25) * plotH; };
+
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "center";
+      for (let w = -1200; w <= 1200; w += 400) {
+        const x = toX(w);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(String(w), x, padT + plotH + 15);
+      }
+      ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Raman Shift (cm⁻¹) — Anti-Stokes (−) | Rayleigh (0) | Stokes (+)", "Scattering", textColor);
+
+      drawLabGhostCurve(ctx, toX, toY);
+      const pts = [];
+      ctx.strokeStyle = ramCol; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 2) {
+        const w = minW + (px / plotW) * (maxW - minW);
+        const v = d.evalRaman(w);
+        pts.push({ x: w, y: v });
+        if (px === 0) ctx.moveTo(padL + px, toY(v)); else ctx.lineTo(padL + px, toY(v));
+      }
+      ctx.stroke();
+      vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: pts };
+
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Rayleigh (0)", toX(0), padT + 11);
+      ctx.fillText("Anti-Stokes (T=" + d.tempK + "K)", toX(-650), padT + 11);
+      ctx.fillText("Stokes (+)", toX(650), padT + 11);
+      ctx.textAlign = "left";
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const hw = minW + ((px - padL) / plotW) * (maxW - minW);
+        const hv = d.evalRaman(hw);
+        let nearest = null, bestD = 55;
+        bands.forEach(function(b) { if (b.raman > 0 && Math.abs(b.wn - Math.abs(hw)) < bestD) { bestD = Math.abs(b.wn - Math.abs(hw)); nearest = b; } });
+        return {
+          x: toX(hw), y: toY(hv), dotColor: ramCol, padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: [(hw < 0 ? "Anti-Stokes " : "Stokes ") + hw.toFixed(0) + " cm⁻¹ • I = " + hv.toFixed(2)].concat(nearest ? [nearest.mode + " (ρ=" + nearest.rho.toFixed(2) + ")"] : [])
+        };
+      };
+      return;
+    }
+
+    const minW = 100, maxW = 4000;
+    const toX = function(w) { return padL + ((maxW - w) / (maxW - minW)) * plotW; };
+
+    // Shaded Fingerprint Region (< 1500 cm-1)
+    ctx.fillStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.05)" : "rgba(100, 116, 139, 0.06)";
+    ctx.fillRect(toX(1500), padT, toX(100) - toX(1500), plotH);
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    [4000, 3500, 3000, 2500, 2000, 1500, 1000, 400, 100].forEach(function(w) {
+      const x = toX(w);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(String(w), x, padT + plotH + 15);
+    });
+    ctx.textAlign = "left";
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Wavenumber / Raman Shift (cm⁻¹)", vm === "dual" ? "IR / Raman" : (vm === "ftir" ? (d.irYMode === "T" ? "% Transmittance" : "Absorbance") : "Raman Intensity"), textColor);
+
+    const irTop = padT, irH = vm === "dual" ? (plotH * 0.46) : plotH;
+    const ramTop = vm === "dual" ? (padT + plotH * 0.54) : padT;
+    const ramH = vm === "dual" ? (plotH * 0.46) : plotH;
+
+    const toIrY = function(absVal) {
+      if (d.irYMode === "T") {
+        const trans = Math.pow(10, -absVal);
+        return irTop + (1 - trans) * (irH - 6) + 3;
+      }
+      return irTop + irH - (Math.min(2.2, absVal) / 2.2) * (irH - 6) - 3;
+    };
+    const toRamY = function(intVal) {
+      return ramTop + ramH - (Math.min(1.25, intVal) / 1.25) * (ramH - 8) - 3;
+    };
+
+    if (vm === "dual") {
+      ctx.strokeStyle = gridColor;
+      ctx.beginPath(); ctx.moveTo(padL, padT + plotH * 0.50); ctx.lineTo(padL + plotW, padT + plotH * 0.50); ctx.stroke();
+    }
+
+    // Dotted correlation tie-lines between shared IR & Raman bands in Dual view
+    if (vm === "dual" && d.tieLines) {
+      ctx.save();
+      ctx.setLineDash([2.5, 3]);
+      ctx.strokeStyle = tieCol;
+      ctx.lineWidth = 1.6;
+      bands.forEach(function(b) {
+        if (b.wn >= 400 && b.ir >= 0.08 && b.raman >= 0.08) {
+          const x = toX(b.wn);
+          const y1 = toIrY(d.evalIrAbs(b.wn));
+          const y2 = toRamY(d.evalRaman(b.wn));
+          ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+          if (b.tag) {
+            ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(b.tag, x, padT + plotH * 0.50 + 3);
+          }
+        }
+      });
+      ctx.restore();
+      ctx.textAlign = "left";
+    }
+
+    // Plot IR curve (4000 -> 400 cm-1)
+    if (vm === "dual" || vm === "ftir") {
+      if (vm === "ftir") drawLabGhostCurve(ctx, toX, toIrY);
+      const irPts = [];
+      ctx.strokeStyle = irCol; ctx.lineWidth = 2.1; ctx.beginPath();
+      let started = false;
+      for (let px = 0; px <= plotW; px += 2) {
+        const w = maxW - (px / plotW) * (maxW - minW);
+        if (w < 400) break;
+        const a = d.evalIrAbs(w);
+        irPts.push({ x: w, y: a });
+        const y = toIrY(a);
+        if (!started) { ctx.moveTo(padL + px, y); started = true; } else ctx.lineTo(padL + px, y);
+      }
+      ctx.stroke();
+      if (vm === "ftir") vlabState.ghostCandidate = { lab: "beer", label: "Baseline IR", points: irPts };
+
+      // 400 cm-1 KBr cutoff marker
+      const x400 = toX(400);
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(148,163,184,0.65)";
+      ctx.beginPath(); ctx.moveTo(x400, irTop); ctx.lineTo(x400, irTop + irH); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")", padL + 6, irTop + 12);
+    }
+
+    // Plot Raman curve (4000 -> 100 cm-1)
+    if (vm === "dual" || vm === "raman") {
+      if (vm === "raman") drawLabGhostCurve(ctx, toX, toRamY);
+      const ramPts = [];
+      ctx.strokeStyle = ramCol; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 2) {
+        const w = maxW - (px / plotW) * (maxW - minW);
+        const r = d.evalRaman(w);
+        ramPts.push({ x: w, y: r });
+        const y = toRamY(r);
+        if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+      }
+      ctx.stroke();
+      if (vm === "raman") vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: ramPts };
+
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 6, ramTop + 12);
+    }
+
+    ctx.fillStyle = "rgba(100,116,139,0.75)"; ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillText("Fingerprint", toX(1470), padT + 11);
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+      const hw = Math.max(minW, Math.min(maxW, maxW - ((px - padL) / plotW) * (maxW - minW)));
+      const irA = hw >= 400 ? d.evalIrAbs(hw) : 0;
+      const irT = Math.pow(10, -irA) * 100;
+      const ramI = d.evalRaman(hw);
+      let nearest = null, bestD = 75;
+      bands.forEach(function(b) {
+        const dist = Math.abs(b.wn - hw);
+        if (dist < bestD) { bestD = dist; nearest = b; }
+      });
+      const isTopHalf = vm === "ftir" || (vm === "dual" && py < padT + plotH * 0.50);
+      const hy = isTopHalf ? toIrY(irA) : toRamY(ramI);
+      const lines = ["ν̃ = " + hw.toFixed(0) + " cm⁻¹"];
+      if (vm === "dual" || vm === "ftir") lines.push(hw >= 400 ? ("IR: " + irT.toFixed(1) + "% T (A=" + irA.toFixed(2) + ")") : "IR: Below 400 cm⁻¹ cutoff");
+      if (vm === "dual" || vm === "raman") lines.push("Raman: I = " + ramI.toFixed(2) + (nearest ? (" • ρ=" + nearest.rho.toFixed(2)) : ""));
+      if (nearest) lines.push(nearest.mode + " (" + nearest.wn + " cm⁻¹)");
+      return { x: toX(hw), y: hy, dotColor: isTopHalf ? irCol : ramCol, padL: padL, padR: padR, padT: padT, padB: padB, lines: lines };
     };
   }
