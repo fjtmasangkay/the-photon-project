@@ -2279,7 +2279,6 @@ const emSimState = {
         "</div>";
 
       setLabDynamicEq(
-        "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
         "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>torsion</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
         '<span class="mono">' + liveAngleTxt + "</span>"
       );
