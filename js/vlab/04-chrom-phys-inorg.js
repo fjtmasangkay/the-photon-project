@@ -2020,44 +2020,78 @@ const SEC_RESINS = {
     const maxV = sc.vt * 1.15;
 
     const g1 = isNarrow
-      ? { pL: 42, pR: 18, pT: 28, pH: (H - 96) * 0.49, pW: W - 60 }
-      : { pL: 44, pR: W * 0.42, pT: 32, pH: H - 72, pW: W * 0.58 - 58 };
+      ? { pL: 44, pR: 18, pT: 48, pH: (H - 118) * 0.52, pW: W - 62 }
+      : { pL: 46, pR: W * 0.42, pT: 48, pH: H - 90, pW: W * 0.58 - 60 };
     const g2 = isNarrow
-      ? { pL: 42, pR: 18, pT: g1.pT + g1.pH + 46, pH: (H - 96) * 0.43, pW: W - 60 }
-      : { pL: g1.pL + g1.pW + 48, pR: 20, pT: 32, pH: H - 72, pW: W - (g1.pL + g1.pW + 68) };
+      ? { pL: 44, pR: 18, pT: g1.pT + g1.pH + 48, pH: (H - 118) * 0.44, pW: W - 62 }
+      : { pL: g1.pL + g1.pW + 52, pR: 20, pT: 48, pH: H - 90, pW: W - (g1.pL + g1.pW + 72) };
 
     const toX1 = function(v) { return g1.pL + (v / maxV) * g1.pW; };
     const toY1 = function(s) { return g1.pT + g1.pH - (Math.min(1.5, s) / 1.5) * g1.pH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText("Chromatogram (UV₂₈₀)", g1.pL, g1.pT - 12);
-    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center";
-    for (let i = 0; i <= 4; i++) {
-      const v = (maxV / 4) * i, x = toX1(v);
-      ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
-      ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 15);
-    }
-    ctx.fillText("Elution Volume Vₑ (mL)", g1.pL + g1.pW / 2, g1.pT + g1.pH + 30);
-    // Explicit UV280 mAU Y-Axis Ticks
-    ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.save();
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 0.5;
+    ctx.globalAlpha = 0.45;
+    [187.5, 562.5, 937.5, 1312.5].forEach(function(mau) {
+      const y = toY1(mau / 1000);
+      ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL + g1.pW, y); ctx.stroke();
+    });
+    ctx.lineWidth = 1.0;
+    ctx.globalAlpha = 0.85;
     [0, 375, 750, 1125, 1500].forEach(function(mau) {
       const y = toY1(mau / 1000);
-      ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL - 4, y); ctx.stroke();
-      ctx.fillText(String(mau), g1.pL - 6, y + 3.5);
+      ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL + g1.pW, y); ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.font = "600 9px Inter, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(String(mau), g1.pL - 6, y + 3);
     });
+
+    const nVSteps = 4;
+    for (let i = 0; i <= nVSteps * 2; i++) {
+      const v = (maxV / (nVSteps * 2)) * i, x = toX1(v);
+      const isMajor = i % 2 === 0;
+      ctx.lineWidth = isMajor ? 1.0 : 0.5;
+      ctx.globalAlpha = isMajor ? 0.85 : 0.40;
+      ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
+      if (isMajor) {
+        ctx.fillStyle = textColor;
+        ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 14);
+      }
+    }
+    ctx.restore();
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Chromatogram (UV₂₈₀)", g1.pL, 16);
+
+    ctx.font = "600 9px Inter, sans-serif";
+    ctx.fillStyle = "#2563eb"; ctx.fillText("— V₀ (2000k)", g1.pL, 31);
+    ctx.fillStyle = "#0891b2"; ctx.fillText("— Std (45k)", g1.pL + 76, 31);
+    ctx.fillStyle = "#d97706"; ctx.fillText("--- Unk (" + sc.unkMw + "k)", g1.pL + 146, 31);
+    ctx.fillStyle = "#dc2626"; ctx.fillText("— Vₜ (1.35k)", g1.pL + 232, 31);
+
+    ctx.fillStyle = textColor;
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Elution Volume Vₑ (mL)", g1.pL + g1.pW / 2, g1.pT + g1.pH + 28);
     ctx.textAlign = "left";
     drawLabAxesTitles(ctx, W, H, g1.pL, g1.pR, g1.pT, H - (g1.pT + g1.pH), "", "UV₂₈₀ (mAU)", textColor);
 
-    // V0 and Vt dashed lines
+    // V0 and Vt dashed lines with top callouts
     [[sc.v0, "V₀", "#2563eb"], [sc.vt, "Vₜ", "#dc2626"]].forEach(function(mk) {
       const mx = toX1(mk[0]);
-      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = mk[2];
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = mk[2]; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(mx, g1.pT); ctx.lineTo(mx, g1.pT + g1.pH); ctx.stroke();
       ctx.restore();
       ctx.fillStyle = mk[2]; ctx.font = "700 9px Inter, sans-serif";
-      ctx.fillText(mk[1], mx + 3, g1.pT + 11);
+      ctx.textAlign = "center";
+      ctx.fillText(mk[1], mx, g1.pT - 4);
     });
-
     drawLabGhostCurve(ctx, toX1, toY1);
     const gPts = [];
     for (let i = 0; i <= 100; i++) {
@@ -2106,21 +2140,38 @@ const SEC_RESINS = {
     const toX2 = function(lm) { return g2.pL + ((lm - logMinPlot) / (logMaxPlot - logMinPlot)) * g2.pW; };
     const toY2 = function(kav) { return g2.pT + g2.pH - kav * g2.pH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-    ctx.fillText("Selectivity (Kₐᵥ vs log MW)", g2.pL, g2.pT - 12);
-    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText("Selectivity (Kₐᵥ vs log MW)", g2.pL, 16);
+
+    ctx.save();
+    ctx.strokeStyle = gridColor;
+    [0.25, 0.75].forEach(function(kv) {
+      const y = toY2(kv);
+      ctx.lineWidth = 0.5; ctx.globalAlpha = 0.40;
+      ctx.beginPath(); ctx.moveTo(g2.pL, y); ctx.lineTo(g2.pL + g2.pW, y); ctx.stroke();
+    });
     [0, 0.5, 1.0].forEach(function(kv) {
       const y = toY2(kv);
+      ctx.lineWidth = 1.0; ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.moveTo(g2.pL, y); ctx.lineTo(g2.pL + g2.pW, y); ctx.stroke();
+      ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
       ctx.fillText(kv.toFixed(1), g2.pL - 6, y + 3.5);
     });
-    ctx.textAlign = "center";
-    [0, 1, 2, 3].forEach(function(lm) {
+
+    [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].forEach(function(lm) {
       const x = toX2(lm);
+      const isMajor = lm % 1 === 0;
+      ctx.lineWidth = isMajor ? 1.0 : 0.5; ctx.globalAlpha = isMajor ? 0.85 : 0.40;
       ctx.beginPath(); ctx.moveTo(x, g2.pT); ctx.lineTo(x, g2.pT + g2.pH); ctx.stroke();
-      ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 15);
+      if (isMajor) {
+        ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 14);
+      }
     });
-    ctx.fillText("MW (kDa, log)", g2.pL + g2.pW / 2, g2.pT + g2.pH + 30);
+    ctx.restore();
+
+    ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("MW (kDa, log)", g2.pL + g2.pW / 2, g2.pT + g2.pH + 28);
     ctx.textAlign = "left";
     
     ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#475569"; ctx.lineWidth = 2.0;
