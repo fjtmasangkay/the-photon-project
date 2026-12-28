@@ -1756,9 +1756,14 @@
 
   .pt-grid-wrapper {
     flex: 1;
-    overflow-x: auto;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  .pt-grid-scroll {
+    overflow-x: auto;
+    width: 100%;
     max-width: 100%;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 8px;
@@ -2123,6 +2128,27 @@
     gap: 4px;
     margin-left: auto;
     flex-shrink: 0;
+  }
+
+  .insp-header-actions button {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    margin: 0;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .insp-header-actions button:hover {
+    background: var(--bg-tertiary);
   }
 
   .pt-inspector-backdrop {
@@ -2565,7 +2591,8 @@
       padding: 0 !important;
       display: block !important;
     }
-    body.pt-printing .pt-grid-wrapper {
+    body.pt-printing .pt-grid-wrapper,
+    body.pt-printing .pt-grid-scroll {
       overflow: visible !important;
     }
     body.pt-printing .pt-print-header {
@@ -4919,12 +4946,11 @@
     }
 
     .pt-legend {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      gap: 6px;
+      flex-wrap: wrap;
+      overflow-x: visible;
+      gap: 6px 10px;
       margin-bottom: 8px;
-      padding-bottom: 4px;
+      padding-bottom: 0;
     }
 
     .legend-item {
@@ -4978,6 +5004,12 @@
 
     .btn-small,
     .chip-btn {
+      min-height: 34px;
+    }
+
+    .insp-header-actions button {
+      width: 34px;
+      height: 34px;
       min-height: 34px;
     }
 
