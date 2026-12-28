@@ -103,6 +103,50 @@
         return;
       }
 
+      if (fmt === "xyz" || fmt === "xyz_traj") {
+        const sys = document.getElementById("emCompSys")?.value || "compchem";
+        const mode = document.getElementById("emCompMode")?.value || "opt";
+        function formatXyzFrame(atomsArr, coordsFlat, comment) {
+          const lines = [String(atomsArr.length), comment];
+          atomsArr.forEach(function(at, idx) {
+            const x = coordsFlat ? coordsFlat[idx * 3] : at.x;
+            const y = coordsFlat ? coordsFlat[idx * 3 + 1] : at.y;
+            const z = coordsFlat ? coordsFlat[idx * 3 + 2] : at.z;
+            lines.push(
+              at.el.padEnd(3, " ") + " " +
+              x.toFixed(6).padStart(12, " ") + " " +
+              y.toFixed(6).padStart(12, " ") + " " +
+              z.toFixed(6).padStart(12, " ")
+            );
+          });
+          return lines.join("\n");
+        }
+        let xyzOut = "";
+        if (fmt === "xyz") {
+          xyzOut = formatXyzFrame(
+            emSimState.ccAtoms,
+            null,
+            "Benzene CompChem (" + sys + ", " + mode + ") | E_pot=" + emSimState.ccEpot.toFixed(2) + " kJ/mol"
+          );
+        } else {
+          const frames = emSimState.ccTrajFrames || [];
+          xyzOut = frames.length
+            ? frames.map(function(fr, fIdx) {
+                return formatXyzFrame(emSimState.ccAtoms, fr.coords, "Frame " + (fIdx + 1) + " | E_pot=" + fr.ep.toFixed(2) + " kJ/mol | E_tot=" + fr.et.toFixed(2) + " kJ/mol");
+              }).join("\n")
+            : formatXyzFrame(emSimState.ccAtoms, null, "Frame 1 | E_pot=" + emSimState.ccEpot.toFixed(2) + " kJ/mol");
+        }
+        const blob = new Blob([xyzOut + "\n"], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "benzene-" + sys + (fmt === "xyz_traj" ? "-traj.xyz" : ".xyz");
+        a.click();
+        URL.revokeObjectURL(url);
+        showPhotonToast(fmt === "xyz_traj" ? "Exported .xyz trajectory" : "Exported .xyz coordinates");
+        return;
+      }
+
       let rows = [];
       if (vlabState.active === "titration") {
         const acidType = document.getElementById("titAcidType").value;
@@ -993,6 +1037,10 @@
       if (vlabState.animPlaying) {
         envSoilVizState.smogAutoCycle = true;
         bioVizState.naAutoSweep = true;
+        if (typeof emSimState !== "undefined" && emSimState.ccReplayIdx >= 0) {
+          emSimState.ccTrajFrames = emSimState.ccTrajFrames.slice(0, emSimState.ccReplayIdx + 1);
+          emSimState.ccReplayIdx = -1;
+        }
       }
       vlabState.lastDomSyncMs = 0;
       syncEmPlayBtn();
@@ -1240,6 +1288,17 @@
     onEl("emCompResetCamBtn", "click", function() {
       emSimState.ccYaw = 0.38;
       emSimState.ccPitch = 0.28;
+      renderActiveVLab();
+    });
+    onEl("emCompReplay", "input", function(e) {
+      const idx = parseInt(e.target.value, 10);
+      if (vlabState.animPlaying) {
+        vlabState.animPlaying = false;
+        syncEmPlayBtn();
+        if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
+      }
+      if (typeof loadCompReplayFrame === "function") loadCompReplayFrame(idx);
+      vlabState.lastDomSyncMs = 0;
       renderActiveVLab();
     });
   }
