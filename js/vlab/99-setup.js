@@ -1172,7 +1172,7 @@
     });
     onEl("emGreenRespikeBtn", "click", function() {
       emSimState.photoC = 1.0;
-      emSimState.photoHistory = [{ t: 0, c: 1.0 }];
+      emSimState.photoHistory = [{ t: emSimState.t, c: 1.0 }];
       emSimState.photoDyes.forEach(function(d) { d.fade = 1.0; });
       onEmParamChange();
     });
