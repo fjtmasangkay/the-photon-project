@@ -5901,7 +5901,6 @@ const emSimState = {
       drawShadedBead(ctx, bp.x, bp.y, beadR, gridColor, poreScale);
     });
 
-    const voidDone = [], unkDone = [], smallDone = [];
     // Draw migrating molecules: small red & intermediate species meander INSIDE beads
     const voidDone = [], stdDone = [], unkDone = [], smallDone = [];
     secVizState.dots.forEach(function(d) {
