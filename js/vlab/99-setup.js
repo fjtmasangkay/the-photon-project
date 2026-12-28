@@ -672,10 +672,14 @@
       const tieWrap = document.getElementById("vrTieWrap");
       const dilWrap = document.getElementById("vrDilutionWrap");
       const aqWrap = document.getElementById("vrAqueousWrap");
+      const atmWrap = document.getElementById("vrAtmBgWrap");
+      const fluWrap = document.getElementById("vrFluoroWrap");
       if (irRow) irRow.style.display = (vm === "dual" || vm === "ftir") ? "block" : "none";
       if (ramRow) ramRow.style.display = vm === "ftir" ? "none" : "block";
       if (tieWrap) tieWrap.style.display = vm === "dual" ? "inline-flex" : "none";
-      if (dilWrap) dilWrap.style.display = preset === "ethanol" ? "block" : "none";
+      if (atmWrap) atmWrap.style.display = (vm === "dual" || vm === "ftir") ? "inline-flex" : "none";
+      if (fluWrap) fluWrap.style.display = vm === "ftir" ? "none" : "inline-flex";
+      if (dilWrap) dilWrap.style.display = (preset === "ethanol" && (vm === "dual" || vm === "ftir")) ? "block" : "none";
       if (aqWrap) aqWrap.style.display = preset === "ethanol" ? "inline-flex" : "none";
     }
     ["vrPreset", "vrDisplayMode", "vrIrYMode", "vrRes", "vrLaser", "vrTieLines", "vrAtmBg", "vrAqueous", "vrFluoro"].forEach(function(id) {
