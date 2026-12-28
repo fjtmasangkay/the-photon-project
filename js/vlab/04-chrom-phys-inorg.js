@@ -144,7 +144,7 @@
   function renderChromatographyLab(ctx, W, H, textColor, gridColor) {
     if (vlabState.chromSub === "gc") { renderGcLab(ctx, W, H, textColor, gridColor); return; }
     if (vlabState.chromSub === "affinity") { renderAffinityLab(ctx, W, H, textColor, gridColor); return; }
-    if (vlabState.chromSub === "sec") {
+    if (vlabState.chromSub === "sec") { renderSecLab(ctx, W, H, textColor, gridColor); return; }
       ctx.fillStyle = textColor;
       ctx.font = "700 13px Inter, sans-serif";
       ctx.textAlign = "center";
@@ -1894,5 +1894,234 @@ const GC_MIXTURES = {
         x: toX(hv), y: toY(sig), dotColor: "#16a34a", padL: padL, padR: padR, padT: padT, padB: padB,
         lines: [stage + " (" + hv.toFixed(1) + " mL)", "UV₂₈₀ = " + sig.toFixed(2) + " • " + af.sys.eluentName + " = " + (af.sys.isPh ? ev.toFixed(1) : ev.toFixed(0) + " " + af.sys.unit)]
       };
+    };
+  }
+
+const SEC_RESINS = {
+    g50:  { name: "Sephadex G-50",  minKda: 1.5, maxKda: 30,  poreSz: 3.5 },
+    s75:  { name: "Superdex 75",    minKda: 3.0, maxKda: 70,  poreSz: 5.5 },
+    s200: { name: "Superdex 200",   minKda: 10,  maxKda: 600, poreSz: 8.5 }
+  };
+
+  function computeSecData() {
+    const resKey = document.getElementById("secResin")?.value || "s75";
+    const resin = SEC_RESINS[resKey] || SEC_RESINS.s75;
+    const vt = parseFloat(document.getElementById("secColVol")?.value) || 24;
+    const flow = Math.max(0.2, Math.min(2.5, parseFloat(document.getElementById("secFlow")?.value) || 0.8));
+    const subMw = Math.max(2, Math.min(300, parseFloat(document.getElementById("secUnkMwNum")?.value) || 35));
+    const oligo = parseInt(document.getElementById("secOligo")?.value, 10) || 1;
+    const unkMw = subMw * oligo;
+
+    const v0 = vt * 0.35;
+    const logMax = Math.log10(resin.maxKda);
+    const logMin = Math.log10(resin.minKda);
+
+    function kavOf(mw) {
+      const lm = Math.log10(Math.max(0.1, mw));
+      return Math.max(0, Math.min(1, (logMax - lm) / (logMax - logMin)));
+    }
+    function veOf(mw) {
+      return v0 + kavOf(mw) * (vt - v0);
+    }
+
+    const sigma = 0.026 * vt * (0.75 + 0.35 * flow);
+    const rawList = [
+      { name: "Blue Dextran (V₀)", mw: 2000, col: "#2563eb", isUnk: false },
+      { name: "Aldolase",          mw: 158,  col: "#7c3aed", isUnk: false },
+      { name: "BSA",               mw: 66.5, col: "#16a34a", isUnk: false },
+      { name: "Cytochrome c",      mw: 12.4, col: "#0891b2", isUnk: false },
+      { name: "Vitamin B₁₂ (Vₜ)",  mw: 1.35, col: "#dc2626", isUnk: false },
+      { name: "Unknown (" + oligo + "×" + subMw + ")", mw: unkMw, col: "#d97706", isUnk: true }
+    ];
+
+    const peaks = rawList.map(function(item) {
+      const kav = kavOf(item.mw);
+      const ve = v0 + kav * (vt - v0);
+      return {
+        name: item.name, mw: item.mw, kav: kav, ve: ve,
+        col: item.col, isUnk: item.isUnk, sigma: sigma,
+        amp: item.isUnk ? 0.96 : 0.72
+      };
+    });
+
+    const unkPeak = peaks[peaks.length - 1];
+    const inRange = unkMw >= resin.minKda && unkMw <= resin.maxKda;
+    const signalAt = function(v) {
+      let s = 0;
+      peaks.forEach(function(pk) {
+        s += pk.amp * Math.exp(-0.5 * Math.pow((v - pk.ve) / pk.sigma, 2));
+      });
+      return s;
+    };
+
+    return {
+      resKey: resKey, resin: resin, vt: vt, v0: v0, flow: flow,
+      subMw: subMw, oligo: oligo, unkMw: unkMw, sigma: sigma,
+      peaks: peaks, unkPeak: unkPeak, inRange: inRange,
+      kavOf: kavOf, veOf: veOf, signalAt: signalAt
+    };
+  }
+
+  function renderSecLab(ctx, W, H, textColor, gridColor) {
+    const sc = computeSecData();
+    const oligoStr = sc.oligo === 1 ? "Monomer" : (sc.oligo === 2 ? "Homodimer" : "Homotetramer");
+
+    const secBadge = sc.unkPeak.kav <= 0.02
+      ? '<span class="lab-status-pill warn">Excluded at V₀ (&gt; ' + sc.resin.maxKda + " kDa)</span>"
+      : (sc.unkPeak.kav >= 0.98
+        ? '<span class="lab-status-pill warn">Total Permeation Vₜ (&lt; ' + sc.resin.minKda + " kDa)</span>"
+        : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Resolved in Linear Range</span>");
+
+    document.getElementById("secReadout").innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + secBadge +
+      "</div>" +
+      '<div class="res-grid">' +
+        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + " • MW " + sc.unkMw + " kDa</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + ' mL</div><div class="res-metric-sub">' + sc.resin.name + "</div></div>" +
+      "</div>";
+
+    setLabDynamicEq(
+      "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) ∝ −log₁₀(MW)</span>" +
+      '<span class="mono">V<sub>e</sub> = ' + sc.unkPeak.ve.toFixed(2) + " mL (K<sub>av</sub> = " + sc.unkPeak.kav.toFixed(2) + ")</span>"
+    );
+
+    setLabChallenge(
+      "Set Unknown subunit to <strong>35 kDa</strong> on <strong>Superdex 75</strong>, then switch Oligomeric State from <strong>Monomer</strong> to <strong>Homotetramer (140 kDa)</strong> to see it hit the exclusion limit V₀!",
+      "Load Oligomer Challenge",
+      function() {
+        document.getElementById("secResin").value = "s75";
+        document.getElementById("secUnkMw").value = "35";
+        document.getElementById("secUnkMwNum").value = "35";
+        document.getElementById("secOligo").value = "4";
+        renderActiveVLab();
+      }
+    );
+
+    document.getElementById("labConceptTitle").textContent = "Size Exclusion (Gel Filtration): Largest Elutes First";
+    document.getElementById("labConceptText").textContent =
+      "Molecules larger than the resin pores are excluded and elute at Void Volume V₀; smaller molecules diffuse deep into porous beads and elute last near Total Volume Vₜ.";
+
+    const isNarrow = W < 470;
+    const maxV = sc.vt * 1.15;
+
+    const g1 = isNarrow
+      ? { pL: 44, pR: 16, pT: 24, pH: (H - 86) * 0.50, pW: W - 60 }
+      : { pL: 48, pR: W * 0.43, pT: 28, pH: H - 68, pW: W * 0.57 - 66 };
+    const g2 = isNarrow
+      ? { pL: 44, pR: 16, pT: g1.pT + g1.pH + 40, pH: (H - 86) * 0.42, pW: W - 60 }
+      : { pL: g1.pL + g1.pW + 52, pR: 18, pT: 28, pH: H - 68, pW: W - (g1.pL + g1.pW + 70) };
+
+    // Left Plot: UV280 Chromatogram vs Ve
+    const toX1 = function(v) { return g1.pL + (v / maxV) * g1.pW; };
+    const toY1 = function(s) { return g1.pT + g1.pH - (Math.min(1.5, s) / 1.5) * g1.pH; };
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+    ctx.fillText("SEC Chromatogram (Largest → Smallest)", g1.pL, g1.pT - 10);
+    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+    for (let i = 0; i <= 4; i++) {
+      const v = (maxV / 4) * i, x = toX1(v);
+      ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
+      ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 14);
+    }
+    ctx.textAlign = "left";
+    ctx.fillText("Elution Vol. Vₑ (mL)", g1.pL + g1.pW * 0.36, g1.pT + g1.pH + 28);
+
+    // V0 and Vt dashed lines
+    [[sc.v0, "V₀", "#2563eb"], [sc.vt, "Vₜ", "#dc2626"]].forEach(function(mk) {
+      const mx = toX1(mk[0]);
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = mk[2];
+      ctx.beginPath(); ctx.moveTo(mx, g1.pT); ctx.lineTo(mx, g1.pT + g1.pH); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = mk[2]; ctx.font = "700 9px Inter, sans-serif";
+      ctx.fillText(mk[1], mx + 3, g1.pT + 11);
+    });
+
+    drawLabGhostCurve(ctx, toX1, toY1);
+    const gPts = [];
+    for (let i = 0; i <= 100; i++) {
+      const v = (maxV / 100) * i;
+      gPts.push({ x: v, y: sc.signalAt(v) });
+    }
+    vlabState.ghostCandidate = { lab: "chrom", label: "Baseline SEC", points: gPts };
+
+    sc.peaks.forEach(function(pk) {
+      ctx.save();
+      if (pk.isUnk) ctx.setLineDash([4, 2]);
+      ctx.strokeStyle = pk.col;
+      ctx.lineWidth = pk.isUnk ? 2.6 : 1.9;
+      ctx.beginPath();
+      let started = false;
+      for (let px = 0; px <= g1.pW; px += 1.5) {
+        const v = (px / g1.pW) * maxV;
+        if (Math.abs(v - pk.ve) > pk.sigma * 4.5) continue;
+        const y = toY1(pk.amp * Math.exp(-0.5 * Math.pow((v - pk.ve) / pk.sigma, 2)));
+        if (!started) { ctx.moveTo(g1.pL + px, y); started = true; } else ctx.lineTo(g1.pL + px, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Right Plot: Kav vs log10(MW) Calibration Curve
+    const logMinPlot = 0, logMaxPlot = 3.5; // 1 kDa to ~3160 kDa
+    const toX2 = function(lm) { return g2.pL + ((lm - logMinPlot) / (logMaxPlot - logMinPlot)) * g2.pW; };
+    const toY2 = function(kav) { return g2.pT + g2.pH - kav * g2.pH; };
+
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+    ctx.fillText("Calibration (Kₐᵥ vs log₁₀MW)", g2.pL, g2.pT - 10);
+    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+    [0, 0.5, 1.0].forEach(function(kv) {
+      const y = toY2(kv);
+      ctx.beginPath(); ctx.moveTo(g2.pL, y); ctx.lineTo(g2.pL + g2.pW, y); ctx.stroke();
+      ctx.fillText(kv.toFixed(1), g2.pL - 5, y + 3);
+    });
+    ctx.textAlign = "center";
+    [0, 1, 2, 3].forEach(function(lm) {
+      const x = toX2(lm);
+      ctx.beginPath(); ctx.moveTo(x, g2.pT); ctx.lineTo(x, g2.pT + g2.pH); ctx.stroke();
+      ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 14);
+    });
+    ctx.textAlign = "left";
+    ctx.fillText("MW (kDa, log)", g2.pL + g2.pW * 0.25, g2.pT + g2.pH + 28);
+
+    ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#475569"; ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const lm = logMinPlot + (i / 40) * (logMaxPlot - logMinPlot);
+      const kv = sc.kavOf(Math.pow(10, lm));
+      if (i === 0) ctx.moveTo(toX2(lm), toY2(kv)); else ctx.lineTo(toX2(lm), toY2(kv));
+    }
+    ctx.stroke();
+
+    sc.peaks.forEach(function(pk) {
+      const px = toX2(Math.log10(pk.mw)), py = toY2(pk.kav);
+      ctx.fillStyle = pk.col;
+      ctx.beginPath(); ctx.arc(px, py, pk.isUnk ? 6.0 : 4.2, 0, Math.PI * 2); ctx.fill();
+      if (pk.isUnk) {
+        ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    });
+
+    vlabState.hoverSolver = function(px, py) {
+      if (px >= g1.pL && px <= g1.pL + g1.pW && py >= g1.pT && py <= g1.pT + g1.pH) {
+        const hv = Math.max(0, Math.min(maxV, ((px - g1.pL) / g1.pW) * maxV));
+        let best = sc.peaks[0], bestD = Infinity;
+        sc.peaks.forEach(function(pk) { const d = Math.abs(pk.ve - hv); if (d < bestD) { bestD = d; best = pk; } });
+        return {
+          x: toX1(hv), y: toY1(sc.signalAt(hv)), dotColor: best.col, padL: g1.pL, padR: W - (g1.pL + g1.pW), padT: g1.pT, padB: H - (g1.pT + g1.pH),
+          lines: ["Ve = " + hv.toFixed(2) + " mL", best.name + " (" + best.mw + " kDa • Kav=" + best.kav.toFixed(2) + ")"]
+        };
+      }
+      if (px >= g2.pL && px <= g2.pL + g2.pW && py >= g2.pT && py <= g2.pT + g2.pH) {
+        const hlm = logMinPlot + ((px - g2.pL) / g2.pW) * (logMaxPlot - logMinPlot);
+        const hmw = Math.pow(10, hlm), hkv = sc.kavOf(hmw);
+        return {
+          x: toX2(hlm), y: toY2(hkv), dotColor: "#d97706", padL: g2.pL, padR: W - (g2.pL + g2.pW), padT: g2.pT, padB: H - (g2.pT + g2.pH),
+          lines: ["MW = " + hmw.toFixed(1) + " kDa", "Kav = " + hkv.toFixed(3) + " • Ve = " + sc.veOf(hmw).toFixed(2) + " mL"]
+        };
+      }
+      return null;
     };
   }
