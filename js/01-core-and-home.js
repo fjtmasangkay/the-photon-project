@@ -208,9 +208,6 @@ function onEl(id, event, fn) {
     const layoutIcon = document.querySelector("#ptLayoutToggleBtn > span:first-child");
     if (layoutIcon) layoutIcon.innerHTML = ptPrefs.viewMode === "cards" ? UI_ICONS.cards : UI_ICONS.table;
 
-    const ptHint = document.querySelector(".pt-mobile-hint");
-    if (ptHint) ptHint.innerHTML = "Swipe horizontally to view all 18 groups " + UI_ICONS.arrowBoth;
-
     const sortDir = document.getElementById("sortDirBtn");
     if (sortDir) sortDir.innerHTML = ptState.sortAsc ? UI_ICONS.arrowUp : UI_ICONS.arrowDown;
 
