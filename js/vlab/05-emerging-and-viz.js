@@ -1061,6 +1061,7 @@ const emSimState = {
         if (vlabState.active === "biomolecules" && typeof stepBioViz === "function") stepBioViz(dt);
         else if ((vlabState.active === "soil" || vlabState.active === "envchem") && typeof stepEnvSoilViz === "function") stepEnvSoilViz(dt);
         else if (vlabState.active === "chrom" && vlabState.chromSub === "affinity" && typeof stepAffViz === "function") stepAffViz(dt);
+        else if (vlabState.active === "chrom" && vlabState.chromSub === "sec" && typeof stepSecViz === "function") stepSecViz(dt);
       }
       vlabState.isRafRender = true;
       renderActiveVLab();
@@ -5711,6 +5712,184 @@ const emSimState = {
     };
   }
 
+  const secVizState = {
+    ready: false,
+    runT: 0,
+    dots: []
+  };
+
+  function initSecViz() {
+    secVizState.ready = true;
+    secVizState.runT = 0;
+    secVizState.dots = [];
+    // 6 Void (2000 kDa), 6 Unknown (kav-driven), 6 Small (1.35 kDa)
+    for (let i = 0; i < 18; i++) {
+      const kind = i < 6 ? "void" : (i < 12 ? "unk" : "small");
+      secVizState.dots.push({
+        kind: kind,
+        lane: (i % 6) / 6 + 0.08,
+        y: 0.03 + ((i % 3) * 0.018),
+        detourPhase: i * 1.3
+      });
+    }
+  }
+
+  function stepSecViz(dt) {
+    if (!secVizState.ready) initSecViz();
+    const sc = computeSecData();
+    const flowFactor = 0.65 + sc.flow * 0.45;
+    secVizState.runT += dt * 0.14 * flowFactor;
+    if (secVizState.runT > 1.32) {
+      initSecViz();
+      return;
+    }
+
+    const vVoid = 2.50;
+    const vUnk = 1.0 / (0.40 + 0.60 * sc.unkPeak.kav);
+    const vSmall = 1.0;
+
+    secVizState.dots.forEach(function(d) {
+      const spd = d.kind === "void" ? vVoid : (d.kind === "unk" ? vUnk : vSmall);
+      d.y = Math.min(1.06, d.y + dt * 0.17 * flowFactor * spd);
+      d.detourPhase += dt * (d.kind === "small" ? 7.5 : 4.2);
+    });
+  }
+
+  function renderSecViz(ctx, W, H, textColor, gridColor) {
+    if (!secVizState.ready) initSecViz();
+    const sc = computeSecData();
+    const oligoStr = sc.oligo === 1 ? "Monomer" : (sc.oligo === 2 ? "Homodimer" : "Homotetramer");
+    const now = performance.now();
+
+    if (!vlabState.isRafRender || now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+      vlabState.lastDomSyncMs = now;
+      const badge = sc.unkPeak.kav <= 0.02
+        ? '<span class="lab-status-pill warn">Excluded at V₀ (&gt; ' + sc.resin.maxKda + " kDa)</span>"
+        : (sc.unkPeak.kav >= 0.98
+          ? '<span class="lab-status-pill warn">Total Permeation Vₜ (&lt; ' + sc.resin.minKda + " kDa)</span>"
+          : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Resolved in Linear Range</span>");
+      document.getElementById("secReadout").innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + badge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + " • MW " + sc.unkMw + " kDa</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + ' mL</div><div class="res-metric-sub">' + sc.resin.name + "</div></div>" +
+        "</div>";
+      setLabDynamicEq(
+        "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) • " + sc.resin.name + "</span>" +
+        '<span class="mono">V<sub>e</sub> = ' + sc.unkPeak.ve.toFixed(2) + " mL (K<sub>av</sub> = " + sc.unkPeak.kav.toFixed(2) + ")</span>"
+      );
+    }
+
+    document.getElementById("labConceptTitle").textContent = "Porous-Bead Sieving: Interstitial Bypass vs. Pore Tortuosity";
+    document.getElementById("labConceptText").textContent =
+      "Large macromolecules (blue) cannot enter resin bead pores and bypass straight down interstitial voids to elute first; small solutes (red) meander inside every porous bead and elute last.";
+
+    const colX = Math.max(24, W * 0.20), colW = Math.min(280, W * 0.56);
+    const colY = 30, colH = H - 104;
+
+    ctx.fillStyle = "rgba(56, 189, 248, 0.05)";
+    ctx.fillRect(colX, colY, colW, colH);
+    ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+    ctx.strokeRect(colX, colY, colW, colH);
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillText(sc.resin.name + " Porous Bead Column (Pores " + sc.resin.minKda + "–" + sc.resin.maxKda + " kDa)", colX, colY - 8);
+
+    // Draw porous gel beads with internal winding pore channels
+    const beadR = Math.min(22, colW * 0.095);
+    const poreScale = sc.resin.poreSz / 5.5;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 3; c++) {
+        const bx = colX + colW * (0.20 + c * 0.30 + (r % 2 === 0 ? -0.03 : 0.03));
+        const by = colY + colH * (0.16 + r * 0.22);
+        ctx.fillStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.18)" : "rgba(226, 232, 240, 0.85)";
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(bx, by, beadR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Pore tunnels inside bead
+        ctx.strokeStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.32)" : "rgba(59, 130, 246, 0.26)";
+        ctx.lineWidth = Math.max(1.2, 2.2 * poreScale);
+        ctx.beginPath();
+        ctx.moveTo(bx - beadR * 0.72, by - beadR * 0.25);
+        ctx.quadraticCurveTo(bx, by + beadR * 0.35, bx + beadR * 0.72, by - beadR * 0.15);
+        ctx.moveTo(bx - beadR * 0.45, by + beadR * 0.48);
+        ctx.quadraticCurveTo(bx, by - beadR * 0.35, bx + beadR * 0.45, by + beadR * 0.45);
+        ctx.stroke();
+      }
+    }
+
+    // Draw migrating molecules (Void = large blue, Unk = amber scaled by MW, Small = tiny red)
+    const voidDone = [], unkDone = [], smallDone = [];
+    secVizState.dots.forEach(function(d) {
+      if (d.y >= 1.0) {
+        if (d.kind === "void") voidDone.push(d);
+        else if (d.kind === "unk") unkDone.push(d);
+        else smallDone.push(d);
+        return;
+      }
+      const detourAmp = d.kind === "void" ? 2 : (d.kind === "unk" ? (2 + sc.unkPeak.kav * 16) : 18);
+      const px = Math.max(colX + 8, Math.min(colX + colW - 8, colX + d.lane * colW + Math.sin(d.detourPhase) * detourAmp));
+      const py = colY + 8 + d.y * (colH - 16);
+      const rad = d.kind === "void" ? 7.4 : (d.kind === "unk" ? Math.max(3.6, Math.min(7.2, 3.2 + Math.log10(sc.unkMw) * 1.4)) : 3.2);
+      ctx.fillStyle = d.kind === "void" ? "#2563eb" : (d.kind === "unk" ? "#d97706" : "#dc2626");
+      ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+      if (d.kind === "unk") {
+        ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    });
+
+    // Bottom Fraction Collector Rack (F1..F6)
+    const tubeY = colY + colH + 10, tubeH = 32, nTubes = 6;
+    const gapT = 6, tubeW = Math.min(40, (colW - (nTubes - 1) * gapT) / nTubes);
+    const unkTubeIdx = Math.min(5, Math.max(0, Math.round(sc.unkPeak.kav * 5)));
+    for (let t = 0; t < nTubes; t++) {
+      const tx = colX + t * (tubeW + gapT);
+      let fillCol = null;
+      if (t === 0 && voidDone.length) fillCol = "#2563eb";
+      if (t === unkTubeIdx && unkDone.length) fillCol = "#d97706";
+      if (t === 5 && smallDone.length) fillCol = "#dc2626";
+      ctx.strokeStyle = fillCol || gridColor;
+      ctx.lineWidth = fillCol ? 1.8 : 1.2;
+      ctx.strokeRect(tx, tubeY, tubeW, tubeH);
+      if (fillCol) {
+        ctx.fillStyle = fillCol; ctx.globalAlpha = 0.28;
+        ctx.fillRect(tx + 2, tubeY + 10, tubeW - 4, tubeH - 12);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = textColor; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText("F" + (t + 1), tx + tubeW / 2, tubeY + tubeH - 6);
+    }
+    ctx.textAlign = "left";
+
+    // Re-inject clickable button on right
+    const btnX = colX + colW + 14, btnW = Math.max(66, W - btnX - 14), btnY = colY, btnH = 28;
+    if (btnW >= 54) {
+      ctx.fillStyle = "rgba(123, 17, 19, 0.14)";
+      ctx.strokeStyle = "#7b1113"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(btnX, btnY, btnW, btnH, 6); else ctx.rect(btnX, btnY, btnW, btnH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("↻ Re-inject", btnX + btnW / 2, btnY + 17);
+      ctx.textAlign = "left";
+    }
+
+    drawLegendPill(ctx, colX, colY + colH, colW, [
+      { color: "#2563eb", label: "2000 kDa (V₀)" },
+      { color: "#d97706", label: "Unk (" + sc.unkMw + " kDa)" },
+      { color: "#dc2626", label: "1.35 kDa (Vₜ)" }
+    ], textColor);
+
+    vlabState.clickSolver = function(px, py) {
+      if (px >= btnX && px <= btnX + btnW && py >= btnY && py <= btnY + btnH) {
+        initSecViz();
+        renderActiveVLab();
+      }
+    };
+  }
+
   function renderVLabViz(ctx, W, H, textColor, gridColor) {
     if (vlabState.active === "biomolecules") {
       renderBioViz(ctx, W, H, textColor, gridColor);
@@ -5722,6 +5901,14 @@ const emSimState = {
     }
     if (vlabState.active === "envchem") {
       renderEnvViz(ctx, W, H, textColor, gridColor);
+      return;
+    }
+    if (vlabState.active === "chrom" && vlabState.chromSub === "affinity") {
+      renderAffViz(ctx, W, H, textColor, gridColor);
+      return;
+    }
+    if (vlabState.active === "chrom" && vlabState.chromSub === "sec") {
+      renderSecViz(ctx, W, H, textColor, gridColor);
       return;
     }
   }
