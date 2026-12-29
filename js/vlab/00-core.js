@@ -6,6 +6,7 @@
   const vlabState = {
     active: "titration",
     titSub: "acidbase",
+    basicsSub: "glassware",
     bioSub: "carbs",
     envSub: "watershed",
     specSub: "uvvis",
@@ -220,6 +221,7 @@
   }
 
   const VLAB_HUB_DEFAULTS = {
+    basics: "Basics",
     analytical: "Analytical",
     physinorg: "Physical & Inorganic",
     biomolecules: "Biomolecules",
@@ -228,6 +230,15 @@
   };
 
   const VLAB_META_MAP = {
+    basics: {
+      glassware: { hub: "basics", short: "Glassware",       full: "Basics — Glassware & Meniscus" },
+      safety:    { hub: "basics", short: "Safety & Waste",  full: "Basics — Safety & Waste Disposal" },
+      sds:       { hub: "basics", short: "SDS Detective",   full: "Basics — SDS (formerly MSDS)" },
+      equipment: { hub: "basics", short: "Equipment",       full: "Basics — Balance & Pipette" },
+      stats:     { hub: "basics", short: "Stats & QC",      full: "Basics — Statistics & QC" },
+      notebook:  { hub: "basics", short: "Lab Notebook",    full: "Basics — Documentation & Reporting" },
+      exam:      { hub: "basics", short: "Practical Exam",  full: "Basics — Practical Exam" }
+    },
     titration: {
       acidbase: { hub: "analytical", short: "Acid–Base",      full: "Titration — Acid–Base" },
       complex:  { hub: "analytical", short: "Complexometric", full: "Titration — Complexometric (EDTA)" },
@@ -295,6 +306,13 @@
       setTitMoreExpanded(false);
       const burSvg = document.getElementById("buretteSvg");
       if (burSvg) burSvg.dataset.built = "";
+    } else if (labId === "basics") {
+      const targetBasics = subId || vlabState.basicsSub || "glassware";
+      vlabState.basicsSub = targetBasics;
+      const bHead = document.getElementById("basicsSidebarHeading");
+      if (bHead && VLAB_META_MAP.basics[targetBasics]) {
+        bHead.textContent = VLAB_META_MAP.basics[targetBasics].full.replace("Basics — ", "");
+      }  
     } else if (labId === "beer") {
       const targetSpec = subId || vlabState.specSub || "uvvis";
       vlabState.specSub = targetSpec;
@@ -355,13 +373,15 @@
 
     const activeSub = labId === "titration"
       ? vlabState.titSub
-      : (labId === "beer"
-        ? vlabState.specSub
+      : (labId === "basics"
+        ? vlabState.basicsSub
+        : (labId === "beer"
+          ? vlabState.specSub
         : (labId === "chrom"
           ? vlabState.chromSub
           : (labId === "biomolecules"
             ? vlabState.bioSub
-            : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null)))));
+            : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null))))));
 
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
@@ -386,7 +406,7 @@
       trig.classList.toggle("has-active", Boolean(grp && grp.querySelector(".subtab-dropdown-item.active")));
     });
 
-    ["titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation", "emerging"].forEach(function(id) {
+    ["basics", "titration", "beer", "biomolecules", "soil", "envchem", "chrom", "kinetics", "cft", "electrochem", "phase", "speciation", "emerging"].forEach(function(id) {
       const ctrl = document.getElementById("vlabControls-" + id);
       if (ctrl) ctrl.style.display = id === labId ? "block" : "none";
     });
@@ -409,6 +429,10 @@
       const bSvg = document.getElementById("buretteSvg");
       if (bSvg && labId !== "titration") bSvg.dataset.built = "";
     }
+    const labCanvasEl = document.getElementById("labCanvas");
+    const basicsStageEl = document.getElementById("basicsStage");
+    if (labCanvasEl) labCanvasEl.style.display = labId === "basics" ? "none" : "block";
+    if (basicsStageEl) basicsStageEl.style.display = labId === "basics" ? "flex" : "none";
     const magBtnEl = document.getElementById("buretteMagBtn");
     const magPopEl = document.getElementById("buretteMagPopover");
     const visTitleEl = document.getElementById("labVisualTitle");
@@ -718,6 +742,10 @@
   }
 
   function renderActiveVLab() {
+    if (vlabState.active === "basics") {
+      if (typeof renderBasicsLab === "function") renderBasicsLab();
+      return;
+    }
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -800,7 +828,8 @@
 
   function syncVlabToolbarMode() {
     const supportsViz = hasVLabViz(vlabState.active);
-    const isVizView = vlabState.active === "emerging" || (supportsViz && vlabState.mode === "viz");
+    const isBasics = vlabState.active === "basics";
+    const isVizView = isBasics || vlabState.active === "emerging" || (supportsViz && vlabState.mode === "viz");
 
     const modeGrp = document.getElementById("vlabModeToggleGroup");
     if (modeGrp) {
@@ -818,6 +847,8 @@
 
     const pinGroup = document.getElementById("vlabPinBtn")?.closest(".org-tool-group");
     if (pinGroup) pinGroup.style.display = isVizView ? "none" : "";
+    const expWrapEl = document.getElementById("vlabExportWrap");
+    if (expWrapEl) expWrapEl.style.display = isBasics ? "none" : "";
 
     const isCompChem = vlabState.active === "emerging" && vlabState.emSub === "compchem";
     const fmtMeta = {
