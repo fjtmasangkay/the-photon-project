@@ -167,6 +167,7 @@ function onEl(id, event, fn) {
     arrowBoth: makeUiSvg('<line x1="4" y1="12" x2="20" y2="12"/><polyline points="8 8 4 12 8 16"/><polyline points="16 8 20 12 16 16"/>'),
     swap: makeUiSvg('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
     chevronDown: makeUiSvg('<polyline points="6 9 12 15 18 9"/>'),
+    chevronUp: makeUiSvg('<polyline points="18 15 12 9 6 15"/>'),  
     chevronRight: makeUiSvg('<polyline points="9 6 15 12 9 18"/>'),
     rotate: makeUiSvg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>'),
     upload: makeUiSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'),
