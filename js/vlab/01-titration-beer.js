@@ -215,8 +215,7 @@
     const showDeriv = Boolean(document.getElementById("titShowDeriv")?.checked);
 
     const vEq = (ca * va) / cb;
-    const halfInfo = acidType !== "strong" ? { v: vEq * 0.5, label: "½ Vₑq" } : null;
-    const bounds = syncTitVolBounds(vEq, halfInfo);
+    const bounds = syncTitVolBounds(vEq);
     const maxV = bounds.maxV;
     const vb = bounds.v;
 
