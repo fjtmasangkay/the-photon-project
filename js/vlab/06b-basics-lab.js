@@ -1124,8 +1124,8 @@
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
       else if (sub === "equipment") startNewEquipmentTask();
-      else if (sub === "stats") startNewStatsTask(); else if (sub === "notebook") startNewNotebookTask();
-      if (sub === "stats" || sub === "notebook") { gradeP4Sub(sub); return; }
+      else if (sub === "stats") startNewStatsTask();
+      else if (sub === "notebook") startNewNotebookTask();
       return;
     }
 
@@ -1272,6 +1272,10 @@
         }
       }
     }
+    if (sub === "stats" || sub === "notebook") {
+      gradeP4Sub(sub);
+      return;
+    }
   }
 
   function setupBasicsLab() {
@@ -1283,10 +1287,16 @@
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
       else if (sub === "equipment") startNewEquipmentTask();
+      else if (sub === "stats") startNewStatsTask();
+      else if (sub === "notebook") startNewNotebookTask();
     });
     onEl("basicsHintBtn", "click", function() {
       const sub = vlabState.basicsSub || "glassware";
-      const task = sub === "glassware" ? basicsState.currentTask : (sub === "safety" ? basicsState.safetyTask : (sub === "sds" ? basicsState.sdsTask : basicsState.equipTask));
+      const task = sub === "glassware" ? basicsState.currentTask
+        : (sub === "safety" ? basicsState.safetyTask
+        : (sub === "sds" ? basicsState.sdsTask
+        : (sub === "equipment" ? basicsState.equipTask
+        : (sub === "stats" ? basicsState.statsTask : basicsState.nbTask))));
       if (!task) return;
       basicsState.usedHint = true;
       basicsState.lastResult = { badge: "Hint Used", cls: "warn", detail: task.hint };
@@ -1364,4 +1374,5 @@
       basicsState.cuvZeroed = true;
       renderBasicsLab();
     });
+    if (typeof setupBasicsP4 === "function") setupBasicsP4();
   }
