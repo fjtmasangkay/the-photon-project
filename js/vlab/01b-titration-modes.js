@@ -101,8 +101,7 @@
     const feasibility = effLogKf + Math.log10(cm);
 
     const vEq = (cm * vm) / ct;
-    const halfInfo = metal.isBlend ? { v: vEq * 0.7, label: "Ca²⁺ Break" } : null;
-    const bounds = syncTitVolBounds(vEq, halfInfo);
+    const bounds = syncTitVolBounds(vEq);
     const maxV = bounds.maxV;
     const vt = bounds.v;
 
@@ -174,6 +173,7 @@
         document.getElementById("titEdtaInd").value = "ebt";
         document.getElementById("titEdtaPh").value = "7.0";
         document.getElementById("titEdtaPhNum").value = "7.0";
+        setTitMoreExpanded(true);
         renderActiveVLab();
       }
     );
@@ -303,8 +303,7 @@
 
     const h = PRECIP_HALIDES[halideKey] || PRECIP_HALIDES.cl;
     const vEq = (cx * vx) / cag;
-    const halfInfo = (method !== "volhard" && halideKey === "mix_icl") ? { v: vEq * 0.5, label: "I⁻ Break" } : null;
-    const bounds = syncTitVolBounds(vEq, halfInfo);
+    const bounds = syncTitVolBounds(vEq);
     const maxV = bounds.maxV;
     const v = bounds.v;
 
@@ -387,6 +386,7 @@
         syncPrecipMethodUi();
         document.getElementById("titPrecipPh").value = "7.0";
         document.getElementById("titPrecipPhNum").value = "7.0";
+        setTitMoreExpanded(true);
         renderActiveVLab();
       }
     );
@@ -696,6 +696,7 @@
         } else {
           document.getElementById("titRedoxStarch").value = "early";
         }
+        setTitMoreExpanded(true);
         renderActiveVLab();
       }
     );
