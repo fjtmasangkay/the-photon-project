@@ -5518,8 +5518,128 @@
               </div>
             </div>
 
-            <div id="titPanel-precip" style="display:none;"></div>
-            <div id="titPanel-redox" style="display:none;"></div>
+            <div id="titPanel-precip" style="display:none;">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="titPrecipMethod">Method</label>
+                  <select id="titPrecipMethod" class="input-box">
+                    <option value="mohr" selected>Mohr (K₂CrO₄)</option>
+                    <option value="volhard">Volhard (Back / SCN⁻)</option>
+                    <option value="fajans">Fajans (Adsorption)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="titPrecipHalide">Analyte</label>
+                  <select id="titPrecipHalide" class="input-box">
+                    <option value="cl" selected>Cl⁻ (pKₛₚ 9.75)</option>
+                    <option value="br">Br⁻ (pKₛₚ 12.27)</option>
+                    <option value="i">I⁻ (pKₛₚ 16.07)</option>
+                    <option value="mix_icl">I⁻ + Cl⁻ (50:50 Mix)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="titPrecipMohrWrap" class="slider-group">
+                <div class="slider-header"><span>[CrO₄²⁻] Indicator (mM)</span><input type="number" id="titPrecipIndConcNum" class="num-inline" min="0.5" max="20.0" step="0.5" value="5.0"></div>
+                <input type="range" id="titPrecipIndConc" min="0.5" max="20.0" step="0.5" value="5.0">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Solution pH</span><input type="number" id="titPrecipPhNum" class="num-inline" min="3.0" max="12.0" step="0.1" value="7.5"></div>
+                <input type="range" id="titPrecipPh" min="3.0" max="12.0" step="0.1" value="7.5">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span id="titPrecipCxLabel">Halide Conc. (M)</span><input type="number" id="titPrecipCxNum" class="num-inline" min="0.005" max="0.200" step="0.005" value="0.050"></div>
+                <input type="range" id="titPrecipCx" min="0.010" max="0.150" step="0.005" value="0.050">
+              </div>
+              <div class="field-row" style="align-items:center;margin-bottom:10px;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="titPrecipVxNum">Analyte Vol. (mL)</label>
+                  <input type="number" id="titPrecipVxNum" class="input-box mono" min="5" max="100" step="1" value="25">
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
+                  <input type="checkbox" id="titPrecipShowDeriv"> Show ΔpAg/ΔV
+                </label>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span id="titPrecipCagLabel">Titrant AgNO₃ (M)</span><input type="number" id="titPrecipCagNum" class="num-inline" min="0.005" max="0.200" step="0.005" value="0.050"></div>
+                <input type="range" id="titPrecipCag" min="0.010" max="0.150" step="0.005" value="0.050">
+              </div>
+            </div>
+
+            <div id="titPanel-redox" style="display:none;">
+              <div class="field-group">
+                <label for="titRedoxMode">Redox Method</label>
+                <select id="titRedoxMode" class="input-box">
+                  <option value="kmno4" selected>Permanganometry (KMnO₄)</option>
+                  <option value="iodo">Iodometry (Na₂S₂O₃ + Starch)</option>
+                </select>
+              </div>
+
+              <div id="titRedoxKmno4Box">
+                <div class="field-group">
+                  <label for="titRedoxKmno4Analyte">Reducing Analyte</label>
+                  <select id="titRedoxKmno4Analyte" class="input-box">
+                    <option value="fe2" selected>Fe²⁺ → Fe³⁺ (n = 1)</option>
+                    <option value="oxalate">C₂O₄²⁻ → 2 CO₂ (n = 2)</option>
+                    <option value="h2o2">H₂O₂ → O₂ (n = 2)</option>
+                  </select>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Acid Medium pH</span><input type="number" id="titRedoxPhNum" class="num-inline" min="0.0" max="3.0" step="0.1" value="0.5"></div>
+                  <input type="range" id="titRedoxPh" min="0.0" max="3.0" step="0.1" value="0.5">
+                </div>
+                <label id="titRedoxH3po4Wrap" style="display:flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
+                  <input type="checkbox" id="titRedoxH3po4"> <span>Add H₃PO₄ (Complexes yellow Fe³⁺)</span>
+                </label>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Analyte Conc. (M)</span><input type="number" id="titRedoxCaNum" class="num-inline" min="0.005" max="0.200" step="0.005" value="0.050"></div>
+                  <input type="range" id="titRedoxCa" min="0.010" max="0.120" step="0.005" value="0.050">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Titrant KMnO₄ (M)</span><input type="number" id="titRedoxCtNum" class="num-inline" min="0.002" max="0.050" step="0.002" value="0.010"></div>
+                  <input type="range" id="titRedoxCt" min="0.004" max="0.040" step="0.002" value="0.010">
+                </div>
+              </div>
+
+              <div id="titRedoxIodoBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="titRedoxIodoAnalyte">Analyte (→ I₃⁻)</label>
+                    <select id="titRedoxIodoAnalyte" class="input-box">
+                      <option value="i3" selected>I₃⁻ Direct (n = 2)</option>
+                      <option value="cu2">Cu²⁺ / CuI (n = 1)</option>
+                      <option value="io3">IO₃⁻ Std. (n = 6)</option>
+                      <option value="clo">ClO⁻ Bleach (n = 2)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="titRedoxStarch">Starch Timing</label>
+                    <select id="titRedoxStarch" class="input-box">
+                      <option value="auto" selected>Auto at 90% Vₑq</option>
+                      <option value="early">Added at V = 0 ⚠</option>
+                      <option value="none">No Starch</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Analyte Conc. (M)</span><input type="number" id="titRedoxIodoCaNum" class="num-inline" min="0.001" max="0.100" step="0.001" value="0.010"></div>
+                  <input type="range" id="titRedoxIodoCa" min="0.002" max="0.050" step="0.001" value="0.010">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Titrant Na₂S₂O₃ (M)</span><input type="number" id="titRedoxIodoCtNum" class="num-inline" min="0.005" max="0.100" step="0.002" value="0.020"></div>
+                  <input type="range" id="titRedoxIodoCt" min="0.008" max="0.060" step="0.002" value="0.020">
+                </div>
+              </div>
+
+              <div class="field-row" style="align-items:center;margin-bottom:10px;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="titRedoxVaNum">Analyte Vol. (mL)</label>
+                  <input type="number" id="titRedoxVaNum" class="input-box mono" min="5" max="100" step="1" value="25">
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
+                  <input type="checkbox" id="titRedoxShowDeriv"> Show ΔE/ΔV
+                </label>
+              </div>
+            </div>
             
             <div class="slider-group">
               <div class="slider-header"><span>Added Titrant (mL)</span><input type="number" id="titVolNum" class="num-inline" min="0" max="50" step="0.1" value="12.5"></div>
