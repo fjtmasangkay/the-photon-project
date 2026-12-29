@@ -112,7 +112,7 @@
     const maxY = Math.min(20, Math.max(10, Math.ceil(computeEdtaPM(metalKey, ph, cm, vm, ct, maxV) + 1.0)));
 
     const titleEl = document.getElementById("labVisualTitle");
-    if (titleEl && titleEl.textContent !== "EDTA BURETTE") titleEl.textContent = "EDTA BURETTE";
+    if (titleEl && titleEl.textContent !== "BURETTE") titleEl.textContent = "BURETTE";
     renderBuretteGraphic(vt, curPM, {
       titrantColor: "rgba(56, 189, 248, 0.45)",
       titrantStroke: "rgba(14, 165, 233, 0.88)",
@@ -319,9 +319,8 @@
     const maxY = Math.min(18, Math.ceil(Math.max(p0, pEnd) + 0.5));
 
     const style = getPrecipFlaskStyle(method, halideKey, curPAg, v, vEq, mohrPAg);
-    const nextTitle = method === "volhard" ? "KSCN BURETTE" : "AgNO₃ BURETTE";
     const titleEl = document.getElementById("labVisualTitle");
-    if (titleEl && titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+    if (titleEl && titleEl.textContent !== "BURETTE") titleEl.textContent = "BURETTE";
     renderBuretteGraphic(v, curPAg, {
       titrantColor: "rgba(56, 189, 248, 0.42)",
       titrantStroke: "rgba(14, 165, 233, 0.88)",
@@ -667,9 +666,8 @@
     }
     vlabState.lastTitCheck = { sub: "redox", mode: mode, analyteKey: analyteKey, warnState: warnState };
 
-    const nextTitle = mode === "kmno4" ? "KMnO₄ BURETTE" : "Na₂S₂O₃ BURETTE";
     const titleEl = document.getElementById("labVisualTitle");
-    if (titleEl && titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+    if (titleEl && titleEl.textContent !== "BURETTE") titleEl.textContent = "BURETTE";
     renderBuretteGraphic(curVFinal, curEFinal, buretteOpts, Boolean(vlabState.titTimer));
 
     const eqBadge = '<span class="lab-status-pill ' + stageCls + '"><span>' + stageLabel + "</span></span>";
