@@ -19,6 +19,24 @@
     sdsTask: null,
     sdsOpenSecs: {},        // { "2": true, ... }
     sdsSelectedPics: [],
+    // Equipment state
+    equipTask: null,
+    equipSeq: 0,
+    balTimer: null,
+    balHasBoat: false,
+    balBoatMass: 1.2842,
+    balTared: false,
+    balSampleMass: 0,
+    balDoorClosed: false,
+    pipSelected: "p200",
+    pipDialVal: 100,
+    pipOrder: [],
+    pipWarnMsg: "",
+    phOrder: [],
+    phWarnMsg: "",
+    cuvClearFacing: false,
+    cuvWiped: false,
+    cuvZeroed: false,
     // Shared status
     usedHint: false,
     graded: false,
@@ -495,6 +513,250 @@
     return html;
   }
 
+  /* ================= PHASE 3: EQUIPMENT (BALANCE, PIPETTE, pH / CUVETTE) ================= */
+  function stopBasicsEquipTimer() {
+    if (basicsState.balTimer) {
+      clearInterval(basicsState.balTimer);
+      basicsState.balTimer = null;
+    }
+  }
+
+  function syncBasicsBalanceDriftTimer() {
+    const t = basicsState.equipTask;
+    const needsDrift = vlabState.active === "basics" &&
+      vlabState.basicsSub === "equipment" &&
+      t && t.type === "balance" &&
+      !basicsState.balDoorClosed &&
+      !basicsState.graded &&
+      !document.hidden;
+
+    if (!needsDrift) {
+      stopBasicsEquipTimer();
+      return;
+    }
+    if (basicsState.balTimer) return;
+    basicsState.balTimer = setInterval(function() {
+      if (vlabState.active !== "basics" || vlabState.basicsSub !== "equipment" || !basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
+        stopBasicsEquipTimer();
+        return;
+      }
+      const dispEl = document.getElementById("basicsBalDisplayText");
+      if (!dispEl) { stopBasicsEquipTimer(); return; }
+      const base = (basicsState.balHasBoat && !basicsState.balTared ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
+      const jitter = (Math.random() - 0.5) * 0.0024;
+      dispEl.textContent = (base + jitter).toFixed(4) + " g";
+    }, 240);
+  }
+
+  function startNewEquipmentTask() {
+    stopBasicsEquipTimer();
+    basicsState.equipSeq += 1;
+    const r = basicsState.equipSeq <= 4 ? (basicsState.equipSeq - 1) : Math.floor(Math.random() * 4);
+    basicsState.usedHint = false;
+    basicsState.graded = false;
+    basicsState.lastResult = null;
+    basicsState.pipWarnMsg = "";
+    basicsState.phWarnMsg = "";
+
+    if (r === 0) {
+      const targets = [0.2500, 0.3500, 0.5000, 0.7500];
+      const target = targets[Math.floor(Math.random() * targets.length)];
+      basicsState.balHasBoat = false;
+      basicsState.balBoatMass = +(1.1500 + Math.random() * 0.3500).toFixed(4);
+      basicsState.balTared = false;
+      basicsState.balSampleMass = 0;
+      basicsState.balDoorClosed = false;
+      basicsState.equipTask = {
+        type: "balance",
+        title: "Analytical Balance (0.0001 g)",
+        target: target,
+        hint: "Place the boat → press TARE → add sample close to " + target.toFixed(4) + " g → close draft shield until STABLE → record all 4 decimal places.",
+        why: "Closing draft-shield doors prevents air currents from drifting the last two digits, and taring removes the weighing-boat mass before adding sample."
+      };
+      const inp = document.getElementById("basicsBalReadInput");
+      if (inp) { inp.value = ""; inp.disabled = false; }
+    } else if (r === 1) {
+      const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
+      basicsState.pipSelected = pick.best === "p20" ? "p200" : "p20"; // start sub-optimal so student picks right pipette
+      basicsState.pipDialVal = BASICS_PIPETTES[basicsState.pipSelected].min;
+      basicsState.pipOrder = [];
+      const shuffled = shuffleArr(BASICS_PIPETTE_SEQ.concat([{ id: "stop2_pre", text: "Press to the 2nd stop before immersing tip", trap: true }]));
+      basicsState.equipTask = {
+        type: "pipette",
+        title: "Micropipette (" + pick.vol + " µL)",
+        targetVol: pick.vol,
+        bestPip: pick.best,
+        shuffled: shuffled,
+        hint: "Always pick the smallest pipette whose max covers " + pick.vol + " µL, dial the exact volume, and press only to the 1st stop before aspirating.",
+        why: "Using the smallest matching range maximizes accuracy; pressing to the 2nd stop before drawing aspirates excess air-displacement volume."
+      };
+    } else if (r === 2) {
+      basicsState.phOrder = [];
+      const shuffled = shuffleArr(BASICS_PH_CAL_STEPS.concat([{ id: "wipe_dry", text: "Rub glass bulb dry vigorously with paper towel", trap: true }]));
+      basicsState.equipTask = {
+        type: "ph_cal",
+        title: "pH Meter Calibration",
+        shuffled: shuffled,
+        hint: "Rinse with DI water, blot gently (never wipe!), calibrate offset at pH 7.00 first, then rinse/blot and calibrate slope at pH 4.00 or 10.00.",
+        why: "Wiping scratches and builds static charge on the thin glass sensing bulb, causing slow drift and offset errors."
+      };
+    } else {
+      basicsState.cuvClearFacing = false;
+      basicsState.cuvWiped = false;
+      basicsState.cuvZeroed = false;
+      basicsState.equipTask = {
+        type: "cuvette",
+        title: "UV-Vis Cuvette Prep & Blanking",
+        hint: "Wipe fingerprints from the clear walls, rotate the cuvette 90° so the clear optical faces align with the beam (I₀), then press Zero / Blank.",
+        why: "Frosted walls are strictly for gripping; placing frosted faces in the light path or leaving fingerprints scatters light and inflates absorbance."
+      };
+    }
+
+    const btn = document.getElementById("basicsSubmitBtn");
+    if (btn) btn.textContent = "Check Answer";
+    renderBasicsLab();
+  }
+
+  function buildBalanceSvg() {
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#f1f5f9";
+    const body = dark ? "#334155" : "#e2e8f0";
+    const fg = dark ? "#e2e8f0" : "#1e293b";
+    const glassStroke = dark ? "#94a3b8" : "#64748b";
+    const baseMass = (basicsState.balHasBoat && !basicsState.balTared ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
+    const stable = basicsState.balDoorClosed;
+    const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(245, 158, 11, 0.08)";
+    const boatSvg = basicsState.balHasBoat
+      ? '<path d="M168,154 L272,154 L258,168 L182,168 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>'
+      : "";
+    const pileR = basicsState.balSampleMass > 0 ? Math.min(26, 7 + Math.sqrt(basicsState.balSampleMass) * 24) : 0;
+    const sampleSvg = (basicsState.balHasBoat && pileR > 0)
+      ? '<path d="M' + (220 - pileR).toFixed(1) + ',154 Q220,' + (154 - pileR * 0.65).toFixed(1) + " " + (220 + pileR).toFixed(1) + ',154 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.1"/>'
+      : "";
+
+    return '<svg viewBox="0 0 440 280" class="basics-svg" role="img" aria-label="Analytical balance draft shield and display">' +
+      '<rect x="0" y="0" width="440" height="280" fill="' + bg + '" rx="8"/>' +
+      // Draft shield box
+      '<rect x="128" y="42" width="184" height="132" rx="4" fill="' + doorFill + '" stroke="' + glassStroke + '" stroke-width="2" ' + (stable ? "" : 'stroke-dasharray="6,4"') + "/>" +
+      '<text x="220" y="59" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT SHIELD CLOSED ✓" : "DOORS OPEN — AIR DRIFT ⚠") + "</text>" +
+      // Weighing pan + boat + sample
+      '<rect x="162" y="168" width="116" height="6" rx="2" fill="#94a3b8"/>' +
+      '<rect x="213" y="174" width="14" height="14" fill="#64748b"/>' +
+      boatSvg + sampleSvg +
+      // Balance base + LCD readout
+      '<rect x="108" y="186" width="224" height="72" rx="8" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
+      '<rect x="130" y="200" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
+      '<circle cx="144" cy="212" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
+      '<text x="153" y="215" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
+      (basicsState.balTared ? '<text x="298" y="215" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
+      '<text id="basicsBalDisplayText" x="298" y="235" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + baseMass.toFixed(4) + " g</text>" +
+    "</svg>";
+  }
+
+  function buildPipetteVisualHtml(task) {
+    const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#ffffff";
+    const fg = dark ? "#e2e8f0" : "#1e293b";
+    const dialStr = basicsState.pipSelected === "p20" ? basicsState.pipDialVal.toFixed(1) : Math.round(basicsState.pipDialVal).toString();
+    const parts = dialStr.split(".");
+    const windowTxt = parts.length === 2 ? (parts[0].padStart(2, "0") + "." + parts[1]) : dialStr.padStart(p.id === "p1000" ? 4 : 3, "0");
+
+    let html = '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;">' +
+      '<svg viewBox="0 0 120 220" style="width:100%;max-height:210px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;">' +
+        '<rect x="46" y="16" width="28" height="16" rx="4" fill="#7b1113"/>' +
+        '<rect x="52" y="32" width="16" height="14" fill="#64748b"/>' +
+        '<rect x="42" y="46" width="36" height="92" rx="8" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.6"/>' +
+        '<rect x="49" y="64" width="22" height="44" rx="3" fill="#0b1120" stroke="#64748b"/>' +
+        '<text x="60" y="90" text-anchor="middle" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + windowTxt + "</text>" +
+        '<text x="60" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
+        '<polygon points="48,138 72,138 66,164 54,164" fill="#475569"/>' +
+        '<polygon points="54,164 66,164 61.5,208 58.5,208" fill="' + p.tipCol + '" stroke="' + fg + '" stroke-width="1.1"/>' +
+      "</svg>" +
+      '<div style="display:flex;flex-direction:column;gap:8px;">';
+
+    if (basicsState.pipWarnMsg) html += '<div class="basics-splash-warn" style="margin-bottom:0;">' + escapeHtml(basicsState.pipWarnMsg) + "</div>";
+    html += '<div class="basics-sub-label">Pipetting Sequence (tap steps in order):</div><div class="basics-seq-slots">';
+    for (let i = 0; i < BASICS_PIPETTE_SEQ.length; i++) {
+      const sid = basicsState.pipOrder[i];
+      const meta = sid ? BASICS_PIPETTE_SEQ.find(function(x) { return x.id === sid; }) : null;
+      if (meta) {
+        const cls = basicsState.graded ? (BASICS_PIPETTE_SEQ[i].id === sid ? " ok" : " bad") : "";
+        html += '<button type="button" class="basics-seq-slot filled' + cls + '" data-pip-rem="' + sid + '"><span class="mono">' + (i + 1) + ".</span> <span>" + escapeHtml(meta.text) + "</span></button>";
+      } else {
+        html += '<div class="basics-seq-slot empty"><span class="mono">' + (i + 1) + '.</span> <span style="opacity:0.55;">Tap next step…</span></div>';
+      }
+    }
+    html += "</div>";
+    const rem = task.shuffled.filter(function(st) { return basicsState.pipOrder.indexOf(st.id) < 0; });
+    if (rem.length) {
+      html += '<div class="basics-seq-tray">' + rem.map(function(st) {
+        return '<button type="button" class="basics-seq-pick" data-pip-add="' + st.id + '">' + escapeHtml(st.text) + "</button>";
+      }).join("") + "</div>";
+    }
+    html += "</div></div>";
+    return html;
+  }
+
+  function buildPhCalHtml(task) {
+    let html = "";
+    if (basicsState.phWarnMsg) html += '<div class="basics-splash-warn">' + escapeHtml(basicsState.phWarnMsg) + "</div>";
+    html += '<div class="basics-sub-label">Calibration Order (tap to remove):</div><div class="basics-seq-slots">';
+    for (let i = 0; i < BASICS_PH_CAL_STEPS.length; i++) {
+      const sid = basicsState.phOrder[i];
+      const meta = sid ? BASICS_PH_CAL_STEPS.find(function(x) { return x.id === sid; }) : null;
+      if (meta) {
+        const cls = basicsState.graded ? (BASICS_PH_CAL_STEPS[i].id === sid ? " ok" : " bad") : "";
+        html += '<button type="button" class="basics-seq-slot filled' + cls + '" data-ph-rem="' + sid + '"><span class="mono">' + (i + 1) + ".</span> <span>" + escapeHtml(meta.text) + "</span></button>";
+      } else {
+        html += '<div class="basics-seq-slot empty"><span class="mono">' + (i + 1) + '.</span> <span style="opacity:0.55;">Tap next step…</span></div>';
+      }
+    }
+    html += "</div>";
+    const rem = task.shuffled.filter(function(st) { return basicsState.phOrder.indexOf(st.id) < 0; });
+    if (rem.length) {
+      html += '<div class="basics-sub-label" style="margin-top:8px;">Available Actions:</div><div class="basics-seq-tray">' + rem.map(function(st) {
+        return '<button type="button" class="basics-seq-pick" data-ph-add="' + st.id + '">' + escapeHtml(st.text) + "</button>";
+      }).join("") + "</div>";
+    }
+    return html;
+  }
+
+  function buildCuvettePrepSvg() {
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#ffffff";
+    const fg = dark ? "#e2e8f0" : "#1e293b";
+    const clear = basicsState.cuvClearFacing;
+    const wiped = basicsState.cuvWiped;
+    const zeroed = basicsState.cuvZeroed;
+    const outAlpha = (clear && wiped) ? 0.92 : 0.25;
+    const sideFill = clear ? "rgba(56, 189, 248, 0.22)" : "rgba(148, 163, 184, 0.55)";
+
+    return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette orientation and blanking">' +
+      '<rect x="0" y="0" width="440" height="240" fill="' + bg + '" rx="8"/>' +
+      // Beam I0 -> Cuvette -> Detector
+      '<line x1="28" y1="120" x2="176" y2="120" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
+      '<polygon points="172,112 184,120 172,128" fill="#f59e0b"/>' +
+      '<text x="72" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">Beam (I₀)</text>' +
+      // Top-down / side schematic cuvette
+      '<rect x="186" y="86" width="68" height="68" rx="4" fill="rgba(56, 189, 248, 0.14)" stroke="' + fg + '" stroke-width="2.4"/>' +
+      // Left & right walls in beam path
+      '<rect x="186" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
+      '<rect x="245" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
+      // Top & bottom walls (opposite face)
+      '<rect x="186" y="86" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,248,0.22)") + '"/>' +
+      '<rect x="186" y="146" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,248,0.22)") + '"/>' +
+      // Fingerprints if not wiped
+      (!wiped ? '<circle cx="204" cy="112" r="5" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/><circle cx="234" cy="128" r="6" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/>' : "") +
+      '<line x1="256" y1="120" x2="365" y2="120" stroke="rgba(245,158,11,' + outAlpha + ')" stroke-width="6" stroke-linecap="round"/>' +
+      '<polygon points="360,112 372,120 360,128" fill="rgba(245,158,11,' + outAlpha + ')"/>' +
+      '<rect x="374" y="96" width="44" height="48" rx="5" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.8"/>' +
+      '<text x="396" y="123" text-anchor="middle" font-size="9" font-weight="800" fill="' + (zeroed ? "#16a34a" : fg) + '">' + (zeroed ? "0.000" : "DET.") + "</text>" +
+      '<text x="220" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (clear ? "#16a34a" : "#dc2626") + '">' + (clear ? "Clear optical walls face beam ✓" : "Frosted walls facing beam (scattering!)") + "</text>" +
+      '<text x="220" y="199" text-anchor="middle" font-size="9.5" font-weight="600" fill="' + fg + '" opacity="0.82">' + (wiped ? "Wiped clean ✓" : "Fingerprints present ⚠") + " • " + (zeroed ? "Blank zeroed ✓" : "Not zeroed yet") + "</text>" +
+    "</svg>";
+  }
+
   /* ================= SHARED RENDER & GRADING ================= */
   function renderBasicsMasteryStrip() {
     const strip = document.getElementById("basicsMasteryStrip");
@@ -585,6 +847,55 @@
           renderBasicsLab();
         });
       });
+      } else if (sub === "equipment" && basicsState.equipTask) {
+      const t = basicsState.equipTask;
+      if (t.type === "pipette") {
+        stage.querySelectorAll("[data-pip-add]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            const id = btn.dataset.pipAdd;
+            if (id === "stop2_pre") {
+              basicsState.pipWarnMsg = "⚠ Over-aspiration! Only press to the 1st stop before drawing liquid — 2nd stop is blow-out only!";
+              showPhotonToast("2nd stop before immersing aspirates too much!", true);
+              renderBasicsLab();
+              return;
+            }
+            basicsState.pipWarnMsg = "";
+            basicsState.pipOrder.push(id);
+            renderBasicsLab();
+          });
+        });
+        stage.querySelectorAll("[data-pip-rem]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            basicsState.pipOrder = basicsState.pipOrder.filter(function(x) { return x !== btn.dataset.pipRem; });
+            renderBasicsLab();
+          });
+        });
+      } else if (t.type === "ph_cal") {
+        stage.querySelectorAll("[data-ph-add]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            const id = btn.dataset.phAdd;
+            if (id === "wipe_dry") {
+              basicsState.phWarnMsg = "⚠ Static charge! Never wipe the glass bulb dry — gently blot with lint-free tissue.";
+              showPhotonToast("Blot gently — wiping scratches/charges the bulb!", true);
+              renderBasicsLab();
+              return;
+            }
+            basicsState.phWarnMsg = "";
+            basicsState.phOrder.push(id);
+            renderBasicsLab();
+          });
+        });
+        stage.querySelectorAll("[data-ph-rem]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            basicsState.phOrder = basicsState.phOrder.filter(function(x) { return x !== btn.dataset.phRem; });
+            renderBasicsLab();
+          });
+        });
+      }
     }
   }
 
@@ -596,6 +907,7 @@
       basicsState.lastResult = null;
       basicsState.graded = false;
       basicsState.usedHint = false;
+      stopBasicsEquipTimer();
       const btn = document.getElementById("basicsSubmitBtn");
       if (btn) btn.textContent = "Check Answer";
     }
@@ -605,6 +917,7 @@
     const soon = document.getElementById("basicsComingSoonBox");
     const glsBox = document.getElementById("basicsGlasswareControls");
     const sdsBox = document.getElementById("basicsSdsControls");
+    const eqBox = document.getElementById("basicsEquipControls");
     const readout = document.getElementById("basicsReadout");
     const promptEl = document.getElementById("basicsPromptText");
     const conceptT = document.getElementById("labConceptTitle");
@@ -615,14 +928,14 @@
     setLabDynamicEq("");
     setLabChallenge("", "", null);
 
-    const isLive = sub === "glassware" || sub === "safety" || sub === "sds";
+    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment";
     if (!isLive) {
       const meta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || { title: "Practical Exam" };
       stage.innerHTML =
         '<div class="basics-placeholder">' +
           '<div style="font-size:1.1rem;font-weight:800;margin-bottom:6px;">' + escapeHtml(meta.title) + "</div>" +
           '<p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
-            "This module is coming in the next phase. Try <strong>Glassware &amp; Meniscus</strong>, <strong>Safety &amp; Waste</strong>, or <strong>SDS Detective</strong> now!" +
+            "This module is coming in Phase 4. Try <strong>Glassware</strong>, <strong>Safety &amp; Waste</strong>, <strong>SDS Detective</strong>, or <strong>Balance &amp; Pipette</strong> now!" +
           "</p>" +
         "</div>";
       if (ctrl) ctrl.style.display = "none";
@@ -636,6 +949,7 @@
     if (soon) soon.style.display = "none";
     if (glsBox) glsBox.style.display = sub === "glassware" ? "block" : "none";
     if (sdsBox) sdsBox.style.display = sub === "sds" ? "block" : "none";
+    if (eqBox) eqBox.style.display = sub === "equipment" ? "block" : "none";
 
     if (sub === "glassware") {
       if (!basicsState.currentTask) { startNewGlasswareTask(); return; }
@@ -727,6 +1041,47 @@
       if (conceptT) conceptT.textContent = "SDS (formerly MSDS) — 16-Section GHS Format";
       if (conceptB) conceptB.innerHTML = "Open the collapsed SDS sections on the left to locate exact hazards (Sec. 2), first aid (Sec. 4), spill response (Sec. 6), physical properties (Sec. 9), and disposal (Sec. 13).";
     }
+    else if (sub === "equipment") {
+      if (!basicsState.equipTask) { startNewEquipmentTask(); return; }
+      const t = basicsState.equipTask;
+      const bCtrl = document.getElementById("basicsBalCtrlBox");
+      const pCtrl = document.getElementById("basicsPipCtrlBox");
+      const cCtrl = document.getElementById("basicsCuvCtrlBox");
+      if (bCtrl) bCtrl.style.display = t.type === "balance" ? "block" : "none";
+      if (pCtrl) pCtrl.style.display = t.type === "pipette" ? "block" : "none";
+      if (cCtrl) cCtrl.style.display = t.type === "cuvette" ? "block" : "none";
+
+      if (t.type === "balance") {
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Place boat, <strong>TARE</strong>, weigh <strong>" + t.target.toFixed(4) + " g</strong> (±0.005 g), <strong>close draft shield</strong>, then record to 4 decimal places.";
+        const doorBtn = document.getElementById("basicsBalDoorBtn");
+        if (doorBtn) doorBtn.textContent = basicsState.balDoorClosed ? "Doors: Closed ✓" : "Close Draft Doors";
+        const boatBtn = document.getElementById("basicsBalBoatBtn");
+        if (boatBtn) boatBtn.textContent = basicsState.balHasBoat ? "Boat Placed ✓" : "1. Place Boat";
+        const tareBtn = document.getElementById("basicsBalTareBtn");
+        if (tareBtn) tareBtn.disabled = !basicsState.balHasBoat;
+        stage.innerHTML = '<div class="basics-svg-wrap">' + buildBalanceSvg() + "</div>";
+        syncBasicsBalanceDriftTimer();
+      } else if (t.type === "pipette") {
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Pick the smallest accurate pipette for <strong>" + t.targetVol + " µL</strong>, dial the volume, and order the 5 plunger steps.";
+        document.querySelectorAll("[data-pip-choice]").forEach(function(b) {
+          b.classList.toggle("active", b.dataset.pipChoice === basicsState.pipSelected);
+        });
+        const pMeta = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+        const dIn = document.getElementById("basicsPipDialInput");
+        if (dIn) { dIn.min = String(pMeta.min); dIn.max = String(pMeta.max); dIn.step = String(pMeta.step); dIn.value = String(basicsState.pipDialVal); }
+        stage.innerHTML = buildPipetteVisualHtml(t);
+        bindStageInteractions(stage, "equipment");
+      } else if (t.type === "ph_cal") {
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Tap the 4 electrode calibration steps in proper sequence (avoid static traps!).";
+        stage.innerHTML = buildPhCalHtml(t);
+        bindStageInteractions(stage, "equipment");
+      } else {
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Prepare the blank cuvette and align it properly with the light beam before zeroing.";
+        stage.innerHTML = '<div class="basics-svg-wrap">' + buildCuvettePrepSvg() + "</div>";
+      }
+      if (conceptT) conceptT.textContent = t.title;
+      if (conceptB) conceptB.innerHTML = t.why;
+    }
 
     const p = basicsState.progress[sub];
     const modMeta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || BASICS_MODULES[0];
@@ -754,6 +1109,7 @@
       if (sub === "glassware") startNewGlasswareTask();
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
+      else if (sub === "equipment") startNewEquipmentTask();
       return;
     }
 
@@ -838,6 +1194,68 @@
         awardBasicsAttempt("sds", false, "Check " + misses.length + " Item" + (misses.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + misses.join(", ") + "</strong>.", true);
       }
     }
+    if (sub === "equipment") {
+      const t = basicsState.equipTask;
+      if (!t) return;
+      if (t.type === "balance") {
+        if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat on the pan first", true); return; }
+        if (!basicsState.balDoorClosed) { awardBasicsAttempt("equipment", false, "Doors Open", "warn", "Close the draft-shield doors! Air currents make the last two digits drift.", true); return; }
+        const raw = (document.getElementById("basicsBalReadInput")?.value || "").trim();
+        const num = parseFloat(raw), dec = countDecimalPlaces(raw);
+        if (!raw || !Number.isFinite(num)) { showPhotonToast("Type the stabilized mass from the LCD display", true); return; }
+        if (!basicsState.balTared && Math.abs(num - (basicsState.balBoatMass + basicsState.balSampleMass)) <= 0.003) {
+          awardBasicsAttempt("equipment", false, "Forgot TARE", "warn", "You included the weighing boat mass (" + basicsState.balBoatMass.toFixed(4) + " g)! Press TARE first or subtract by difference.", true);
+          return;
+        }
+        if (Math.abs(basicsState.balSampleMass - t.target) > 0.006) {
+          awardBasicsAttempt("equipment", false, "Off Target Mass", "warn", "Current sample mass is " + basicsState.balSampleMass.toFixed(4) + " g — aim within ±0.005 g of " + t.target.toFixed(4) + " g.", true);
+          return;
+        }
+        if (dec !== 4) {
+          awardBasicsAttempt("equipment", false, "Wrong Precision", "warn", "Analytical balances read to ±0.0001 g — record exactly <strong>4 decimal places</strong> (e.g., " + basicsState.balSampleMass.toFixed(4) + ").", true);
+          return;
+        }
+        if (Math.abs(num - basicsState.balSampleMass) <= 0.0004) {
+          const inp = document.getElementById("basicsBalReadInput"); if (inp) inp.disabled = true;
+          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with closed draft shield!", false);
+        } else {
+          awardBasicsAttempt("equipment", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong>.", true);
+        }
+      } else if (t.type === "pipette") {
+        if (basicsState.pipOrder.length < BASICS_PIPETTE_SEQ.length) {
+          showPhotonToast("Order all 5 plunger steps first", true); return;
+        }
+        const pipOk = basicsState.pipSelected === t.bestPip;
+        const dialOk = Math.abs(basicsState.pipDialVal - t.targetVol) <= (t.bestPip === "p20" ? 0.15 : (t.bestPip === "p200" ? 1 : 5));
+        const seqOk = BASICS_PIPETTE_SEQ.every(function(st, i) { return basicsState.pipOrder[i] === st.id; });
+        if (pipOk && dialOk && seqOk) {
+          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Pipetted (Assisted)" : "Accurate Technique ✓", "ok", t.why, false);
+        } else {
+          const errs = [];
+          if (!pipOk) errs.push("best pipette (" + BASICS_PIPETTES[t.bestPip].name + ")");
+          if (!dialOk) errs.push("dial volume (" + t.targetVol + " µL)");
+          if (!seqOk) errs.push("plunger order");
+          awardBasicsAttempt("equipment", false, "Check " + errs.length + " Item" + (errs.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + errs.join(", ") + "</strong>.", true);
+        }
+      } else if (t.type === "ph_cal") {
+        if (basicsState.phOrder.length < BASICS_PH_CAL_STEPS.length) {
+          showPhotonToast("Order all 4 calibration steps first", true); return;
+        }
+        const ok = BASICS_PH_CAL_STEPS.every(function(st, i) { return basicsState.phOrder[i] === st.id; });
+        if (ok) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Calibrated (Assisted)" : "Meter Calibrated ✓", "ok", t.why, false);
+        else awardBasicsAttempt("equipment", false, "Check Order", "bad", "One or more calibration steps are out of order (red slots). Tap to pull out and reorder.", true);
+      } else {
+        if (basicsState.cuvClearFacing && basicsState.cuvWiped && basicsState.cuvZeroed) {
+          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Zeroed (Assisted)" : "Blank Ready ✓", "ok", t.why, false);
+        } else {
+          const errs = [];
+          if (!basicsState.cuvClearFacing) errs.push("rotate clear walls to beam");
+          if (!basicsState.cuvWiped) errs.push("wipe fingerprints");
+          if (!basicsState.cuvZeroed) errs.push("zero the blank");
+          awardBasicsAttempt("equipment", false, "Not Ready", "warn", "Still needed: <strong>" + errs.join(", ") + "</strong>.", true);
+        }
+      }
+    }
   }
 
   function setupBasicsLab() {
@@ -848,10 +1266,11 @@
       if (sub === "glassware") startNewGlasswareTask();
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
+      else if (sub === "equipment") startNewEquipmentTask();
     });
     onEl("basicsHintBtn", "click", function() {
       const sub = vlabState.basicsSub || "glassware";
-      const task = sub === "glassware" ? basicsState.currentTask : (sub === "safety" ? basicsState.safetyTask : basicsState.sdsTask);
+      const task = sub === "glassware" ? basicsState.currentTask : (sub === "safety" ? basicsState.safetyTask : (sub === "sds" ? basicsState.sdsTask : basicsState.equipTask));
       if (!task) return;
       basicsState.usedHint = true;
       basicsState.lastResult = { badge: "Hint Used", cls: "warn", detail: task.hint };
@@ -883,6 +1302,50 @@
     });
     onEl("basicsEyeSlider", "input", function(e) {
       basicsState.eyeOffset = parseFloat(e.target.value) || 0;
+      renderBasicsLab();
+    });
+    onEl("basicsBalBoatBtn", "click", function() { basicsState.balHasBoat = true; renderBasicsLab(); });
+    onEl("basicsBalTareBtn", "click", function() {
+      if (!basicsState.balHasBoat) return;
+      basicsState.balTared = true;
+      basicsState.balSampleMass = 0;
+      renderBasicsLab();
+    });
+    onEl("basicsBalDoorBtn", "click", function() {
+      basicsState.balDoorClosed = !basicsState.balDoorClosed;
+      renderBasicsLab();
+    });
+    document.querySelectorAll("[data-scoop]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat first", true); return; }
+        const delta = parseFloat(btn.dataset.scoop) || 0;
+        basicsState.balSampleMass = Math.max(0, +(basicsState.balSampleMass + delta).toFixed(4));
+        renderBasicsLab();
+      });
+    });
+    onEl("basicsBalReadInput", "keydown", function(e) {
+      if (e.key === "Enter") { e.preventDefault(); handleBasicsSubmit(); }
+    });
+    document.querySelectorAll("[data-pip-choice]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        basicsState.pipSelected = btn.dataset.pipChoice;
+        const pm = BASICS_PIPETTES[basicsState.pipSelected];
+        basicsState.pipDialVal = Math.max(pm.min, Math.min(pm.max, basicsState.pipDialVal));
+        renderBasicsLab();
+      });
+    });
+    onEl("basicsPipDialInput", "input", function(e) {
+      const val = parseFloat(e.target.value);
+      if (Number.isFinite(val)) { basicsState.pipDialVal = val; renderBasicsLab(); }
+    });
+    onEl("basicsCuvRotateBtn", "click", function() { basicsState.cuvClearFacing = !basicsState.cuvClearFacing; renderBasicsLab(); });
+    onEl("basicsCuvWipeBtn", "click", function() { basicsState.cuvWiped = true; renderBasicsLab(); });
+    onEl("basicsCuvZeroBtn", "click", function() {
+      if (!basicsState.cuvClearFacing || !basicsState.cuvWiped) {
+        showPhotonToast("Align clear walls & wipe fingerprints before zeroing!", true);
+        return;
+      }
+      basicsState.cuvZeroed = true;
       renderBasicsLab();
     });
   }
