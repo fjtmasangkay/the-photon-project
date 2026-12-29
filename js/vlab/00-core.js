@@ -77,6 +77,16 @@
     btn.innerHTML = isOpen ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
   }
 
+  function setChromMoreExpanded(isOpen) {
+    const wrap = document.getElementById("chromMoreWrap");
+    const btn = document.getElementById("chromMoreToggleBtn");
+    if (!wrap || !btn) return;
+    wrap.classList.toggle("expanded", Boolean(isOpen));
+    btn.setAttribute("aria-expanded", String(Boolean(isOpen)));
+    btn.title = isOpen ? "Hide extra chromatography controls" : "Show more chromatography controls";
+    btn.innerHTML = isOpen ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
+  }
+
   function syncPrecipMethodUi() {
     const mEl = document.getElementById("titPrecipMethod");
     if (!mEl) return;
@@ -299,6 +309,7 @@
         const p = document.getElementById("chromPanel-" + id);
         if (p) p.style.display = id === targetChrom ? "block" : "none";
       });
+      if (targetChrom === "tlc_hplc") setChromMoreExpanded(false);
     } else if (labId === "biomolecules") {
       const targetBio = subId || vlabState.bioSub || "carbs";
       vlabState.bioSub = targetBio;
