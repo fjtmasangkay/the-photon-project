@@ -43,7 +43,8 @@
     _lastTitReadoutHtml: "",
     _lastTitEqHtml: "",
     _lastTitConceptKey: "",
-    _lastTitChKey: ""
+    _lastTitChKey: "",
+    exportFormat: "png"
   };
 
   function getTitrationMaxV(vEq) {
@@ -814,25 +815,29 @@
     if (pinGroup) pinGroup.style.display = isVizView ? "none" : "";
 
     const isCompChem = vlabState.active === "emerging" && vlabState.emSub === "compchem";
-    const expSel = document.getElementById("vlabExportFormatSelect");
-    const csvOpt = expSel?.querySelector('option[value="csv"]');
-    const xyzOpt = expSel?.querySelector('option[value="xyz"]');
-    const xyzTrajOpt = expSel?.querySelector('option[value="xyz_traj"]');
-    if (csvOpt) {
-      csvOpt.disabled = isVizView;
-      csvOpt.hidden = isVizView;
+    const fmtMeta = {
+      png:      { short: "PNG",   tip: "Download PNG (Plot)" },
+      csv:      { short: "CSV",   tip: "Download CSV (Data)" },
+      xyz:      { short: "XYZ",   tip: "Download XYZ (3D Coords)" },
+      xyz_traj: { short: "Traj.", tip: "Download XYZ (Trajectory)" }
+    };
+    const expMenu = document.getElementById("vlabExportMenu");
+    if ((vlabState.exportFormat === "csv" && isVizView) || ((vlabState.exportFormat === "xyz" || vlabState.exportFormat === "xyz_traj") && !isCompChem)) {
+      vlabState.exportFormat = "png";
     }
-    [xyzOpt, xyzTrajOpt].forEach(function(opt) {
-      if (opt) {
-        opt.disabled = !isCompChem;
-        opt.hidden = !isCompChem;
-      }
-    });
-    if (expSel) {
-      if ((expSel.value === "csv" && isVizView) || ((expSel.value === "xyz" || expSel.value === "xyz_traj") && !isCompChem)) {
-        expSel.value = "png";
-      }
+    if (expMenu) {
+      expMenu.querySelectorAll("[data-vlab-export]").forEach(function(item) {
+        const val = item.dataset.vlabExport;
+        const visible = val === "png" || (val === "csv" && !isVizView) || ((val === "xyz" || val === "xyz_traj") && isCompChem);
+        item.style.display = visible ? "" : "none";
+        item.classList.toggle("active", val === vlabState.exportFormat);
+      });
     }
+    const metaFmt = fmtMeta[vlabState.exportFormat] || fmtMeta.png;
+    const expLbl = document.getElementById("vlabExportLabel");
+    const expBtn = document.getElementById("vlabExportBtn");
+    if (expLbl) expLbl.textContent = metaFmt.short;
+    if (expBtn) expBtn.title = metaFmt.tip;
   }
 
   function syncVlabEqExpandUi() {
