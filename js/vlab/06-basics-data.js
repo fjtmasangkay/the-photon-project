@@ -7,8 +7,8 @@
     { key: "safety",    label: "Safety",     title: "Safety & Waste",        live: true,  clearTarget: 3 },
     { key: "sds",       label: "SDS",        title: "SDS Detective",         live: true,  clearTarget: 3 },
     { key: "equipment", label: "Equipment",  title: "Balance & Pipette",     live: true,  clearTarget: 3 },
-    { key: "stats",     label: "Stats",      title: "Stats & QC",            live: false, clearTarget: 3 },
-    { key: "notebook",  label: "Notebook",   title: "Lab Notebook",          live: false, clearTarget: 3 }
+    { key: "stats",     label: "Stats",      title: "Stats & QC",            live: true,  clearTarget: 6 },
+    { key: "notebook",  label: "Notebook",   title: "Lab Notebook",          live: true,  clearTarget: 3 }
   ];
 
   const GLASSWARE_SPECS = [
@@ -343,4 +343,85 @@
     { id: "blot1",  text: "Gently blot (never wipe!) bulb with lint-free tissue" },
     { id: "buf7",   text: "Immerse in pH 7.00 neutral buffer & calibrate offset" },
     { id: "rinse2", text: "Rinse & blot, then calibrate slope in pH 4.00 / 10.00 buffer" }
+  ];
+
+/* ================= STATS & QC + LAB NOTEBOOK DATA ================= */
+  const DIXON_Q_CRIT_95 = { 3: 0.970, 4: 0.829, 5: 0.710, 6: 0.625, 7: 0.568, 8: 0.526 };
+  const GRUBBS_G_CRIT_95 = { 4: 1.481, 5: 1.715, 6: 1.887, 7: 2.020, 8: 2.126 };
+  const CHAUVENET_CRIT = { 4: 1.54, 5: 1.65, 6: 1.73, 7: 1.80, 8: 1.86 };
+
+  const BASICS_ERROR_SCENARIOS = [
+    {
+      text: "An analytical balance has an unzeroed tare offset of +0.0142 g, making every single weighing read 0.0142 g too high.",
+      kind: "systematic",
+      pattern: "high_bias",
+      why: "A constant offset shifts all replicates in the same direction—that is a systematic (determinate) error affecting accuracy."
+    },
+    {
+      text: "A student reads a burette consistently from above eye level during every replicate titration.",
+      kind: "systematic",
+      pattern: "high_bias",
+      why: "Consistent parallax shifts every reading monotonically high on a downward-reading burette (systematic error)."
+    },
+    {
+      text: "Four replicate pipettings scatter unpredictably as 24.98, 25.03, 24.97, and 25.02 mL around the 25.00 mL mark due to tiny temperature & meniscus fluctuations.",
+      kind: "random",
+      pattern: "scattered",
+      why: "Unpredictable symmetric scatter around the true mean is random (indeterminate) error affecting precision."
+    },
+    {
+      text: "Air drafts wobble the last digit of a 4-decimal balance symmetrically ±0.0008 g across five repeated weighings.",
+      kind: "random",
+      pattern: "scattered",
+      why: "Symmetrical, unrepeatable fluctuations indicate random error; close the draft shield to minimize it."
+    },
+    {
+      text: "In five titrations (24.12, 24.15, 24.10, 24.14, 28.90 mL), the analyst accidentally forgot to rinse a dirty funnel and overshot one endpoint badly.",
+      kind: "gross",
+      pattern: "outlier",
+      why: "A severe, isolated blunder from faulty execution (spilling/overshooting/dirty glassware) is a gross error."
+    },
+    {
+      text: "A sample droplet splashes out of the volumetric flask during swirling, yielding one absorbance reading 40% below all other replicates.",
+      kind: "gross",
+      pattern: "outlier",
+      why: "Loss of sample during transfer is a classic gross error—document it and investigate before discarding."
+    }
+  ];
+
+  const BASICS_NOTEBOOK_TEMPLATES = [
+    {
+      title: "Standardization of 0.10 M NaOH vs. KHP",
+      prompt: "Tap the <strong>4 documentation errors</strong> directly on the notebook sheet, then type the properly rounded reported molarity.",
+      reportLabel: "Reported [NaOH] (M, round to uncertainty)",
+      targetReport: "0.0984 ± 0.0003",
+      altReports: ["0.0984±0.0003", "0.0984"],
+      why: "Lab notebooks require permanent ink, date & initials, single-line strike-throughs (no white-out), units on every entry, and properly rounded uncertainty (0.0984 ± 0.0003 M).",
+      lines: [
+        { id: "l1", text: "Experiment: Standardization of NaOH (Trial Set A)", bad: false },
+        { id: "l2", text: "Date / Analyst: [blank]   (temp: 23.0 °C)", bad: true, reason: "Missing date and analyst initials." },
+        { id: "l3", text: "Written in erasable pencil so mistakes can be fixed cleanly.", bad: true, reason: "Use permanent waterproof ink—never erasable pencil." },
+        { id: "l4", text: "Mass of KHP (dried 110 °C, 2 h): 0.5021 g", bad: false },
+        { id: "l5", text: "Endpoint volume: 24.98   (covered previous value with white-out)", bad: true, reason: "No white-out & missing unit (mL)! Use a single-line strike-through + initials + date." },
+        { id: "l6", text: "Mean [NaOH] (n = 4): 0.09841273 M, s = 0.00062 M, U(k=2) = 0.00031 M", bad: true, reason: "Excess calculator digits! Round uncertainty to 1 sig fig and match decimals: 0.0984 ± 0.0003 M." },
+        { id: "l7", text: "Indicator: Phenolphthalein (2 drops), faint pink held 30 s.", bad: false }
+      ]
+    },
+    {
+      title: "Gravimetric Moisture in Rice Flour",
+      prompt: "Tap the <strong>4 documentation errors</strong> on the notebook sheet, then type the properly rounded % moisture.",
+      reportLabel: "Reported % Moisture (round to uncertainty)",
+      targetReport: "11.2 ± 0.2",
+      altReports: ["11.2±0.2", "11.2"],
+      why: "Record real units, cross out mistakes with one neat line + initials/date, log blank/drying conditions, and report uncertainty matching the final decimal place (11.2 ± 0.2%).",
+      lines: [
+        { id: "n1", text: "2026-11-18  •  Analyst: J. Reyes  •  Oven: 105 °C", bad: false },
+        { id: "n2", text: "Crucible tare mass: 21.4520", bad: true, reason: "Missing mass unit (g)!" },
+        { id: "n3", text: "Sample mass: 2.0014 g (scribbled completely black over old number)", bad: true, reason: "Never scribble out data! Use a single-line strike-through so the original stays legible." },
+        { id: "n4", text: "Cooling: 30 min in desiccator with fresh blue silica gel.", bad: false },
+        { id: "n5", text: "Recorded data later on a sticky note before copying here.", bad: true, reason: "Always record raw data directly and contemporaneously in the bound notebook." },
+        { id: "n6", text: "Final % moisture: 11.23841%, U(k=2) = 0.18% (n = 3)", bad: true, reason: "Round U to 0.2% and match mean to tenths: 11.2 ± 0.2%." },
+        { id: "n7", text: "Constant weight verified (Δm ≤ 0.0005 g between weighings).", bad: false }
+      ]
+    }
   ];
