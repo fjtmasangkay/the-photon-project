@@ -10,7 +10,8 @@
     touchLock: "auto",
     textScale: "md",
     showRecent: false,
-    showNews: false
+    showNews: false,
+    showEqPill: false
   };
   let photonSettings = Object.assign({}, DEFAULT_PHOTON_SETTINGS);
 
@@ -46,6 +47,20 @@
     const cbNews = document.getElementById("setShowNews");
     if (cbRecent) cbRecent.checked = Boolean(photonSettings.showRecent);
     if (cbNews) cbNews.checked = Boolean(photonSettings.showNews);
+    const cbEq = document.getElementById("setShowEqPill");
+    if (cbEq) cbEq.checked = Boolean(photonSettings.showEqPill);
+    if (!photonSettings.showEqPill) {
+      const eqBtn = document.getElementById("vlabEqBtn");
+      const eqPop = document.getElementById("vlabEqPopover");
+      if (eqBtn) {
+        eqBtn.classList.remove("visible", "open");
+        eqBtn.setAttribute("aria-expanded", "false");
+      }
+      if (eqPop) eqPop.classList.remove("open");
+    } else if (typeof renderActiveVLab === "function" && document.getElementById("view-labs")?.classList.contains("active")) {
+      vlabState.lastDomSyncMs = 0;
+      renderActiveVLab();
+    }
 
     const rrlSel = document.getElementById("rrlCiteStyle");
     if (rrlSel && photonSettings.rrlStyle && rrlSel.value !== photonSettings.rrlStyle) {
@@ -100,6 +115,7 @@
       document.getElementById("setTextScale").value = photonSettings.textScale;
       document.getElementById("setShowRecent").checked = Boolean(photonSettings.showRecent);
       document.getElementById("setShowNews").checked = Boolean(photonSettings.showNews);
+      document.getElementById("setShowEqPill").checked = Boolean(photonSettings.showEqPill);
 
       const clearSel = document.getElementById("setClearTarget");
       if (clearSel) {
@@ -156,6 +172,7 @@
     onEl("setTextScale", "change", function(e) { photonSettings.textScale = e.target.value; savePhotonSettings(); applyPhotonSettings(); flashStatus("Saved"); });
     onEl("setShowRecent", "change", function(e) { photonSettings.showRecent = Boolean(e.target.checked); savePhotonSettings(); applyPhotonSettings(); });
     onEl("setShowNews", "change", function(e) { photonSettings.showNews = Boolean(e.target.checked); savePhotonSettings(); applyPhotonSettings(); });
+    onEl("setShowEqPill", "change", function(e) { photonSettings.showEqPill = Boolean(e.target.checked); savePhotonSettings(); applyPhotonSettings(); });
 
     onEl("setExportBtn", "click", function() {
       const backup = {
