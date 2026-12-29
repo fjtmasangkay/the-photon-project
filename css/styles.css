@@ -3669,7 +3669,8 @@
   }
 
   .org-toolbar .ui-icon,
-  #molExportMenuBtn svg {
+  #molExportMenuBtn svg,
+  #vlabExportMenuBtn svg {
     width: 11px;
     height: 11px;
     stroke-width: 2.3;
@@ -5242,7 +5243,8 @@
     }
   }
 
-  #molExportWrap .mol-export-group {
+  #molExportWrap .mol-export-group,
+  #vlabExportWrap .mol-export-group {
     height: 32px;
     min-height: 32px;
   }
