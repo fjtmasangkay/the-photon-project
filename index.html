@@ -5202,9 +5202,25 @@
             <span id="vlabHubLabel-analytical">Analytical: Titration</span> ▾
           </button>
           <div class="subtab-dropdown-menu" id="vlabHubMenu-analytical" role="menu">
-            <button type="button" class="subtab-dropdown-item active" data-vlab="titration" role="menuitem">
-              <span>Titration</span><span style="font-size:0.68rem;opacity:0.75;">Acid–Base</span>
-            </button>
+            <div class="subtab-flyout-group" id="vlabFlyout-tit">
+              <button type="button" class="subtab-dropdown-item subtab-flyout-trigger has-active" data-flyout-target="tit" aria-expanded="false" role="menuitem">
+                <span>Titration</span><span style="font-size:0.68rem;opacity:0.75;">Acid / EDTA / Ag⁺ / Redox ▸</span>
+              </button>
+              <div class="subtab-flyout-menu" role="menu">
+                <button type="button" class="subtab-dropdown-item active" data-vlab="titration" data-vlab-sub="acidbase" role="menuitem">
+                  <span>Acid–Base</span><span style="font-size:0.68rem;opacity:0.75;">Neutralization</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="titration" data-vlab-sub="complex" role="menuitem">
+                  <span>Complexometric</span><span style="font-size:0.68rem;opacity:0.75;">EDTA / pM</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="titration" data-vlab-sub="precip" role="menuitem">
+                  <span>Precipitation</span><span style="font-size:0.68rem;opacity:0.75;">Ag⁺ / pAg</span>
+                </button>
+                <button type="button" class="subtab-dropdown-item" data-vlab="titration" data-vlab-sub="redox" role="menuitem">
+                  <span>Redox</span><span style="font-size:0.68rem;opacity:0.75;">KMnO₄ / I₃⁻</span>
+                </button>
+              </div>
+            </div>
             <div class="subtab-flyout-group" id="vlabFlyout-spec">
               <button type="button" class="subtab-dropdown-item subtab-flyout-trigger" data-flyout-target="spec" aria-expanded="false" role="menuitem">
                 <span>Spectroscopy</span><span style="font-size:0.68rem;opacity:0.75;">UV-Vis / IR / Raman ▸</span>
@@ -5415,43 +5431,96 @@
         <aside class="org-sidebar">
           <!-- Lab 1: Titration -->
           <div id="vlabControls-titration">
-            <h4 style="margin-bottom:10px;font-size:0.95rem;">Titration Controls</h4>
-            <div class="field-row">
-              <div class="field-group">
-                <label for="titAcidType">Analyte Acid</label>
-                <select id="titAcidType" class="input-box">
-                  <option value="strong">Strong Acid (HCl)</option>
-                  <option value="acetic" selected>Acetic Acid (pKₐ 4.76)</option>
-                  <option value="formic">Formic Acid (pKₐ 3.75)</option>
-                  <option value="ammonium">Ammonium (pKₐ 9.25)</option>
-                </select>
+            <h4 id="titSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Acid–Base Titration</h4>
+
+            <div id="titPanel-acidbase">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="titAcidType">Analyte Acid</label>
+                  <select id="titAcidType" class="input-box">
+                    <option value="strong">Strong Acid (HCl)</option>
+                    <option value="acetic" selected>Acetic Acid (pKₐ 4.76)</option>
+                    <option value="formic">Formic Acid (pKₐ 3.75)</option>
+                    <option value="ammonium">Ammonium (pKₐ 9.25)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="titIndicator">Indicator</label>
+                  <select id="titIndicator" class="input-box">
+                    <option value="phenolphthalein" selected>Phenolphthalein</option>
+                    <option value="bromothymol">Bromothymol Blue</option>
+                    <option value="methylorange">Methyl Orange</option>
+                  </select>
+                </div>
               </div>
-              <div class="field-group">
-                <label for="titIndicator">Indicator</label>
-                <select id="titIndicator" class="input-box">
-                  <option value="phenolphthalein" selected>Phenolphthalein</option>
-                  <option value="bromothymol">Bromothymol Blue</option>
-                  <option value="methylorange">Methyl Orange</option>
-                </select>
+              <div class="slider-group">
+                <div class="slider-header"><span>Analyte Conc. (M)</span><input type="number" id="titCaNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
+                <input type="range" id="titCa" min="0.02" max="0.25" step="0.01" value="0.10">
+              </div>
+              <div class="field-row" style="align-items:center;margin-bottom:10px;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="titVaNum">Analyte Vol. (mL)</label>
+                  <input type="number" id="titVaNum" class="input-box mono" min="5" max="100" step="1" value="25">
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
+                  <input type="checkbox" id="titShowDeriv"> Show ΔpH/ΔV
+                </label>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Titrant NaOH (M)</span><input type="number" id="titCbNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
+                <input type="range" id="titCb" min="0.05" max="0.25" step="0.01" value="0.10">
               </div>
             </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Analyte Conc. (M)</span><input type="number" id="titCaNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
-              <input type="range" id="titCa" min="0.02" max="0.25" step="0.01" value="0.10">
-            </div>
-            <div class="field-row" style="align-items:center;margin-bottom:10px;">
-              <div class="field-group" style="margin-bottom:0;">
-                <label for="titVaNum">Analyte Vol. (mL)</label>
-                <input type="number" id="titVaNum" class="input-box mono" min="5" max="100" step="1" value="25">
+
+            <div id="titPanel-complex" style="display:none;">
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="titEdtaMetal">Metal Analyte</label>
+                  <select id="titEdtaMetal" class="input-box">
+                    <option value="ca">Ca²⁺ (log K_f 10.65)</option>
+                    <option value="mg" selected>Mg²⁺ (log K_f 8.79)</option>
+                    <option value="hardness">Hardness (Ca²⁺/Mg²⁺)</option>
+                    <option value="zn">Zn²⁺ (log K_f 16.50)</option>
+                    <option value="cu">Cu²⁺ (log K_f 18.80)</option>
+                    <option value="fe3">Fe³⁺ (log K_f 25.10)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="titEdtaInd">Indicator</label>
+                  <select id="titEdtaInd" class="input-box">
+                    <option value="ebt" selected>Eriochrome Black T</option>
+                    <option value="calmagite">Calmagite</option>
+                    <option value="murexide">Murexide (Ca²⁺)</option>
+                    <option value="xylenol">Xylenol Orange</option>
+                  </select>
+                </div>
               </div>
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
-                <input type="checkbox" id="titShowDeriv"> Show ΔpH/ΔV
-              </label>
+              <div class="slider-group">
+                <div class="slider-header"><span>Buffer pH (controls α<sub>Y⁴⁻</sub>)</span><input type="number" id="titEdtaPhNum" class="num-inline" min="2.0" max="12.0" step="0.1" value="10.0"></div>
+                <input type="range" id="titEdtaPh" min="2.0" max="12.0" step="0.1" value="10.0">
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Metal Conc. (M)</span><input type="number" id="titEdtaCmNum" class="num-inline" min="0.001" max="0.100" step="0.001" value="0.010"></div>
+                <input type="range" id="titEdtaCm" min="0.002" max="0.050" step="0.001" value="0.010">
+              </div>
+              <div class="field-row" style="align-items:center;margin-bottom:10px;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label for="titEdtaVmNum">Analyte Vol. (mL)</label>
+                  <input type="number" id="titEdtaVmNum" class="input-box mono" min="5" max="100" step="1" value="25">
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-top:16px;">
+                  <input type="checkbox" id="titEdtaShowDeriv"> Show ΔpM/ΔV
+                </label>
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Titrant EDTA (M)</span><input type="number" id="titEdtaCtNum" class="num-inline" min="0.001" max="0.100" step="0.001" value="0.010"></div>
+                <input type="range" id="titEdtaCt" min="0.002" max="0.050" step="0.001" value="0.010">
+              </div>
             </div>
-            <div class="slider-group">
-              <div class="slider-header"><span>Titrant NaOH (M)</span><input type="number" id="titCbNum" class="num-inline" min="0.01" max="1.00" step="0.01" value="0.10"></div>
-              <input type="range" id="titCb" min="0.05" max="0.25" step="0.01" value="0.10">
-            </div>
+
+            <div id="titPanel-precip" style="display:none;"></div>
+            <div id="titPanel-redox" style="display:none;"></div>
+            
             <div class="slider-group">
               <div class="slider-header"><span>Added Titrant (mL)</span><input type="number" id="titVolNum" class="num-inline" min="0" max="50" step="0.1" value="12.5"></div>
               <input type="range" id="titVol" min="0" max="50" step="0.2" value="12.5">
@@ -6915,6 +6984,7 @@
 <script src="./js/04-organic.js" defer></script>
 <script src="./js/vlab/00-core.js" defer></script>
 <script src="./js/vlab/01-titration-beer.js" defer></script>
+<script src="./js/vlab/01b-titration-modes.js" defer></script>
 <script src="./js/vlab/02-biomolecules-graph.js" defer></script>
 <script src="./js/vlab/03-env-soil-graph.js" defer></script>
 <script src="./js/vlab/04-chrom-phys-inorg.js" defer></script>
