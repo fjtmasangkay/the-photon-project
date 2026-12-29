@@ -5197,6 +5197,34 @@
   <section id="view-labs" class="view-section">
     <div class="container">
       <div class="subtab-bar" id="vlabTabs">
+        <div class="subtab-dropdown-wrap" id="vlabHubWrap-basics">
+          <button type="button" class="subtab-btn" id="vlabHubBtn-basics" data-vlab-hub="basics" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-basics">Basics</span> ▾
+          </button>
+          <div class="subtab-dropdown-menu" id="vlabHubMenu-basics" role="menu">
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="glassware" role="menuitem">
+              <span>Glassware &amp; Meniscus</span><span style="font-size:0.68rem;opacity:0.75;">Parallax &amp; SF</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="safety" role="menuitem">
+              <span>Safety &amp; Waste</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="sds" role="menuitem">
+              <span>SDS Detective</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="equipment" role="menuitem">
+              <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="stats" role="menuitem">
+              <span>Stats &amp; QC</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="notebook" role="menuitem">
+              <span>Lab Notebook</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="exam" role="menuitem">
+              <span>Practical Exam</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+            </button>
+          </div>
+        </div>
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-analytical">
           <button type="button" class="subtab-btn active" id="vlabHubBtn-analytical" data-vlab-hub="analytical" aria-haspopup="true" aria-expanded="false">
             <span id="vlabHubLabel-analytical">Analytical: Titration</span> ▾
@@ -5396,6 +5424,7 @@
           <div class="lab-visual-row">
             <div class="lab-canvas-box">
               <canvas id="labCanvas"></canvas>
+              <div id="basicsStage" class="basics-stage" style="display:none;"></div>
               <button type="button" id="vlabEqBtn" class="lab-eq-fab" title="Show Governing Equation" aria-label="Show Governing Equation" aria-expanded="false">fₓ</button>
               <div id="vlabEqPopover" class="lab-eq-popover" role="region" aria-label="Governing Equation">
                 <div class="lab-eq-pop-head">
@@ -5435,6 +5464,52 @@
         </div>
 
         <aside class="org-sidebar">
+          <div id="vlabControls-basics" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+              <h4 id="basicsSidebarHeading" style="font-size:0.95rem;">Glassware &amp; Meniscus</h4>
+              <button type="button" class="btn-small" id="basicsResetProgBtn" style="padding:2px 7px;font-size:0.68rem;">Reset</button>
+            </div>
+
+            <div id="basicsMasteryStrip" class="basics-badge-strip"></div>
+
+            <div id="basicsLiveControls">
+              <div id="basicsPromptText" class="basics-prompt"></div>
+
+              <div class="slider-group">
+                <div class="slider-header"><span>Eye Level (Parallax)</span><span id="basicsEyeLabel" class="mono" style="font-size:0.72rem;font-weight:700;">Above Eye Level</span></div>
+                <input type="range" id="basicsEyeSlider" min="-0.9" max="0.9" step="0.02" value="0.45">
+              </div>
+
+              <div id="basicsReadInputWrap" class="field-group">
+                <label for="basicsAnswerInput">Your Reading (mL, exact sig figs)</label>
+                <input type="text" id="basicsAnswerInput" class="input-box mono" inputmode="decimal" placeholder="e.g., 24.30" autocomplete="off">
+              </div>
+
+              <div id="basicsFillControlsWrap" style="display:none;margin-bottom:12px;">
+                <div class="slider-group" style="margin-bottom:6px;">
+                  <div class="slider-header"><span>Fill Flask (Squeeze Bottle)</span></div>
+                  <input type="range" id="basicsFillSlider" min="0" max="100" step="0.2" value="25">
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="secondary-btn" id="basicsAddDropBtn" style="flex:1;">+ Drop</button>
+                  <button type="button" class="secondary-btn" id="basicsDumpBtn">Dump &amp; Retry</button>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:6px;margin-bottom:12px;">
+                <button type="button" class="primary-btn" id="basicsSubmitBtn" style="flex:1;">Check Answer</button>
+                <button type="button" class="secondary-btn" id="basicsHintBtn">Hint</button>
+                <button type="button" class="secondary-btn" id="basicsNextBtn">Skip</button>
+              </div>
+            </div>
+
+            <div id="basicsComingSoonBox" style="display:none;font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">
+              Switch back to <strong>Glassware &amp; Meniscus</strong> in the Basics dropdown to practice interactive meniscus reading and volumetric flask alignment.
+            </div>
+
+            <div class="result-banner" id="basicsReadout" style="margin-top:0;"></div>
+          </div>
+          
           <!-- Lab 1: Titration -->
           <div id="vlabControls-titration">
             <h4 id="titSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Acid–Base Titration</h4>
@@ -7130,6 +7205,8 @@
 <script src="./js/vlab/03-env-soil-graph.js" defer></script>
 <script src="./js/vlab/04-chrom-phys-inorg.js" defer></script>
 <script src="./js/vlab/05-emerging-and-viz.js" defer></script>
+<script src="./js/vlab/06-basics-data.js" defer></script>
+<script src="./js/vlab/06b-basics-lab.js" defer></script>
 <script src="./js/vlab/99-setup.js" defer></script>
 <script src="./js/06-init.js" defer></script>
 
