@@ -5366,16 +5366,22 @@
                 </button>
               </div>
 
-              <div class="mol-export-group" title="Export Plot or Data">
-                <select id="vlabExportFormatSelect" class="mol-export-select" aria-label="Virtual Lab Export Format">
-                  <option value="png" selected>PNG (Plot)</option>
-                  <option value="csv">CSV (Data)</option>
-                  <option value="xyz" hidden disabled>XYZ (3D Coords)</option>
-                  <option value="xyz_traj" hidden disabled>XYZ (Trajectory)</option>
-                </select>
-                <button type="button" class="tool-chip" id="vlabExportBtn" style="border:none;border-radius:0;min-height:28px;padding:3px 7px;" title="Download Selected Format">
-                  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                </button>
+              <div class="subtab-dropdown-wrap" id="vlabExportWrap">
+                <div class="mol-export-group" title="Export Plot or Data">
+                  <button type="button" class="tool-chip" id="vlabExportMenuBtn" style="border:none;border-radius:0;padding:0 7px;height:100%;min-height:0;" aria-haspopup="true" aria-expanded="false" title="Choose Export Format">
+                    <span id="vlabExportLabel">PNG</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <button type="button" class="tool-chip" id="vlabExportBtn" style="border:none;border-left:1px solid var(--border-color);border-radius:0;height:100%;min-height:0;padding:0 7px;" title="Download PNG (Plot)" aria-label="Download Selected Format">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                </div>
+                <div class="subtab-dropdown-menu" id="vlabExportMenu" style="left:auto;right:0;min-width:168px;" role="menu">
+                  <button type="button" class="subtab-dropdown-item active" data-vlab-export="png" role="menuitem">PNG • Plot</button>
+                  <button type="button" class="subtab-dropdown-item" data-vlab-export="csv" role="menuitem">CSV • Data</button>
+                  <button type="button" class="subtab-dropdown-item" data-vlab-export="xyz" role="menuitem" style="display:none;">XYZ • 3D Coords</button>
+                  <button type="button" class="subtab-dropdown-item" data-vlab-export="xyz_traj" role="menuitem" style="display:none;">XYZ • Trajectory</button>
+                </div>
               </div>
               <div class="org-tool-group" id="vlabVizPlayWrap" style="display:none;" title="Play / Pause Visualization">
                 <button type="button" class="tool-chip" id="vlabVizPlayBtn" title="Pause Visualization" aria-label="Play or Pause Visualization" style="padding:0 7px;"></button>
@@ -5650,7 +5656,7 @@
               <button type="button" class="btn-small" id="titSnapEqBtn" style="flex:1;" title="Jump directly to equivalence point Veq">Jump to Veq</button>
             </div>
             <div style="display:flex;gap:6px;margin-bottom:10px;">
-              <button type="button" class="primary-btn" id="realTitrationBtn" style="flex:1;">▶ Real Titration</button>
+              <button type="button" class="primary-btn" id="realTitrationBtn" style="flex:1;">▶ Run Titration</button>
               <button type="button" class="secondary-btn" id="dripTitrationBtn">+0.5 mL</button>
               <button type="button" class="secondary-btn" id="resetTitrationBtn">Reset</button>
             </div>
