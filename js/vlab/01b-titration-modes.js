@@ -143,7 +143,7 @@
       stageLabel = "Excess EDTA (Past Eq.)";
     }
 
-    const eqBadge = '<span class="lab-status-pill ' + stageCls + '">' + stageLabel + "</span>";
+    const eqBadge = '<span class="lab-status-pill ' + stageCls + '"><span>' + stageLabel + "</span></span>";
     document.getElementById("titReadout").innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
         '<span class="res-metric-label" style="margin:0;">Complexation</span>' + eqBadge +
@@ -476,7 +476,7 @@ const PRECIP_HALIDES = {
       ct = Math.max(0.002, parseFloat(document.getElementById("titRedoxCtNum")?.value) || 0.01);
       const a = KMNO4_ANALYTES[analyteKey] || KMNO4_ANALYTES.fe2;
       vEq = (a.n * ca * va) / (5 * ct);
-      minY = analyteKey === "oxalate" ? -0.8 : 0.2;
+      minY = analyteKey === "oxalate" ? -0.8 : 0.0;
       maxY = 1.8;
       const e0A = (analyteKey === "fe2" && useH3po4) ? a.e0Mask : (a.e0 + a.phSlope * ph);
       const e0Mn = 1.507 - 0.09466 * ph;
@@ -516,7 +516,7 @@ const PRECIP_HALIDES = {
       ct = Math.max(0.005, parseFloat(document.getElementById("titRedoxIodoCtNum")?.value) || 0.02);
       const a = IODO_ANALYTES[analyteKey] || IODO_ANALYTES.i3;
       vEq = (a.nEq * ca * va) / ct;
-      minY = -0.1;
+      minY = 0.0;
       maxY = 0.8;
       const f = v / Math.max(1e-6, vEq);
       const curE = computeRedoxPotential("iodo", analyteKey, 0, false, v, vEq);
@@ -526,7 +526,7 @@ const PRECIP_HALIDES = {
         flaskCol = "rgba(226, 232, 240, 0.38)";
       } else if (starch === "early") {
         flaskCol = f < 0.92 ? "rgba(30, 27, 75, 0.90)" : "rgba(55, 48, 163, 0.72)";
-      } else if (starch === "auto" && f >= 0.85) {
+      } else if (starch === "auto" && f >= 0.90) {
         flaskCol = "rgba(30, 27, 75, 0.92)";
       } else if (f >= 0.70) {
         flaskCol = f >= 0.90 ? "rgba(254, 249, 195, 0.62)" : "rgba(250, 204, 21, 0.54)";
@@ -543,16 +543,16 @@ const PRECIP_HALIDES = {
       };
       if (vEq > 50) { stageLabel = "Vₑq > 50 mL (Refill Burette)"; stageCls = "bad"; }
       else if (starch === "early") { stageLabel = "Starch Early — Trapping Risk"; stageCls = "bad"; }
-      else if (starch === "none" && f > 0.85 && f < 1.0) { stageLabel = "Add Starch (Faint Yellow)"; stageCls = "warn"; }
+      else if (starch === "none" && f >= 0.90 && f < 1.0) { stageLabel = "Add Starch (Faint Yellow)"; stageCls = "warn"; }
       else if (Math.abs(v - vEq) <= Math.max(0.15, vEq * 0.01)) { stageLabel = "Blue → Colorless ✓"; stageCls = "ok"; }
-      else if (f >= 0.85 && f < 1.0) { stageLabel = "Blue–Black Complex Active"; stageCls = "ok"; }
+      else if (f >= 0.90 && f < 1.0) { stageLabel = "Blue–Black Complex Active"; stageCls = "ok"; }
       else if (f > 1.0) { stageLabel = "Excess S₂O₃²⁻ (Colorless)"; stageCls = "ok"; }
       else stageLabel = "Excess I₃⁻ (Amber–Brown)";
 
       eqTop = "<strong>Iodometry:</strong> I₃⁻ + 2 S₂O₃²⁻ ⇌ 3 I⁻ + S₄O₆²⁻";
       eqExtra = "E°<sub>I₃⁻/I⁻</sub> = +0.54 V • E°<sub>S₄O₆²⁻/S₂O₃²⁻</sub> = +0.08 V • E<sub>eq</sub> = +0.31 V • Vₐ = " + va.toFixed(0) + " mL";
       xLbl = "Added Na₂S₂O₃ Titrant (mL)";
-      legendNote = starch === "auto" ? "Starch added ~85% Vₑq" : (starch === "early" ? "⚠ Starch added at V=0" : "No starch");
+      legendNote = starch === "auto" ? "Starch added ~90% Vₑq" : (starch === "early" ? "⚠ Starch added at V=0" : "No starch");
     }
 
     const maxV = Math.max(50, Math.ceil((vEq * 1.35) / 10) * 10);
@@ -604,7 +604,7 @@ const PRECIP_HALIDES = {
       : "Starch traps I₃⁻ in an intense blue–black helical complex; wait until the dark amber solution fades to pale straw yellow (~85–90% Vₑq) before adding starch to prevent sluggish fading endpoints.";
 
     drawTitrationPlot(ctx, W, H, textColor, gridColor, {
-      minY: minY, maxY: maxY, yStep: 0.4, maxV: maxV,
+      minY: minY, maxY: maxY, yStep: mode === "iodo" ? 0.2 : (analyteKey === "oxalate" ? 0.4 : 0.3), maxV: maxV,
       curV: v, curY: curE,
       evalAt: function(vol) { return computeRedoxPotential(mode, analyteKey, ph, useH3po4, vol, vEq); },
       bands: bands,
