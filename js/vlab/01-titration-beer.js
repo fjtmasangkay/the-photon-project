@@ -69,18 +69,18 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
         '<span class="res-metric-label" style="margin:0;">Titration Status</span>' + epBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + '</div><div class="res-metric-sub">Analyte V<sub>a</sub> = ' + va.toFixed(0) + " mL</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + ' mL</div><div class="res-metric-sub">pH ' + eqPH.toFixed(2) + " at eq.</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
       "</div>";
     
     const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
     if (acidType === "strong") {
       const remPct = Math.max(0, ((ca * va - cb * vb) / (ca * va)) * 100);
-      setLabDynamicEq("<span><strong>Reaction:</strong> H<sub>3</sub>O<sup>+</sup> + OH<sup>−</sup> → 2 H<sub>2</sub>O</span><span class='mono'>" + (vb < vEq ? (remPct.toFixed(0) + "% H⁺ unneutralized") : "Excess OH⁻") + "</span>");
+      setLabDynamicEq("<span><strong>Reaction:</strong> H<sub>3</sub>O<sup>+</sup> + OH<sup>−</sup> → 2 H<sub>2</sub>O</span><span class='mono'>" + (vb < vEq ? (remPct.toFixed(0) + "% H⁺ left") : "Excess OH⁻") + " • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>");
     } else {
       const fA = Math.min(1, Math.max(0, vb / vEq));
       const fHA = 1 - fA;
-      setLabDynamicEq("<span><strong>Buffer Eq.:</strong> HA + OH<sup>−</sup> ⇌ A<sup>−</sup> + H<sub>2</sub>O (pK<sub>a</sub> " + pkaMap[acidType].toFixed(2) + ")</span><span class='mono'>[HA] " + (fHA * 100).toFixed(0) + "% : [A⁻] " + (fA * 100).toFixed(0) + "%</span>");
+      setLabDynamicEq("<span><strong>Buffer Eq.:</strong> HA + OH<sup>−</sup> ⇌ A<sup>−</sup> + H<sub>2</sub>O (pK<sub>a</sub> " + pkaMap[acidType].toFixed(2) + ")</span><span class='mono'>[HA] " + (fHA * 100).toFixed(0) + "% : [A⁻] " + (fA * 100).toFixed(0) + "% • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>");
     }
 
     setLabChallenge(
@@ -303,16 +303,13 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
         '<span class="res-metric-label" style="margin:0;">Calibration Quality</span>' + beerBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Computed Conc.</div><div class="res-metric-val">' + (hasUnk ? (belowBlank ? "&lt; 0 " + unit : unkConcOrig.toFixed(2) + " " + unit) : "—") + '</div>' +
-          (dilFactor > 1 && hasUnk && !belowBlank ? '<div class="res-metric-sub">Cuvette: ' + unkConcRaw.toFixed(2) + " " + unit + " (×" + dilFactor + ")</div>" : "") + "</div>" +
-        '<div class="res-metric"><div class="res-metric-label">R² / LOD &amp; LOQ</div><div class="res-metric-val">' + r2.toFixed(5) + '</div><div class="res-metric-sub">LOD ' + lod.toFixed(2) + " • LOQ " + loq.toFixed(2) + " " + unit + "</div></div>" +
-      "</div>" +
-      '<div class="res-note">Fit: <strong>A = ' + slope.toFixed(5) + "·C " + signStr + "</strong>" +
-        (unit !== "mg/L" ? " • ε ≈ " + formatLabNumberHtml(epsEst, 2) + " M⁻¹·cm⁻¹" : "") + "</div>";
-    
+        '<div class="res-metric"><div class="res-metric-label">Computed Conc.</div><div class="res-metric-val">' + (hasUnk ? (belowBlank ? "&lt; 0 " + unit : unkConcOrig.toFixed(2) + " " + unit) : "—") + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">R² / LOD &amp; LOQ</div><div class="res-metric-val">' + r2.toFixed(5) + "</div></div>" +
+      "</div>";
+        
     setLabDynamicEq(
       "<span><strong>Beer–Lambert:</strong> A = " + slope.toFixed(4) + "·C " + signStr + "</span>" +
-      '<span class="mono">b = ' + pathLen.toFixed(1) + " cm" + (unit !== "mg/L" ? " • ε ≈ " + formatLabNumberHtml(epsEst, 2) + " M⁻¹·cm⁻¹" : "") + "</span>"
+      '<span class="mono">b = ' + pathLen.toFixed(1) + " cm" + (unit !== "mg/L" ? " • ε ≈ " + formatLabNumberHtml(epsEst, 2) + " M⁻¹·cm⁻¹" : "") + " • LOD " + lod.toFixed(2) + " • LOQ " + loq.toFixed(2) + " " + unit + (dilFactor > 1 && hasUnk && !belowBlank ? " • Cuvette: " + unkConcRaw.toFixed(2) + " (×" + dilFactor + ")" : "") + "</span>"
     );
 
     setLabChallenge(
@@ -671,14 +668,14 @@ const VR_PRESETS = {
         '<span class="res-metric-label" style="margin:0;">Selection Rules</span>' + badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">IR vs. Raman Bands</div><div class="res-metric-val">' + (irOnlyCnt + bothCnt) + " / " + (ramOnlyCnt + bothCnt) + '</div><div class="res-metric-sub">Resolution: ' + d.resCm + " cm⁻¹</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">' + (vm === "antistokes" ? ("I_AS / I_S (" + asSampleWn + ")") : "Raman Laser (λ₀)") + '</div><div class="res-metric-val">' + (vm === "antistokes" ? (boltzPct.toFixed(1) + "%") : (d.laserNm + " nm")) + '</div><div class="res-metric-sub">' + (vm === "antistokes" ? ("T = " + d.tempK + " K") : ("Scatter: " + d.laserScale.toFixed(2) + "×" + (d.fluoro && d.laserNm === 532 ? " • Fluoro Bg" : ""))) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">IR vs. Raman Bands</div><div class="res-metric-val">' + (irOnlyCnt + bothCnt) + " / " + (ramOnlyCnt + bothCnt) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">' + (vm === "antistokes" ? ("I_AS / I_S (" + asSampleWn + ")") : "Raman Laser (λ₀)") + '</div><div class="res-metric-val">' + (vm === "antistokes" ? (boltzPct.toFixed(1) + "%") : (d.laserNm + " nm")) + "</div></div>" +
       "</div>" +
       '<div class="res-note">' + d.sample.note + "</div>";
 
     setLabDynamicEq(
       "<span><strong>IR:</strong> Δμ ≠ 0 &nbsp;|&nbsp; <strong>Raman:</strong> Δα ≠ 0 (I ∝ 1/λ₀⁴)</span>" +
-      '<span class="mono">I<sub>AS</sub>/I<sub>S</sub> = e<sup>−hcν̃/kT</sup></span>'
+      '<span class="mono">I<sub>AS</sub>/I<sub>S</sub> = e<sup>−hcν̃/kT</sup> • Res: ' + d.resCm + " cm⁻¹ • " + (vm === "antistokes" ? ("T = " + d.tempK + " K") : ("Scatter: " + d.laserScale.toFixed(2) + "×" + (d.fluoro && d.laserNm === 532 ? " • Fluoro Bg" : ""))) + "</span>"
     );
       
     setLabChallenge(
