@@ -1623,4 +1623,5 @@
       vlabState.lastDomSyncMs = 0;
       renderActiveVLab();
     });
+    if (typeof setupBasicsLab === "function") setupBasicsLab();
   }
