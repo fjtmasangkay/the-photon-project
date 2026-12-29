@@ -38,8 +38,6 @@
     lastBuretteOpts: null,
     lastTitCheck: null,
     _titCache: null,
-    _titCurVeq: 25,
-    _titCurHalfV: null,
     _lastTitReadoutHtml: "",
     _lastTitEqHtml: "",
     _lastTitConceptKey: "",
@@ -51,7 +49,7 @@
     return Math.max(50, Math.ceil((Math.max(1, vEq) * 1.35) / 10) * 10);
   }
 
-  function syncTitVolBounds(vEq, halfInfo) {
+  function syncTitVolBounds(vEq) {
     const maxV = getTitrationMaxV(vEq);
     const titVolEl = document.getElementById("titVol");
     const titVolNumEl = document.getElementById("titVolNum");
@@ -66,22 +64,17 @@
       if (titVolEl) titVolEl.value = String(maxV);
       if (titVolNumEl) titVolNumEl.value = maxV.toFixed(1);
     }
-
-    vlabState._titCurVeq = vEq;
-    vlabState._titCurHalfV = (halfInfo && Number.isFinite(halfInfo.v)) ? halfInfo.v : null;
-
-    const halfBtn = document.getElementById("titSnapHalfBtn");
-    const eqBtn = document.getElementById("titSnapEqBtn");
-    if (halfBtn) {
-      if (halfInfo && Number.isFinite(halfInfo.v)) {
-        halfBtn.style.display = "inline-flex";
-        if (halfBtn.textContent !== halfInfo.label) halfBtn.textContent = halfInfo.label;
-      } else {
-        halfBtn.style.display = "none";
-      }
-    }
-    if (eqBtn) eqBtn.disabled = !(vEq > 0 && Number.isFinite(vEq));
     return { maxV: maxV, v: v };
+  }
+
+  function setTitMoreExpanded(isOpen) {
+    const wrap = document.getElementById("titMoreWrap");
+    const btn = document.getElementById("titMoreToggleBtn");
+    if (!wrap || !btn) return;
+    wrap.classList.toggle("expanded", Boolean(isOpen));
+    btn.setAttribute("aria-expanded", String(Boolean(isOpen)));
+    btn.title = isOpen ? "Hide extra titration controls" : "Show more titration controls";
+    btn.innerHTML = isOpen ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
   }
 
   function syncPrecipMethodUi() {
@@ -289,6 +282,7 @@
       }
       syncPrecipMethodUi();
       syncRedoxMethodUi();
+      setTitMoreExpanded(false);
       const burSvg = document.getElementById("buretteSvg");
       if (burSvg) burSvg.dataset.built = "";
     } else if (labId === "beer") {
