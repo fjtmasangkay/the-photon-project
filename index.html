@@ -5199,11 +5199,11 @@
     <div class="container">
       <div class="subtab-bar" id="vlabTabs">
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-basics">
-          <button type="button" class="subtab-btn" id="vlabHubBtn-basics" data-vlab-hub="basics" aria-haspopup="true" aria-expanded="false">
-            <span id="vlabHubLabel-basics">Basics</span> ▾
+          <button type="button" class="subtab-btn active" id="vlabHubBtn-basics" data-vlab-hub="basics" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-basics">Basics: Glassware</span> ▾
           </button>
           <div class="subtab-dropdown-menu" id="vlabHubMenu-basics" role="menu">
-            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="glassware" role="menuitem">
+            <button type="button" class="subtab-dropdown-item active" data-vlab="basics" data-vlab-sub="glassware" role="menuitem">
               <span>Glassware &amp; Meniscus</span><span style="font-size:0.68rem;opacity:0.75;">Parallax &amp; SF</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="safety" role="menuitem">
@@ -5227,16 +5227,16 @@
           </div>
         </div>
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-analytical">
-          <button type="button" class="subtab-btn active" id="vlabHubBtn-analytical" data-vlab-hub="analytical" aria-haspopup="true" aria-expanded="false">
-            <span id="vlabHubLabel-analytical">Analytical: Titration</span> ▾
+          <button type="button" class="subtab-btn" id="vlabHubBtn-analytical" data-vlab-hub="analytical" aria-haspopup="true" aria-expanded="false">
+            <span id="vlabHubLabel-analytical">Analytical</span> ▾
           </button>
           <div class="subtab-dropdown-menu" id="vlabHubMenu-analytical" role="menu">
             <div class="subtab-flyout-group" id="vlabFlyout-tit">
-              <button type="button" class="subtab-dropdown-item subtab-flyout-trigger has-active" data-flyout-target="tit" aria-expanded="false" role="menuitem">
+              <button type="button" class="subtab-dropdown-item subtab-flyout-trigger" data-flyout-target="tit" aria-expanded="false" role="menuitem">
                 <span>Titration</span><span style="font-size:0.68rem;opacity:0.75;">Acid / EDTA / Ag⁺ / Redox ▸</span>
               </button>
               <div class="subtab-flyout-menu" role="menu">
-                <button type="button" class="subtab-dropdown-item active" data-vlab="titration" data-vlab-sub="acidbase" role="menuitem">
+                <button type="button" class="subtab-dropdown-item" data-vlab="titration" data-vlab-sub="acidbase" role="menuitem">
                   <span>Acid–Base</span><span style="font-size:0.68rem;opacity:0.75;">Neutralization</span>
                 </button>
                 <button type="button" class="subtab-dropdown-item" data-vlab="titration" data-vlab-sub="complex" role="menuitem">
@@ -5374,7 +5374,7 @@
       <div class="lab-grid">
         <div class="canvas-card">
           <div class="lab-graph-toolbar">
-            <span id="vlabPlotTitle" style="font-size:0.8rem;font-weight:800;color:var(--text-primary);" title="Scroll or pinch to zoom, drag when zoomed, or hover to inspect">Titration</span>
+            <span id="vlabPlotTitle" style="font-size:0.8rem;font-weight:800;color:var(--text-primary);" title="Scroll or pinch to zoom, drag when zoomed, or hover to inspect">Basics — Glassware &amp; Meniscus</span>
             <div class="lab-zoom-controls">
               <div class="org-tool-group" title="Viewport">
                 <button type="button" class="tool-chip" id="vlabZoomResetBtn" title="Reset View">
@@ -5424,8 +5424,8 @@
           </div>
           <div class="lab-visual-row">
             <div class="lab-canvas-box">
-              <canvas id="labCanvas"></canvas>
-              <div id="basicsStage" class="basics-stage" style="display:none;"></div>
+              <canvas id="labCanvas" style="display:none;"></canvas>
+              <div id="basicsStage" class="basics-stage" style="display:flex;"></div>
               <button type="button" id="vlabEqBtn" class="lab-eq-fab" title="Show Governing Equation" aria-label="Show Governing Equation" aria-expanded="false">fₓ</button>
               <div id="vlabEqPopover" class="lab-eq-popover" role="region" aria-label="Governing Equation">
                 <div class="lab-eq-pop-head">
@@ -5438,7 +5438,7 @@
                 <div id="vlabEqExtra" class="lab-eq-extra" style="display:none;"></div>
               </div>
             </div>
-            <div class="burette-box" id="buretteVisualBox">
+            <div class="burette-box" id="buretteVisualBox" style="display:none;">
               <div id="labVisualTitle" style="font-size:0.7rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;">BURETTE</div>
               <button type="button" id="buretteMagBtn" class="burette-mag-btn visible" title="Toggle Meniscus Magnifier" aria-label="Toggle Meniscus Magnifier" aria-pressed="false"></button>
               <div id="buretteMagPopover" class="burette-mag-popover" aria-live="polite">
@@ -5465,7 +5465,7 @@
         </div>
 
         <aside class="org-sidebar">
-          <div id="vlabControls-basics" style="display:none;">
+          <div id="vlabControls-basics">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
               <h4 id="basicsSidebarHeading" style="font-size:0.95rem;">Glassware &amp; Meniscus</h4>
               <button type="button" class="btn-small" id="basicsResetProgBtn" style="padding:2px 7px;font-size:0.68rem;">Reset</button>
@@ -5621,7 +5621,7 @@
           </div>
           
           <!-- Lab 1: Titration -->
-          <div id="vlabControls-titration">
+          <div id="vlabControls-titration" style="display:none;">
             <h4 id="titSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Acid–Base Titration</h4>
 
             <div style="display:flex;gap:6px;margin-bottom:10px;">
