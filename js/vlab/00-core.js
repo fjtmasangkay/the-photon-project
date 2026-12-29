@@ -9,6 +9,7 @@
     envSub: "watershed",
     specSub: "uvvis",
     chromSub: "tlc_hplc",
+    titSub: "acidbase",
     titTimer: null,
     chromTimer: null,
     chromProgress: 1.0,
@@ -152,7 +153,12 @@
   };
 
   const VLAB_META_MAP = {
-    titration:  { hub: "analytical",   short: "Titration" },
+    titration: {
+      acidbase: { hub: "analytical", short: "Acid–Base",      full: "Titration — Acid–Base" },
+      complex:  { hub: "analytical", short: "Complexometric", full: "Titration — Complexometric (EDTA)" },
+      precip:   { hub: "analytical", short: "Precipitation",  full: "Titration — Precipitation (Argentometry)" },
+      redox:    { hub: "analytical", short: "Redox",          full: "Titration — Redox (KMnO₄ / I₃⁻)" }
+    },
     beer: {
       uvvis:      { hub: "analytical", short: "UV-Vis",       full: "Spectroscopy — UV-Vis" },
       ftir_raman: { hub: "analytical", short: "FTIR + Raman", full: "Spectroscopy — FTIR + Raman" }
@@ -194,7 +200,24 @@
     resetVLabViewport();
     vlabState.active = labId;
 
-    if (labId === "beer") {
+    if (labId === "titration") {
+      const targetTit = subId || vlabState.titSub || "acidbase";
+      vlabState.titSub = targetTit;
+      ["acidbase", "complex", "precip", "redox"].forEach(function(id) {
+        const p = document.getElementById("titPanel-" + id);
+        if (p) p.style.display = id === targetTit ? "block" : "none";
+      });
+      const titHead = document.getElementById("titSidebarHeading");
+      if (titHead && VLAB_META_MAP.titration[targetTit]) {
+        titHead.textContent = VLAB_META_MAP.titration[targetTit].full.replace("Titration — ", "") + " Titration";
+      }
+      const volIn = document.getElementById("titVolNum");
+      if (volIn && parseFloat(volIn.value) > 50) {
+        volIn.value = "12.5";
+        const volSl = document.getElementById("titVol");
+        if (volSl) volSl.value = "12.5";
+      }
+    } else if (labId === "beer") {
       const targetSpec = subId || vlabState.specSub || "uvvis";
       vlabState.specSub = targetSpec;
       ["uvvis", "ftir_raman"].forEach(function(id) {
@@ -255,13 +278,15 @@
     if (eqPop) eqPop.classList.remove("open");
     if (eqBtn) { eqBtn.classList.remove("open"); eqBtn.setAttribute("aria-expanded", "false"); }
     
-    const activeSub = labId === "beer"
-      ? vlabState.specSub
-      : (labId === "chrom"
-        ? vlabState.chromSub
-        : (labId === "biomolecules"
-          ? vlabState.bioSub
-          : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null))));
+    const activeSub = labId === "titration"
+      ? vlabState.titSub
+      : (labId === "beer"
+        ? vlabState.specSub
+        : (labId === "chrom"
+          ? vlabState.chromSub
+          : (labId === "biomolecules"
+            ? vlabState.bioSub
+            : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null)))));
     
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
@@ -369,7 +394,10 @@
     return "rgba(250, 204, 21, 0.78)";
   }
 
-  function renderBuretteMeniscusLoupe(vb) {
+  function renderBuretteMeniscusLoupe(vb, opts) {
+    const o = opts || vlabState.lastBuretteOpts || {};
+    const titFill = o.titrantColor || "rgba(56, 189, 248, 0.52)";
+    const titStroke = o.titrantStroke || "rgba(14, 165, 233, 0.92)";
     const svg = document.getElementById("buretteMagSvg");
     const readout = document.getElementById("buretteMagReadout");
     if (!svg) return;
@@ -390,8 +418,8 @@
 
     const topMl = Math.floor((clamped - 2.6) * 10) / 10;
     const botMl = Math.ceil((clamped + 2.6) * 10) / 10;
-    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + ' L78,116 L44,116 Z" fill="rgba(56, 189, 248, 0.52)"/>');
-    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + '" fill="none" stroke="rgba(14, 165, 233, 0.92)" stroke-width="1.6"/>');
+    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + ' L78,116 L44,116 Z" fill="' + titFill + '"/>');
+    parts.push('<path d="M44,' + (centerY - 4) + " Q61," + (centerY + 4) + " 78," + (centerY - 4) + '" fill="none" stroke="' + titStroke + '" stroke-width="1.6"/>');
     parts.push('<rect x="44" y="0" width="34" height="116" fill="none" stroke="' + strokeCol + '" stroke-width="1.8"/>');
 
     for (let m10 = Math.round(topMl * 10); m10 <= Math.round(botMl * 10); m10++) {
@@ -415,18 +443,24 @@
     svg.innerHTML = parts.join("");
   }
 
-  function renderBuretteGraphic(vb, ph, indicator, isDripping) {
+  function renderBuretteGraphic(vb, ph, indicatorOrOpts, isDripping) {
+    const isOpts = indicatorOrOpts && typeof indicatorOrOpts === "object";
+    const opts = isOpts ? indicatorOrOpts : {};
+    vlabState.lastBuretteOpts = isOpts ? opts : null;
     const svg = document.getElementById("buretteSvg");
     const phLabel = document.getElementById("buretteFlaskPh");
     const visTitle = document.getElementById("labVisualTitle");
     if (!svg) return;
-    if (phLabel) phLabel.textContent = "pH " + ph.toFixed(2);
+    if (phLabel) phLabel.textContent = opts.readoutText || ("pH " + ph.toFixed(2));
     if (visTitle) visTitle.classList.add("burette-title-left");
 
     const clamped = Math.max(0, Math.min(50, vb));
     const scaleTop = 22, scaleH = 128;
     const liqY = scaleTop + (clamped / 50) * scaleH;
-    const flaskColor = getIndicatorHexColor(indicator, ph);
+    const titFill = opts.titrantColor || "rgba(56, 189, 248, 0.50)";
+    const titStroke = opts.titrantStroke || "rgba(14, 165, 233, 0.92)";
+    const dropColor = opts.dropColor || "#38bdf8";
+    const flaskColor = opts.flaskColor || getIndicatorHexColor(indicatorOrOpts, ph);
     const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
     const dp = vlabState.dripPhase || 0;
 
@@ -447,7 +481,7 @@
     if (isDripping) {
       [dp, (dp + 0.5) % 1].forEach(function(phase) {
         const dy = 202 + phase * 42;
-        dropsSvg += '<path d="M50,' + (dy - 4).toFixed(1) + " Q53," + (dy + 1).toFixed(1) + " 50," + (dy + 3.5).toFixed(1) + " Q47," + (dy + 1).toFixed(1) + ' 50,' + (dy - 4).toFixed(1) + ' Z" fill="#38bdf8"/>';
+        dropsSvg += '<path d="M50,' + (dy - 4).toFixed(1) + " Q53," + (dy + 1).toFixed(1) + " 50," + (dy + 3.5).toFixed(1) + " Q47," + (dy + 1).toFixed(1) + ' 50,' + (dy - 4).toFixed(1) + ' Z" fill="' + dropColor + '"/>';
       });
       const rAmp = 4 + dp * 14;
       const rOp = Math.max(0, 1 - dp);
@@ -466,14 +500,26 @@
       '<line x1="33.5" y1="240" x2="39.5" y2="240" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
       '<line x1="38" y1="230" x2="45.5" y2="230" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>';
 
+    let precipSvg = "";
+    const pLevel = Math.max(0, Math.min(1, opts.precipLevel || 0));
+    if (pLevel > 0.02) {
+      const pCol = opts.precipColor || "rgba(248, 250, 252, 0.88)";
+      const nDots = Math.max(3, Math.round(pLevel * 18));
+      for (let i = 0; i < nDots; i++) {
+        const px = 28 + ((i * 19.7) % 44);
+        const py = 267.5 - ((i * 7.3) % (3 + pLevel * 7));
+        precipSvg += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="1.5" fill="' + pCol + '"/>';
+      }
+    }
+
     svg.innerHTML =
       "<defs>" +
         '<clipPath id="burTubeClip"><path d="' + buretteBodyPath + ' Z"/></clipPath>' +
       "</defs>" +
       '<g clip-path="url(#burTubeClip)">' +
-        '<path d="M43,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 57," + (liqY - 1.5).toFixed(1) + ' L57,200 L43,200 Z" fill="rgba(56, 189, 248, 0.50)"/>' +
+        '<path d="M43,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 57," + (liqY - 1.5).toFixed(1) + ' L57,200 L43,200 Z" fill="' + titFill + '"/>' +
       "</g>" +
-      '<path d="M43.5,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 56.5," + (liqY - 1.5).toFixed(1) + '" fill="none" stroke="rgba(14, 165, 233, 0.92)" stroke-width="1.3"/>' +
+      '<path d="M43.5,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 56.5," + (liqY - 1.5).toFixed(1) + '" fill="none" stroke="' + titStroke + '" stroke-width="1.3"/>' +
       '<path d="M41,7 Q50,9.5 59,7" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
       '<path d="' + buretteBodyPath + '" fill="none" stroke="' + strokeCol + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
       '<line x1="54.5" y1="16" x2="54.5" y2="156" stroke="#ffffff" stroke-width="1.5" opacity="0.30" stroke-linecap="round"/>' +
@@ -489,12 +535,13 @@
       '<path d="M40,204 Q50,206.5 60,204" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
       '<path d="M42,205 L42,219 L22,264 Q19,272 29,272 L71,272 Q81,272 78,264 L58,219 L58,205" fill="none" stroke="' + strokeCol + '" stroke-width="1.9" stroke-linejoin="round"/>' +
       '<path d="M30,246 L70,246 L77,264 Q79,270 70,270 L30,270 Q21,270 23,264 Z" fill="' + flaskColor + '"/>' +
+      precipSvg +
       flaskTicks +
       '<line x1="36" y1="228" x2="29" y2="258" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round"/>';
 
     const magPop = document.getElementById("buretteMagPopover");
     if (magPop && magPop.classList.contains("open")) {
-      renderBuretteMeniscusLoupe(vb);
+      renderBuretteMeniscusLoupe(vb, opts);
     }
   }
   
