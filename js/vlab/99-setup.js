@@ -97,8 +97,37 @@
     onEl("labChallengeActionBtn", "click", function() {
       if (typeof vlabState.challengeAction === "function") vlabState.challengeAction();
     });
+    const vExpWrap = document.getElementById("vlabExportWrap");
+    const vExpMenuBtn = document.getElementById("vlabExportMenuBtn");
+    const vExpMenu = document.getElementById("vlabExportMenu");
+    function closeVlabExportMenu() {
+      if (vExpMenu) vExpMenu.classList.remove("open");
+      if (vExpMenuBtn) vExpMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    if (vExpMenuBtn && vExpMenu) {
+      vExpMenuBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        const willOpen = !vExpMenu.classList.contains("open");
+        closeAllVlabMenus();
+        vExpMenu.classList.toggle("open", willOpen);
+        vExpMenuBtn.setAttribute("aria-expanded", String(willOpen));
+      });
+      vExpMenu.addEventListener("click", function(e) {
+        const item = e.target.closest("[data-vlab-export]");
+        if (!item) return;
+        vlabState.exportFormat = item.dataset.vlabExport || "png";
+        syncVlabToolbarMode();
+        closeVlabExportMenu();
+      });
+      document.addEventListener("click", function(e) {
+        if (vExpWrap && !vExpWrap.contains(e.target)) closeVlabExportMenu();
+      });
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") closeVlabExportMenu();
+      });
+    }
     onEl("vlabExportBtn", "click", function() {
-      const fmt = document.getElementById("vlabExportFormatSelect")?.value || "png";
+      const fmt = vlabState.exportFormat || "png";
       if (fmt === "png") {
         const c = document.getElementById("labCanvas");
         if (!c) return;
