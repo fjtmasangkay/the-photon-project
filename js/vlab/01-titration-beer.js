@@ -1,13 +1,87 @@
 "use strict";
 
-function drawTitrationPlot(ctx, W, H, textColor, gridColor, cfg) {
+  function setTitReadoutCached(htmlStr) {
+    if (vlabState._lastTitReadoutHtml === htmlStr) return;
+    vlabState._lastTitReadoutHtml = htmlStr;
+    const el = document.getElementById("titReadout");
+    if (el) el.innerHTML = htmlStr;
+  }
+
+  function setTitConceptCached(key, titleHtml, textHtml) {
+    if (vlabState._lastTitConceptKey === key) return;
+    vlabState._lastTitConceptKey = key;
+    const tEl = document.getElementById("labConceptTitle");
+    const bEl = document.getElementById("labConceptText");
+    if (tEl) tEl.innerHTML = titleHtml;
+    if (bEl) bEl.innerHTML = textHtml;
+  }
+
+  function getCachedTitrationSamples(cacheKey, maxV, showDeriv, evalAt) {
+    const c = vlabState._titCache;
+    if (c && c.key === cacheKey) return c;
+
+    const nSamples = 240;
+    const dv = maxV / nSamples;
+    const vs = new Array(nSamples + 1);
+    const ys = new Array(nSamples + 1);
+    const ghostPts = new Array(nSamples + 1);
+
+    for (let i = 0; i <= nSamples; i++) {
+      const vc = i * dv;
+      const yv = evalAt(vc);
+      vs[i] = vc;
+      ys[i] = yv;
+      ghostPts[i] = { x: vc, y: yv };
+    }
+
+    let derivs = null;
+    let maxD = 0.5;
+    if (showDeriv) {
+      derivs = new Array(nSamples + 1);
+      for (let i = 0; i <= nSamples; i++) {
+        let d;
+        if (i === 0) d = Math.abs(ys[1] - ys[0]) / dv;
+        else if (i === nSamples) d = Math.abs(ys[nSamples] - ys[nSamples - 1]) / dv;
+        else d = Math.abs(ys[i + 1] - ys[i - 1]) / (2 * dv);
+        derivs[i] = d;
+        if (d > maxD) maxD = d;
+      }
+    }
+
+    const entry = { key: cacheKey, maxV: maxV, dv: dv, n: nSamples, vs: vs, ys: ys, derivs: derivs, maxD: maxD, ghostPts: ghostPts };
+    vlabState._titCache = entry;
+    return entry;
+  }
+
+  function sampleCachedCurveAt(cache, hv) {
+    const f = Math.max(0, Math.min(cache.n, hv / cache.dv));
+    const i0 = Math.min(cache.n - 1, Math.floor(f));
+    const t = f - i0;
+    const y = cache.ys[i0] + (cache.ys[i0 + 1] - cache.ys[i0]) * t;
+    let d = 0;
+    if (cache.derivs) {
+      d = cache.derivs[i0] + (cache.derivs[i0 + 1] - cache.derivs[i0]) * t;
+    } else {
+      d = Math.abs(cache.ys[i0 + 1] - cache.ys[i0]) / cache.dv;
+    }
+    return { y: y, d: d };
+  }
+
+  function drawTitrationPlot(ctx, W, H, textColor, gridColor, cfg) {
+    const dark = Boolean(ptState.darkMode);
+    const pal = dark
+      ? { curve: "#f87171", deriv: "#60a5fa", eq: "#fbbf24", cur: "#4ade80", secEq: "#cbd5e1" }
+      : { curve: "#7b1113", deriv: "#2563eb", eq: "#d97706", cur: "#1b5e20", secEq: "#64748b" };
+
     const padL = 52, padR = cfg.showDeriv ? 50 : 24, padT = 28, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const minY = cfg.minY, maxY = cfg.maxY, maxV = cfg.maxV;
     const toX = function(v) { return padL + (v / maxV) * plotW; };
     const toY = function(yVal) { return padT + plotH - ((Math.max(minY, Math.min(maxY, yVal)) - minY) / (maxY - minY)) * plotH; };
 
-    // Optional shaded horizontal bands (indicator range / buffer zone / error band)
+    const cache = getCachedTitrationSamples(cfg.cacheKey, maxV, cfg.showDeriv, cfg.evalAt);
+
+    // Optional shaded horizontal bands
     (cfg.bands || []).forEach(function(b) {
       const yTop = toY(Math.min(maxY, b.max));
       const yBot = toY(Math.max(minY, b.min));
@@ -38,87 +112,76 @@ function drawTitrationPlot(ctx, W, H, textColor, gridColor, cfg) {
     ctx.textAlign = "left";
     drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, cfg.xLabel, cfg.yLabel, textColor);
 
-    // Equivalence vertical markers (supports 1 or more breaks, e.g. mixtures)
+    // Equivalence vertical markers (primary & secondary)
     (cfg.eqMarks || []).forEach(function(em) {
       if (em.v <= maxV) {
+        const col = em.secondary ? pal.secEq : (em.color || pal.eq);
         const eqX = toX(em.v), eqY = toY(em.y);
-        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = em.color || "#d97706";
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = col;
         ctx.beginPath(); ctx.moveTo(eqX, padT); ctx.lineTo(eqX, padT + plotH); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = em.color || "#d97706";
-        ctx.beginPath(); ctx.arc(eqX, eqY, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(eqX, eqY, em.secondary ? 4 : 5, 0, Math.PI * 2); ctx.fill();
       }
     });
 
-    // Optional secondary curve (e.g. derivative Δy/ΔV)
-    let maxD = 0.5;
-    if (cfg.showDeriv) {
-      const derivPts = [];
-      const dv = Math.max(0.15, maxV / 220);
-      for (let v = dv; v <= maxV - dv; v += dv) {
-        const d = Math.abs(cfg.evalAt(v + dv) - cfg.evalAt(v - dv)) / (2 * dv);
-        derivPts.push({ v: v, d: d });
-        if (d > maxD) maxD = d;
-      }
-      ctx.strokeStyle = "#2563eb";
+    // Cached single-pass derivative curve
+    if (cfg.showDeriv && cache.derivs) {
+      ctx.strokeStyle = pal.deriv;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      derivPts.forEach(function(pt, idx) {
-        const x = toX(pt.v), y = padT + plotH - (pt.d / maxD) * (plotH * 0.85);
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
+      for (let i = 0; i <= cache.n; i++) {
+        const x = toX(cache.vs[i]);
+        const y = padT + plotH - (cache.derivs[i] / cache.maxD) * (plotH * 0.85);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
       ctx.stroke();
-      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, maxD / 0.85, cfg.derivLabel || "ΔY/ΔV", "#2563eb", 4);
+      drawLabSecondaryYAxis(ctx, W, H, padL, padR, padT, padB, 0, cache.maxD / 0.85, cfg.derivLabel || "ΔY/ΔV", pal.deriv, 4);
     }
 
     drawLabGhostCurve(ctx, toX, toY);
 
-    const curvePts = [];
-    const stepV = Math.max(0.15, maxV / 240);
-    ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+    ctx.strokeStyle = pal.curve;
     ctx.lineWidth = 2.8;
     ctx.beginPath();
-    for (let v = 0; v <= maxV + 1e-6; v += stepV) {
-      const vc = Math.min(maxV, v);
-      const yv = cfg.evalAt(vc);
-      curvePts.push({ x: vc, y: yv });
-      const x = toX(vc), y = toY(yv);
-      if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    for (let i = 0; i <= cache.n; i++) {
+      const x = toX(cache.vs[i]);
+      const y = toY(cache.ys[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
-    vlabState.ghostCandidate = { lab: "titration", label: cfg.ghostLabel || "Baseline Curve", points: curvePts };
+    vlabState.ghostCandidate = { lab: "titration", label: cfg.ghostLabel || "Baseline Curve", points: cache.ghostPts };
 
     const curX = toX(Math.min(maxV, cfg.curV)), curY = toY(cfg.curY);
-    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+    ctx.fillStyle = pal.cur;
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
 
+    // Dynamic measured legend (zero overlap across all labels/widths)
     let legX = padL + 4;
     ctx.font = "600 10px Inter, sans-serif";
     const sTxt = "— " + cfg.seriesLabel;
-    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+    ctx.fillStyle = pal.curve;
     ctx.fillText(sTxt, legX, 14);
     legX += ctx.measureText(sTxt).width + 12;
     if (cfg.showDeriv) {
       const dTxt = "— " + (cfg.derivLabel || "ΔY/ΔV");
-      ctx.fillStyle = "#2563eb";
+      ctx.fillStyle = pal.deriv;
       ctx.fillText(dTxt, legX, 14);
       legX += ctx.measureText(dTxt).width + 12;
-      ctx.fillStyle = "#d97706";
+      ctx.fillStyle = pal.eq;
       ctx.fillText("● Vₑq", legX, 14);
     } else if (cfg.legendNote) {
       ctx.fillStyle = textColor;
       ctx.fillText(cfg.legendNote, legX, 14);
     }
-    
+
+    // O(1) hover interpolation directly from cached array
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const hv = Math.max(0, Math.min(maxV, ((px - padL) / plotW) * maxV));
-      const hy = cfg.evalAt(hv);
-      const vLo = Math.max(0, hv - 0.25);
-      const vHi = Math.min(maxV, hv + 0.25);
-      const hd = Math.abs(cfg.evalAt(vHi) - cfg.evalAt(vLo)) / Math.max(1e-6, vHi - vLo);
-      const lines = cfg.hoverLines ? cfg.hoverLines(hv, hy, hd) : ["V = " + hv.toFixed(1) + " mL", cfg.seriesLabel + " = " + hy.toFixed(2)];
-      return { x: toX(hv), y: toY(hy), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB, lines: lines };
+      const samp = sampleCachedCurveAt(cache, hv);
+      const lines = cfg.hoverLines ? cfg.hoverLines(hv, samp.y, samp.d) : ["V = " + hv.toFixed(1) + " mL", cfg.seriesLabel + " = " + samp.y.toFixed(2)];
+      return { x: toX(hv), y: toY(samp.y), dotColor: pal.curve, padL: padL, padR: padR, padT: padT, padB: padB, lines: lines };
     };
     vlabState.clickSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
@@ -129,45 +192,39 @@ function drawTitrationPlot(ctx, W, H, textColor, gridColor, cfg) {
     };
   }
 
-function renderTitrationLab(ctx, W, H, textColor, gridColor) {
+  function renderTitrationLab(ctx, W, H, textColor, gridColor) {
     const titSub = vlabState.titSub || "acidbase";
     if (titSub === "complex" && typeof renderComplexTitrationLab === "function") {
       renderComplexTitrationLab(ctx, W, H, textColor, gridColor);
       return;
     }
-    if (titSub === "precip") {
-      if (typeof renderPrecipTitrationLab === "function") { renderPrecipTitrationLab(ctx, W, H, textColor, gridColor); return; }
-      ctx.fillStyle = textColor; ctx.font = "600 13px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Precipitation Titration (Argentometry) — Coming in Phase 3", W / 2, H / 2);
-      ctx.textAlign = "left";
+    if (titSub === "precip" && typeof renderPrecipTitrationLab === "function") {
+      renderPrecipTitrationLab(ctx, W, H, textColor, gridColor);
       return;
     }
-    if (titSub === "redox") {
-      if (typeof renderRedoxTitrationLab === "function") { renderRedoxTitrationLab(ctx, W, H, textColor, gridColor); return; }
-      ctx.fillStyle = textColor; ctx.font = "600 13px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Redox Titration (KMnO₄ & Iodometry) — Coming in Phase 4", W / 2, H / 2);
-      ctx.textAlign = "left";
+    if (titSub === "redox" && typeof renderRedoxTitrationLab === "function") {
+      renderRedoxTitrationLab(ctx, W, H, textColor, gridColor);
       return;
     }
+
     const acidType = document.getElementById("titAcidType").value;
     const indicator = document.getElementById("titIndicator").value;
     const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
     const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
-    const vb = parseFloat(document.getElementById("titVolNum").value) || 0;
     const va = Math.max(5, Math.min(100, parseFloat(document.getElementById("titVaNum")?.value) || 25.0));
     const showDeriv = Boolean(document.getElementById("titShowDeriv")?.checked);
 
     const vEq = (ca * va) / cb;
-    const maxV = Math.max(50, Math.ceil((vEq * 1.35) / 10) * 10);
-    const titVolEl = document.getElementById("titVol");
-    const titVolNumEl = document.getElementById("titVolNum");
-    if (titVolEl) titVolEl.max = String(maxV);
-    if (titVolNumEl) titVolNumEl.max = String(maxV);
+    const halfInfo = acidType !== "strong" ? { v: vEq * 0.5, label: "½ Vₑq" } : null;
+    const bounds = syncTitVolBounds(vEq, halfInfo);
+    const maxV = bounds.maxV;
+    const vb = bounds.v;
+
     const curPH = computeTitrationPH(acidType, ca, va, cb, vb);
     const eqPH = computeTitrationPH(acidType, ca, va, cb, vEq);
 
     const titleEl = document.getElementById("labVisualTitle");
-    if (titleEl) titleEl.textContent = "BURETTE";
+    if (titleEl && titleEl.textContent !== "BURETTE") titleEl.textContent = "BURETTE";
     renderBuretteGraphic(vb, curPH, indicator, Boolean(vlabState.titTimer));
 
     const indBands = {
@@ -213,25 +270,38 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
     } else {
       stageLabel = "Excess Base (Past Eq.)";
     }
-    const epBadge = '<span class="lab-status-pill ' + stageCls + '">' + stageLabel + "</span>";
+    const epBadge = '<span class="lab-status-pill ' + stageCls + '"><span>' + stageLabel + "</span></span>";
 
-    document.getElementById("titReadout").innerHTML =
+    setTitReadoutCached(
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
         '<span class="res-metric-label" style="margin:0;">Titration Status</span>' + epBadge +
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + "</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
-      "</div>";
-    
+      "</div>"
+    );
+
     const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
+    const speciesEqMap = {
+      acetic:   { eq: "CH<sub>3</sub>COOH + OH<sup>−</sup> ⇌ CH<sub>3</sub>COO<sup>−</sup> + H<sub>2</sub>O", ha: "[CH₃COOH]", a: "[CH₃COO⁻]" },
+      formic:   { eq: "HCOOH + OH<sup>−</sup> ⇌ HCOO<sup>−</sup> + H<sub>2</sub>O", ha: "[HCOOH]", a: "[HCOO⁻]" },
+      ammonium: { eq: "NH<sub>4</sub><sup>+</sup> + OH<sup>−</sup> ⇌ NH<sub>3</sub> + H<sub>2</sub>O", ha: "[NH₄⁺]", a: "[NH₃]" }
+    };
     if (acidType === "strong") {
       const remPct = Math.max(0, ((ca * va - cb * vb) / (ca * va)) * 100);
-      setLabDynamicEq("<span><strong>Reaction:</strong> H<sub>3</sub>O<sup>+</sup> + OH<sup>−</sup> → 2 H<sub>2</sub>O</span><span class='mono'>" + (vb < vEq ? (remPct.toFixed(0) + "% H⁺ left") : "Excess OH⁻") + " • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>");
+      setLabDynamicEq(
+        "<span><strong>Reaction:</strong> H<sub>3</sub>O<sup>+</sup> + OH<sup>−</sup> → 2 H<sub>2</sub>O</span>" +
+        '<span class="mono">' + (vb < vEq ? (remPct.toFixed(0) + "% H⁺ left") : "Excess OH⁻") + " • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>"
+      );
     } else {
+      const sp = speciesEqMap[acidType] || speciesEqMap.acetic;
       const fA = Math.min(1, Math.max(0, vb / vEq));
       const fHA = 1 - fA;
-      setLabDynamicEq("<span><strong>Buffer Eq.:</strong> HA + OH<sup>−</sup> ⇌ A<sup>−</sup> + H<sub>2</sub>O (pK<sub>a</sub> " + pkaMap[acidType].toFixed(2) + ")</span><span class='mono'>[HA] " + (fHA * 100).toFixed(0) + "% : [A⁻] " + (fA * 100).toFixed(0) + "% • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>");
+      setLabDynamicEq(
+        "<span><strong>Buffer Eq.:</strong> " + sp.eq + " (pK<sub>a</sub> " + pkaMap[acidType].toFixed(2) + ")</span>" +
+        '<span class="mono">' + sp.ha + " " + (fHA * 100).toFixed(0) + "% : " + sp.a + " " + (fA * 100).toFixed(0) + "% • Vₐ = " + va.toFixed(0) + " mL • pH " + eqPH.toFixed(2) + " at eq.</span>"
+      );
     }
 
     setLabChallenge(
@@ -244,15 +314,19 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
       }
     );
 
-    document.getElementById("labConceptTitle").textContent = "Acid-Base Equivalence & Half-Equivalence";
-    document.getElementById("labConceptText").innerHTML =
-      "At half-equivalence (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pKₐ; weak-acid equivalence lies above pH 7 due to conjugate base hydrolysis.";
+    setTitConceptCached(
+      "acidbase",
+      "Acid-Base Equivalence &amp; Half-Equivalence",
+      "At half-equivalence (V = ½ V<sub>eq</sub>), [HA] = [A⁻] and pH = pKₐ; weak-acid equivalence lies above pH 7 due to conjugate base hydrolysis."
+    );
 
     const titBands = [{ min: band.min, max: band.max, fill: band.fill }];
     if (acidType !== "strong" && pkaMap[acidType]) {
       titBands.push({ min: pkaMap[acidType] - 1, max: pkaMap[acidType] + 1, fill: "rgba(59, 130, 246, 0.06)" });
     }
+    const cacheKey = ["acidbase", acidType, ca, va, cb, maxV, showDeriv ? 1 : 0].join("|");
     drawTitrationPlot(ctx, W, H, textColor, gridColor, {
+      cacheKey: cacheKey,
       minY: 0, maxY: 14, yStep: 2, maxV: maxV,
       curV: vb, curY: curPH,
       evalAt: function(v) { return computeTitrationPH(acidType, ca, va, cb, v); },
@@ -269,7 +343,7 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
         return ["V = " + hv.toFixed(1) + " mL", "pH = " + hph.toFixed(2)].concat(showDeriv ? ["ΔpH/ΔV = " + hd.toFixed(2)] : []);
       }
     });
-    
+
     const tBufBtn = document.getElementById("titToBufferBtn");
     if (tBufBtn) {
       tBufBtn.style.display = "inline-flex";
