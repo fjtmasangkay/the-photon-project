@@ -114,7 +114,7 @@
     if (vlabState.chromTimer) { clearInterval(vlabState.chromTimer); vlabState.chromTimer = null; }
     if (vlabState.kinTimer) { clearInterval(vlabState.kinTimer); vlabState.kinTimer = null; }
     const titBtn = document.getElementById("realTitrationBtn");
-    if (titBtn) titBtn.innerHTML = UI_ICONS.play + " Real Titration";
+    if (titBtn) titBtn.innerHTML = UI_ICONS.play + " Run Titration";
     const chromBtn = document.getElementById("runChromAnimBtn");
     if (chromBtn) chromBtn.innerHTML = UI_ICONS.play + " Run Elution";
     const kinBtn = document.getElementById("runKinAnimBtn");
