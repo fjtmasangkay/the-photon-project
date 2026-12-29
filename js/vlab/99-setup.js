@@ -636,19 +636,10 @@
     bindRangeAndNumber("titRedoxIodoCa", "titRedoxIodoCaNum", renderActiveVLab);
     bindRangeAndNumber("titRedoxIodoCt", "titRedoxIodoCtNum", renderActiveVLab);
     bindRangeAndNumber("titRedoxKi", "titRedoxKiNum", renderActiveVLab);
-    onEl("titSnapHalfBtn", "click", function() {
-      if (!Number.isFinite(vlabState._titCurHalfV)) return;
-      const v = +vlabState._titCurHalfV.toFixed(2);
-      document.getElementById("titVol").value = String(v);
-      document.getElementById("titVolNum").value = v.toFixed(1);
-      renderActiveVLab();
-    });
-    onEl("titSnapEqBtn", "click", function() {
-      if (!(vlabState._titCurVeq > 0)) return;
-      const v = +vlabState._titCurVeq.toFixed(2);
-      document.getElementById("titVol").value = String(v);
-      document.getElementById("titVolNum").value = v.toFixed(1);
-      renderActiveVLab();
+    setTitMoreExpanded(false);
+    onEl("titMoreToggleBtn", "click", function() {
+      const wrap = document.getElementById("titMoreWrap");
+      setTitMoreExpanded(!(wrap && wrap.classList.contains("expanded")));
     });
     syncPrecipMethodUi();
     syncRedoxMethodUi();
