@@ -1025,6 +1025,11 @@
       vlabState.chromProgress = 1.0;
       renderActiveVLab();
     });
+    setChromMoreExpanded(false);
+    onEl("chromMoreToggleBtn", "click", function() {
+      const wrap = document.getElementById("chromMoreWrap");
+      setChromMoreExpanded(!(wrap && wrap.classList.contains("expanded")));
+    });
 
     onEl("gcOvenMode", "change", function() {
       const isProg = document.getElementById("gcOvenMode").value === "prog";
