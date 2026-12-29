@@ -5629,12 +5629,12 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Stage View</span>' + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + '%</div><div class="res-metric-sub">' + af.sys.name + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + '%</div><div class="res-metric-sub">K<sub>d</sub> = ' + af.kdUm.toFixed(1) + " µM</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>" + af.sys.name + ":</strong> " + stNames[stIdx] + "</span>" +
-        '<span class="mono">Purity ' + af.purityPct.toFixed(1) + "% • Yield " + af.yieldPct.toFixed(1) + "%</span>"
+        '<span class="mono">Carryover: ' + (af.impCarryToElute * 100).toFixed(0) + "% • K<sub>d</sub> = " + af.kdUm.toFixed(1) + " µM</span>"
       );
     }
 
@@ -5931,12 +5931,12 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
           '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) • " + sc.resin.name + "</span>" +
-        '<span class="mono">V<sub>e</sub> = ' + sc.unkPeak.ve.toFixed(2) + " mL (K<sub>av</sub> = " + sc.unkPeak.kav.toFixed(2) + ")</span>"
+        '<span class="mono">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + "</span>"
       );
     }
 
