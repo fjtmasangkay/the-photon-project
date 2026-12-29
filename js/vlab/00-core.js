@@ -4,7 +4,7 @@
      6. INTERACTIVE VIRTUAL LABS (MOBILE STACKED CHROMATOGRAPHY + ZOOM/PAN)
   ===================================================================== */
   const vlabState = {
-    active: "titration",
+    active: "basics",
     titSub: "acidbase",
     basicsSub: "glassware",
     bioSub: "carbs",
