@@ -191,6 +191,7 @@
         document.getElementById("chromAnalyteC").value = "none";
         document.getElementById("chromSolv").value = "25";
         document.getElementById("chromSolvNum").value = "25";
+        setChromMoreExpanded(true);
         renderActiveVLab();
       }
     );
