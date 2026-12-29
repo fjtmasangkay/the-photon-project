@@ -5986,3 +5986,113 @@
     border-color: #fca5a5;
     background: rgba(248, 113, 113, 0.14);
   }
+
+  .basics-data-card,
+  .basics-nb-sheet {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .basics-data-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .basics-data-chip {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .basics-data-chip.suspect {
+    border-color: #d97706;
+    background: rgba(217, 119, 6, 0.12);
+    color: #b45309;
+  }
+
+  [data-theme="dark"] .basics-data-chip.suspect { color: #fbbf24; }
+
+  .basics-peek-box summary {
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--brand-maroon);
+  }
+
+  [data-theme="dark"] .basics-peek-box summary { color: #fca5a5; }
+
+  .basics-nb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.8rem;
+  }
+
+  .basics-nb-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  .basics-nb-line.flagged {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+  }
+
+  .basics-nb-line.nb-bad-revealed { border-color: #dc2626; }
+  .basics-nb-line.nb-false { border-color: #d97706; }
+
+  .basics-nb-mark {
+    font-weight: 800;
+    color: #dc2626;
+    flex-shrink: 0;
+  }
+
+  .basics-exam-setup,
+  .basics-cert-card {
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 18px 14px;
+  }
+
+  .basics-avatar-wrap {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--brand-maroon);
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+
+  .basics-avatar-svg,
+  .basics-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
