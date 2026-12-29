@@ -119,6 +119,7 @@
                 <option value="rrl">RRL (0)</option>
                 <option value="recent">Recent (0)</option>
                 <option value="pt">PT Style</option>
+                <option value="basics">Lab Basics</option>
               </select>
               <button type="button" id="setClearTargetBtn" class="set-clear-action">Clear Selected</button>
             </div>
@@ -5215,13 +5216,13 @@
               <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Lab Gear</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="stats" role="menuitem">
-              <span>Stats &amp; QC</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>Stats &amp; QC</span><span style="font-size:0.68rem;opacity:0.75;">6 Passes</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="notebook" role="menuitem">
-              <span>Lab Notebook</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>Lab Notebook</span><span style="font-size:0.68rem;opacity:0.75;">Red-Pen</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="exam" role="menuitem">
-              <span>Practical Exam</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>Practical Exam</span><span style="font-size:0.68rem;opacity:0.75;">Certificate</span>
             </button>
           </div>
         </div>
@@ -5565,6 +5566,43 @@
                     <button type="button" class="secondary-btn" id="basicsCuvWipeBtn">Wipe Clean</button>
                     <button type="button" class="secondary-btn" id="basicsCuvZeroBtn" style="grid-column:1 / -1;">Zero / Blank</button>
                   </div>
+                </div>
+              </div>
+
+              <div id="basicsStatsControls" style="display:none;">
+                <div id="bStatDescBox" style="display:none;">
+                  <div class="field-row">
+                    <div class="field-group"><label for="bStatMean">Mean (x̄)</label><input type="number" id="bStatMean" class="input-box mono" step="any"></div>
+                    <div class="field-group"><label for="bStatSd">Sample SD (s)</label><input type="number" id="bStatSd" class="input-box mono" step="any"></div>
+                  </div>
+                  <div class="field-group"><label for="bStatRsd">% RSD</label><input type="number" id="bStatRsd" class="input-box mono" step="any"></div>
+                </div>
+                <div id="bStatOutBox" style="display:none;">
+                  <div class="field-group"><label id="bStatExpLabel" for="bStatExp">Statistic Value</label><input type="number" id="bStatExp" class="input-box mono" step="any"></div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+                    <button type="button" class="basics-pip-btn" data-stat-dec="retain"><strong>Retain</strong></button>
+                    <button type="button" class="basics-pip-btn" data-stat-dec="reject"><strong>Reject</strong></button>
+                  </div>
+                </div>
+                <div id="bStatErrBox" style="display:none;margin-bottom:10px;">
+                  <div class="basics-pip-grid">
+                    <button type="button" class="basics-pip-btn" data-stat-err="gross"><strong>Gross</strong></button>
+                    <button type="button" class="basics-pip-btn" data-stat-err="systematic"><strong>Systematic</strong></button>
+                    <button type="button" class="basics-pip-btn" data-stat-err="random"><strong>Random</strong></button>
+                  </div>
+                </div>
+                <div id="bStatBiasBox" style="display:none;">
+                  <div class="field-row">
+                    <div class="field-group"><label for="bStatBias">Rel. Bias (%)</label><input type="number" id="bStatBias" class="input-box mono" step="any"></div>
+                    <div class="field-group"><label for="bStatU">U (k=2)</label><input type="number" id="bStatU" class="input-box mono" step="any"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="basicsNotebookControls" style="display:none;">
+                <div class="field-group">
+                  <label id="basicsNbReportLabel" for="basicsNbReportInput">Reported Final Value</label>
+                  <input type="text" id="basicsNbReportInput" class="input-box mono" placeholder="e.g., 0.0984 ± 0.0003" autocomplete="off">
                 </div>
               </div>
 
@@ -7279,6 +7317,7 @@
 <script src="./js/vlab/05-emerging-and-viz.js" defer></script>
 <script src="./js/vlab/06-basics-data.js" defer></script>
 <script src="./js/vlab/06b-basics-lab.js" defer></script>
+<script src="./js/vlab/06c-basics-practical.js" defer></script>  
 <script src="./js/vlab/99-setup.js" defer></script>
 <script src="./js/06-init.js" defer></script>
 
