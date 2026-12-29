@@ -5212,7 +5212,7 @@
               <span>SDS Detective</span><span style="font-size:0.68rem;opacity:0.75;">GHS / MSDS</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="equipment" role="menuitem">
-              <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Lab Gear</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="stats" role="menuitem">
               <span>Stats &amp; QC</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
@@ -5521,6 +5521,49 @@
                   <div class="field-group">
                     <label id="basicsSdsValLabel" for="basicsSdsValInput">3. Value</label>
                     <input type="text" id="basicsSdsValInput" class="input-box mono" inputmode="decimal" placeholder="Enter value" autocomplete="off">
+                  </div>
+                </div>
+              </div>
+
+              <div id="basicsEquipControls" style="display:none;">
+                <div id="basicsBalCtrlBox">
+                  <div class="basics-bal-actions">
+                    <button type="button" class="secondary-btn" id="basicsBalBoatBtn">1. Place Boat</button>
+                    <button type="button" class="secondary-btn" id="basicsBalTareBtn" disabled>2. TARE</button>
+                    <button type="button" class="secondary-btn" id="basicsBalDoorBtn" style="grid-column:1 / -1;">Close Draft Doors</button>
+                  </div>
+                  <div class="basics-bal-scoops">
+                    <button type="button" class="btn-small" data-scoop="0.1">+0.1 g</button>
+                    <button type="button" class="btn-small" data-scoop="0.01">+0.01 g</button>
+                    <button type="button" class="btn-small" data-scoop="0.001">+0.001 g</button>
+                    <button type="button" class="btn-small" data-scoop="-0.001">−0.001 g</button>
+                  </div>
+                  <div class="field-group">
+                    <label for="basicsBalReadInput">Record Net Mass (g, 4 decimals)</label>
+                    <input type="text" id="basicsBalReadInput" class="input-box mono" inputmode="decimal" placeholder="e.g., 0.5000" autocomplete="off">
+                  </div>
+                </div>
+
+                <div id="basicsPipCtrlBox" style="display:none;">
+                  <div class="field-group">
+                    <label>1. Select Pipette Range</label>
+                    <div class="basics-pip-grid">
+                      <button type="button" class="basics-pip-btn" data-pip-choice="p20"><strong>P20</strong><span>2–20 µL</span></button>
+                      <button type="button" class="basics-pip-btn" data-pip-choice="p200"><strong>P200</strong><span>20–200 µL</span></button>
+                      <button type="button" class="basics-pip-btn" data-pip-choice="p1000"><strong>P1000</strong><span>100–1000 µL</span></button>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="basicsPipDialInput">2. Dial Volume (µL)</label>
+                    <input type="number" id="basicsPipDialInput" class="input-box mono" step="0.5" value="100">
+                  </div>
+                </div>
+
+                <div id="basicsCuvCtrlBox" style="display:none;">
+                  <div class="basics-bal-actions">
+                    <button type="button" class="secondary-btn" id="basicsCuvRotateBtn">Rotate 90°</button>
+                    <button type="button" class="secondary-btn" id="basicsCuvWipeBtn">Wipe Clean</button>
+                    <button type="button" class="secondary-btn" id="basicsCuvZeroBtn" style="grid-column:1 / -1;">Zero / Blank</button>
                   </div>
                 </div>
               </div>
