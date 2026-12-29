@@ -167,13 +167,24 @@
 
       let rows = [];
       if (vlabState.active === "titration") {
-        const acidType = document.getElementById("titAcidType").value;
-        const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
-        const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
-        const va = Math.max(5, parseFloat(document.getElementById("titVaNum")?.value) || 25);
-        const maxV = Math.max(50, Math.min(150, Math.ceil(((ca * va) / cb * 1.35) / 10) * 10));
-        rows.push("Titrant_mL,pH");
-        for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeTitrationPH(acidType, ca, va, cb, v).toFixed(3));
+        if (vlabState.titSub === "complex" && typeof computeEdtaPM === "function") {
+          const mk = document.getElementById("titEdtaMetal").value;
+          const ph = parseFloat(document.getElementById("titEdtaPhNum").value) || 10.0;
+          const cm = parseFloat(document.getElementById("titEdtaCmNum").value) || 0.01;
+          const ct = parseFloat(document.getElementById("titEdtaCtNum").value) || 0.01;
+          const vm = Math.max(5, parseFloat(document.getElementById("titEdtaVmNum").value) || 25);
+          const maxV = Math.max(50, Math.min(150, Math.ceil(((cm * vm) / ct * 1.35) / 10) * 10));
+          rows.push("Titrant_mL,pM");
+          for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeEdtaPM(mk, ph, cm, vm, ct, v).toFixed(3));
+        } else {
+          const acidType = document.getElementById("titAcidType").value;
+          const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
+          const cb = parseFloat(document.getElementById("titCbNum").value) || 0.1;
+          const va = Math.max(5, parseFloat(document.getElementById("titVaNum")?.value) || 25);
+          const maxV = Math.max(50, Math.min(150, Math.ceil(((ca * va) / cb * 1.35) / 10) * 10));
+          rows.push("Titrant_mL,pH");
+          for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeTitrationPH(acidType, ca, va, cb, v).toFixed(3));
+        }
       } else if (vlabState.active === "beer") {
         if (vlabState.specSub === "ftir_raman" && typeof computeFtirRamanData === "function") {
           const d = computeFtirRamanData();
@@ -518,6 +529,26 @@
     onEl("titIndicator", "change", renderActiveVLab);
     onEl("titVaNum", "input", renderActiveVLab);
     onEl("titShowDeriv", "change", renderActiveVLab);
+    bindRangeAndNumber("titEdtaPh", "titEdtaPhNum", renderActiveVLab);
+    bindRangeAndNumber("titEdtaCm", "titEdtaCmNum", renderActiveVLab);
+    bindRangeAndNumber("titEdtaCt", "titEdtaCtNum", renderActiveVLab);
+    onEl("titEdtaMetal", "change", function() {
+      const m = document.getElementById("titEdtaMetal").value;
+      if (typeof EDTA_METALS !== "undefined" && EDTA_METALS[m]) {
+        const indEl = document.getElementById("titEdtaInd");
+        const phEl = document.getElementById("titEdtaPh");
+        const phNum = document.getElementById("titEdtaPhNum");
+        if (indEl) indEl.value = EDTA_METALS[m].defInd;
+        if (phEl) phEl.value = String(EDTA_METALS[m].optPh);
+        if (phNum) phNum.value = EDTA_METALS[m].optPh.toFixed(1);
+      }
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    onEl("titEdtaInd", "change", renderActiveVLab);
+    onEl("titEdtaVmNum", "input", renderActiveVLab);
+    onEl("titEdtaShowDeriv", "change", renderActiveVLab);
 
     onEl("realTitrationBtn", "click", function() {
       if (vlabState.titTimer) {
@@ -966,6 +997,11 @@
       });
     });
     onEl("titToBufferBtn", "click", function() {
+      if (vlabState.titSub === "complex") {
+        switchView("labassist");
+        activateLabSubtab("technical", "water");
+        return;
+      }
       const pkaMap = { acetic: "4.76", formic: "3.75", ammonium: "9.25" };
       const acidType = document.getElementById("titAcidType").value;
       if (acidType === "strong") return;
