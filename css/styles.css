@@ -5529,3 +5529,71 @@
     height: 11px;
     stroke-width: 2.4;
   }
+
+.tit-more-wrap {
+    position: relative;
+    padding-bottom: 14px;
+  }
+
+  .tit-more-content {
+    max-height: 112px;
+    overflow: hidden;
+    transition: max-height 0.24s ease;
+  }
+
+  .tit-more-wrap.expanded .tit-more-content {
+    max-height: 680px;
+  }
+
+  .tit-more-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    height: 52px;
+    background: linear-gradient(to bottom, transparent, var(--bg-secondary) 88%);
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .tit-more-wrap.expanded .tit-more-fade {
+    opacity: 0;
+  }
+
+  .tit-more-toggle {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    z-index: 4;
+    width: 34px;
+    height: 22px;
+    padding: 0;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .tit-more-toggle:hover {
+    border-color: var(--brand-maroon);
+    color: var(--brand-maroon);
+    background: var(--bg-tertiary);
+  }
+
+  [data-theme="dark"] .tit-more-toggle:hover {
+    border-color: #fca5a5;
+    color: #fca5a5;
+  }
+
+  .tit-more-toggle .ui-icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.3;
+  }
