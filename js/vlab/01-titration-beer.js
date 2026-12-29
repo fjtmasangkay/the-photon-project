@@ -92,21 +92,31 @@ function drawTitrationPlot(ctx, W, H, textColor, gridColor, cfg) {
     ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
 
+    let legX = padL + 4;
     ctx.font = "600 10px Inter, sans-serif";
+    const sTxt = "— " + cfg.seriesLabel;
     ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
-    ctx.fillText("— " + cfg.seriesLabel, padL + 4, 14);
+    ctx.fillText(sTxt, legX, 14);
+    legX += ctx.measureText(sTxt).width + 12;
     if (cfg.showDeriv) {
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— " + (cfg.derivLabel || "ΔY/ΔV"), padL + 48, 14);
-      ctx.fillStyle = "#d97706"; ctx.fillText("● Vₑq", padL + 118, 14);
+      const dTxt = "— " + (cfg.derivLabel || "ΔY/ΔV");
+      ctx.fillStyle = "#2563eb";
+      ctx.fillText(dTxt, legX, 14);
+      legX += ctx.measureText(dTxt).width + 12;
+      ctx.fillStyle = "#d97706";
+      ctx.fillText("● Vₑq", legX, 14);
     } else if (cfg.legendNote) {
-      ctx.fillStyle = textColor; ctx.fillText(cfg.legendNote, padL + 48, 14);
+      ctx.fillStyle = textColor;
+      ctx.fillText(cfg.legendNote, legX, 14);
     }
-
+    
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const hv = Math.max(0, Math.min(maxV, ((px - padL) / plotW) * maxV));
       const hy = cfg.evalAt(hv);
-      const hd = Math.abs(cfg.evalAt(hv + 0.25) - cfg.evalAt(Math.max(0, hv - 0.25))) / 0.5;
+      const vLo = Math.max(0, hv - 0.25);
+      const vHi = Math.min(maxV, hv + 0.25);
+      const hd = Math.abs(cfg.evalAt(vHi) - cfg.evalAt(vLo)) / Math.max(1e-6, vHi - vLo);
       const lines = cfg.hoverLines ? cfg.hoverLines(hv, hy, hd) : ["V = " + hv.toFixed(1) + " mL", cfg.seriesLabel + " = " + hy.toFixed(2)];
       return { x: toX(hv), y: toY(hy), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB, lines: lines };
     };
@@ -182,7 +192,10 @@ function renderTitrationLab(ctx, W, H, textColor, gridColor) {
 
     let stageLabel = "Pre-Equivalence";
     let stageCls = "warn";
-    if (Math.abs(vb - vEq) <= Math.max(0.15, vEq * 0.01)) {
+    if (vEq > 50) {
+      stageLabel = "Vₑq > 50 mL (Refill Burette)";
+      stageCls = "bad";
+    } else if (Math.abs(vb - vEq) <= Math.max(0.15, vEq * 0.01)) {
       stageLabel = "At Equivalence ✓";
       stageCls = "ok";
     } else if (curPH >= band.min && curPH <= band.max) {
