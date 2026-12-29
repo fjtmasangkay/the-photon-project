@@ -6234,6 +6234,14 @@
           <div id="vlabControls-chrom" style="display:none;">
             <div id="chromPanel-tlc_hplc">
               <h4 style="margin-bottom:10px;font-size:0.95rem;">TLC &amp; Column Chromatography</h4>
+              <div style="display:flex;gap:8px;margin-bottom:10px;">
+                <button type="button" class="primary-btn" id="runChromAnimBtn" style="flex:1;">▶ Run Elution</button>
+                <button type="button" class="secondary-btn" id="resetChromAnimBtn">Reset</button>
+              </div>
+              <div class="result-banner" id="chromReadout" style="margin-top:0;margin-bottom:12px;"></div>
+
+              <div class="tit-more-wrap" id="chromMoreWrap">
+                <div class="tit-more-content" id="chromMoreContent">
               <div class="field-row">
                <div class="field-group">
                 <label for="chromStationary">Stationary Phase</label>
@@ -6370,11 +6378,9 @@
               <div class="slider-header"><span>Flow Rate (mL/min)</span><input type="number" id="chromFlowNum" class="num-inline" min="0.2" max="5.0" step="0.1" value="1.0"></div>
               <input type="range" id="chromFlow" min="0.2" max="5.0" step="0.1" value="1.0">
             </div>
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <button type="button" class="primary-btn" id="runChromAnimBtn" style="flex:1;">▶ Run Elution</button>
-              <button type="button" class="secondary-btn" id="resetChromAnimBtn">Reset</button>
-            </div>
-            <div class="result-banner" id="chromReadout"></div>
+                <div class="tit-more-fade" aria-hidden="true"></div>
+                <button type="button" class="tit-more-toggle" id="chromMoreToggleBtn" aria-expanded="false" aria-controls="chromMoreContent" title="Show more chromatography controls"></button>
+              </div>
             </div>
 
             <div id="chromPanel-gc" style="display:none;">
