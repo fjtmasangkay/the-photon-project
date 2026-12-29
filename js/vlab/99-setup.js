@@ -176,6 +176,29 @@
           const maxV = Math.max(50, Math.min(150, Math.ceil(((cm * vm) / ct * 1.35) / 10) * 10));
           rows.push("Titrant_mL,pM");
           for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeEdtaPM(mk, ph, cm, vm, ct, v).toFixed(3));
+        } else if (vlabState.titSub === "precip" && typeof computePrecipPAg === "function") {
+          const mth = document.getElementById("titPrecipMethod").value;
+          const hk = document.getElementById("titPrecipHalide").value;
+          const cx = parseFloat(document.getElementById("titPrecipCxNum").value) || 0.05;
+          const cag = parseFloat(document.getElementById("titPrecipCagNum").value) || 0.05;
+          const vx = Math.max(5, parseFloat(document.getElementById("titPrecipVxNum").value) || 25);
+          const maxV = Math.max(50, Math.min(150, Math.ceil(((cx * vx) / cag * 1.35) / 10) * 10));
+          rows.push("Titrant_mL,pAg");
+          for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computePrecipPAg(mth, hk, cx, vx, cag, v).toFixed(3));
+        } else if (vlabState.titSub === "redox" && typeof computeRedoxPotential === "function") {
+          const rMode = document.getElementById("titRedoxMode").value;
+          const va = Math.max(5, parseFloat(document.getElementById("titRedoxVaNum").value) || 25);
+          const ak = rMode === "kmno4" ? document.getElementById("titRedoxKmno4Analyte").value : document.getElementById("titRedoxIodoAnalyte").value;
+          const ph = rMode === "kmno4" ? (parseFloat(document.getElementById("titRedoxPhNum").value) || 0.5) : 0;
+          const h3po4 = rMode === "kmno4" && ak === "fe2" && Boolean(document.getElementById("titRedoxH3po4")?.checked);
+          const ca = parseFloat(document.getElementById(rMode === "kmno4" ? "titRedoxCaNum" : "titRedoxIodoCaNum").value) || 0.05;
+          const ct = parseFloat(document.getElementById(rMode === "kmno4" ? "titRedoxCtNum" : "titRedoxIodoCtNum").value) || 0.01;
+          const vEq = rMode === "kmno4"
+            ? (((KMNO4_ANALYTES[ak] || KMNO4_ANALYTES.fe2).n * ca * va) / (5 * ct))
+            : (((IODO_ANALYTES[ak] || IODO_ANALYTES.i3).nEq * ca * va) / ct);
+          const maxV = Math.max(50, Math.min(150, Math.ceil((vEq * 1.35) / 10) * 10));
+          rows.push("Titrant_mL,E_V");
+          for (let v = 0; v <= maxV; v += 0.5) rows.push(v.toFixed(1) + "," + computeRedoxPotential(rMode, ak, ph, h3po4, v, vEq).toFixed(4));
         } else {
           const acidType = document.getElementById("titAcidType").value;
           const ca = parseFloat(document.getElementById("titCaNum").value) || 0.1;
@@ -549,6 +572,65 @@
     onEl("titEdtaInd", "change", renderActiveVLab);
     onEl("titEdtaVmNum", "input", renderActiveVLab);
     onEl("titEdtaShowDeriv", "change", renderActiveVLab);
+    bindRangeAndNumber("titPrecipIndConc", "titPrecipIndConcNum", renderActiveVLab);
+    bindRangeAndNumber("titPrecipPh", "titPrecipPhNum", renderActiveVLab);
+    bindRangeAndNumber("titPrecipCx", "titPrecipCxNum", renderActiveVLab);
+    bindRangeAndNumber("titPrecipCag", "titPrecipCagNum", renderActiveVLab);
+    onEl("titPrecipMethod", "change", function() {
+      const m = document.getElementById("titPrecipMethod").value;
+      const mohrWrap = document.getElementById("titPrecipMohrWrap");
+      const cxLbl = document.getElementById("titPrecipCxLabel");
+      const cagLbl = document.getElementById("titPrecipCagLabel");
+      if (mohrWrap) mohrWrap.style.display = m === "mohr" ? "block" : "none";
+      if (cxLbl) cxLbl.textContent = m === "volhard" ? "Excess Ag⁺ (M)" : "Halide Conc. (M)";
+      if (cagLbl) cagLbl.textContent = m === "volhard" ? "Titrant KSCN (M)" : "Titrant AgNO₃ (M)";
+      vlabState.ghost = null; syncVlabPinBtn(); renderActiveVLab();
+    });
+    onEl("titPrecipHalide", "change", function() { vlabState.ghost = null; syncVlabPinBtn(); renderActiveVLab(); });
+    onEl("titPrecipVxNum", "input", renderActiveVLab);
+    onEl("titPrecipShowDeriv", "change", renderActiveVLab);
+
+    bindRangeAndNumber("titRedoxPh", "titRedoxPhNum", renderActiveVLab);
+    bindRangeAndNumber("titRedoxCa", "titRedoxCaNum", renderActiveVLab);
+    bindRangeAndNumber("titRedoxCt", "titRedoxCtNum", renderActiveVLab);
+    bindRangeAndNumber("titRedoxIodoCa", "titRedoxIodoCaNum", renderActiveVLab);
+    bindRangeAndNumber("titRedoxIodoCt", "titRedoxIodoCtNum", renderActiveVLab);
+    onEl("titRedoxMode", "change", function() {
+      const isKm = document.getElementById("titRedoxMode").value === "kmno4";
+      const kBox = document.getElementById("titRedoxKmno4Box");
+      const iBox = document.getElementById("titRedoxIodoBox");
+      if (kBox) kBox.style.display = isKm ? "block" : "none";
+      if (iBox) iBox.style.display = isKm ? "none" : "block";
+      vlabState.ghost = null; syncVlabPinBtn(); renderActiveVLab();
+    });
+    onEl("titRedoxKmno4Analyte", "change", function() {
+      const ak = document.getElementById("titRedoxKmno4Analyte").value;
+      const hWrap = document.getElementById("titRedoxH3po4Wrap");
+      if (hWrap) hWrap.style.display = ak === "fe2" ? "flex" : "none";
+      if (typeof KMNO4_ANALYTES !== "undefined" && KMNO4_ANALYTES[ak]) {
+        const a = KMNO4_ANALYTES[ak];
+        document.getElementById("titRedoxCa").value = String(a.defCa);
+        document.getElementById("titRedoxCaNum").value = a.defCa.toFixed(3);
+        document.getElementById("titRedoxCt").value = String(a.defCt);
+        document.getElementById("titRedoxCtNum").value = a.defCt.toFixed(3);
+      }
+      vlabState.ghost = null; syncVlabPinBtn(); renderActiveVLab();
+    });
+    onEl("titRedoxIodoAnalyte", "change", function() {
+      const ak = document.getElementById("titRedoxIodoAnalyte").value;
+      if (typeof IODO_ANALYTES !== "undefined" && IODO_ANALYTES[ak]) {
+        const a = IODO_ANALYTES[ak];
+        document.getElementById("titRedoxIodoCa").value = String(a.defCa);
+        document.getElementById("titRedoxIodoCaNum").value = a.defCa.toFixed(3);
+        document.getElementById("titRedoxIodoCt").value = String(a.defCt);
+        document.getElementById("titRedoxIodoCtNum").value = a.defCt.toFixed(3);
+      }
+      vlabState.ghost = null; syncVlabPinBtn(); renderActiveVLab();
+    });
+    onEl("titRedoxH3po4", "change", renderActiveVLab);
+    onEl("titRedoxStarch", "change", renderActiveVLab);
+    onEl("titRedoxVaNum", "input", renderActiveVLab);
+    onEl("titRedoxShowDeriv", "change", renderActiveVLab);
 
     onEl("realTitrationBtn", "click", function() {
       if (vlabState.titTimer) {
@@ -1000,6 +1082,15 @@
       if (vlabState.titSub === "complex") {
         switchView("labassist");
         activateLabSubtab("technical", "water");
+        return;
+      }
+      if (vlabState.titSub === "redox") {
+        if (document.getElementById("titRedoxMode").value === "iodo") {
+          switchView("labassist");
+          activateLabSubtab("technical", "water");
+        } else {
+          activateVLab("electrochem");
+        }
         return;
       }
       const pkaMap = { acetic: "4.76", formic: "3.75", ammonium: "9.25" };
