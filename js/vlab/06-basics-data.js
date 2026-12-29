@@ -6,7 +6,7 @@
     { key: "glassware", label: "Glassware",  title: "Glassware & Meniscus",  live: true,  clearTarget: 3 },
     { key: "safety",    label: "Safety",     title: "Safety & Waste",        live: true,  clearTarget: 3 },
     { key: "sds",       label: "SDS",        title: "SDS Detective",         live: true,  clearTarget: 3 },
-    { key: "equipment", label: "Equipment",  title: "Balance & Pipette",     live: false, clearTarget: 3 },
+    { key: "equipment", label: "Equipment",  title: "Balance & Pipette",     live: true,  clearTarget: 3 },
     { key: "stats",     label: "Stats",      title: "Stats & QC",            live: false, clearTarget: 3 },
     { key: "notebook",  label: "Notebook",   title: "Lab Notebook",          live: false, clearTarget: 3 }
   ];
@@ -312,4 +312,35 @@
       hint: "Pb(NO₃)₂ carries three GHS diamonds in Section 2 (Oxidizer, Health Hazard, Environment); solubility is in Section 9.",
       why: "Lead(II) nitrate is an oxidizer, reproductive toxin, and severe aquatic hazard (Section 2), dissolving at 565 g/L (Section 9) — never pour down drains."
     }
+  ];
+
+/* ================= EQUIPMENT (BALANCE, PIPETTE, pH / CUVETTE) ================= */
+  const BASICS_PIPETTES = {
+    p20:   { id: "p20",   name: "P20",   min: 2,   max: 20,   step: 0.1, tipCol: "#e2e8f0", tipName: "White"  },
+    p200:  { id: "p200",  name: "P200",  min: 20,  max: 200,  step: 1,   tipCol: "#facc15", tipName: "Yellow" },
+    p1000: { id: "p1000", name: "P1000", min: 100, max: 1000, step: 5,   tipCol: "#3b82f6", tipName: "Blue"   }
+  };
+
+  const BASICS_PIPETTE_TARGETS = [
+    { vol: 14.5, best: "p20"   },
+    { vol: 18.0, best: "p20"   },
+    { vol: 65,   best: "p200"  },
+    { vol: 175,  best: "p200"  },
+    { vol: 450,  best: "p1000" },
+    { vol: 820,  best: "p1000" }
+  ];
+
+  const BASICS_PIPETTE_SEQ = [
+    { id: "stop1_pre", text: "Press plunger to the 1st stop in air" },
+    { id: "aspirate",  text: "Immerse tip just below surface & release slowly" },
+    { id: "dispense1", text: "Touch tip to vessel wall & press to 1st stop" },
+    { id: "blowout",   text: "Press to 2nd stop (blow-out) to expel last drop" },
+    { id: "withdraw",  text: "Withdraw tip while holding down, then eject tip" }
+  ];
+
+  const BASICS_PH_CAL_STEPS = [
+    { id: "rinse1", text: "Rinse glass electrode with deionized water" },
+    { id: "blot1",  text: "Gently blot (never wipe!) bulb with lint-free tissue" },
+    { id: "buf7",   text: "Immerse in pH 7.00 neutral buffer & calibrate offset" },
+    { id: "rinse2", text: "Rinse & blot, then calibrate slope in pH 4.00 / 10.00 buffer" }
   ];
