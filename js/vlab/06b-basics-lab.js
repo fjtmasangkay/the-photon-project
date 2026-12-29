@@ -918,6 +918,8 @@
     const glsBox = document.getElementById("basicsGlasswareControls");
     const sdsBox = document.getElementById("basicsSdsControls");
     const eqBox = document.getElementById("basicsEquipControls");
+    const stBox = document.getElementById("basicsStatsControls");
+    const nbBox = document.getElementById("basicsNotebookControls");
     const readout = document.getElementById("basicsReadout");
     const promptEl = document.getElementById("basicsPromptText");
     const conceptT = document.getElementById("labConceptTitle");
@@ -928,7 +930,7 @@
     setLabDynamicEq("");
     setLabChallenge("", "", null);
 
-    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment";
+    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment" || sub === "stats" || sub === "notebook" || sub === "exam";
     if (!isLive) {
       const meta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || { title: "Practical Exam" };
       stage.innerHTML =
@@ -950,6 +952,15 @@
     if (glsBox) glsBox.style.display = sub === "glassware" ? "block" : "none";
     if (sdsBox) sdsBox.style.display = sub === "sds" ? "block" : "none";
     if (eqBox) eqBox.style.display = sub === "equipment" ? "block" : "none";
+    if (stBox) stBox.style.display = sub === "stats" ? "block" : "none";
+    if (nbBox) nbBox.style.display = sub === "notebook" ? "block" : "none";
+    if (sub === "exam" && (!basicsState.examActive || basicsState.examDone)) {
+      if (ctrl) ctrl.style.display = "none";
+      renderExamStage(stage, promptEl, conceptT, conceptB);
+      return;
+    }
+    const hintBtnEl = document.getElementById("basicsHintBtn");
+    if (hintBtnEl) hintBtnEl.style.display = sub === "exam" ? "none" : "inline-flex";
 
     if (sub === "glassware") {
       if (!basicsState.currentTask) { startNewGlasswareTask(); return; }
@@ -1082,6 +1093,9 @@
       if (conceptT) conceptT.textContent = t.title;
       if (conceptB) conceptB.innerHTML = t.why;
     }
+    else if (sub === "stats" || sub === "notebook") {
+      renderP4Sub(sub, stage, promptEl, conceptT, conceptB);
+    }
 
     const p = basicsState.progress[sub];
     const modMeta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || BASICS_MODULES[0];
@@ -1110,6 +1124,8 @@
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
       else if (sub === "equipment") startNewEquipmentTask();
+      else if (sub === "stats") startNewStatsTask(); else if (sub === "notebook") startNewNotebookTask();
+      if (sub === "stats" || sub === "notebook") { gradeP4Sub(sub); return; }
       return;
     }
 
