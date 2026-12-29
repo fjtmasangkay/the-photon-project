@@ -151,21 +151,20 @@
     const drawnMissing = document.getElementById("chromAnalyteC")?.value === "drawn" && !molState.atoms.length;
 
     const sepBadge = rs >= 1.5
-      ? '<span class="lab-status-pill ok">Baseline Resolved (R<sub>s</sub> ≥ 1.5) ✓</span>'
+      ? '<span class="lab-status-pill ok"><span>Baseline Resolved (R<sub>s</sub> ≥ 1.5) ✓</span></span>'
       : (rs >= 1.0
         ? '<span class="lab-status-pill warn">Partial Overlap ⚠</span>'
-        : '<span class="lab-status-pill bad">Inconclusive / Co-Eluting (R<sub>s</sub> &lt; 1.0) ✕</span>');
-    const flowStatus = flow >= 0.8 && flow <= 1.6 ? "Optimal Van Deemter u ✓" : (flow < 0.8 ? "Longitudinal Diffusion (Slow)" : "Mass-Transfer Broadening (Fast)");
-
+        : '<span class="lab-status-pill bad"><span>Inconclusive / Co-Eluting (R<sub>s</sub> &lt; 1.0) ✕</span></span>');
+    
     document.getElementById("chromReadout").innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-        '<span class="res-metric-label" style="margin:0;">Resolution (' + (isGrad ? "Gradient" : "Isocratic") + ")</span>" + sepBadge +
+        '<span class="res-metric-label" style="margin:0;">Resolution</span>' + sepBadge +
       "</div>" +
-      '<div class="res-grid">' +
+      '<div class="res-grid" style="grid-template-columns:1fr;">' +
         '<div class="res-metric"><div class="res-metric-label">TLC R<sub>f</sub> (' + (isGrad ? cd.gradStart + "%" : cd.solvPol + "%") + ')</div><div class="res-metric-val">' +
           computed.map(function(c) { return c.rf.toFixed(2); }).join(" / ") + "</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min Res. (R<sub>s</sub>)</div><div class="res-metric-val">' +
-          platesN.toLocaleString() + " / " + rs.toFixed(2) + '</div><div class="res-metric-sub">' + flowStatus + "</div></div>" +
+          platesN.toLocaleString() + " / " + rs.toFixed(2) + "</div></div>" +
       "</div>" +
       '<div class="res-note">Retention (t<sub>r</sub>): ' +
       computed.map(function(c) {
@@ -176,7 +175,7 @@
 
     setLabDynamicEq(
       "<span><strong>" + (isGrad ? "Gradient Column:" : "Van Deemter:") + "</strong> N = " + platesN.toLocaleString() + " • t<sub>0</sub> = " + t0.toFixed(2) + " min" + (isGrad ? (" • Ramp " + cd.gradStart + "%→" + cd.gradEnd + "%") : "") + "</span>" +
-      '<span class="mono">R<sub>s,min</sub> = ' + rs.toFixed(2) + "</span>"
+      '<span class="mono">R<sub>s,min</sub> = ' + rs.toFixed(2) + " • u = " + flow.toFixed(1) + " mL/min</span>"
     );
 
     setLabChallenge(
@@ -412,8 +411,8 @@
         '<span class="res-metric-label" style="margin:0;">Kinetics Regime (' + (catOn ? "Catalyzed" : "Uncatalyzed") + ")</span>" + speedBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Effective Rate k(T)</div><div class="res-metric-val">' + formatLabNumberHtml(kEff, 3) + '</div><div class="res-metric-sub">r₀ = ' + formatLabNumberHtml(rateAt(a0), 3) + " M/s</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Half-Life (t<sub>1/2</sub>)</div><div class="res-metric-val">' + halfLife.toFixed(2) + ' s</div><div class="res-metric-sub">E<sub>a</sub> = ' + (ea / 1000) + " kJ/mol • " + temp + " K</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Effective Rate k(T)</div><div class="res-metric-val">' + formatLabNumberHtml(kEff, 3) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Half-Life (t<sub>1/2</sub>)</div><div class="res-metric-val">' + halfLife.toFixed(2) + " s</div></div>" +
       "</div>";
 
     const eqStr = order === 0
@@ -421,7 +420,7 @@
       : (order === 1 ? "[A]<sub>t</sub> = [A]<sub>0</sub>·e<sup>−kt</sup>" : "1/[A]<sub>t</sub> = 1/[A]<sub>0</sub> + kt");
     setLabDynamicEq(
       "<span><strong>Integrated Law (" + order + "°):</strong> " + eqStr + "</span>" +
-      '<span class="mono">k(' + temp + "K) = " + formatLabNumberHtml(kEff, 3) + " • 2nd t₁/₂ = " + (tHalf2 - halfLife).toFixed(1) + " s</span>"
+      '<span class="mono">r₀ = ' + formatLabNumberHtml(rateAt(a0), 3) + " M/s • E<sub>a</sub> = " + (ea / 1000) + " kJ/mol • " + temp + " K • 2nd t₁/₂ = " + (tHalf2 - halfLife).toFixed(1) + " s</span>"
     );
 
     setLabChallenge(
@@ -758,8 +757,8 @@
         '<span class="res-metric-label" style="margin:0;">Spin &amp; Pairing</span>' + cftBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Splitting (Δ) &amp; Config</div><div class="res-metric-val">' + Math.round(deltaCm).toLocaleString() + ' cm⁻¹</div><div class="res-metric-sub">d<sup>' + dCount + "</sup> • " + (geom === "tet" ? "High-Spin (T<sub>d</sub>)" : spinText) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">CFSE &amp; Magnetism</div><div class="res-metric-val">' + cfseDelta.toFixed(2) + ' Δ</div><div class="res-metric-sub">' + magText + " • " + jtStr + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Splitting (Δ) &amp; Config</div><div class="res-metric-val">' + Math.round(deltaCm).toLocaleString() + " cm⁻¹</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">CFSE &amp; Magnetism</div><div class="res-metric-val">' + cfseDelta.toFixed(2) + " Δ</div></div>" +
       "</div>";
 
     const muSo = Math.sqrt(unpaired * (unpaired + 2));
@@ -768,7 +767,7 @@
       : (geom === "tet" ? "CFSE = (−0.6·" + lowerCount + " + 0.4·" + upperCount + ")Δ<sub>t</sub>" : "CFSE = (−0.51·" + Math.min(4, dCount) + " − 0.43·" + Math.max(0, Math.min(2, dCount - 4)) + " + 0.23·" + Math.max(0, Math.min(2, dCount - 6)) + " + 1.23·" + upperCount + ")Δ<sub>0</sub>");
     setLabDynamicEq(
       "<span><strong>" + cfseFormula + "</strong> = " + cfseDelta.toFixed(2) + " Δ</span>" +
-      '<span class="mono">P = 17,500 cm⁻¹ • μ<sub>so</sub> = ' + muSo.toFixed(2) + " μ<sub>B</sub></span>"
+      '<span class="mono">d<sup>' + dCount + "</sup> • P = 17,500 cm⁻¹ • μ<sub>so</sub> = " + muSo.toFixed(2) + " μ<sub>B</sub> • " + magText + " • " + jtStr + "</span>"
     );
 
     setLabChallenge(
@@ -960,15 +959,15 @@
         '<span class="res-metric-label" style="margin:0;">Cell Status</span>' + ecBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">E<sub>cell</sub></div><div class="res-metric-val">' + (d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(3) + ' V</div><div class="res-metric-sub">E° = ' + (d.e0Cell >= 0 ? "+" : "") + d.e0Cell.toFixed(2) + " V (n=" + d.n + ")</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">ΔG &amp; K<sub>eq</sub></div><div class="res-metric-val">' + d.dGkJ.toFixed(1) + ' kJ</div><div class="res-metric-sub">log₁₀K = ' + d.log10K.toFixed(1) + " • " + cellTag + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">E<sub>cell</sub></div><div class="res-metric-val">' + (d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(3) + " V</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">ΔG &amp; K<sub>eq</sub></div><div class="res-metric-val">' + d.dGkJ.toFixed(1) + " kJ</div></div>" +
       "</div>" +
       '<div class="res-note mono" style="font-size:0.72rem;">' + anSym + " | " + d.an.ion + "(" + d.anConc + " M) || " + d.cat.ion + "(" + d.catConc + " M) | " + catSym + "</div>";
 
     const nernstSlope = (8.3144626 * d.T * Math.LN10) / (d.n * 96485.332);
     setLabDynamicEq(
       "<span><strong>Nernst:</strong> E = E° − (" + nernstSlope.toFixed(4) + " V)·log<sub>10</sub>(Q)</span>" +
-      '<span class="mono">Q = ' + (d.Q >= 100 || d.Q < 0.01 ? formatLabNumberHtml(d.Q, 2) : d.Q.toFixed(3)) + "</span>"
+      '<span class="mono">E° = ' + (d.e0Cell >= 0 ? "+" : "") + d.e0Cell.toFixed(2) + " V (n=" + d.n + ") • Q = " + (d.Q >= 100 || d.Q < 0.01 ? formatLabNumberHtml(d.Q, 2) : d.Q.toFixed(3)) + " • log₁₀K = " + d.log10K.toFixed(1) + (isConcCell ? " • Concentration Cell" : "") + "</span>"
     );
 
     setLabChallenge(
@@ -1176,13 +1175,13 @@
         '<span class="res-metric-label" style="margin:0;">Current State (' + sub.name + ")</span>" + phBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Conditions</div><div class="res-metric-val">' + T.toFixed(1) + " °C</div><div class='res-metric-sub'>" + P.toFixed(2) + " atm</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">' + (P < sub.pt ? "T<sub>sub</sub>" : "T<sub>b</sub>") + " at " + P.toFixed(2) + ' atm</div><div class="res-metric-val">' + (P > sub.pc ? "&gt; T<sub>c</sub>" : tTransition.toFixed(1) + " °C") + '</div><div class="res-metric-sub">P<sub>vap</sub> = ' + (pBound >= 100 || pBound < 0.01 ? formatLabNumberHtml(pBound, 2) : pBound.toFixed(3)) + " atm</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Conditions</div><div class="res-metric-val">' + T.toFixed(1) + " °C</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">' + (P < sub.pt ? "T<sub>sub</sub>" : "T<sub>b</sub>") + " at " + P.toFixed(2) + ' atm</div><div class="res-metric-val">' + (P > sub.pc ? "&gt; T<sub>c</sub>" : tTransition.toFixed(1) + " °C") + "</div></div>" +
       "</div>";
 
     setLabDynamicEq(
       "<span><strong>Clausius–Clapeyron:</strong> ln(P/P<sub>t</sub>) = −(ΔH<sub>vap</sub>/R)(1/T − 1/T<sub>t</sub>)</span>" +
-      '<span class="mono">T<sub>t</sub> = ' + sub.tt + "°C, P<sub>t</sub> = " + sub.pt + " atm • T<sub>c</sub> = " + sub.tc + "°C</span>"
+      '<span class="mono">P<sub>vap</sub> = ' + (pBound >= 100 || pBound < 0.01 ? formatLabNumberHtml(pBound, 2) : pBound.toFixed(3)) + " atm • T<sub>t</sub> = " + sub.tt + "°C, P<sub>t</sub> = " + sub.pt + " atm • T<sub>c</sub> = " + sub.tc + "°C</span>"
     );
 
     setLabChallenge(
@@ -1364,8 +1363,8 @@
         '<span class="res-metric-label" style="margin:0;">Partitioning</span>' + spBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Neutral / log D</div><div class="res-metric-val">' + (cur.fNeutral * 100).toFixed(1) + "% / " + cur.logD.toFixed(2) + '</div><div class="res-metric-sub">' + optHint + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Extracted (' + nWash + '×)</div><div class="res-metric-val">' + pctExt.toFixed(1) + '%</div><div class="res-metric-sub">D = ' + (D >= 100 || D < 0.01 ? formatLabNumberHtml(D, 2) : D.toFixed(2)) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Neutral / log D</div><div class="res-metric-val">' + (cur.fNeutral * 100).toFixed(1) + "% / " + cur.logD.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Extracted (' + nWash + '×)</div><div class="res-metric-val">' + pctExt.toFixed(1) + "%</div></div>" +
       "</div>";
 
     const eqStr = type === "base"
@@ -1373,7 +1372,7 @@
       : (type === "amphoteric"
         ? "H<sub>2</sub>A<sup>+</sup> ⇌ HA<sup>±</sup><sub>(org)</sub> ⇌ A<sup>−</sup>"
         : "HA<sub>(aq)</sub> ⇌ H<sup>+</sup> + A<sup>−</sup><sub>(aq)</sub>  |  HA<sub>(aq)</sub> ⇌ HA<sub>(org)</sub>");
-    setLabDynamicEq("<span><strong>Partition Eq.:</strong> " + eqStr + "</span><span class='mono'>Org: " + pctExt.toFixed(1) + "% • Aq: " + (100 - pctExt).toFixed(1) + "%</span>");
+    setLabDynamicEq("<span><strong>Partition Eq.:</strong> " + eqStr + "</span><span class='mono'>D = " + (D >= 100 || D < 0.01 ? formatLabNumberHtml(D, 2) : D.toFixed(2)) + " • Aq: " + (100 - pctExt).toFixed(1) + "% • " + optHint + "</span>");
 
     setLabChallenge(
       "Pin <strong>1 × large wash</strong> (N=1, V<sub>org</sub>/V<sub>aq</sub>=3), then switch to <strong>3 × small washes</strong> (N=3, V<sub>org</sub>/V<sub>aq</sub>=1) at the same total solvent volume.",
@@ -1591,8 +1590,8 @@ const GC_MIXTURES = {
         '<span class="res-metric-label" style="margin:0;">GC Separation</span>' + rsBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Min. Resolution (R<sub>s</sub>)</div><div class="res-metric-val">' + gc.minRs.toFixed(2) + '</div><div class="res-metric-sub">N = ' + gc.platesN.toLocaleString() + " plates</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Last Peak (t<sub>r</sub>)</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + ' min</div><div class="res-metric-sub">t₀ = ' + gc.t0.toFixed(2) + " min (" + gc.carrier + ")</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Min. Resolution (R<sub>s</sub>)</div><div class="res-metric-val">' + gc.minRs.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Last Peak (t<sub>r</sub>)</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + " min</div></div>" +
       "</div>" +
       '<div class="res-note" style="display:flex;flex-wrap:wrap;gap:4px 10px;">' + gc.peaks.map(function(p) {
         return '<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:' + p.col + ';flex-shrink:0;"></span><strong>' + p.name + "</strong> " + p.tr.toFixed(2) + "m</span>";
@@ -1600,7 +1599,7 @@ const GC_MIXTURES = {
     
     setLabDynamicEq(
       "<span><strong>Van Deemter (" + gc.carrier + "):</strong> H = B/u + Cu = " + gc.plateH.toFixed(2) + " mm</span>" +
-      '<span class="mono">' + (gc.isProg ? ("Ramp " + gc.startT + "→" + gc.endT + "°C @" + gc.ramp + "°/m") : ("Isothermal " + gc.isoT + " °C")) + "</span>"
+      '<span class="mono">' + (gc.isProg ? ("Ramp " + gc.startT + "→" + gc.endT + "°C @" + gc.ramp + "°/m") : ("Isothermal " + gc.isoT + " °C")) + " • N = " + gc.platesN.toLocaleString() + " • t₀ = " + gc.t0.toFixed(2) + " min</span>"
     );
 
     setLabChallenge(
@@ -1791,13 +1790,13 @@ const GC_MIXTURES = {
         '<span class="res-metric-label" style="margin:0;">Purification</span>' + badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + '%</div><div class="res-metric-sub">Carryover: ' + (af.impCarryToElute * 100).toFixed(0) + "%</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + '%</div><div class="res-metric-sub">K<sub>d</sub> = ' + af.kdUm.toFixed(1) + " µM</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
       "</div>";
 
     setLabDynamicEq(
       "<span><strong>" + af.sys.name + ":</strong> Tagged Target + Resin ⇌ [Complex] &nbsp;|&nbsp; +" + af.sys.eluentName + " → Elute</span>" +
-      '<span class="mono">Purity ' + af.purityPct.toFixed(1) + "% • Yield " + af.yieldPct.toFixed(1) + "%</span>"
+      '<span class="mono">Carryover: ' + (af.impCarryToElute * 100).toFixed(0) + "% • K<sub>d</sub> = " + af.kdUm.toFixed(1) + " µM</span>"
     );
 
     setLabChallenge(
@@ -1994,13 +1993,13 @@ const SEC_RESINS = {
         '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + secBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + ' mL</div><div class="res-metric-sub">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
         '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
       "</div>";
     
     setLabDynamicEq(
       "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) ∝ −log₁₀(MW)</span>" +
-      '<span class="mono">V<sub>e</sub> = ' + sc.unkPeak.ve.toFixed(2) + " mL (K<sub>av</sub> = " + sc.unkPeak.kav.toFixed(2) + ")</span>"
+      '<span class="mono">K<sub>av</sub> = ' + sc.unkPeak.kav.toFixed(3) + "</span>"
     );
 
     setLabChallenge(
