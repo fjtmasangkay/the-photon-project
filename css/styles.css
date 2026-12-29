@@ -5938,3 +5938,51 @@
     height: 34px;
     display: block;
   }
+
+  .basics-bal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .basics-bal-scoops {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .basics-pip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .basics-pip-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 4px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .basics-pip-btn span {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+  }
+
+  .basics-pip-btn.active {
+    border-color: var(--brand-maroon);
+    background: rgba(123, 17, 19, 0.10);
+  }
+
+  [data-theme="dark"] .basics-pip-btn.active {
+    border-color: #fca5a5;
+    background: rgba(248, 113, 113, 0.14);
+  }
