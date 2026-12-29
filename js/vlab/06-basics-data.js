@@ -126,7 +126,7 @@
       title: "Safely Prepare 1 M H₂SO₄ from Conc. Acid",
       prompt: "Tap the steps in the <strong>exact safe order</strong> to dilute concentrated sulfuric acid.",
       why: "Always add acid to water (\"A&W\") so the large water mass absorbs the exothermic heat of hydration without boiling or splashing.",
-      splashTrap: { badId: "add_water", beforeId: "add_acid", msg: "Thermal Splash! Never add water to concentrated acid — add acid slowly to water!" },
+      splashTrap: { badId: "add_acid", beforeId: "add_water", msg: "Thermal Splash! Never add acid to an empty flask then pour water on top — add water first, then acid slowly!" },
       steps: [
         { id: "ppe",       text: "Put on goggles, lab coat, gloves & work inside fume hood" },
         { id: "add_water", text: "Pour ~70% of target deionized water into flask first" },
