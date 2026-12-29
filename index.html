@@ -5206,10 +5206,10 @@
               <span>Glassware &amp; Meniscus</span><span style="font-size:0.68rem;opacity:0.75;">Parallax &amp; SF</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="safety" role="menuitem">
-              <span>Safety &amp; Waste</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>Safety &amp; Waste</span><span style="font-size:0.68rem;opacity:0.75;">Hazards &amp; Bins</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="sds" role="menuitem">
-              <span>SDS Detective</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
+              <span>SDS Detective</span><span style="font-size:0.68rem;opacity:0.75;">GHS / MSDS</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="equipment" role="menuitem">
               <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Soon</span>
@@ -5474,6 +5474,7 @@
 
             <div id="basicsLiveControls">
               <div id="basicsPromptText" class="basics-prompt"></div>
+              <div id="basicsGlasswareControls">
 
               <div class="slider-group">
                 <div class="slider-header"><span>Eye Level (Parallax)</span><span id="basicsEyeLabel" class="mono" style="font-size:0.72rem;font-weight:700;">Above Eye Level</span></div>
@@ -5493,6 +5494,34 @@
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="secondary-btn" id="basicsAddDropBtn" style="flex:1;">+ Drop</button>
                   <button type="button" class="secondary-btn" id="basicsDumpBtn">Dump &amp; Retry</button>
+                </div>
+              </div>
+              </div>
+
+              <div id="basicsSdsControls" style="display:none;">
+                <div class="field-group">
+                  <label>1. Select ALL Matching GHS Pictograms</label>
+                  <div id="basicsGhsGrid" class="basics-ghs-grid"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="basicsSdsSecSelect">2. SDS Section</label>
+                    <select id="basicsSdsSecSelect" class="input-box">
+                      <option value="">Choose…</option>
+                      <option value="1">Sec. 1 (ID)</option>
+                      <option value="2">Sec. 2 (Hazards)</option>
+                      <option value="4">Sec. 4 (First Aid)</option>
+                      <option value="6">Sec. 6 (Spill)</option>
+                      <option value="7">Sec. 7 (Storage)</option>
+                      <option value="8">Sec. 8 (PPE)</option>
+                      <option value="9">Sec. 9 (Props)</option>
+                      <option value="13">Sec. 13 (Disposal)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label id="basicsSdsValLabel" for="basicsSdsValInput">3. Value</label>
+                    <input type="text" id="basicsSdsValInput" class="input-box mono" inputmode="decimal" placeholder="Enter value" autocomplete="off">
+                  </div>
                 </div>
               </div>
 
