@@ -5,11 +5,11 @@
   ===================================================================== */
   const vlabState = {
     active: "titration",
+    titSub: "acidbase",
     bioSub: "carbs",
     envSub: "watershed",
     specSub: "uvvis",
     chromSub: "tlc_hplc",
-    titSub: "acidbase",
     titTimer: null,
     chromTimer: null,
     chromProgress: 1.0,
@@ -34,8 +34,79 @@
     animPlaying: true,
     lastFrameMs: 0,
     lastDomSyncMs: 0,
-    challengeAction: null
+    challengeAction: null,
+    lastBuretteOpts: null,
+    lastTitCheck: null,
+    _titCache: null,
+    _titCurVeq: 25,
+    _titCurHalfV: null,
+    _lastTitReadoutHtml: "",
+    _lastTitEqHtml: "",
+    _lastTitConceptKey: "",
+    _lastTitChKey: ""
   };
+
+  function getTitrationMaxV(vEq) {
+    return Math.max(50, Math.ceil((Math.max(1, vEq) * 1.35) / 10) * 10);
+  }
+
+  function syncTitVolBounds(vEq, halfInfo) {
+    const maxV = getTitrationMaxV(vEq);
+    const titVolEl = document.getElementById("titVol");
+    const titVolNumEl = document.getElementById("titVolNum");
+    let v = parseFloat(titVolNumEl?.value);
+    if (!Number.isFinite(v) || v < 0) v = 0;
+
+    if (titVolEl && titVolEl.max !== String(maxV)) titVolEl.max = String(maxV);
+    if (titVolNumEl && titVolNumEl.max !== String(maxV)) titVolNumEl.max = String(maxV);
+
+    if (v > maxV) {
+      v = maxV;
+      if (titVolEl) titVolEl.value = String(maxV);
+      if (titVolNumEl) titVolNumEl.value = maxV.toFixed(1);
+    }
+
+    vlabState._titCurVeq = vEq;
+    vlabState._titCurHalfV = (halfInfo && Number.isFinite(halfInfo.v)) ? halfInfo.v : null;
+
+    const halfBtn = document.getElementById("titSnapHalfBtn");
+    const eqBtn = document.getElementById("titSnapEqBtn");
+    if (halfBtn) {
+      if (halfInfo && Number.isFinite(halfInfo.v)) {
+        halfBtn.style.display = "inline-flex";
+        if (halfBtn.textContent !== halfInfo.label) halfBtn.textContent = halfInfo.label;
+      } else {
+        halfBtn.style.display = "none";
+      }
+    }
+    if (eqBtn) eqBtn.disabled = !(vEq > 0 && Number.isFinite(vEq));
+    return { maxV: maxV, v: v };
+  }
+
+  function syncPrecipMethodUi() {
+    const mEl = document.getElementById("titPrecipMethod");
+    if (!mEl) return;
+    const m = mEl.value;
+    const mohrWrap = document.getElementById("titPrecipMohrWrap");
+    const cxLbl = document.getElementById("titPrecipCxLabel");
+    const cagLbl = document.getElementById("titPrecipCagLabel");
+    if (mohrWrap) mohrWrap.style.display = m === "mohr" ? "block" : "none";
+    if (cxLbl) cxLbl.textContent = m === "volhard" ? "Excess Ag⁺ (M)" : "Halide Conc. (M)";
+    if (cagLbl) cagLbl.textContent = m === "volhard" ? "Titrant KSCN (M)" : "Titrant AgNO₃ (M)";
+  }
+
+  function syncRedoxMethodUi() {
+    const rEl = document.getElementById("titRedoxMode");
+    if (!rEl) return;
+    const isKm = rEl.value === "kmno4";
+    const kBox = document.getElementById("titRedoxKmno4Box");
+    const iBox = document.getElementById("titRedoxIodoBox");
+    if (kBox) kBox.style.display = isKm ? "block" : "none";
+    if (iBox) iBox.style.display = isKm ? "none" : "block";
+    const ak = document.getElementById("titRedoxKmno4Analyte")?.value || "fe2";
+    const hWrap = document.getElementById("titRedoxH3po4Wrap");
+    if (hWrap) hWrap.style.display = (isKm && ak === "fe2") ? "flex" : "none";
+  }
 
   function stopAllVLabAnimations() {
     if (vlabState.titTimer) { clearInterval(vlabState.titTimer); vlabState.titTimer = null; }
@@ -107,7 +178,7 @@
     canvas.style.width = cssW + "px";
     canvas.style.height = cssH + "px";
   }
-  
+
   function clampVLabPan() {
     const lc = document.getElementById("labCanvas");
     const W = parseFloat(lc?.dataset.cssW) || lc?.clientWidth || 600;
@@ -143,13 +214,13 @@
     if (lc) lc.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
     renderActiveVLab();
   }
-  
+
   const VLAB_HUB_DEFAULTS = {
     analytical: "Analytical",
     physinorg: "Physical & Inorganic",
     biomolecules: "Biomolecules",
     envsoil: "Environmental & Soils",
-    emerging: "Emerging"  
+    emerging: "Emerging"
   };
 
   const VLAB_META_MAP = {
@@ -199,6 +270,10 @@
     stopAllVLabAnimations();
     resetVLabViewport();
     vlabState.active = labId;
+    vlabState._lastTitReadoutHtml = "";
+    vlabState._lastTitEqHtml = "";
+    vlabState._lastTitConceptKey = "";
+    vlabState._lastTitChKey = "";
 
     if (labId === "titration") {
       const targetTit = subId || vlabState.titSub || "acidbase";
@@ -211,12 +286,10 @@
       if (titHead && VLAB_META_MAP.titration[targetTit]) {
         titHead.textContent = VLAB_META_MAP.titration[targetTit].full.replace("Titration — ", "") + " Titration";
       }
-      const volIn = document.getElementById("titVolNum");
-      if (volIn && parseFloat(volIn.value) > 50) {
-        volIn.value = "12.5";
-        const volSl = document.getElementById("titVol");
-        if (volSl) volSl.value = "12.5";
-      }
+      syncPrecipMethodUi();
+      syncRedoxMethodUi();
+      const burSvg = document.getElementById("buretteSvg");
+      if (burSvg) burSvg.dataset.built = "";
     } else if (labId === "beer") {
       const targetSpec = subId || vlabState.specSub || "uvvis";
       vlabState.specSub = targetSpec;
@@ -231,9 +304,7 @@
         const p = document.getElementById("chromPanel-" + id);
         if (p) p.style.display = id === targetChrom ? "block" : "none";
       });
-    }
-
-    if (labId === "biomolecules") {
+    } else if (labId === "biomolecules") {
       const targetBio = subId || vlabState.bioSub || "carbs";
       vlabState.bioSub = targetBio;
       ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
@@ -255,9 +326,7 @@
       if (envHead && VLAB_META_MAP.envchem[targetEnv]) {
         envHead.textContent = VLAB_META_MAP.envchem[targetEnv].full;
       }
-    }
-
-    else if (labId === "emerging") {
+    } else if (labId === "emerging") {
       const targetEm = subId || vlabState.emSub || "compchem";
       vlabState.emSub = targetEm;
       ["compchem", "nano", "chembio", "greenchem"].forEach(function(id) {
@@ -277,7 +346,7 @@
     const eqBtn = document.getElementById("vlabEqBtn");
     if (eqPop) eqPop.classList.remove("open");
     if (eqBtn) { eqBtn.classList.remove("open"); eqBtn.setAttribute("aria-expanded", "false"); }
-    
+
     const activeSub = labId === "titration"
       ? vlabState.titSub
       : (labId === "beer"
@@ -287,7 +356,7 @@
           : (labId === "biomolecules"
             ? vlabState.bioSub
             : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null)))));
-    
+
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
 
@@ -306,7 +375,7 @@
       const matchSub = !item.dataset.vlabSub || item.dataset.vlabSub === activeSub;
       item.classList.toggle("active", matchLab && matchSub);
     });
-      document.querySelectorAll("#vlabTabs .subtab-flyout-trigger").forEach(function(trig) {
+    document.querySelectorAll("#vlabTabs .subtab-flyout-trigger").forEach(function(trig) {
       const grp = trig.closest(".subtab-flyout-group");
       trig.classList.toggle("has-active", Boolean(grp && grp.querySelector(".subtab-dropdown-item.active")));
     });
@@ -322,6 +391,7 @@
     vlabState.clickSolver = null;
     vlabState.ghost = null;
     vlabState.ghostCandidate = null;
+    vlabState._titCache = null;
     syncVlabPinBtn();
     setLabDynamicEq("");
     setLabChallenge("", "", null);
@@ -330,6 +400,8 @@
     if (burBox) {
       const showStage = labId === "titration" || (labId === "beer" && vlabState.specSub === "uvvis") || labId === "speciation";
       burBox.style.display = showStage ? "flex" : "none";
+      const bSvg = document.getElementById("buretteSvg");
+      if (bSvg && labId !== "titration") bSvg.dataset.built = "";
     }
     const magBtnEl = document.getElementById("buretteMagBtn");
     const magPopEl = document.getElementById("buretteMagPopover");
@@ -352,7 +424,7 @@
       requestAnimationFrame(window.refreshAllScrollCues);
     }
   }
-  
+
   function computeTitrationPH(acidType, ca, va, cb, vb) {
     const kw = 1e-14;
     const pkaMap = { acetic: 4.76, formic: 3.75, ammonium: 9.25 };
@@ -394,6 +466,14 @@
     return "rgba(250, 204, 21, 0.78)";
   }
 
+  function getBuretteRefillReading(vb) {
+    const safe = Math.max(0, vb);
+    if (safe <= 50) return { reading: safe, refillIdx: 1 };
+    const idx = Math.floor((safe - 1e-6) / 50) + 1;
+    const rem = safe - (idx - 1) * 50;
+    return { reading: rem, refillIdx: idx };
+  }
+
   function renderBuretteMeniscusLoupe(vb, opts) {
     const o = opts || vlabState.lastBuretteOpts || {};
     const titFill = o.titrantColor || "rgba(56, 189, 248, 0.52)";
@@ -401,9 +481,15 @@
     const svg = document.getElementById("buretteMagSvg");
     const readout = document.getElementById("buretteMagReadout");
     if (!svg) return;
-    if (readout) readout.textContent = Math.max(0, vb).toFixed(2) + " mL";
 
-    const clamped = Math.max(0, Math.min(50, vb));
+    const rf = getBuretteRefillReading(vb);
+    if (readout) {
+      readout.textContent = rf.refillIdx > 1
+        ? (vb.toFixed(1) + " mL (B" + rf.refillIdx + ": " + rf.reading.toFixed(1) + ")")
+        : (Math.max(0, vb).toFixed(2) + " mL");
+    }
+
+    const clamped = rf.reading;
     const pxPerMl = 22;
     const centerY = 58;
     const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
@@ -443,27 +529,8 @@
     svg.innerHTML = parts.join("");
   }
 
-  function renderBuretteGraphic(vb, ph, indicatorOrOpts, isDripping) {
-    const isOpts = indicatorOrOpts && typeof indicatorOrOpts === "object";
-    const opts = isOpts ? indicatorOrOpts : {};
-    vlabState.lastBuretteOpts = isOpts ? opts : null;
-    const svg = document.getElementById("buretteSvg");
-    const phLabel = document.getElementById("buretteFlaskPh");
-    const visTitle = document.getElementById("labVisualTitle");
-    if (!svg) return;
-    if (phLabel) phLabel.textContent = opts.readoutText || ("pH " + ph.toFixed(2));
-    if (visTitle) visTitle.classList.add("burette-title-left");
-
-    const clamped = Math.max(0, Math.min(50, vb));
+  function buildStaticBuretteSvg(svg, strokeCol) {
     const scaleTop = 22, scaleH = 128;
-    const liqY = scaleTop + (clamped / 50) * scaleH;
-    const titFill = opts.titrantColor || "rgba(56, 189, 248, 0.50)";
-    const titStroke = opts.titrantStroke || "rgba(14, 165, 233, 0.92)";
-    const dropColor = opts.dropColor || "#38bdf8";
-    const flaskColor = opts.flaskColor || getIndicatorHexColor(indicatorOrOpts, ph);
-    const strokeCol = ptState.darkMode ? "#cbd5e1" : "#334155";
-    const dp = vlabState.dripPhase || 0;
-
     let ticksSvg = "";
     for (let m = 0; m <= 50; m++) {
       const ty = scaleTop + (m / 50) * scaleH;
@@ -476,23 +543,6 @@
         ticksSvg += '<line x1="43.5" y1="' + ty.toFixed(1) + '" x2="46.8" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="0.6" opacity="0.62"/>';
       }
     }
-
-    let dropsSvg = "";
-    if (isDripping) {
-      [dp, (dp + 0.5) % 1].forEach(function(phase) {
-        const dy = 202 + phase * 42;
-        dropsSvg += '<path d="M50,' + (dy - 4).toFixed(1) + " Q53," + (dy + 1).toFixed(1) + " 50," + (dy + 3.5).toFixed(1) + " Q47," + (dy + 1).toFixed(1) + ' 50,' + (dy - 4).toFixed(1) + ' Z" fill="' + dropColor + '"/>';
-      });
-      const rAmp = 4 + dp * 14;
-      const rOp = Math.max(0, 1 - dp);
-      dropsSvg += '<ellipse cx="50" cy="246" rx="' + rAmp.toFixed(1) + '" ry="' + (rAmp * 0.22).toFixed(1) + '" fill="none" stroke="rgba(255,255,255,' + rOp.toFixed(2) + ')" stroke-width="1.3"/>';
-    }
-
-    const scCol = isDripping ? "#16a34a" : "#7b1113";
-    const scPath = isDripping
-      ? '<rect x="47" y="168.5" width="6" height="15" rx="2.2" fill="' + scCol + '"/>'
-      : '<rect x="37" y="173" width="26" height="6" rx="2.2" fill="' + scCol + '"/>';
-
     const buretteBodyPath = "M41,7 L43,14 L43,160 C43,166 47,168 47,172 L47,181 L48.8,199 L51.2,199 L53,181 L53,172 C53,168 57,166 57,160 L57,14 L59,7";
     const flaskTicks =
       '<line x1="25" y1="260" x2="31" y2="260" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
@@ -500,51 +550,167 @@
       '<line x1="33.5" y1="240" x2="39.5" y2="240" stroke="' + strokeCol + '" stroke-width="1" opacity="0.72"/>' +
       '<line x1="38" y1="230" x2="45.5" y2="230" stroke="' + strokeCol + '" stroke-width="1.15" opacity="0.82"/>';
 
-    let precipSvg = "";
-    const pLevel = Math.max(0, Math.min(1, opts.precipLevel || 0));
-    if (pLevel > 0.02) {
-      const pCol = opts.precipColor || "rgba(248, 250, 252, 0.88)";
-      const nDots = Math.max(3, Math.round(pLevel * 18));
-      for (let i = 0; i < nDots; i++) {
-        const px = 28 + ((i * 19.7) % 44);
-        const py = 267.5 - ((i * 7.3) % (3 + pLevel * 7));
-        precipSvg += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="1.5" fill="' + pCol + '"/>';
-      }
-    }
-
     svg.innerHTML =
-      "<defs>" +
-        '<clipPath id="burTubeClip"><path d="' + buretteBodyPath + ' Z"/></clipPath>' +
-      "</defs>" +
-      '<g clip-path="url(#burTubeClip)">' +
-        '<path d="M43,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 57," + (liqY - 1.5).toFixed(1) + ' L57,200 L43,200 Z" fill="' + titFill + '"/>' +
-      "</g>" +
-      '<path d="M43.5,' + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 56.5," + (liqY - 1.5).toFixed(1) + '" fill="none" stroke="' + titStroke + '" stroke-width="1.3"/>' +
+      '<defs><clipPath id="burTubeClip"><path d="' + buretteBodyPath + ' Z"/></clipPath></defs>' +
+      '<g clip-path="url(#burTubeClip)"><path id="burLiqPath" d=""/></g>' +
+      '<path id="burMeniscusPath" d="" fill="none" stroke-width="1.3"/>' +
       '<path d="M41,7 Q50,9.5 59,7" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
       '<path d="' + buretteBodyPath + '" fill="none" stroke="' + strokeCol + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
       '<line x1="54.5" y1="16" x2="54.5" y2="156" stroke="#ffffff" stroke-width="1.5" opacity="0.30" stroke-linecap="round"/>' +
       ticksSvg +
+      '<text id="burRefillBadge" x="62" y="18" font-size="7.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#d97706" style="display:none;"></text>' +
       '<rect x="42" y="172" width="16" height="8" rx="2.5" fill="' + (ptState.darkMode ? "rgba(30,41,59,0.7)" : "rgba(241,245,249,0.85)") + '" stroke="' + strokeCol + '" stroke-width="1.3"/>' +
       '<g id="buretteStopcockHit" style="cursor:pointer;">' +
         '<rect x="31" y="165" width="38" height="22" fill="transparent"/>' +
-        scPath +
+        '<rect id="burStopcockHandle" x="37" y="173" width="26" height="6" rx="2.2" fill="#7b1113"/>' +
         '<circle cx="50" cy="176" r="2.4" fill="#ffffff" opacity="0.88"/>' +
-        '<text x="67" y="178.5" font-size="7.5" font-weight="800" fill="' + scCol + '">' + (isDripping ? "ON" : "OFF") + "</text>" +
+        '<text id="burStopcockText" x="67" y="178.5" font-size="7.5" font-weight="800" fill="#7b1113">OFF</text>' +
       "</g>" +
-      dropsSvg +
+      '<g id="burDropsGroup" style="display:none;">' +
+        '<path id="burDrop0" d="M50,-4 Q53,1 50,3.5 Q47,1 50,-4 Z" fill="#38bdf8"/>' +
+        '<path id="burDrop1" d="M50,-4 Q53,1 50,3.5 Q47,1 50,-4 Z" fill="#38bdf8"/>' +
+        '<ellipse id="burRipple" cx="50" cy="246" rx="4" ry="1" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.3"/>' +
+      "</g>" +
       '<path d="M40,204 Q50,206.5 60,204" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
       '<path d="M42,205 L42,219 L22,264 Q19,272 29,272 L71,272 Q81,272 78,264 L58,219 L58,205" fill="none" stroke="' + strokeCol + '" stroke-width="1.9" stroke-linejoin="round"/>' +
-      '<path d="M30,246 L70,246 L77,264 Q79,270 70,270 L30,270 Q21,270 23,264 Z" fill="' + flaskColor + '"/>' +
-      precipSvg +
+      '<path id="burFlaskFill" d="M30,246 L70,246 L77,264 Q79,270 70,270 L30,270 Q21,270 23,264 Z" fill="rgba(226,232,240,0.45)"/>' +
+      '<g id="burPrecipGroup"></g>' +
       flaskTicks +
       '<line x1="36" y1="228" x2="29" y2="258" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round"/>';
+
+    svg.dataset.built = "titration";
+    svg.dataset.theme = ptState.darkMode ? "dark" : "light";
+    svg.dataset.precipKey = "";
+  }
+
+  function renderBuretteGraphic(vb, ph, indicatorOrOpts, isDripping) {
+    const isOpts = indicatorOrOpts && typeof indicatorOrOpts === "object";
+    const opts = isOpts ? indicatorOrOpts : {};
+    vlabState.lastBuretteOpts = isOpts ? opts : null;
+
+    const svg = document.getElementById("buretteSvg");
+    const phLabel = document.getElementById("buretteFlaskPh");
+    const visTitle = document.getElementById("labVisualTitle");
+    if (!svg) return;
+
+    const nextReadout = opts.readoutText || ("pH " + ph.toFixed(2));
+    if (phLabel && phLabel.textContent !== nextReadout) phLabel.textContent = nextReadout;
+    if (visTitle) visTitle.classList.add("burette-title-left");
+
+    const themeKey = ptState.darkMode ? "dark" : "light";
+    if (svg.dataset.built !== "titration" || svg.dataset.theme !== themeKey) {
+      buildStaticBuretteSvg(svg, ptState.darkMode ? "#cbd5e1" : "#334155");
+    }
+
+    const rf = getBuretteRefillReading(vb);
+    const scaleTop = 22, scaleH = 128;
+    const liqY = scaleTop + (rf.reading / 50) * scaleH;
+    const titFill = opts.titrantColor || "rgba(56, 189, 248, 0.50)";
+    const titStroke = opts.titrantStroke || "rgba(14, 165, 233, 0.92)";
+    const dropColor = opts.dropColor || "#38bdf8";
+    const flaskColor = opts.flaskColor || getIndicatorHexColor(indicatorOrOpts, ph);
+
+    // Update meniscus & liquid column attributes only (no innerHTML rebuild)
+    const liqEl = svg.querySelector("#burLiqPath");
+    if (liqEl) {
+      liqEl.setAttribute("d", "M43," + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 57," + (liqY - 1.5).toFixed(1) + " L57,200 L43,200 Z");
+      liqEl.setAttribute("fill", titFill);
+    }
+    const menEl = svg.querySelector("#burMeniscusPath");
+    if (menEl) {
+      menEl.setAttribute("d", "M43.5," + (liqY - 1.5).toFixed(1) + " Q50," + (liqY + 2.2).toFixed(1) + " 56.5," + (liqY - 1.5).toFixed(1));
+      menEl.setAttribute("stroke", titStroke);
+    }
+
+    // Refill badge when volume exceeds single 50 mL Class A burette
+    const refillEl = svg.querySelector("#burRefillBadge");
+    if (refillEl) {
+      if (rf.refillIdx > 1) {
+        refillEl.style.display = "";
+        refillEl.textContent = "B" + rf.refillIdx + "↻";
+      } else {
+        refillEl.style.display = "none";
+      }
+    }
+
+    // Stopcock state
+    const scCol = isDripping ? "#16a34a" : "#7b1113";
+    const scHandle = svg.querySelector("#burStopcockHandle");
+    if (scHandle) {
+      if (isDripping) {
+        scHandle.setAttribute("x", "47"); scHandle.setAttribute("y", "168.5");
+        scHandle.setAttribute("width", "6"); scHandle.setAttribute("height", "15");
+      } else {
+        scHandle.setAttribute("x", "37"); scHandle.setAttribute("y", "173");
+        scHandle.setAttribute("width", "26"); scHandle.setAttribute("height", "6");
+      }
+      scHandle.setAttribute("fill", scCol);
+    }
+    const scTxt = svg.querySelector("#burStopcockText");
+    if (scTxt) {
+      scTxt.setAttribute("fill", scCol);
+      scTxt.textContent = isDripping ? "ON" : "OFF";
+    }
+
+    // Falling drops & ripple
+    const dropsGrp = svg.querySelector("#burDropsGroup");
+    if (dropsGrp) {
+      if (isDripping) {
+        const dp = vlabState.dripPhase || 0;
+        dropsGrp.style.display = "";
+        const d0 = svg.querySelector("#burDrop0");
+        const d1 = svg.querySelector("#burDrop1");
+        const rip = svg.querySelector("#burRipple");
+        if (d0) {
+          d0.setAttribute("transform", "translate(0," + (202 + dp * 42).toFixed(1) + ")");
+          d0.setAttribute("fill", dropColor);
+        }
+        if (d1) {
+          d1.setAttribute("transform", "translate(0," + (202 + ((dp + 0.5) % 1) * 42).toFixed(1) + ")");
+          d1.setAttribute("fill", dropColor);
+        }
+        if (rip) {
+          const rAmp = 4 + dp * 14;
+          rip.setAttribute("rx", rAmp.toFixed(1));
+          rip.setAttribute("ry", (rAmp * 0.22).toFixed(1));
+          rip.setAttribute("stroke", "rgba(255,255,255," + Math.max(0, 1 - dp).toFixed(2) + ")");
+        }
+      } else {
+        dropsGrp.style.display = "none";
+      }
+    }
+
+    // Flask liquid tint
+    const flaskEl = svg.querySelector("#burFlaskFill");
+    if (flaskEl && flaskEl.getAttribute("fill") !== flaskColor) {
+      flaskEl.setAttribute("fill", flaskColor);
+    }
+
+    // Precipitate particles (only rebuild when bucket count or color changes)
+    const pGrp = svg.querySelector("#burPrecipGroup");
+    if (pGrp) {
+      const pLevel = Math.max(0, Math.min(1, opts.precipLevel || 0));
+      const pCol = opts.precipColor || "rgba(248, 250, 252, 0.88)";
+      const nDots = pLevel > 0.02 ? Math.max(3, Math.round(pLevel * 18)) : 0;
+      const pKey = nDots + "|" + pCol;
+      if (svg.dataset.precipKey !== pKey) {
+        svg.dataset.precipKey = pKey;
+        let out = "";
+        for (let i = 0; i < nDots; i++) {
+          const px = 28 + ((i * 19.7) % 44);
+          const py = 267.5 - ((i * 7.3) % (3 + pLevel * 7));
+          out += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="1.5" fill="' + pCol + '"/>';
+        }
+        pGrp.innerHTML = out;
+      }
+    }
 
     const magPop = document.getElementById("buretteMagPopover");
     if (magPop && magPop.classList.contains("open")) {
       renderBuretteMeniscusLoupe(vb, opts);
     }
   }
-  
+
   function renderActiveVLab() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
@@ -698,8 +864,14 @@
       pop.classList.remove("open");
       priEl.innerHTML = "";
       extEl.innerHTML = "";
+      vlabState._lastTitEqHtml = "";
       return;
     }
+
+    if (vlabState.active === "titration" && vlabState._lastTitEqHtml === htmlStr && btn.classList.contains("visible")) {
+      return;
+    }
+    if (vlabState.active === "titration") vlabState._lastTitEqHtml = htmlStr;
 
     btn.classList.add("visible");
     const tmp = document.createElement("div");
@@ -714,7 +886,7 @@
     }
     syncVlabEqExpandUi();
   }
-  
+
   function setLabChallenge(promptHtml, btnLabel, onAction) {
     const det = document.getElementById("labChallengeDetails");
     const txt = document.getElementById("labChallengeText");
@@ -724,8 +896,14 @@
     if (!promptHtml) {
       det.style.display = "none";
       det.removeAttribute("open");
+      vlabState._lastTitChKey = "";
       return;
     }
+    const chKey = promptHtml + "|" + (btnLabel || "");
+    if (vlabState.active === "titration" && vlabState._lastTitChKey === chKey && det.style.display === "block") {
+      return;
+    }
+    if (vlabState.active === "titration") vlabState._lastTitChKey = chKey;
     det.style.display = "block";
     if (txt) txt.innerHTML = promptHtml;
     if (btn) {
@@ -797,7 +975,7 @@
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    
+
     const lines = Array.isArray(info.lines) ? info.lines : [String(info.lines || "")];
     ctx.font = "600 10.5px JetBrains Mono, monospace";
     let boxW = 0;
@@ -831,6 +1009,7 @@
     const svg = document.getElementById("buretteSvg");
     const subEl = document.getElementById("buretteFlaskPh");
     if (!svg) return;
+    svg.dataset.built = "cuvette";
     if (titleEl) titleEl.textContent = "CUVETTE";
     const clampedA = Math.max(0, Math.min(2.5, isNaN(abs) ? 0 : abs));
     const transPct = Math.pow(10, -clampedA) * 100;
@@ -864,6 +1043,7 @@
     const svg = document.getElementById("buretteSvg");
     const subEl = document.getElementById("buretteFlaskPh");
     if (!svg) return;
+    svg.dataset.built = "funnel";
     if (titleEl) titleEl.textContent = "SEP. FUNNEL";
     const orgFrac = Math.max(0, Math.min(1, pctExt / 100));
     const aqFrac = 1 - orgFrac;
