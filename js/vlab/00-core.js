@@ -628,7 +628,11 @@
     const hasExtra = Boolean(extraEl && extraEl.textContent.trim());
     if (moreBtn) {
       moreBtn.style.display = hasExtra ? "inline-flex" : "none";
-      moreBtn.innerHTML = vlabState.eqExpanded ? ("Less " + UI_ICONS.arrowUp) : ("More " + UI_ICONS.chevronDown);
+      moreBtn.innerHTML = vlabState.eqExpanded ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
+      const tip = vlabState.eqExpanded ? "Show less" : "Show more details";
+      moreBtn.title = tip;
+      moreBtn.setAttribute("aria-label", tip);
+      moreBtn.setAttribute("aria-expanded", String(Boolean(vlabState.eqExpanded)));
     }
     if (extraEl) extraEl.style.display = (hasExtra && vlabState.eqExpanded) ? "block" : "none";
   }
@@ -640,7 +644,8 @@
     const extEl = document.getElementById("vlabEqExtra");
     if (!btn || !pop || !priEl || !extEl) return;
 
-    if (!htmlStr) {
+    const eqEnabled = typeof photonSettings !== "undefined" && Boolean(photonSettings.showEqPill);
+    if (!htmlStr || !eqEnabled) {
       btn.classList.remove("visible", "open");
       btn.setAttribute("aria-expanded", "false");
       pop.classList.remove("open");
