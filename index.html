@@ -5439,6 +5439,20 @@
           <div id="vlabControls-titration">
             <h4 id="titSidebarHeading" style="margin-bottom:10px;font-size:0.95rem;">Acid–Base Titration</h4>
 
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+              <button type="button" class="primary-btn" id="realTitrationBtn" style="flex:1;">▶ Run Titration</button>
+              <button type="button" class="secondary-btn" id="dripTitrationBtn">+0.5 mL</button>
+              <button type="button" class="secondary-btn" id="resetTitrationBtn">Reset</button>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header"><span>Added Titrant (mL)</span><input type="number" id="titVolNum" class="num-inline" min="0" max="50" step="0.1" value="12.5"></div>
+              <input type="range" id="titVol" min="0" max="50" step="0.2" value="12.5">
+            </div>
+            <div class="result-banner" id="titReadout" style="margin-top:0;margin-bottom:12px;"></div>
+
+            <div class="tit-more-wrap" id="titMoreWrap">
+              <div class="tit-more-content" id="titMoreContent">
+                
             <div id="titPanel-acidbase">
               <div class="field-row">
                 <div class="field-group">
@@ -5647,20 +5661,10 @@
               </div>
             </div>
             
-            <div class="slider-group">
-              <div class="slider-header"><span>Added Titrant (mL)</span><input type="number" id="titVolNum" class="num-inline" min="0" max="50" step="0.1" value="12.5"></div>
-              <input type="range" id="titVol" min="0" max="50" step="0.2" value="12.5">
             </div>
-            <div style="display:flex;gap:6px;margin-bottom:8px;">
-              <button type="button" class="btn-small" id="titSnapHalfBtn" style="flex:1;" title="Jump to ½ Veq / first break">½ Veq</button>
-              <button type="button" class="btn-small" id="titSnapEqBtn" style="flex:1;" title="Jump directly to equivalence point Veq">Jump to Veq</button>
+              <div class="tit-more-fade" aria-hidden="true"></div>
+              <button type="button" class="tit-more-toggle" id="titMoreToggleBtn" aria-expanded="false" aria-controls="titMoreContent" title="Show more titration controls"></button>
             </div>
-            <div style="display:flex;gap:6px;margin-bottom:10px;">
-              <button type="button" class="primary-btn" id="realTitrationBtn" style="flex:1;">▶ Run Titration</button>
-              <button type="button" class="secondary-btn" id="dripTitrationBtn">+0.5 mL</button>
-              <button type="button" class="secondary-btn" id="resetTitrationBtn">Reset</button>
-            </div>
-            <div class="result-banner" id="titReadout"></div>
             <button type="button" class="vlab-linker-btn" id="titToBufferBtn">Buffer at Current pH</button>
           </div>
 
