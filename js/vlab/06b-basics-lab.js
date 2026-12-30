@@ -1014,6 +1014,15 @@
     return '<tspan fill="#4ade80">' + Math.round(safeVal).toString().padStart(3, "0") + "</tspan>";
   }
 
+  function getPipetteMotionState() {
+    const ord = basicsState.pipOrder || [];
+    const last = ord.length ? ord[ord.length - 1] : "";
+    const hasAsp = ord.indexOf("aspirate") >= 0;
+    const hasDisp = ord.indexOf("dispense1") >= 0 || ord.indexOf("blowout") >= 0;
+    const plungerY = last === "blowout" ? 9 : ((last === "stop1_pre" || last === "dispense1") ? 5 : 0);
+    return { plungerY: plungerY, showLiq: hasAsp && !hasDisp };
+  }
+
   function getPipetteRangeWarning(p, val) {
     if (!Number.isFinite(val)) return { text: "", err: false };
     if (val > p.max) return { text: "Exceeds " + p.name + " max (" + p.max + " µL) — pick a larger pipette", err: true };
@@ -1026,33 +1035,34 @@
     return { text: "", err: false };
   }
 
+  const PIPETTE_TIP_SPECS = {
+    p20: {
+      cap: "#cbd5e1", capStroke: "#475569",
+      collar: "M58,154 L70,154 L69,161 L59,161 Z",
+      body: "M59,161 L69,161 L65.2,199 L62.8,199 Z",
+      liq: "M61.2,181 L66.8,181 L65.2,199 L62.8,199 Z",
+      rings: [173, 185],
+      fill: "rgba(226, 232, 240, 0.72)"
+    },
+    p200: {
+      cap: "#facc15", capStroke: "#a16207",
+      collar: "M56,154 L72,154 L71,163 L57,163 Z",
+      body: "M57,163 L71,163 L65.8,222 L62.2,222 Z",
+      liq: "M59.5,190 L68.5,190 L65.8,222 L62.2,222 Z",
+      rings: [179, 196],
+      fill: "rgba(250, 204, 21, 0.74)"
+    },
+    p1000: {
+      cap: "#2563eb", capStroke: "#1e3a8a",
+      collar: "M53,154 L75,154 L74,166 L54,166 Z",
+      body: "M54,166 L74,166 L66.8,248 L61.2,248 Z",
+      liq: "M57.2,198 L70.8,198 L66.8,248 L61.2,248 Z",
+      rings: [184, 204, 224],
+      fill: "rgba(59, 130, 246, 0.68)"
+    }
+  };
+
   function buildPipetteVisualHtml(task) {
-    const PIPETTE_TIP_SPECS = {
-      p20: {
-        cap: "#cbd5e1", capStroke: "#475569",
-        collar: "M58,154 L70,154 L69,161 L59,161 Z",
-        body: "M59,161 L69,161 L65.2,199 L62.8,199 Z",
-        liq: "M61.2,181 L66.8,181 L65.2,199 L62.8,199 Z",
-        rings: [173, 185],
-        fill: "rgba(226, 232, 240, 0.72)"
-      },
-      p200: {
-        cap: "#facc15", capStroke: "#a16207",
-        collar: "M56,154 L72,154 L71,163 L57,163 Z",
-        body: "M57,163 L71,163 L65.8,222 L62.2,222 Z",
-        liq: "M59.5,190 L68.5,190 L65.8,222 L62.2,222 Z",
-        rings: [179, 196],
-        fill: "rgba(250, 204, 21, 0.74)"
-      },
-      p1000: {
-        cap: "#2563eb", capStroke: "#1e3a8a",
-        collar: "M53,154 L75,154 L74,166 L54,166 Z",
-        body: "M54,166 L74,166 L66.8,248 L61.2,248 Z",
-        liq: "M57.2,198 L70.8,198 L66.8,248 L61.2,248 Z",
-        rings: [184, 204, 224],
-        fill: "rgba(59, 130, 246, 0.68)"
-      }
-    };
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
     const ts = PIPETTE_TIP_SPECS[p.id] || PIPETTE_TIP_SPECS.p200;
     const mot = getPipetteMotionState();
