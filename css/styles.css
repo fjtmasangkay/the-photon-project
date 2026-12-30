@@ -5646,6 +5646,22 @@
     margin-bottom: 10px;
   }
 
+  .basics-badge-btn {
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+
+  .basics-badge-btn:hover {
+    border-color: var(--brand-maroon);
+    transform: translateY(-1px);
+  }
+
+  .basics-badge-btn.active {
+    outline: 2px solid var(--brand-maroon);
+    outline-offset: 1px;
+  }
+
   .basics-prompt {
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
@@ -5948,8 +5964,8 @@
 
   .basics-bal-scoops {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
     margin-bottom: 10px;
   }
 
