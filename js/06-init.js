@@ -292,7 +292,7 @@
         localStorage.removeItem("photon_basics_progress_v1");
       } catch (e) {}
       if (typeof loadBasicsProgress === "function") loadBasicsProgress();
-      if (vlabState.active === "basics" && typeof renderBasicsLab === "function")
+      if (vlabState.active === "basics" && typeof renderBasicsLab === "function") renderBasicsLab();
       renderRecentTools();
       syncSettingsUi();
       flashStatus("All reset");
