@@ -703,7 +703,6 @@
         why: "Closing draft-shield doors prevents air currents from drifting the last two digits, and taring removes the weighing-boat mass before adding sample."
       };
       resetBasicsInputs();
-      if (inp) { inp.value = ""; inp.disabled = false; }
     } else if (r === 1) {
       const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
       basicsState.pipSelected = pick.best === "p20" ? "p200" : "p20"; // start sub-optimal so student picks right pipette
@@ -1093,7 +1092,7 @@
       stage.innerHTML =
         '<div class="basics-placeholder">' +
           '<div style="font-size:1.1rem;font-weight:800;margin-bottom:6px;">' + escapeHtml(meta.title) + "</div>" +
-          <p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
+          '<p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
             "Select any module badge above to begin." +
           "</p>" +
         "</div>";
