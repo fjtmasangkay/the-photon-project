@@ -6,7 +6,7 @@
   const vlabState = {
     active: "basics",
     titSub: "acidbase",
-    basicsSub: "glassware",
+    basicsSub: "equip",
     bioSub: "carbs",
     envSub: "watershed",
     specSub: "uvvis",
@@ -231,13 +231,10 @@
 
   const VLAB_META_MAP = {
     basics: {
-      glassware: { hub: "basics", short: "Glassware",       full: "Basics — Glassware & Meniscus" },
-      safety:    { hub: "basics", short: "Safety & Waste",  full: "Basics — Safety & Waste Disposal" },
-      sds:       { hub: "basics", short: "SDS Detective",   full: "Basics — SDS (formerly MSDS)" },
-      equipment: { hub: "basics", short: "Equipment",       full: "Basics — Balance & Pipette" },
-      stats:     { hub: "basics", short: "Stats & QC",      full: "Basics — Statistics & QC" },
-      notebook:  { hub: "basics", short: "Lab Notebook",    full: "Basics — Documentation & Reporting" },
-      exam:      { hub: "basics", short: "Practical Exam",  full: "Basics — Practical Exam" }
+      equip:  { hub: "basics", short: "Glassware & Equipment",       full: "Basics — Glassware & Equipment" },
+      safety: { hub: "basics", short: "Lab Safety & Waste Handling", full: "Basics — Lab Safety & Waste Handling" },
+      docs:   { hub: "basics", short: "Documentation & Reporting",   full: "Basics — Documentation & Reporting" },
+      exam:   { hub: "basics", short: "Practical Exam",              full: "Basics — Practical Exam" }
     },
     titration: {
       acidbase: { hub: "analytical", short: "Acid–Base",      full: "Titration — Acid–Base" },
@@ -307,7 +304,9 @@
       const burSvg = document.getElementById("buretteSvg");
       if (burSvg) burSvg.dataset.built = "";
     } else if (labId === "basics") {
-      const targetBasics = subId || vlabState.basicsSub || "glassware";
+      const legacyBasicsMap = { glassware: "equip", equipment: "equip", sds: "safety", stats: "docs", notebook: "docs" };
+      const rawBasics = subId || vlabState.basicsSub || "equip";
+      const targetBasics = legacyBasicsMap[rawBasics] || (VLAB_META_MAP.basics[rawBasics] ? rawBasics : "equip");
       vlabState.basicsSub = targetBasics;
       const bHead = document.getElementById("basicsSidebarHeading");
       if (bHead && VLAB_META_MAP.basics[targetBasics]) {
