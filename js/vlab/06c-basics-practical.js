@@ -228,6 +228,37 @@
     basicsState.examDone = false;
     basicsState.examIdx = 0;
     basicsState.examScores = [];
+    const safetyExamPool = [
+      { type: "waste_sort", title: "Waste Carboy Sorting", items: shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6), hint: "", why: "Segregate chlorinated solvents, heavy metals, acids, bases, and sharps." },
+      { type: "hazard_hunt", title: "Spot-the-Hazard Bench", hazards: shuffleArr(BASICS_HAZARDS).slice(0, 4), hint: "", why: "Identify unsafe conditions, open flammables, and unchained cylinders before starting." },
+      (function() {
+        const seq = BASICS_SAFETY_SEQS[Math.floor(Math.random() * BASICS_SAFETY_SEQS.length)];
+        return { type: "sequence", title: seq.title, seq: seq, shuffled: shuffleArr(seq.steps), hint: "", why: seq.why };
+      })()
+    ];
+    const equipExamPool = [
+      { type: "cuvette", title: "UV-Vis Cuvette Prep & Blanking", hint: "", why: "Clear walls face the beam, fingerprints wiped, and blank zeroed." },
+      (function() {
+        const targets = [0.2500, 0.3500, 0.5000, 0.7500];
+        return { type: "balance", title: "Analytical Balance (0.0001 g)", target: targets[Math.floor(Math.random() * targets.length)], hint: "", why: "Tare the boat, close draft-shield doors until stable, and record 4 decimal places." };
+      })(),
+      (function() {
+        const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
+        return { type: "pipette", title: "Micropipette (" + pick.vol + " µL)", targetVol: pick.vol, bestPip: pick.best, shuffled: shuffleArr(BASICS_PIPETTE_SEQ.concat([{ id: "stop2_pre", text: "Press to the 2nd stop before immersing tip", trap: true }])), hint: "", why: "Select the smallest accurate pipette range and press only to the 1st stop before aspirating." };
+      })(),
+      { type: "ph_cal", title: "pH Meter Calibration", shuffled: shuffleArr(BASICS_PH_CAL_STEPS.concat([{ id: "wipe_dry", text: "Rub glass bulb dry vigorously with paper towel", trap: true }])), hint: "", why: "Rinse, blot gently without wiping, calibrate offset at pH 7.00, then calibrate slope." }
+    ];
+    const statPasses = shuffleArr([0, 1, 2, 3, 4, 5]).slice(0, 3);
+    basicsState.examQueue = [
+      { sub: "glassware", task: generateGlasswareTask() },
+      { sub: "safety",    task: safetyExamPool[Math.floor(Math.random() * safetyExamPool.length)] },
+      { sub: "sds",       task: BASICS_SDS_TASKS[Math.floor(Math.random() * BASICS_SDS_TASKS.length)] },
+      { sub: "equipment", task: equipExamPool[Math.floor(Math.random() * equipExamPool.length)] },
+      { sub: "stats",     task: generateStatsTask(statPasses[0]) },
+      { sub: "stats",     task: generateStatsTask(statPasses[1]) },
+      { sub: "stats",     task: generateStatsTask(statPasses[2]) },
+      { sub: "notebook",  task: BASICS_NOTEBOOK_TEMPLATES[Math.floor(Math.random() * BASICS_NOTEBOOK_TEMPLATES.length)] }
+    ];
     basicsState.examQueue = [
       { sub: "glassware", task: generateGlasswareTask() },
       { sub: "safety",    task: { type: "waste_sort", title: "Waste Carboy Sorting", items: shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6), hint: "", why: "Segregate chlorinated solvents, heavy metals, acids, bases, and sharps." } },
