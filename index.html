@@ -5422,6 +5422,7 @@
               </div>
             </div>
           </div>
+          <div id="basicsMasteryStrip" class="basics-badge-strip"></div>
           <div class="lab-visual-row">
             <div class="lab-canvas-box">
               <canvas id="labCanvas" style="display:none;"></canvas>
@@ -5470,8 +5471,6 @@
               <h4 id="basicsSidebarHeading" style="font-size:0.95rem;">Glassware &amp; Meniscus</h4>
               <button type="button" class="btn-small" id="basicsResetProgBtn" style="padding:2px 7px;font-size:0.68rem;">Reset</button>
             </div>
-
-            <div id="basicsMasteryStrip" class="basics-badge-strip"></div>
 
             <div id="basicsLiveControls">
               <div id="basicsPromptText" class="basics-prompt"></div>
@@ -5554,6 +5553,7 @@
                   <div class="field-group">
                     <label for="basicsPipDialInput">2. Dial Volume (µL)</label>
                     <input type="number" id="basicsPipDialInput" class="input-box mono" step="0.5" value="100">
+                    <div id="basicsPipRangeWarn" class="basics-pip-warn" aria-live="polite"></div>
                   </div>
                 </div>
 
