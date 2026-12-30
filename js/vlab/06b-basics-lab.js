@@ -3,6 +3,13 @@
   const basicsState = {
     progress: null,
     lastRenderedSub: "",
+    // Active sub-engine inside each unified module
+    equipKind: "glassware",   // "glassware" | "balance" | "pipette" | "ph_cal" | "cuvette" | "bunsen"
+    safetyKind: "safety",     // "safety" | "sds"
+    docsKind: "stats",        // "stats" | "notebook"
+    equipPoolSeq: 0,
+    safetyPoolSeq: 0,
+    docsPoolSeq: 0,
     // Glassware state
     currentTask: null,
     eyeOffset: 0.45,
@@ -38,6 +45,12 @@
     cuvClearFacing: false,
     cuvWiped: false,
     cuvZeroed: false,
+    // Bunsen burner state
+    bunsenCleared: false,
+    bunsenCollarClosed: false,
+    bunsenLit: false,
+    bunsenBlueCone: false,
+    bunsenWarnMsg: "",
     // Shared status
     usedHint: false,
     graded: false,
@@ -55,7 +68,18 @@
     return out;
   }
 
+  function purgeLegacyBasicsProgress() {
+    if (typeof BASICS_LEGACY_KEYS !== "undefined" && Array.isArray(BASICS_LEGACY_KEYS)) {
+      BASICS_LEGACY_KEYS.forEach(function(k) {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+    } else {
+      try { localStorage.removeItem("photon_basics_progress_v1"); } catch (e) {}
+    }
+  }
+
   function loadBasicsProgress() {
+    purgeLegacyBasicsProgress();
     try {
       const raw = JSON.parse(localStorage.getItem(BASICS_STORAGE_KEY) || "null");
       const base = defaultBasicsProgress();
@@ -109,6 +133,34 @@
     if (secEl) secEl.value = "";
   }
 
+  function getActiveBasicsCtx() {
+    const rawSub = vlabState.basicsSub || "equip";
+    const isExamActive = rawSub === "exam" && basicsState.examActive && !basicsState.examDone;
+    const examItem = isExamActive ? basicsState.examQueue[basicsState.examIdx] : null;
+    const modKey = isExamActive ? (examItem ? examItem.sub : "equip") : rawSub;
+    let kind = "glassware";
+    if (isExamActive && examItem && examItem.kind) {
+      kind = examItem.kind;
+    } else if (modKey === "equip") {
+      kind = basicsState.equipKind || "glassware";
+    } else if (modKey === "safety") {
+      kind = basicsState.safetyKind || "safety";
+    } else if (modKey === "docs") {
+      kind = basicsState.docsKind || "stats";
+    }
+    return { rawSub: rawSub, isExamActive: isExamActive, examItem: examItem, modKey: modKey, kind: kind };
+  }
+
+  function getActiveBasicsTask(kind) {
+    if (kind === "glassware") return basicsState.currentTask;
+    if (kind === "safety") return basicsState.safetyTask;
+    if (kind === "sds") return basicsState.sdsTask;
+    if (kind === "balance" || kind === "pipette" || kind === "ph_cal" || kind === "cuvette" || kind === "bunsen") return basicsState.equipTask;
+    if (kind === "stats") return basicsState.statsTask;
+    if (kind === "notebook") return basicsState.nbTask;
+    return null;
+  }
+
   function renderExamProgressBarHtml() {
     if (vlabState.basicsSub !== "exam" || !basicsState.examActive || basicsState.examDone) return "";
     const total = basicsState.examQueue.length;
@@ -145,12 +197,12 @@
     }
     const p = basicsState.progress[moduleKey];
     if (!p) return;
-    const modMeta = BASICS_MODULES.find(function(m) { return m.key === moduleKey; }) || { title: moduleKey, clearTarget: 3 };
+    const modMeta = BASICS_MODULES.find(function(m) { return m.key === moduleKey; }) || { title: moduleKey, clearTarget: 7 };
     p.attempts += 1;
     if (passed) {
       p.correct += 1;
       if (!basicsState.usedHint) {
-        p.streak += 1;
+        p.streak = Math.min(modMeta.clearTarget, p.streak + 1);
         p.bestStreak = Math.max(p.bestStreak, p.streak);
         if (p.streak >= modMeta.clearTarget && !p.cleared) {
           p.cleared = true;
@@ -163,14 +215,15 @@
       const skipBtn = document.getElementById("basicsNextBtn");
       if (skipBtn) skipBtn.style.display = "none";
     } else if (!basicsState.usedHint && cls === "bad" && !allowRetry) {
-      p.streak = 0;
+      // -1 on hard miss (floored at 0)
+      p.streak = Math.max(0, p.streak - 1);
     }
     saveBasicsProgress();
     basicsState.lastResult = { badge: badge, cls: cls, detail: detail };
     renderBasicsLab();
   }
 
-  /* ================= PHASE 1: GLASSWARE & MENISCUS ================= */
+  /* ================= GLASSWARE & MENISCUS ================= */
   function countDecimalPlaces(str) {
     const s = String(str || "").trim().replace(/\s*mL$/i, "");
     if (!/^-?\d+(?:\.\d+)?$/.test(s)) return null;
@@ -183,10 +236,15 @@
     return +(sign * (0.35 + Math.random() * 0.45)).toFixed(2);
   }
 
-  function generateGlasswareTask() {
+  function generateGlasswareTask(forcedType) {
     basicsState.taskSeq += 1;
-    const r = basicsState.taskSeq <= 3 ? (basicsState.taskSeq - 1) : Math.floor(Math.random() * 4);
-    if (r === 2) {
+    let mode = forcedType;
+    if (!mode) {
+      const pool = ["burette", "mohr_pipette", "cylinder", "flask_fill", "transfer_pip_fill"];
+      mode = pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    if (mode === "flask_fill") {
       const sizes = [25, 50, 100, 250];
       const vol = sizes[Math.floor(Math.random() * sizes.length)];
       return {
@@ -197,9 +255,31 @@
         why: "Volumetric flasks are calibrated To Contain (TC) at 20 °C; the bottom of the concave meniscus must rest tangent to the etched line when viewed at eye level."
       };
     }
-    const spec = r === 0
-      ? GLASSWARE_SPECS[0]
-      : GLASSWARE_SPECS[1 + Math.floor(Math.random() * (GLASSWARE_SPECS.length - 1))];
+
+    if (mode === "transfer_pip_fill") {
+      const vols = (typeof BASICS_TRANSFER_PIP_VOLS !== "undefined" && BASICS_TRANSFER_PIP_VOLS.length)
+        ? BASICS_TRANSFER_PIP_VOLS
+        : [5, 10, 20, 25];
+      const vol = vols[Math.floor(Math.random() * vols.length)];
+      return {
+        type: "transfer_pip_fill",
+        title: "Volumetric Transfer Pipette (" + vol + " mL, TD 20 °C)",
+        vol: vol,
+        hint: "Level your eye with the etched ring on the upper stem, then draw liquid until the bottom of the concave meniscus rests tangent to the line.",
+        why: "Class A volumetric (transfer) pipettes are calibrated To Deliver (TD) a single exact volume at 20 °C; do not blow out the tiny residual drop left in the tip."
+      };
+    }
+
+    let spec = GLASSWARE_SPECS[0];
+    if (mode === "burette") {
+      spec = GLASSWARE_SPECS.find(function(s) { return s.kind === "burette"; }) || GLASSWARE_SPECS[0];
+    } else if (mode === "mohr_pipette") {
+      spec = GLASSWARE_SPECS.find(function(s) { return s.kind === "mohr_pipette"; }) || GLASSWARE_SPECS[0];
+    } else if (mode === "cylinder") {
+      const cyls = GLASSWARE_SPECS.filter(function(s) { return s.kind === "cylinder"; });
+      spec = cyls.length ? cyls[Math.floor(Math.random() * cyls.length)] : GLASSWARE_SPECS[1];
+    }
+
     const margin = spec.minorStep * 3;
     const lo = spec.min + margin + (spec.kind === "cylinder" ? spec.majorStep * 0.5 : spec.majorStep);
     const hi = spec.max - margin - (spec.kind === "cylinder" ? spec.majorStep * 0.5 : spec.majorStep);
@@ -215,8 +295,10 @@
     return { type: "read_scale", spec: spec, trueVal: val, onTick: onTick, title: spec.title, hint: spec.hint, why: spec.why };
   }
 
-  function startNewGlasswareTask() {
-    basicsState.currentTask = generateGlasswareTask();
+  function startNewGlasswareTask(forcedType) {
+    stopBasicsEquipTimer();
+    basicsState.equipKind = "glassware";
+    basicsState.currentTask = generateGlasswareTask(forcedType);
     basicsState.eyeOffset = randomEyeOffset();
     basicsState.fillVal = 12 + Math.random() * 26;
     basicsState.usedHint = false;
@@ -310,6 +392,7 @@
     const liqFill = dark ? "rgba(56, 189, 248, 0.42)" : "rgba(56, 189, 248, 0.50)";
     const liqEdge = "rgba(14, 165, 233, 0.96)";
     const ringCol = dark ? "#38bdf8" : "#0284c7";
+    const isTransfer = task.type === "transfer_pip_fill";
     const W = 440, H = 290, neckL = 170, neckR = 230, midX = 200, lineY = 128;
     const neckCard =
       '<g opacity="0.95">' +
@@ -320,22 +403,30 @@
       '<line x1="342" y1="' + (lineY - 62) + '" x2="342" y2="' + (lineY + 62) + '" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.55"/>' +
       '<line x1="334" y1="' + lineY + '" x2="350" y2="' + lineY + '" stroke="#16a34a" stroke-width="1.6" opacity="0.75"/>' +
       '<text x="354" y="' + (lineY + 3) + '" font-size="8.5" font-weight="700" fill="#16a34a" opacity="0.82">Level</text>';
-    return '<svg id="bFlaskSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="Volumetric flask calibration line">' +
-      '<defs><clipPath id="bFlaskNeckClip"><path d="M171,22 L229,22 L229,185 C229,205 268,225 276,262 L124,262 C132,225 171,205 171,185 Z"/></clipPath></defs>' +
+    const bodyClipPath = isTransfer
+      ? '<path d="M180,22 L220,22 L220,162 C252,182 252,226 220,248 L210,276 L190,276 L180,248 C148,226 148,182 180,162 Z"/>'
+      : '<path d="M171,22 L229,22 L229,185 C229,205 268,225 276,262 L124,262 C132,225 171,205 171,185 Z"/>';
+    const bodyOutline = isTransfer
+      ? '<path d="M176,18 L180,24 L180,162 C148,182 148,226 180,248 L191,276 L209,276 L220,248 C252,226 252,182 220,162 L220,24 L224,18" fill="none" stroke="' + glassStroke + '" stroke-width="2.4" stroke-linejoin="round"/>'
+      : '<path d="M164,18 L170,26 L170,185 C170,205 131,226 123,262 Q122,272 136,272 L264,272 Q278,272 277,262 C269,226 230,205 230,185 L230,26 L236,18" fill="none" stroke="' + glassStroke + '" stroke-width="2.4" stroke-linejoin="round"/>';
+    const ringL = isTransfer ? 174 : (neckL - 6);
+    const ringR = isTransfer ? 226 : (neckR + 6);
+    return '<svg id="bFlaskSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="' + escapeHtml(task.title) + '">' +
+      '<defs><clipPath id="bFlaskNeckClip">' + bodyClipPath + '</clipPath></defs>' +
       '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + neckCard +
       '<g clip-path="url(#bFlaskNeckClip)">' +
         '<path id="bFlaskLiqBody" d="" fill="' + liqFill + '"/>' +
         '<path id="bFlaskLiqEdge" d="" fill="none" stroke="' + liqEdge + '" stroke-width="2.2"/>' +
-        '<line x1="219" y1="30" x2="219" y2="178" stroke="#ffffff" stroke-width="3.5" opacity="0.22" stroke-linecap="round"/>' +
+        '<line x1="213" y1="30" x2="213" y2="176" stroke="#ffffff" stroke-width="3.2" opacity="0.22" stroke-linecap="round"/>' +
       "</g>" +
-      '<path d="M164,18 L170,26 L170,185 C170,205 131,226 123,262 Q122,272 136,272 L264,272 Q278,272 277,262 C269,226 230,205 230,185 L230,26 L236,18" fill="none" stroke="' + glassStroke + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<line x1="' + (neckL - 6) + '" y1="' + lineY + '" x2="' + (neckR + 6) + '" y2="' + lineY + '" stroke="' + ringCol + '" stroke-width="2.2"/>' +
-      '<text x="' + (neckL - 14) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="' + ringCol + '">Etched Line</text>' +
-      '<text x="' + midX + '" y="246" text-anchor="middle" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
-      '<text x="' + midX + '" y="261" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" opacity="0.8">TC 20 °C • Class A</text>' +
+      bodyOutline +
+      '<line x1="' + ringL + '" y1="' + lineY + '" x2="' + ringR + '" y2="' + lineY + '" stroke="' + ringCol + '" stroke-width="2.2"/>' +
+      '<text x="' + (ringL - 10) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="' + ringCol + '">Etched Line</text>' +
+      '<text x="' + midX + '" y="' + (isTransfer ? 202 : 246) + '" text-anchor="middle" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
+      '<text x="' + midX + '" y="' + (isTransfer ? 217 : 261) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" opacity="0.8">' + (isTransfer ? "TD 20 °C • Class A" : "TC 20 °C • Class A") + "</text>" +
       levelRail +
-      '<line id="bFlaskSightLine" x1="342" y1="' + lineY + '" x2="' + neckL + '" y2="' + lineY + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
-      '<circle id="bFlaskSightDot" cx="' + neckL + '" cy="' + lineY + '" r="3.4" fill="#d97706"/>' +
+      '<line id="bFlaskSightLine" x1="342" y1="' + lineY + '" x2="' + (isTransfer ? 180 : neckL) + '" y2="' + lineY + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
+      '<circle id="bFlaskSightDot" cx="' + (isTransfer ? 180 : neckL) + '" cy="' + lineY + '" r="3.4" fill="#d97706"/>' +
       '<g id="bFlaskEyeGroup" transform="translate(342,' + lineY + ')"><path id="bFlaskEyePath" d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="#d97706" stroke-width="2"/><circle id="bFlaskEyePupil" cx="-2" cy="0" r="4" fill="#d97706"/></g>' +
       '<text id="bFlaskEyeText" x="342" y="' + (lineY + 22) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Too High ⚠</text>' +
     "</svg>";
@@ -344,28 +435,22 @@
   function syncGlasswareDom() {
     const task = basicsState.currentTask;
     if (!task) return;
+    const isFill = task.type === "flask_fill" || task.type === "transfer_pip_fill";
     const eyeOff = basicsState.eyeOffset;
     const isLevel = Math.abs(eyeOff) <= 0.14;
     const sightCol = isLevel ? "#16a34a" : "#d97706";
     const statusTxt = isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Too High ⚠" : "Too Low ⚠");
-    const eyeEl = document.getElementById("basicsEyeSlider");
-    const eyeLbl = document.getElementById("basicsEyeLabel");
     const inlineEye = document.getElementById("basicsEyeInline");
     const inlineLbl = document.getElementById("basicsEyeInlineStatus");
     const fillSl = document.getElementById("basicsFillSlider");
-    if (eyeEl && eyeEl.value !== String(eyeOff)) eyeEl.value = String(eyeOff);
     if (inlineEye && inlineEye.value !== String(eyeOff)) inlineEye.value = String(eyeOff);
-    if (fillSl && task.type === "flask_fill") fillSl.value = String(basicsState.fillVal.toFixed(1));
-    if (eyeLbl) {
-      eyeLbl.textContent = isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Above Eye Level" : "Below Eye Level");
-      eyeLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
-    }
+    if (fillSl && isFill) fillSl.value = String(basicsState.fillVal.toFixed(1));
     if (inlineLbl) {
       inlineLbl.textContent = isLevel ? "Level ✓" : (eyeOff > 0 ? "Too High" : "Too Low");
       inlineLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
     }
-    if (task.type === "flask_fill") {
-      const lineY = 128, midX = 200, neckL = 170, eyeX = 342;
+    if (isFill) {
+      const lineY = 128, midX = 200, neckL = task.type === "transfer_pip_fill" ? 180 : 170, eyeX = 342;
       const menBottomY = lineY + (50 - basicsState.fillVal) * 2.15;
       const menRimY = menBottomY - 5;
       const eyeY = lineY - eyeOff * 62;
@@ -378,7 +463,7 @@
       const ePath = document.getElementById("bFlaskEyePath");
       const ePup = document.getElementById("bFlaskEyePupil");
       const eTxt = document.getElementById("bFlaskEyeText");
-      if (body) body.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1) + " L280,265 L120,265 Z");
+      if (body) body.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1) + " L280,280 L120,280 Z");
       if (edge) edge.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1));
       if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("y2", projY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
       if (sDot) { sDot.setAttribute("cy", projY.toFixed(1)); sDot.setAttribute("fill", sightCol); }
@@ -439,10 +524,13 @@
     }
   }
 
-  /* ================= PHASE 2A: SAFETY & WASTE DISPOSAL ================= */
-  function startNewSafetyTask() {
+  /* ================= LAB SAFETY & WASTE DISPOSAL ================= */
+  function startNewSafetyTask(forcedKind) {
+    stopBasicsEquipTimer();
+    basicsState.safetyKind = "safety";
     basicsState.safetySeq += 1;
-    const kindIdx = basicsState.safetySeq <= 3 ? (basicsState.safetySeq - 1) : Math.floor(Math.random() * 3);
+    const kinds = ["hazard_hunt", "waste_sort", "sequence"];
+    const pickKind = forcedKind || kinds[(basicsState.safetySeq - 1) % kinds.length];
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
@@ -454,15 +542,15 @@
     basicsState.seqSplashMsg = "";
     resetBasicsInputs();
 
-    if (kindIdx === 0) {
+    if (pickKind === "hazard_hunt") {
       const picked = shuffleArr(BASICS_HAZARDS).slice(0, 4);
       basicsState.safetyTask = { type: "hazard_hunt", title: "Spot-the-Hazard Bench", hazards: picked, hint: "Check the fume hood sash, gas cylinder, open bottles near heat, cracked glass, and drinks on the bench.", why: "Scanning your workspace before starting prevents fires, spills, explosions, and exposure incidents." };
-    } else if (kindIdx === 1) {
+    } else if (pickKind === "waste_sort") {
       const picked = shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6);
       basicsState.safetyTask = { type: "waste_sort", title: "Waste Carboy Sorting", items: picked, hint: "Tap a bottle first to highlight it, then tap the matching waste container. Separate chlorinated solvents (Halogenated) from regular organics!", why: "Proper segregation prevents dangerous reactions and costly hazardous-waste cross-contamination." };
     } else {
       const seq = BASICS_SAFETY_SEQS[Math.floor(Math.random() * BASICS_SAFETY_SEQS.length)];
-      basicsState.safetyTask = { type: "sequence", title: seq.title, seq: seq, shuffled: shuffleArr(seq.steps), hint: "Start with personal protection / workspace prep before touching chemicals or flames.", why: seq.why };
+      basicsState.safetyTask = { type: "sequence", title: seq.title, seq: seq, shuffled: shuffleArr(seq.steps), hint: "Start with personal protection / workspace prep before touching chemicals or neutralizing.", why: seq.why };
     }
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
@@ -538,7 +626,7 @@
           '<rect x="342" y="152" width="22" height="30" rx="2" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>' +
           '<rect x="340" y="148" width="26" height="5" rx="2" fill="#78350f"/>' +
           '<path d="M364,158 Q372,162 364,170" fill="none" stroke="#78350f" stroke-width="2"/>' +
-          '<text x="353" y="171" text-anchor="middle" font-size="6.5" font-weight="800" fill="#78350f">☕</text>' +
+          '<text x="353" y="171" text-anchor="middle" font-size="6.5" font-weight="800" fill="#78350f">CUP</text>' +
           markRing(353, 165, 22, "food_drink") +
         "</g>"
       : "";
@@ -662,8 +750,10 @@
     return html;
   }
 
-  /* ================= PHASE 2B: SDS DETECTIVE (GHS) ================= */
+  /* ================= SDS DETECTIVE (GHS) ================= */
   function startNewSdsTask() {
+    stopBasicsEquipTimer();
+    basicsState.safetyKind = "sds";
     basicsState.sdsSeq += 1;
     const idx = (basicsState.sdsSeq - 1) % BASICS_SDS_TASKS.length;
     basicsState.sdsTask = BASICS_SDS_TASKS[idx];
@@ -711,7 +801,7 @@
     return html;
   }
 
-  /* ================= PHASE 3: EQUIPMENT (BALANCE, PIPETTE, pH / CUVETTE) ================= */
+  /* ================= EQUIPMENT (BALANCE, PIPETTE, pH, CUVETTE, BUNSEN) ================= */
   function stopBasicsEquipTimer() {
     if (basicsState.balTimer) {
       clearInterval(basicsState.balTimer);
@@ -725,9 +815,10 @@
   }
 
   function syncBasicsBalanceDriftTimer() {
+    const ctx = getActiveBasicsCtx();
     const t = basicsState.equipTask;
     const needsDrift = (vlabState.active === "basics") &&
-      (vlabState.basicsSub === "equipment" || (vlabState.basicsSub === "exam" && basicsState.examActive && !basicsState.examDone)) &&
+      (ctx.modKey === "equip") && ctx.kind === "balance" &&
       t && t.type === "balance" && !basicsState.balDoorClosed && !basicsState.graded && !document.hidden;
     if (!needsDrift) { stopBasicsEquipTimer(); return; }
     if (basicsState.balTimer) return;
@@ -743,39 +834,24 @@
     }, 240);
   }
 
-  function startNewEquipmentTask() {
-    stopBasicsEquipTimer();
-    basicsState.equipSeq += 1;
-    const r = basicsState.equipSeq <= 4 ? (basicsState.equipSeq - 1) : Math.floor(Math.random() * 4);
-    basicsState.usedHint = false;
-    basicsState.graded = false;
-    basicsState.lastResult = null;
-    basicsState.pipWarnMsg = "";
-    basicsState.phWarnMsg = "";
-
-    if (r === 0) {
+  function makeEquipmentTask(forcedType) {
+    const types = ["balance", "pipette", "ph_cal", "cuvette", "bunsen"];
+    const r = forcedType || types[Math.floor(Math.random() * types.length)];
+    if (r === "balance") {
       const targets = [0.2500, 0.3500, 0.5000, 0.7500];
       const target = targets[Math.floor(Math.random() * targets.length)];
-      basicsState.balHasBoat = false;
-      basicsState.balBoatMass = +(1.1500 + Math.random() * 0.3500).toFixed(4);
-      basicsState.balTared = false;
-      basicsState.balSampleMass = 0;
-      basicsState.balDoorClosed = false;
-      basicsState.equipTask = {
+      return {
         type: "balance",
         title: "Analytical Balance (0.0001 g)",
         target: target,
         hint: "Place the boat → press TARE → add sample close to " + target.toFixed(4) + " g → close draft shield until STABLE → record all 4 decimal places.",
         why: "Closing draft-shield doors prevents air currents from drifting the last two digits, and taring removes the weighing-boat mass before adding sample."
       };
-      resetBasicsInputs();
-    } else if (r === 1) {
+    }
+    if (r === "pipette") {
       const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
-      basicsState.pipSelected = pick.best === "p20" ? "p200" : "p20"; // start sub-optimal so student picks right pipette
-      basicsState.pipDialVal = BASICS_PIPETTES[basicsState.pipSelected].min;
-      basicsState.pipOrder = [];
       const shuffled = shuffleArr(BASICS_PIPETTE_SEQ.concat([{ id: "stop2_pre", text: "Press to the 2nd stop before immersing tip", trap: true }]));
-      basicsState.equipTask = {
+      return {
         type: "pipette",
         title: "Micropipette (" + pick.vol + " µL)",
         targetVol: pick.vol,
@@ -784,28 +860,67 @@
         hint: "Always pick the smallest pipette whose max covers " + pick.vol + " µL, dial the exact volume, and press only to the 1st stop before aspirating.",
         why: "Using the smallest matching range maximizes accuracy; pressing to the 2nd stop before drawing aspirates excess air-displacement volume."
       };
-    } else if (r === 2) {
-      basicsState.phOrder = [];
+    }
+    if (r === "ph_cal") {
       const shuffled = shuffleArr(BASICS_PH_CAL_STEPS.concat([{ id: "wipe_dry", text: "Rub glass bulb dry vigorously with paper towel", trap: true }]));
-      basicsState.equipTask = {
+      return {
         type: "ph_cal",
         title: "pH Meter Calibration",
         shuffled: shuffled,
         hint: "Rinse with DI water, blot gently (never wipe!), calibrate offset at pH 7.00 first, then rinse/blot and calibrate slope at pH 4.00 or 10.00.",
         why: "Wiping scratches and builds static charge on the thin glass sensing bulb, causing slow drift and offset errors."
       };
-    } else {
-      basicsState.cuvClearFacing = false;
-      basicsState.cuvWiped = false;
-      basicsState.cuvZeroed = false;
-      basicsState.equipTask = {
-        type: "cuvette",
-        title: "UV-Vis Cuvette Prep & Blanking",
-        hint: "Wipe fingerprints from the clear walls, rotate the cuvette 90° so the clear optical faces align with the beam (I₀), then press Zero / Blank.",
-        why: "Frosted walls are strictly for gripping; placing frosted faces in the light path or leaving fingerprints scatters light and inflates absorbance."
+    }
+    if (r === "bunsen") {
+      return {
+        type: "bunsen",
+        title: "Bunsen Burner Operation",
+        hint: "Clear flammable solvents → close the air collar → ignite at the rim with gas on → slowly open the collar for a crisp blue inner cone.",
+        why: "Clearing flammables and closing the air collar prevent flash fires and dangerous strike-backs; the inner blue cone provides clean, complete combustion."
       };
     }
+    return {
+      type: "cuvette",
+      title: "UV-Vis Cuvette Prep & Blanking",
+      hint: "Wipe fingerprints from the clear walls, rotate the cuvette 90° so the clear optical faces align with the beam (I₀), then press Zero / Blank.",
+      why: "Frosted walls are strictly for gripping; placing frosted faces in the light path or leaving fingerprints scatters light and inflates absorbance."
+    };
+  }
 
+  function applyEquipmentTaskState(task) {
+    basicsState.equipTask = task;
+    basicsState.equipKind = task.type;
+    basicsState.balHasBoat = false;
+    basicsState.balBoatMass = +(1.1500 + Math.random() * 0.3500).toFixed(4);
+    basicsState.balTared = false;
+    basicsState.balTareOffset = 0;
+    basicsState.balSampleMass = 0;
+    basicsState.balDoorClosed = false;
+    basicsState.pipSelected = task.bestPip === "p20" ? "p200" : "p20";
+    basicsState.pipDialVal = BASICS_PIPETTES[basicsState.pipSelected].min;
+    basicsState.pipOrder = [];
+    basicsState.pipWarnMsg = "";
+    basicsState.phOrder = [];
+    basicsState.phWarnMsg = "";
+    basicsState.cuvClearFacing = false;
+    basicsState.cuvWiped = false;
+    basicsState.cuvZeroed = false;
+    basicsState.bunsenCleared = false;
+    basicsState.bunsenCollarClosed = false;
+    basicsState.bunsenLit = false;
+    basicsState.bunsenBlueCone = false;
+    basicsState.bunsenWarnMsg = "";
+  }
+
+  function startNewEquipmentTask(forcedType) {
+    stopBasicsEquipTimer();
+    basicsState.equipSeq += 1;
+    const task = makeEquipmentTask(forcedType);
+    applyEquipmentTaskState(task);
+    basicsState.usedHint = false;
+    basicsState.graded = false;
+    basicsState.lastResult = null;
+    if (task.type === "balance") resetBasicsInputs();
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
     renderBasicsLab();
@@ -820,7 +935,6 @@
     const stable = basicsState.balDoorClosed;
     const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(56, 189, 248, 0.10)";
     const doorStroke = stable ? "#0284c7" : "#d97706";
-    // Sliding glass side doors + handles (meet in center when closed, slide outward when open)
     const leftDoorX = stable ? 129 : 84;
     const rightDoorX = stable ? 221 : 266;
     const doorW = 90;
@@ -847,34 +961,25 @@
     const tareFill = basicsState.balTared ? "#0284c7" : (tareReady ? "#16a34a" : (dark ? "#475569" : "#94a3b8"));
     return '<svg viewBox="0 0 440 280" class="basics-svg" role="img" aria-label="Analytical balance draft shield and display">' +
       '<rect x="0" y="0" width="440" height="280" fill="' + bg + '" rx="8"/>' +
-      // Chamber rails + fixed back frame
       '<rect x="128" y="42" width="184" height="132" rx="4" fill="' + (dark ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.65)") + '" stroke="' + glassStroke + '" stroke-width="2"/>' +
       '<line x1="78" y1="42" x2="362" y2="42" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
       '<line x1="78" y1="173" x2="362" y2="173" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
-      // Interior weighing pan, boat & sample
-      panRimSvg + boatSvg + sampleSvg +
-      // Sliding glass doors in front of chamber
-      slidingDoors +
+      panRimSvg + boatSvg + sampleSvg + slidingDoors +
       '<text x="220" y="34" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT DOORS CLOSED ✓" : "DOORS SLID OPEN — AIR DRIFT ⚠") + "</text>" +
-      // Balance bezel housing
       '<rect x="96" y="185" width="248" height="79" rx="9" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
-      // Spirit bubble level on left bezel
       '<circle cx="113" cy="218" r="9.5" fill="' + (dark ? "#0f172a" : "#f8fafc") + '" stroke="#64748b" stroke-width="1.4"/>' +
       '<circle cx="113" cy="218" r="4.6" fill="none" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,1.5"/>' +
       '<circle cx="113" cy="218" r="3.2" fill="#22c55e"/>' +
       '<text x="113" y="237" text-anchor="middle" font-size="6.4" font-weight="800" fill="' + fg + '" opacity="0.8">LVL</text>' +
-      // LCD readout
       '<rect x="130" y="198" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
       '<circle cx="144" cy="210" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
       '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
       (basicsState.balTared ? '<text x="298" y="213" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
       '<text id="basicsBalDisplayText" x="298" y="233" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
-      // Interactive bezel TARE button
       '<g class="basics-hit" data-bal-tare="1" tabindex="0" role="button" aria-label="Tare balance" style="cursor:' + (tareReady ? "pointer" : "default") + ';">' +
         '<rect x="184" y="244" width="72" height="14" rx="4" fill="' + tareFill + '" opacity="' + (tareReady || basicsState.balTared ? "1" : "0.65") + '"/>' +
         '<text x="220" y="254" text-anchor="middle" font-size="7.8" font-weight="800" font-family="JetBrains Mono, monospace" fill="#ffffff">TARE</text>' +
       "</g>" +
-      // Unit label on right bezel
       '<text x="326" y="222" text-anchor="middle" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.8">0.1</text>' +
       '<text x="326" y="231" text-anchor="middle" font-size="6.8" font-weight="700" fill="' + fg + '" opacity="0.65">mg</text>' +
     "</svg>";
@@ -884,24 +989,13 @@
     const safeVal = Number.isFinite(val) ? val : p.min;
     if (p.id === "p20") {
       const s = safeVal.toFixed(1).split(".");
-      const intPart = s[0].padStart(2, "0");
-      return '<tspan fill="#4ade80">' + intPart + '</tspan><tspan fill="#f87171">.' + (s[1] || "0") + "</tspan>";
+      return '<tspan fill="#4ade80">' + s[0].padStart(2, "0") + '</tspan><tspan fill="#f87171">.' + (s[1] || "0") + "</tspan>";
     }
     if (p.id === "p1000") {
       const mlParts = (safeVal / 1000).toFixed(3).split(".");
       return '<tspan fill="#f87171">' + mlParts[0] + '.</tspan><tspan fill="#4ade80">' + (mlParts[1] || "000") + "</tspan>";
     }
     return '<tspan fill="#4ade80">' + Math.round(safeVal).toString().padStart(3, "0") + "</tspan>";
-  }
-
-  function formatPipetteWindowText(p, val) {
-    const safeVal = Number.isFinite(val) ? val : p.min;
-    if (p.id === "p20") {
-      const s = safeVal.toFixed(1).split(".");
-      return s[0].padStart(2, "0") + "." + (s[1] || "0");
-    }
-    if (p.id === "p1000") return (safeVal / 1000).toFixed(3);
-    return Math.round(safeVal).toString().padStart(3, "0");
   }
 
   function getPipetteRangeWarning(p, val) {
@@ -1029,19 +1123,14 @@
 
     return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette orientation and blanking">' +
       '<rect x="0" y="0" width="440" height="240" fill="' + bg + '" rx="8"/>' +
-      // Beam I0 -> Cuvette -> Detector
       '<line x1="28" y1="120" x2="176" y2="120" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
       '<polygon points="172,112 184,120 172,128" fill="#f59e0b"/>' +
       '<text x="72" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">Beam (I₀)</text>' +
-      // Top-down / side schematic cuvette
       '<rect x="186" y="86" width="68" height="68" rx="4" fill="rgba(56, 189, 248, 0.14)" stroke="' + fg + '" stroke-width="2.4"/>' +
-      // Left & right walls in beam path
       '<rect x="186" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
       '<rect x="245" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
-      // Top & bottom walls (opposite face)
       '<rect x="186" y="86" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,248,0.22)") + '"/>' +
-      '<rect x="186" y="146" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,248,0.22)") + '"/>' +
-      // Fingerprints if not wiped
+      '<rect x="186" y="146" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,184,0.22)") + '"/>' +
       (!wiped ? '<circle cx="204" cy="112" r="5" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/><circle cx="234" cy="128" r="6" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/>' : "") +
       '<line x1="256" y1="120" x2="365" y2="120" stroke="rgba(245,158,11,' + outAlpha + ')" stroke-width="6" stroke-linecap="round"/>' +
       '<polygon points="360,112 372,120 360,128" fill="rgba(245,158,11,' + outAlpha + ')"/>' +
@@ -1052,11 +1141,105 @@
     "</svg>";
   }
 
+  function buildBunsenSvg() {
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#f8fafc", fg = dark ? "#e2e8f0" : "#1e293b";
+    const cleared = basicsState.bunsenCleared;
+    const closed = basicsState.bunsenCollarClosed;
+    const lit = basicsState.bunsenLit;
+    const blue = basicsState.bunsenBlueCone;
+    const collarX = (closed && !blue) ? 204 : 210;
+    const flameSvg = !lit
+      ? ""
+      : (blue
+        ? '<path d="M220,126 Q198,86 220,38 Q242,86 220,126 Z" fill="rgba(59,130,246,0.52)"/>' +
+          '<path d="M220,126 Q209,102 220,76 Q231,102 220,126 Z" fill="#38bdf8"/>'
+        : '<path d="M220,126 Q192,82 220,34 Q248,82 220,126 Z" fill="#f97316" opacity="0.88"/>' +
+          '<path d="M220,126 Q204,96 220,66 Q236,96 220,126 Z" fill="#fde047"/>');
+    const solventSvg = !cleared
+      ? '<g><rect x="292" y="182" width="38" height="50" rx="4" fill="rgba(250,204,21,0.55)" stroke="#ca8a04" stroke-width="1.6"/>' +
+        '<text x="311" y="210" text-anchor="middle" font-size="8" font-weight="800" fill="#0f172a">HEX</text>' +
+        '<text x="311" y="176" text-anchor="middle" font-size="7.5" font-weight="700" fill="#dc2626">FLAMMABLE</text></g>'
+      : '<text x="322" y="210" text-anchor="middle" font-size="9" font-weight="700" fill="#16a34a">Flammables cleared ✓</text>';
+    const statusTxt = !lit
+      ? (closed ? "Air collar closed • Ready to ignite" : "Air collar open (close before lighting)")
+      : (blue ? "Non-luminous blue inner cone ✓" : "Luminous yellow safety flame — open collar");
+    const statusCol = (cleared && lit && blue) ? "#16a34a" : (!cleared ? "#dc2626" : "#d97706");
+    return (basicsState.bunsenWarnMsg ? '<div class="basics-splash-warn" style="margin-bottom:6px;">' + escapeHtml(basicsState.bunsenWarnMsg) + "</div>" : "") +
+      '<svg viewBox="0 0 440 260" class="basics-svg" role="img" aria-label="Bunsen burner setup and flame control">' +
+        '<rect x="0" y="0" width="440" height="260" fill="' + bg + '" rx="8"/>' +
+        '<rect x="0" y="232" width="440" height="28" fill="' + (dark ? "#334155" : "#cbd5e1") + '"/>' +
+        '<path d="M56,220 C105,220 135,232 184,220" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' +
+        '<rect x="34" y="210" width="24" height="18" rx="3" fill="#475569"/>' +
+        flameSvg +
+        '<rect x="206" y="126" width="28" height="84" rx="2" fill="#94a3b8" stroke="' + fg + '" stroke-width="1.6"/>' +
+        '<rect x="203" y="190" width="34" height="20" rx="2" fill="#64748b" stroke="' + fg + '" stroke-width="1.4"/>' +
+        (!closed || blue ? '<rect x="' + collarX + '" y="195" width="20" height="10" rx="4" fill="#0f172a"/>' : '<line x1="205" y1="200" x2="235" y2="200" stroke="#334155" stroke-width="1.5"/>') +
+        '<path d="M174,232 L188,214 L252,214 L266,232 Z" fill="#475569" stroke="' + fg + '" stroke-width="1.6"/>' +
+        solventSvg +
+        '<text x="220" y="249" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + statusCol + '">' + statusTxt + "</text>" +
+      "</svg>";
+  }
+
+  /* ================= UNIFIED POOL ROTATORS ================= */
+  function startNewEquipPoolTask() {
+    basicsState.equipPoolSeq += 1;
+    const seq = basicsState.equipPoolSeq;
+    const order = [
+      { kind: "glassware", arg: "burette" },
+      { kind: "equipment", arg: "balance" },
+      { kind: "equipment", arg: "pipette" },
+      { kind: "glassware", arg: "mohr_pipette" },
+      { kind: "equipment", arg: "ph_cal" },
+      { kind: "equipment", arg: "bunsen" },
+      { kind: "glassware", arg: "transfer_pip_fill" },
+      { kind: "glassware", arg: "cylinder" },
+      { kind: "equipment", arg: "cuvette" },
+      { kind: "glassware", arg: "flask_fill" }
+    ];
+    const pick = seq <= order.length ? order[seq - 1] : order[Math.floor(Math.random() * order.length)];
+    if (pick.kind === "glassware") startNewGlasswareTask(pick.arg);
+    else startNewEquipmentTask(pick.arg);
+  }
+
+  function startNewSafetyPoolTask() {
+    basicsState.safetyPoolSeq += 1;
+    const seq = basicsState.safetyPoolSeq;
+    const order = [
+      { kind: "safety", arg: "hazard_hunt" },
+      { kind: "sds" },
+      { kind: "safety", arg: "waste_sort" },
+      { kind: "sds" },
+      { kind: "safety", arg: "sequence" },
+      { kind: "sds" },
+      { kind: "sds" }
+    ];
+    const pick = seq <= order.length
+      ? order[seq - 1]
+      : (Math.random() < 0.5 ? { kind: "safety", arg: null } : { kind: "sds" });
+    if (pick.kind === "sds") startNewSdsTask();
+    else startNewSafetyTask(pick.arg);
+  }
+
+  function startNewDocsPoolTask() {
+    basicsState.docsPoolSeq += 1;
+    const seq = basicsState.docsPoolSeq;
+    if (seq <= 6) {
+      startNewStatsTask(seq - 1);
+    } else if (seq === 7) {
+      startNewNotebookTask();
+    } else if (Math.random() < 0.65) {
+      startNewStatsTask();
+    } else {
+      startNewNotebookTask();
+    }
+  }
+
   /* ================= SHARED RENDER & GRADING ================= */
   function renderBasicsMasteryStrip() {
     const strip = document.getElementById("basicsMasteryStrip");
     if (!strip || !basicsState.progress) return;
-    const activeSub = vlabState.basicsSub || "glassware";
+    const activeSub = vlabState.basicsSub || "equip";
     strip.innerHTML = BASICS_MODULES.map(function(m) {
       const p = basicsState.progress[m.key];
       const cls = p.cleared ? "ok" : (m.live ? "warn" : "");
@@ -1079,8 +1262,8 @@
     });
   }
 
-  function bindStageInteractions(stage, sub) {
-    if (sub === "safety" && basicsState.safetyTask) {
+  function bindStageInteractions(stage, kind) {
+    if (kind === "safety" && basicsState.safetyTask) {
       const t = basicsState.safetyTask;
       if (t.type === "hazard_hunt") {
         stage.querySelectorAll(".basics-hit").forEach(function(el) {
@@ -1105,6 +1288,12 @@
             if (basicsState.graded) return;
             const id = btn.dataset.wasteItem;
             basicsState.wasteSelectedId = basicsState.wasteSelectedId === id ? null : id;
+            renderBasicsLab();
+          });
+        });
+        stage.querySelectorAll("[data-waste-clear]").forEach(function(btn) {
+          btn.addEventListener("click", function() {
+            basicsState.wasteSelectedId = null;
             renderBasicsLab();
           });
         });
@@ -1149,7 +1338,7 @@
           });
         });
       }
-    } else if (sub === "sds") {
+    } else if (kind === "sds") {
       stage.querySelectorAll("[data-sds-sec]").forEach(function(btn) {
         btn.addEventListener("click", function() {
           const n = btn.dataset.sdsSec;
@@ -1157,73 +1346,71 @@
           renderBasicsLab();
         });
       });
-      } else if (sub === "equipment" && basicsState.equipTask && basicsState.equipTask.type === "balance") {
-        const tareSvgBtn = stage.querySelector("[data-bal-tare]");
-        onActivate(tareSvgBtn, function() {
-          if (basicsState.graded || !basicsState.balHasBoat) return;
-          document.getElementById("basicsBalTareBtn")?.click();
-        });
-      } else if (sub === "equipment" && basicsState.equipTask) {
-      const t = basicsState.equipTask;
-      if (t.type === "pipette") {
-        stage.querySelectorAll("[data-pip-add]").forEach(function(btn) {
-          btn.addEventListener("click", function() {
-            if (basicsState.graded) return;
-            const id = btn.dataset.pipAdd;
-            if (id === "stop2_pre") {
-              basicsState.pipWarnMsg = "⚠ Over-aspiration! Only press to the 1st stop before drawing liquid — 2nd stop is blow-out only!";
-              showPhotonToast("2nd stop before immersing aspirates too much!", true);
-              renderBasicsLab();
-              return;
-            }
-            basicsState.pipWarnMsg = "";
-            basicsState.pipOrder.push(id);
+    } else if (kind === "balance") {
+      const tareSvgBtn = stage.querySelector("[data-bal-tare]");
+      onActivate(tareSvgBtn, function() {
+        if (basicsState.graded || !basicsState.balHasBoat) return;
+        document.getElementById("basicsBalTareBtn")?.click();
+      });
+    } else if (kind === "pipette" && basicsState.equipTask) {
+      stage.querySelectorAll("[data-pip-add]").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (basicsState.graded) return;
+          const id = btn.dataset.pipAdd;
+          if (id === "stop2_pre") {
+            basicsState.pipWarnMsg = "⚠ Over-aspiration! Only press to the 1st stop before drawing liquid — 2nd stop is blow-out only!";
+            showPhotonToast("2nd stop before immersing aspirates too much!", true);
             renderBasicsLab();
-          });
+            return;
+          }
+          basicsState.pipWarnMsg = "";
+          basicsState.pipOrder.push(id);
+          renderBasicsLab();
         });
-        stage.querySelectorAll("[data-pip-rem]").forEach(function(btn) {
-          btn.addEventListener("click", function() {
-            if (basicsState.graded) return;
-            basicsState.pipOrder = basicsState.pipOrder.filter(function(x) { return x !== btn.dataset.pipRem; });
+      });
+      stage.querySelectorAll("[data-pip-rem]").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (basicsState.graded) return;
+          basicsState.pipOrder = basicsState.pipOrder.filter(function(x) { return x !== btn.dataset.pipRem; });
+          renderBasicsLab();
+        });
+      });
+    } else if (kind === "ph_cal" && basicsState.equipTask) {
+      stage.querySelectorAll("[data-ph-add]").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (basicsState.graded) return;
+          const id = btn.dataset.phAdd;
+          if (id === "wipe_dry") {
+            basicsState.phWarnMsg = "⚠ Static charge! Never wipe the glass bulb dry — gently blot with lint-free tissue.";
+            showPhotonToast("Blot gently — wiping scratches/charges the bulb!", true);
             renderBasicsLab();
-          });
+            return;
+          }
+          basicsState.phWarnMsg = "";
+          basicsState.phOrder.push(id);
+          renderBasicsLab();
         });
-      } else if (t.type === "ph_cal") {
-        stage.querySelectorAll("[data-ph-add]").forEach(function(btn) {
-          btn.addEventListener("click", function() {
-            if (basicsState.graded) return;
-            const id = btn.dataset.phAdd;
-            if (id === "wipe_dry") {
-              basicsState.phWarnMsg = "⚠ Static charge! Never wipe the glass bulb dry — gently blot with lint-free tissue.";
-              showPhotonToast("Blot gently — wiping scratches/charges the bulb!", true);
-              renderBasicsLab();
-              return;
-            }
-            basicsState.phWarnMsg = "";
-            basicsState.phOrder.push(id);
-            renderBasicsLab();
-          });
+      });
+      stage.querySelectorAll("[data-ph-rem]").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          if (basicsState.graded) return;
+          basicsState.phOrder = basicsState.phOrder.filter(function(x) { return x !== btn.dataset.phRem; });
+          renderBasicsLab();
         });
-        stage.querySelectorAll("[data-ph-rem]").forEach(function(btn) {
-          btn.addEventListener("click", function() {
-            if (basicsState.graded) return;
-            basicsState.phOrder = basicsState.phOrder.filter(function(x) { return x !== btn.dataset.phRem; });
-            renderBasicsLab();
-          });
-        });
-      }
+      });
     }
   }
 
   function renderBasicsLab() {
     if (!basicsState.progress) loadBasicsProgress();
-    const rawSub = vlabState.basicsSub || "glassware";
-    const isExamActive = rawSub === "exam" && basicsState.examActive && !basicsState.examDone;
-    const examItem = isExamActive ? basicsState.examQueue[basicsState.examIdx] : null;
-    const sub = isExamActive ? (examItem ? examItem.sub : "glassware") : rawSub;
+    const ctx = getActiveBasicsCtx();
+    const rawSub = ctx.rawSub;
+    const isExamActive = ctx.isExamActive;
+    const sub = ctx.modKey;
+    const kind = ctx.kind;
 
-    if (basicsState.lastRenderedSub !== sub) {
-      basicsState.lastRenderedSub = sub;
+    if (basicsState.lastRenderedSub !== rawSub) {
+      basicsState.lastRenderedSub = rawSub;
       basicsState.lastResult = null;
       basicsState.graded = false;
       basicsState.usedHint = false;
@@ -1250,52 +1437,46 @@
     setLabDynamicEq("");
     setLabChallenge("", "", null);
 
-    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment" || sub === "stats" || sub === "notebook" || rawSub === "exam";
-    if (!isLive) {
-      const meta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || { title: "Practical Exam" };
-      stage.innerHTML =
-        '<div class="basics-placeholder">' +
-          '<div style="font-size:1.1rem;font-weight:800;margin-bottom:6px;">' + escapeHtml(meta.title) + "</div>" +
-          '<p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
-            "Select any module badge above to begin." +
-          "</p>" +
-        "</div>";
-      if (ctrl) ctrl.style.display = "none";
-      if (soon) soon.style.display = "block";
-      if (conceptT) conceptT.textContent = meta.title;
-      if (conceptB) conceptB.textContent = "Use the module badges above or the Basics menu to jump between labs.";
-      return;
-    }
-
-    if (ctrl) ctrl.style.display = "block";
-    if (soon) soon.style.display = "none";
-    if (glsBox) glsBox.style.display = sub === "glassware" ? "block" : "none";
-    if (sdsBox) sdsBox.style.display = sub === "sds" ? "block" : "none";
-    if (eqBox) eqBox.style.display = sub === "equipment" ? "block" : "none";
-    if (stBox) stBox.style.display = sub === "stats" ? "block" : "none";
-    if (nbBox) nbBox.style.display = sub === "notebook" ? "block" : "none";
-
     if (rawSub === "exam" && (!basicsState.examActive || basicsState.examDone)) {
       if (ctrl) ctrl.style.display = "none";
+      if (soon) soon.style.display = "none";
       renderExamStage(stage, promptEl, conceptT, conceptB);
       return;
     }
+
+    const isEquipCtrl = kind === "balance" || kind === "pipette" || kind === "ph_cal" || kind === "cuvette" || kind === "bunsen";
+    if (ctrl) ctrl.style.display = "block";
+    if (soon) soon.style.display = "none";
+    if (glsBox) glsBox.style.display = kind === "glassware" ? "block" : "none";
+    if (sdsBox) sdsBox.style.display = kind === "sds" ? "block" : "none";
+    if (eqBox) eqBox.style.display = isEquipCtrl ? "block" : "none";
+    if (stBox) stBox.style.display = kind === "stats" ? "block" : "none";
+    if (nbBox) nbBox.style.display = kind === "notebook" ? "block" : "none";
 
     const hintBtnEl = document.getElementById("basicsHintBtn");
     if (hintBtnEl) hintBtnEl.style.display = isExamActive ? "none" : "inline-flex";
     const skipBtnEl = document.getElementById("basicsNextBtn");
     if (skipBtnEl) skipBtnEl.style.display = (isExamActive || basicsState.graded) ? "none" : "inline-flex";
 
-    if (sub === "glassware") {
-      if (!basicsState.currentTask) { startNewGlasswareTask(); return; }
+    // Auto-seed a task if entering a unified module for the first time
+    if (!isExamActive) {
+      if (sub === "equip" && ((kind === "glassware" && !basicsState.currentTask) || (isEquipCtrl && !basicsState.equipTask))) {
+        startNewEquipPoolTask(); return;
+      }
+      if (sub === "safety" && ((kind === "safety" && !basicsState.safetyTask) || (kind === "sds" && !basicsState.sdsTask))) {
+        startNewSafetyPoolTask(); return;
+      }
+      if (sub === "docs" && ((kind === "stats" && !basicsState.statsTask) || (kind === "notebook" && !basicsState.nbTask))) {
+        startNewDocsPoolTask(); return;
+      }
+    }
+
+    if (kind === "glassware") {
       const task = basicsState.currentTask;
-      const isFlask = task.type === "flask_fill";
+      const isFill = task.type === "flask_fill" || task.type === "transfer_pip_fill";
       const darkFlag = ptState.darkMode ? "1" : "0";
       const gradedFlag = basicsState.graded ? "1" : "0";
-      const existingSvg = document.getElementById(isFlask ? "bFlaskSvg" : "bScaleSvg");
-      const sideEyeSlider = document.getElementById("basicsEyeSlider");
-      if (sideEyeSlider && sideEyeSlider.parentElement) sideEyeSlider.parentElement.style.display = "none";
-
+      const existingSvg = document.getElementById(isFill ? "bFlaskSvg" : "bScaleSvg");
       const isAlreadyMounted = existingSvg &&
         existingSvg.dataset.seq === String(basicsState.taskSeq) &&
         existingSvg.dataset.graded === gradedFlag &&
@@ -1304,15 +1485,15 @@
       if (!isAlreadyMounted) {
         const readWrap = document.getElementById("basicsReadInputWrap");
         const fillWrap = document.getElementById("basicsFillControlsWrap");
-        if (readWrap) readWrap.style.display = isFlask ? "none" : "block";
-        if (fillWrap) fillWrap.style.display = isFlask ? "block" : "none";
+        if (readWrap) readWrap.style.display = isFill ? "none" : "block";
+        if (fillWrap) fillWrap.style.display = isFill ? "block" : "none";
         if (promptEl) {
-          promptEl.innerHTML = isFlask
-            ? ("<strong>" + escapeHtml(task.title) + ":</strong> Align your eye to the etched ring, then fill until the bottom of the concave meniscus sits tangent to the calibration line.")
+          promptEl.innerHTML = isFill
+            ? ("<strong>" + escapeHtml(task.title) + ":</strong> Align your eye to the etched ring, then adjust volume until the bottom of the concave meniscus sits tangent to the calibration line.")
             : ("<strong>" + escapeHtml(task.title) + ":</strong> Level your eye to eliminate parallax, then record the meniscus reading to <strong>" + task.spec.decimals + " decimal " + (task.spec.decimals === 1 ? "place" : "places") + "</strong>.");
         }
         stage.innerHTML =
-          '<div class="basics-svg-wrap">' + (isFlask ? buildFlaskFillSvg(task) : buildScaleSvg(task)) + "</div>" +
+          '<div class="basics-svg-wrap">' + (isFill ? buildFlaskFillSvg(task) : buildScaleSvg(task)) + "</div>" +
           '<div class="basics-eye-bar" style="display:flex;align-items:center;gap:8px;margin-top:8px;">' +
             '<span style="font-size:0.74rem;font-weight:700;white-space:nowrap;">Eye Level</span>' +
             '<input type="range" id="basicsEyeInline" min="-0.9" max="0.9" step="0.02" value="' + basicsState.eyeOffset + '" aria-label="Adjust eye level to remove parallax" style="flex:1;">' +
@@ -1345,14 +1526,13 @@
             syncGlasswareDom();
           });
         }
-        if (conceptT) conceptT.textContent = isFlask ? "Volumetric Flask (TC) & Meniscus Alignment" : "Reading Menisci, Parallax Error & Significant Figures";
-        if (conceptB) conceptB.innerHTML = isFlask ? task.why : (task.spec.readsDown
-          ? "Burettes read <strong>downward</strong> from 0.00 mL at the top. Keep your eye level with the bottom of the concave meniscus and record <strong>2 decimal places</strong>."
+        if (conceptT) conceptT.textContent = isFill ? task.title : "Reading Menisci, Parallax Error & Significant Figures";
+        if (conceptB) conceptB.innerHTML = isFill ? task.why : (task.spec.readsDown
+          ? (escapeHtml(task.spec.title) + " reads <strong>downward</strong> from 0.00 mL at the top. Keep your eye level with the bottom of the concave meniscus and record <strong>" + task.spec.decimals + " decimal places</strong>.")
           : "Graduated cylinders read <strong>upward</strong> from the base. Eliminate parallax first, then read the lowest curve of the meniscus and estimate one uncertain digit past the smallest tick.");
       }
       syncGlasswareDom();
-    } else if (sub === "safety") {
-      if (!basicsState.safetyTask) { startNewSafetyTask(); return; }
+    } else if (kind === "safety") {
       const st = basicsState.safetyTask;
       if (st.type === "hazard_hunt") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(st.title) + ":</strong> Spot and tap all <strong>" + st.hazards.length + " safety hazards</strong> on the bench (" + basicsState.safetyFoundIds.length + "/" + st.hazards.length + " found).";
@@ -1367,8 +1547,7 @@
       bindStageInteractions(stage, "safety");
       if (conceptT) conceptT.textContent = st.title;
       if (conceptB) conceptB.innerHTML = st.why;
-    } else if (sub === "sds") {
-      if (!basicsState.sdsTask) { startNewSdsTask(); return; }
+    } else if (kind === "sds") {
       const dt = basicsState.sdsTask;
       if (promptEl) promptEl.innerHTML = dt.prompt;
       const valLbl = document.getElementById("basicsSdsValLabel");
@@ -1396,16 +1575,17 @@
       stage.innerHTML = buildSdsReaderHtml(dt);
       bindStageInteractions(stage, "sds");
       if (conceptT) conceptT.textContent = "SDS (formerly MSDS) — 16-Section GHS Format";
-      if (conceptB) conceptB.innerHTML = "Open the collapsed SDS sections on the left to locate exact hazards (Sec. 2), first aid (Sec. 4), spill response (Sec. 6), physical properties (Sec. 9), and disposal (Sec. 13).";
-    } else if (sub === "equipment") {
-      if (!basicsState.equipTask) { startNewEquipmentTask(); return; }
+      if (conceptB) conceptB.innerHTML = "Open the collapsed SDS sections on the left to locate exact hazards (Sec. 2), first aid (Sec. 4), spill response (Sec. 6), handling (Sec. 7), PPE (Sec. 8), physical properties (Sec. 9), and disposal (Sec. 13).";
+    } else if (isEquipCtrl) {
       const t = basicsState.equipTask;
       const bCtrl = document.getElementById("basicsBalCtrlBox");
       const pCtrl = document.getElementById("basicsPipCtrlBox");
       const cCtrl = document.getElementById("basicsCuvCtrlBox");
+      const buCtrl = document.getElementById("basicsBunsenCtrlBox");
       if (bCtrl) bCtrl.style.display = t.type === "balance" ? "block" : "none";
       if (pCtrl) pCtrl.style.display = t.type === "pipette" ? "block" : "none";
       if (cCtrl) cCtrl.style.display = t.type === "cuvette" ? "block" : "none";
+      if (buCtrl) buCtrl.style.display = t.type === "bunsen" ? "block" : "none";
 
       if (t.type === "balance") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Place boat, <strong>TARE</strong>, weigh <strong>" + t.target.toFixed(4) + " g</strong> (±0.005 g), <strong>close draft shield</strong>, then record to 4 decimal places.";
@@ -1415,33 +1595,37 @@
         if (boatBtn) boatBtn.textContent = basicsState.balHasBoat ? "Boat Placed ✓" : "1. Place Boat";
         const tareBtn = document.getElementById("basicsBalTareBtn");
         if (tareBtn) tareBtn.disabled = !basicsState.balHasBoat || basicsState.graded;
-
         stage.innerHTML = '<div class="basics-svg-wrap">' + buildBalanceSvg() + "</div>";
         syncBasicsBalanceDriftTimer();
-        bindStageInteractions(stage, "equipment");
+        bindStageInteractions(stage, "balance");
       } else if (t.type === "pipette") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Pick the smallest accurate pipette for <strong>" + t.targetVol + " µL</strong>, dial the volume, and order the 5 plunger steps.";
-        document.querySelectorAll("[data-pip-choice]").forEach(function(b) {
-          b.classList.toggle("active", b.dataset.pipChoice === basicsState.pipSelected);
-        });
-        const pMeta = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
-        const dIn = document.getElementById("basicsPipDialInput");
-        if (dIn) { dIn.min = String(pMeta.min); dIn.max = String(pMeta.max); dIn.step = String(pMeta.step); dIn.value = String(basicsState.pipDialVal); }
         stage.innerHTML = buildPipetteVisualHtml(t);
         syncPipetteDom();
-        bindStageInteractions(stage, "equipment");
+        bindStageInteractions(stage, "pipette");
       } else if (t.type === "ph_cal") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Tap the 4 electrode calibration steps in proper sequence (avoid static traps!).";
         stage.innerHTML = buildPhCalHtml(t);
-        bindStageInteractions(stage, "equipment");
+        bindStageInteractions(stage, "ph_cal");
+      } else if (t.type === "bunsen") {
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Safely set up, light, and adjust the Bunsen burner to a non-luminous blue inner cone.";
+        const clrB = document.getElementById("basicsBunsenClearBtn");
+        const colB = document.getElementById("basicsBunsenCollarBtn");
+        const ignB = document.getElementById("basicsBunsenIgniteBtn");
+        const flmB = document.getElementById("basicsBunsenFlameBtn");
+        if (clrB) clrB.textContent = basicsState.bunsenCleared ? "1. Cleared ✓" : "1. Clear Flammables";
+        if (colB) colB.textContent = basicsState.bunsenCollarClosed ? "2. Collar Closed ✓" : "2. Close Air Collar";
+        if (ignB) ignB.textContent = basicsState.bunsenLit ? "3. Ignited ✓" : "3. Spark & Open Gas";
+        if (flmB) flmB.textContent = basicsState.bunsenBlueCone ? "4. Blue Cone ✓" : "4. Blue Cone";
+        stage.innerHTML = buildBunsenSvg();
       } else {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Prepare the blank cuvette and align it properly with the light beam before zeroing.";
         stage.innerHTML = '<div class="basics-svg-wrap">' + buildCuvettePrepSvg() + "</div>";
       }
       if (conceptT) conceptT.textContent = t.title;
       if (conceptB) conceptB.innerHTML = t.why;
-    } else if (sub === "stats" || sub === "notebook") {
-      renderP4Sub(sub, stage, promptEl, conceptT, conceptB);
+    } else if (kind === "stats" || kind === "notebook") {
+      renderP4Sub(kind, stage, promptEl, conceptT, conceptB);
     }
 
     if (isExamActive) stage.insertAdjacentHTML("afterbegin", renderExamProgressBarHtml());
@@ -1481,34 +1665,31 @@
   }
 
   function handleBasicsSubmit() {
-    const rawSub = vlabState.basicsSub || "glassware";
-    const isExam = rawSub === "exam" && basicsState.examActive && !basicsState.examDone;
-    const activeItem = isExam ? basicsState.examQueue[basicsState.examIdx] : null;
-    const sub = isExam ? (activeItem ? activeItem.sub : "glassware") : rawSub;
+    const ctx = getActiveBasicsCtx();
+    const isExam = ctx.isExamActive;
+    const sub = ctx.modKey;
+    const kind = ctx.kind;
 
     if (basicsState.graded) {
       const skipBtn = document.getElementById("basicsNextBtn");
       if (skipBtn) skipBtn.style.display = isExam ? "none" : "inline-flex";
       if (isExam) { loadExamItem(basicsState.examIdx + 1); return; }
-      if (sub === "glassware") startNewGlasswareTask();
-      else if (sub === "safety") startNewSafetyTask();
-      else if (sub === "sds") startNewSdsTask();
-      else if (sub === "equipment") startNewEquipmentTask();
-      else if (sub === "stats") startNewStatsTask();
-      else if (sub === "notebook") startNewNotebookTask();
+      if (sub === "equip") startNewEquipPoolTask();
+      else if (sub === "safety") startNewSafetyPoolTask();
+      else if (sub === "docs") startNewDocsPoolTask();
       return;
     }
 
-    if (sub === "glassware") {
+    if (kind === "glassware") {
       const task = basicsState.currentTask;
       if (!task) return;
       const eyeOk = Math.abs(basicsState.eyeOffset) <= 0.14;
-      if (task.type === "flask_fill") {
+      if (task.type === "flask_fill" || task.type === "transfer_pip_fill") {
         const diff = Math.abs(basicsState.fillVal - 50);
-        if (!eyeOk) awardBasicsAttempt("glassware", false, "Parallax Error", "warn", "Your eye was <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> the etched line. Align to eye level first.", true);
-        else if (diff <= 1.2) awardBasicsAttempt("glassware", true, basicsState.usedHint ? "Exact (Assisted)" : "Dead On ✓", "ok", "Bottom of the meniscus sits tangent to the " + task.vol + " mL TC line! " + task.why, false);
-        else if (diff <= 3.0) awardBasicsAttempt("glassware", false, basicsState.fillVal > 50 ? "Slightly Overfilled" : "Slightly Underfilled", "warn", basicsState.fillVal > 50 ? "You went past the etched ring — in a real lab you must discard and re-prepare." : "Just a drop or two short of the etched line.", true);
-        else awardBasicsAttempt("glassware", false, basicsState.fillVal > 50 ? "Overfilled" : "Underfilled", "bad", basicsState.fillVal > 50 ? "Too high above the etched line." : "Fill further until the meniscus touches the etched ring.", false);
+        if (!eyeOk) awardBasicsAttempt("equip", false, "Parallax Error", "warn", "Your eye was <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> the etched line. Align to eye level first.", true);
+        else if (diff <= 1.2) awardBasicsAttempt("equip", true, basicsState.usedHint ? "Exact (Assisted)" : "Dead On ✓", "ok", "Bottom of the meniscus sits tangent to the " + task.vol + " mL line! " + task.why, false);
+        else if (diff <= 3.0) awardBasicsAttempt("equip", false, basicsState.fillVal > 50 ? "Slightly Overfilled" : "Slightly Underfilled", "warn", basicsState.fillVal > 50 ? "You went past the etched ring — in a real lab you must adjust or discard." : "Just a drop or two short of the etched line.", true);
+        else awardBasicsAttempt("equip", false, basicsState.fillVal > 50 ? "Overfilled" : "Underfilled", "bad", basicsState.fillVal > 50 ? "Too high above the etched line." : "Fill further until the meniscus touches the etched ring.", false);
         return;
       }
       const raw = (document.getElementById("basicsAnswerInput")?.value || "").trim();
@@ -1517,17 +1698,17 @@
       const spec = task.spec;
       if (!raw || !Number.isFinite(num) || dec === null) { showPhotonToast("Enter a valid numeric volume reading (e.g., 24.50)", true); return; }
       const err = Math.abs(num - task.trueVal);
-      if (!eyeOk) awardBasicsAttempt("glassware", false, "Parallax Error", "warn", "Level your eye first! Reading from <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> skews the sightline.", true);
+      if (!eyeOk) awardBasicsAttempt("equip", false, "Parallax Error", "warn", "Level your eye first! Reading from <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> skews the sightline.", true);
       else if (err <= spec.tolExact && dec === spec.decimals) {
         const inp = document.getElementById("basicsAnswerInput"); if (inp) inp.disabled = true;
-        awardBasicsAttempt("glassware", true, basicsState.usedHint ? "Exact (Assisted)" : "Exact Reading ✓", "ok", "True value: <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong>. Spot-on precision and sig figs!", false);
-      } else if (err <= spec.tolExact) awardBasicsAttempt("glassware", false, "Wrong Sig Figs", "warn", "Right spot, wrong precision! Report <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong> (" + spec.decimals + " decimal " + (spec.decimals === 1 ? "place" : "places") + (task.onTick ? ", keep the trailing zero!" : ".") + ")", true);
-      else if (err <= spec.tolClose) awardBasicsAttempt("glassware", false, "Close — Re-read", "warn", "True reading is <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong> (off by " + err.toFixed(spec.decimals) + " mL).", true);
-      else awardBasicsAttempt("glassware", false, "Check Scale Direction", "bad", "True reading: <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong>. " + (spec.readsDown ? "Burettes increase <strong>downward</strong> from 0." : "Cylinders increase <strong>upward</strong> from 0."), false);
+        awardBasicsAttempt("equip", true, basicsState.usedHint ? "Exact (Assisted)" : "Exact Reading ✓", "ok", "True value: <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong>. Spot-on precision and sig figs!", false);
+      } else if (err <= spec.tolExact) awardBasicsAttempt("equip", false, "Wrong Sig Figs", "warn", "Right spot, wrong precision! Report <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong> (" + spec.decimals + " decimal " + (spec.decimals === 1 ? "place" : "places") + (task.onTick ? ", keep the trailing zero!" : ".") + ")", true);
+      else if (err <= spec.tolClose) awardBasicsAttempt("equip", false, "Close — Re-read", "warn", "True reading is <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong> (off by " + err.toFixed(spec.decimals) + " mL).", true);
+      else awardBasicsAttempt("equip", false, "Check Scale Direction", "bad", "True reading: <strong>" + task.trueVal.toFixed(spec.decimals) + " mL</strong>. " + (spec.readsDown ? "Reads <strong>downward</strong> from 0." : "Reads <strong>upward</strong> from 0."), false);
       return;
     }
 
-    if (sub === "safety") {
+    if (kind === "safety") {
       const t = basicsState.safetyTask;
       if (!t) return;
       if (t.type === "hazard_hunt") {
@@ -1549,7 +1730,7 @@
       return;
     }
 
-    if (sub === "sds") {
+    if (kind === "sds") {
       const dt = basicsState.sdsTask;
       if (!dt) return;
       const selSec = document.getElementById("basicsSdsSecSelect")?.value || "";
@@ -1561,23 +1742,23 @@
       const valOk = Math.abs(numVal - dt.targetValue) <= dt.tol;
       if (picsOk && secOk && valOk) {
         const inp = document.getElementById("basicsSdsValInput"); if (inp) inp.disabled = true;
-        awardBasicsAttempt("sds", true, basicsState.usedHint ? "Solved (Assisted)" : "SDS Mastered ✓", "ok", dt.why, false);
+        awardBasicsAttempt("safety", true, basicsState.usedHint ? "Solved (Assisted)" : "SDS Mastered ✓", "ok", dt.why, false);
       } else {
         const misses = [];
         if (!picsOk) misses.push("GHS pictograms (Sec. 2)");
         if (!secOk) misses.push("SDS section number");
         if (!valOk) misses.push("numeric value (" + dt.askValueLabel + ")");
-        awardBasicsAttempt("sds", false, "Check " + misses.length + " Item" + (misses.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + misses.join(", ") + "</strong>.", true);
+        awardBasicsAttempt("safety", false, "Check " + misses.length + " Item" + (misses.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + misses.join(", ") + "</strong>.", true);
       }
       return;
     }
 
-    if (sub === "equipment") {
+    if (kind === "balance" || kind === "pipette" || kind === "ph_cal" || kind === "cuvette" || kind === "bunsen") {
       const t = basicsState.equipTask;
       if (!t) return;
       if (t.type === "balance") {
         if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat on the pan first", true); return; }
-        if (!basicsState.balDoorClosed) { awardBasicsAttempt("equipment", false, "Doors Open", "warn", "Close the draft-shield doors! Air currents make the last two digits drift.", true); return; }
+        if (!basicsState.balDoorClosed) { awardBasicsAttempt("equip", false, "Doors Open", "warn", "Close the draft-shield doors! Air currents make the last two digits drift.", true); return; }
         const raw = (document.getElementById("basicsBalReadInput")?.value || "").trim();
         const num = parseCleanNumber(raw, false);
         const dec = countDecimalPlaces(raw.replace(/\s*g$/i, ""));
@@ -1586,19 +1767,19 @@
         const netDisplay = getBalanceNetMass();
         const grossMass = +(basicsState.balBoatMass + basicsState.balSampleMass).toFixed(4);
         if (!basicsState.balTared && Math.abs(num - grossMass) <= 0.003) {
-          awardBasicsAttempt("equipment", false, "Forgot TARE", "warn", "You entered the gross mass (boat + sample = " + grossMass.toFixed(4) + " g). Press <strong>TARE</strong> on the empty boat or subtract the boat mass (" + basicsState.balBoatMass.toFixed(4) + " g).", true);
+          awardBasicsAttempt("equip", false, "Forgot TARE", "warn", "You entered the gross mass (boat + sample = " + grossMass.toFixed(4) + " g). Press <strong>TARE</strong> on the empty boat or subtract the boat mass (" + basicsState.balBoatMass.toFixed(4) + " g).", true);
           return;
         }
         if (basicsState.balTared && Math.abs(netDisplay) < 0.0005 && basicsState.balSampleMass > 0) {
-          awardBasicsAttempt("equipment", false, "Tared With Sample", "warn", "You pressed TARE after adding sample, zeroing out your reagent! Click <strong>Empty Boat</strong>, tare at 0.0000 g, then add sample.", true);
+          awardBasicsAttempt("equip", false, "Tared With Sample", "warn", "You pressed TARE after adding sample, zeroing out your reagent! Click <strong>Empty</strong>, tare at 0.0000 g, then add sample.", true);
           return;
         }
         if (Math.abs(basicsState.balSampleMass - t.target) > 0.006) {
-          awardBasicsAttempt("equipment", false, "Off Target Mass", "warn", "Current sample mass is " + basicsState.balSampleMass.toFixed(4) + " g — aim within ±0.005 g of " + t.target.toFixed(4) + " g.", true);
+          awardBasicsAttempt("equip", false, "Off Target Mass", "warn", "Current sample mass is " + basicsState.balSampleMass.toFixed(4) + " g — aim within ±0.005 g of " + t.target.toFixed(4) + " g.", true);
           return;
         }
         if (dec !== 4) {
-          awardBasicsAttempt("equipment", false, "Wrong Precision", "warn", "Analytical balances read to ±0.0001 g — record exactly <strong>4 decimal places</strong> (e.g., " + basicsState.balSampleMass.toFixed(4) + ").", true);
+          awardBasicsAttempt("equip", false, "Wrong Precision", "warn", "Analytical balances read to ±0.0001 g — record exactly <strong>4 decimal places</strong> (e.g., " + basicsState.balSampleMass.toFixed(4) + ").", true);
           return;
         }
         const matchesDisplay = Math.abs(num - netDisplay) <= 0.0004;
@@ -1608,63 +1789,67 @@
           const note = basicsState.balTared
             ? "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with closed draft shield!"
             : "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample by difference (tip: pressing TARE on the empty boat saves subtraction!).";
-          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", note, false);
+          awardBasicsAttempt("equip", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", note, false);
         } else {
-          awardBasicsAttempt("equipment", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + netDisplay.toFixed(4) + " g</strong>.", true);
+          awardBasicsAttempt("equip", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + netDisplay.toFixed(4) + " g</strong>.", true);
         }
       } else if (t.type === "pipette") {
         if (basicsState.pipOrder.length < BASICS_PIPETTE_SEQ.length) { showPhotonToast("Order all 5 plunger steps first", true); return; }
         const pipOk = basicsState.pipSelected === t.bestPip;
         const dialOk = Math.abs(basicsState.pipDialVal - t.targetVol) <= (t.bestPip === "p20" ? 0.15 : (t.bestPip === "p200" ? 1 : 5));
         const seqOk = BASICS_PIPETTE_SEQ.every(function(st, i) { return basicsState.pipOrder[i] === st.id; });
-        if (pipOk && dialOk && seqOk) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Pipetted (Assisted)" : "Accurate Technique ✓", "ok", t.why, false);
+        if (pipOk && dialOk && seqOk) awardBasicsAttempt("equip", true, basicsState.usedHint ? "Pipetted (Assisted)" : "Accurate Technique ✓", "ok", t.why, false);
         else {
           const errs = [];
           if (!pipOk) errs.push("best pipette (" + BASICS_PIPETTES[t.bestPip].name + ")");
           if (!dialOk) errs.push("dial volume (" + t.targetVol + " µL)");
           if (!seqOk) errs.push("plunger order");
-          awardBasicsAttempt("equipment", false, "Check " + errs.length + " Item" + (errs.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + errs.join(", ") + "</strong>.", true);
+          awardBasicsAttempt("equip", false, "Check " + errs.length + " Item" + (errs.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + errs.join(", ") + "</strong>.", true);
         }
       } else if (t.type === "ph_cal") {
         if (basicsState.phOrder.length < BASICS_PH_CAL_STEPS.length) { showPhotonToast("Order all 4 calibration steps first", true); return; }
         const ok = BASICS_PH_CAL_STEPS.every(function(st, i) { return basicsState.phOrder[i] === st.id; });
-        if (ok) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Calibrated (Assisted)" : "Meter Calibrated ✓", "ok", t.why, false);
-        else awardBasicsAttempt("equipment", false, "Check Order", "bad", "One or more calibration steps are out of order (red slots). Tap to pull out and reorder.", true);
+        if (ok) awardBasicsAttempt("equip", true, basicsState.usedHint ? "Calibrated (Assisted)" : "Meter Calibrated ✓", "ok", t.why, false);
+        else awardBasicsAttempt("equip", false, "Check Order", "bad", "One or more calibration steps are out of order (red slots). Tap to pull out and reorder.", true);
+      } else if (t.type === "bunsen") {
+        if (basicsState.bunsenCleared && basicsState.bunsenCollarClosed && basicsState.bunsenLit && basicsState.bunsenBlueCone) {
+          awardBasicsAttempt("equip", true, basicsState.usedHint ? "Adjusted (Assisted)" : "Blue Cone Ready ✓", "ok", t.why, false);
+        } else {
+          const left = [];
+          if (!basicsState.bunsenCleared) left.push("clear flammables");
+          if (!basicsState.bunsenCollarClosed) left.push("close air collar");
+          if (!basicsState.bunsenLit) left.push("spark & open gas");
+          if (!basicsState.bunsenBlueCone) left.push("adjust to blue inner cone");
+          awardBasicsAttempt("equip", false, "Not Ready", "warn", "Still needed: <strong>" + left.join(", ") + "</strong>.", true);
+        }
       } else {
-        if (basicsState.cuvClearFacing && basicsState.cuvWiped && basicsState.cuvZeroed) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Zeroed (Assisted)" : "Blank Ready ✓", "ok", t.why, false);
+        if (basicsState.cuvClearFacing && basicsState.cuvWiped && basicsState.cuvZeroed) awardBasicsAttempt("equip", true, basicsState.usedHint ? "Zeroed (Assisted)" : "Blank Ready ✓", "ok", t.why, false);
         else {
           const errs = [];
           if (!basicsState.cuvClearFacing) errs.push("rotate clear walls to beam");
           if (!basicsState.cuvWiped) errs.push("wipe fingerprints");
           if (!basicsState.cuvZeroed) errs.push("zero the blank");
-          awardBasicsAttempt("equipment", false, "Not Ready", "warn", "Still needed: <strong>" + errs.join(", ") + "</strong>.", true);
+          awardBasicsAttempt("equip", false, "Not Ready", "warn", "Still needed: <strong>" + errs.join(", ") + "</strong>.", true);
         }
       }
       return;
     }
 
-    if (sub === "stats" || sub === "notebook") gradeP4Sub(sub);
+    if (kind === "stats" || kind === "notebook") gradeP4Sub(kind);
   }
 
   function setupBasicsLab() {
     loadBasicsProgress();
     onEl("basicsSubmitBtn", "click", handleBasicsSubmit);
     onEl("basicsNextBtn", "click", function() {
-      const sub = vlabState.basicsSub || "glassware";
-      if (sub === "glassware") startNewGlasswareTask();
-      else if (sub === "safety") startNewSafetyTask();
-      else if (sub === "sds") startNewSdsTask();
-      else if (sub === "equipment") startNewEquipmentTask();
-      else if (sub === "stats") startNewStatsTask();
-      else if (sub === "notebook") startNewNotebookTask();
+      const sub = vlabState.basicsSub || "equip";
+      if (sub === "equip") startNewEquipPoolTask();
+      else if (sub === "safety") startNewSafetyPoolTask();
+      else if (sub === "docs") startNewDocsPoolTask();
     });
     onEl("basicsHintBtn", "click", function() {
-      const sub = vlabState.basicsSub || "glassware";
-      const task = sub === "glassware" ? basicsState.currentTask
-        : (sub === "safety" ? basicsState.safetyTask
-        : (sub === "sds" ? basicsState.sdsTask
-        : (sub === "equipment" ? basicsState.equipTask
-        : (sub === "stats" ? basicsState.statsTask : basicsState.nbTask))));
+      const ctx = getActiveBasicsCtx();
+      const task = getActiveBasicsTask(ctx.kind);
       if (!task) return;
       basicsState.usedHint = true;
       basicsState.lastResult = { badge: "Hint Used", cls: "warn", detail: task.hint };
@@ -1676,7 +1861,7 @@
       showPhotonToast("Basics progress reset");
       renderBasicsLab();
     });
-    ["basicsAnswerInput", "basicsSdsValInput"].forEach(function(id) {
+    ["basicsAnswerInput", "basicsSdsValInput", "basicsBalReadInput"].forEach(function(id) {
       onEl(id, "keydown", function(e) {
         if (e.key === "Enter") { e.preventDefault(); handleBasicsSubmit(); }
       });
@@ -1724,9 +1909,6 @@
       showPhotonToast("Replaced with clean tared boat (0.0000 g)");
       renderBasicsLab();
     });
-    onEl("basicsBalReadInput", "keydown", function(e) {
-      if (e.key === "Enter") { e.preventDefault(); handleBasicsSubmit(); }
-    });
     document.querySelectorAll("[data-pip-choice]").forEach(function(btn) {
       btn.addEventListener("click", function() {
         basicsState.pipSelected = btn.dataset.pipChoice;
@@ -1750,6 +1932,45 @@
         return;
       }
       basicsState.cuvZeroed = true;
+      renderBasicsLab();
+    });
+    // Bunsen burner interactive buttons
+    onEl("basicsBunsenClearBtn", "click", function() {
+      basicsState.bunsenCleared = true;
+      basicsState.bunsenWarnMsg = "";
+      renderBasicsLab();
+    });
+    onEl("basicsBunsenCollarBtn", "click", function() {
+      basicsState.bunsenCollarClosed = true;
+      basicsState.bunsenWarnMsg = "";
+      renderBasicsLab();
+    });
+    onEl("basicsBunsenIgniteBtn", "click", function() {
+      if (!basicsState.bunsenCleared) {
+        basicsState.bunsenWarnMsg = "⚠ Flash fire risk! Clear flammable solvents away before igniting.";
+        showPhotonToast("Clear flammable solvents first!", true);
+        renderBasicsLab();
+        return;
+      }
+      if (!basicsState.bunsenCollarClosed) {
+        basicsState.bunsenWarnMsg = "⚠ Strike-back risk! Close the air collar before opening gas & lighting.";
+        showPhotonToast("Close the air collar first!", true);
+        renderBasicsLab();
+        return;
+      }
+      basicsState.bunsenLit = true;
+      basicsState.bunsenWarnMsg = "";
+      renderBasicsLab();
+    });
+    onEl("basicsBunsenFlameBtn", "click", function() {
+      if (!basicsState.bunsenLit) {
+        basicsState.bunsenWarnMsg = "⚠ Light the burner with a closed air collar before opening it for a blue cone.";
+        showPhotonToast("Ignite the burner first!", true);
+        renderBasicsLab();
+        return;
+      }
+      basicsState.bunsenBlueCone = true;
+      basicsState.bunsenWarnMsg = "";
       renderBasicsLab();
     });
     if (typeof setupBasicsP4 === "function") setupBasicsP4();
