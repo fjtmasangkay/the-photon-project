@@ -210,7 +210,7 @@
   function buildNotebookHtml(t) {
     const flagged = new Set(basicsState.nbFlagged);
     return '<div class="basics-nb-sheet">' +
-      '<div class="basics-nb-head"><strong>' + escapeHtml(t.title) + '</strong><span class="mono" style="font-size:0.68rem;">Tap flawed lines</span></div>' +
+      '<div class="basics-nb-head"><strong>' + escapeHtml(t.title) + '</strong><span class="mono" style="font-size:0.68rem;">' + basicsState.nbFlagged.length + " selected</span></div>" +
       t.lines.map(function(ln) {
         const isF = flagged.has(ln.id);
         const gradeCls = basicsState.graded ? (ln.bad ? " nb-bad-revealed" : (isF ? " nb-false" : "")) : "";
@@ -556,35 +556,49 @@
         return s.replace(/^0+(?=\d)/, "").replace(/^\./, "0.");
       }
       function stripTrailingZeros(s) {
-        return s.replace(/(\.\d*?[1-9])0+/,"1").replace(/\.0+$/, "");
+        return s.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
       }
       const normBase = rawRep
         .replace(/\s+/g, "")
         .replace(/(?:M|%)$/i, "")
-        .replace(/(\d)(?:\+\/-|[–—-])(\d|\.)/g, "1±2");
+        .replace(/(\d)(?:\+\/-|[–—-])(\d|\.)/g, "$1±$2");
       const normParts = normBase.split("±");
       const normRep = normParts.length === 2
         ? (normNbNum(normParts[0]) + "±" + normNbNum(normParts[1]))
         : normBase;
-      const badIds = t.lines.filter(function(l) { return l.bad; }).map(function(l) { return l.id; }).sort().join(",");
-      const pickedIds = basicsState.nbFlagged.slice().sort().join(",");
-      const flagsOk = badIds === pickedIds;
+      const usedBarePlus = !normRep.includes("±") && /\d\s*\+\s*(?:\d|\.)/.test(rawRep);
+
+      const badSet = new Set(t.lines.filter(function(l) { return l.bad; }).map(function(l) { return l.id; }));
+      const pickedSet = new Set(basicsState.nbFlagged);
+      const caughtCount = t.lines.filter(function(l) { return l.bad && pickedSet.has(l.id); }).length;
+      const falsePosCount = basicsState.nbFlagged.filter(function(id) { return !badSet.has(id); }).length;
+      const totalBad = badSet.size;
+      const flagsOk = caughtCount === totalBad && falsePosCount === 0;
+
       const exactTarget = t.targetReport.replace(/\s+/g, "");
       const repOk = normRep === exactTarget;
       const targetParts = exactTarget.split("±");
       const sigFigOnlyOff = !repOk && normParts.length === 2 && targetParts.length === 2 &&
         stripTrailingZeros(normNbNum(normParts[0])) === stripTrailingZeros(targetParts[0]) &&
         stripTrailingZeros(normNbNum(normParts[1])) === stripTrailingZeros(targetParts[1]);
+
       if (flagsOk && repOk) {
         const inp = document.getElementById("basicsNbReportInput");
         if (inp) inp.disabled = true;
         awardBasicsAttempt("notebook", true, "Notebook Cleared ✓", "ok", t.why, false);
       } else {
-        const fmtMsg = sigFigOnlyOff
-          ? ("Right value, extra trailing zero(s)! Match exact sig figs: <strong>" + escapeHtml(t.targetReport) + "</strong>.")
-          : ("Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>.");
-        const msg = (flagsOk ? "" : "Flag all 4 flawed lines (no false positives). ") + (repOk ? "" : fmtMsg);
-        awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", msg, true);
+        let flagMsg = "";
+        if (!flagsOk) {
+          const parts = ["Found " + caughtCount + "/" + totalBad + " flawed lines"];
+          if (falsePosCount > 0) parts.push(falsePosCount + " valid line" + (falsePosCount === 1 ? "" : "s") + " flagged by mistake");
+          flagMsg = parts.join(" • ") + ". ";
+        }
+        const fmtMsg = usedBarePlus
+          ? "Use <strong>±</strong> (click the <strong>±</strong> button or type <code>+/-</code>) instead of <code>+</code>."
+          : (sigFigOnlyOff
+            ? ("Right value, extra trailing zero(s)! Match exact sig figs: <strong>" + escapeHtml(t.targetReport) + "</strong>.")
+            : ("Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>."));
+        awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", flagMsg + (repOk ? "" : fmtMsg), true);
       }
     }
   }
@@ -595,5 +609,23 @@
     });
     document.querySelectorAll("[data-stat-err]").forEach(function(btn) {
       btn.addEventListener("click", function() { basicsState.statsErrPick = btn.dataset.statErr; renderBasicsLab(); });
+    });
+    onEl("basicsNbPmBtn", "click", function() {
+      const inp = document.getElementById("basicsNbReportInput");
+      if (!inp || inp.disabled) return;
+      const start = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+      const end = typeof inp.selectionEnd === "number" ? inp.selectionEnd : inp.value.length;
+      const before = inp.value.slice(0, start);
+      const after = inp.value.slice(end);
+      const padL = before.length && !/\s$/.test(before) ? " " : "";
+      const padR = after.length && !/^\s/.test(after) ? " " : (after.length ? "" : " ");
+      const insert = padL + "±" + padR;
+      inp.value = before + insert + after;
+      const pos = start + insert.length;
+      inp.focus();
+      if (inp.setSelectionRange) inp.setSelectionRange(pos, pos);
+    });
+    onEl("basicsNbReportInput", "keydown", function(e) {
+      if (e.key === "Enter") { e.preventDefault(); handleBasicsSubmit(); }
     });
   }
