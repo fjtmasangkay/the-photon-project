@@ -184,7 +184,7 @@
         calcHistory: JSON.parse(localStorage.getItem("photon_calc_history_v1") || "[]"),
         rrlSaved: JSON.parse(localStorage.getItem("labassist_rrl_saved_v1") || "[]"),
         recentTools: JSON.parse(localStorage.getItem("photon_recent_tools_v2") || "null"),
-        basicsProgress: JSON.parse(localStorage.getItem("photon_basics_progress_v1") || "null")
+        basicsProgress: JSON.parse(localStorage.getItem("photon_basics_progress_v2") || "null")
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -234,7 +234,8 @@
               if (typeof reloadRrlFromStorage === "function") reloadRrlFromStorage();
             }
             if (Array.isArray(obj.recentTools)) localStorage.setItem("photon_recent_tools_v2", JSON.stringify(obj.recentTools));
-            if (obj.basicsProgress && typeof obj.basicsProgress === "object") {
+            localStorage.setItem("photon_basics_progress_v2", JSON.stringify(obj.basicsProgress));
+              try { localStorage.removeItem("photon_basics_progress_v1"); } catch (e) {}
               localStorage.setItem("photon_basics_progress_v1", JSON.stringify(obj.basicsProgress));
               if (typeof loadBasicsProgress === "function") loadBasicsProgress();
               if (vlabState.active === "basics" && typeof renderBasicsLab === "function") renderBasicsLab();
@@ -268,7 +269,10 @@
         if (rp) rp.click();
         flashStatus("PT reset");
       } else if (target === "basics") {
-        try { localStorage.removeItem("photon_basics_progress_v1"); } catch (e) {}
+        try {
+          localStorage.removeItem("photon_basics_progress_v2");
+          localStorage.removeItem("photon_basics_progress_v1");
+        } catch (e) {}
         if (typeof loadBasicsProgress === "function") loadBasicsProgress();
         if (vlabState.active === "basics" && typeof renderBasicsLab === "function") renderBasicsLab();
         flashStatus("Basics cleared");
@@ -283,7 +287,10 @@
       const cr = document.getElementById("rrlClearSavedBtn"); if (cr) cr.click();
       const rp = document.getElementById("ptResetAllBtn"); if (rp) rp.click();
       try { localStorage.removeItem("photon_recent_tools_v2"); } catch (e) {}
-      try { localStorage.removeItem("photon_basics_progress_v1"); } catch (e) {}
+      try {
+        localStorage.removeItem("photon_basics_progress_v2");
+        localStorage.removeItem("photon_basics_progress_v1");
+      } catch (e) {}
       if (typeof loadBasicsProgress === "function") loadBasicsProgress();
       if (vlabState.active === "basics" && typeof renderBasicsLab === "function")
       renderRecentTools();
