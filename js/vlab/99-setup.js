@@ -1626,5 +1626,5 @@
       renderActiveVLab();
     });
     if (typeof setupBasicsLab === "function") setupBasicsLab();
-    activateVLab("basics", "glassware");
+    activateVLab("basics", "equip");
   }
