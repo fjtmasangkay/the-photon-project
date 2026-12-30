@@ -190,14 +190,7 @@
     document.querySelectorAll("#view-labassist .tool-panel").forEach(function(p) {
       p.classList.toggle("active", p.id === "subtab-" + subtabId);
     });
-
-    if (subtabId === "technical") {
-      activateTechDomain(subDomain || activeTechDomain);
-    } else if (subtabId === "othercalc") {
-      activateOtherDomain(subDomain || activeOtherDomain);
-    } else if (subtabId === "orgchem") {
-      activateOrgChemDomain(subDomain || activeOrgChemDomain);
-    } 
+ 
     const orgLbl = document.getElementById("orgChemTabLabel");
     const techLbl = document.getElementById("techTabLabel");
     const otherLbl = document.getElementById("otherTabLabel");
