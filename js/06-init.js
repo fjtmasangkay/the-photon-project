@@ -234,9 +234,9 @@
               if (typeof reloadRrlFromStorage === "function") reloadRrlFromStorage();
             }
             if (Array.isArray(obj.recentTools)) localStorage.setItem("photon_recent_tools_v2", JSON.stringify(obj.recentTools));
-            localStorage.setItem("photon_basics_progress_v2", JSON.stringify(obj.basicsProgress));
+            if (obj.basicsProgress && typeof obj.basicsProgress === "object") {
+              localStorage.setItem("photon_basics_progress_v2", JSON.stringify(obj.basicsProgress));
               try { localStorage.removeItem("photon_basics_progress_v1"); } catch (e) {}
-              localStorage.setItem("photon_basics_progress_v1", JSON.stringify(obj.basicsProgress));
               if (typeof loadBasicsProgress === "function") loadBasicsProgress();
               if (vlabState.active === "basics" && typeof renderBasicsLab === "function") renderBasicsLab();
             }
