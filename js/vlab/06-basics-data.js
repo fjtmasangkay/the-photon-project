@@ -395,7 +395,6 @@
       prompt: "Tap the <strong>4 documentation errors</strong> directly on the notebook sheet, then type the properly rounded reported molarity.",
       reportLabel: "Reported [NaOH] (M, round to uncertainty)",
       targetReport: "0.0984 ± 0.0003",
-      altReports: ["0.0984±0.0003", "0.0984"],
       why: "Lab notebooks require permanent ink, date & initials, single-line strike-throughs (no white-out), units on every entry, and properly rounded uncertainty (0.0984 ± 0.0003 M).",
       lines: [
         { id: "l1", text: "Experiment: Standardization of NaOH (Trial Set A)", bad: false },
@@ -412,7 +411,6 @@
       prompt: "Tap the <strong>4 documentation errors</strong> on the notebook sheet, then type the properly rounded % moisture.",
       reportLabel: "Reported % Moisture (round to uncertainty)",
       targetReport: "11.2 ± 0.2",
-      altReports: ["11.2±0.2", "11.2"],
       why: "Record real units, cross out mistakes with one neat line + initials/date, log blank/drying conditions, and report uncertainty matching the final decimal place (11.2 ± 0.2%).",
       lines: [
         { id: "n1", text: "2026-11-18  •  Analyst: J. Reyes  •  Oven: 105 °C", bad: false },
