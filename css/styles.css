@@ -6038,6 +6038,176 @@
     gap: 8px;
   }
 
+  .basics-nb-sheet.nb-paper {
+    position: relative;
+    background-color: #fdfbf2;
+    background-image:
+      linear-gradient(to right, transparent 34px, rgba(220, 38, 38, 0.38) 34px, rgba(220, 38, 38, 0.38) 35.5px, transparent 35.5px),
+      repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(59, 130, 246, 0.16) 27px, rgba(59, 130, 246, 0.16) 28px);
+    border: 1px solid #cbd5e1;
+    border-left: 6px solid #7b1113;
+    border-radius: 4px 10px 10px 4px;
+    box-shadow: inset 6px 0 10px rgba(15, 23, 42, 0.06), 0 3px 10px rgba(15, 23, 42, 0.08);
+    padding: 12px 14px 12px 44px;
+    gap: 6px;
+  }
+
+  [data-theme="dark"] .basics-nb-sheet.nb-paper {
+    background-color: #1a2232;
+    background-image:
+      linear-gradient(to right, transparent 34px, rgba(248, 113, 113, 0.36) 34px, rgba(248, 113, 113, 0.36) 35.5px, transparent 35.5px),
+      repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(148, 163, 184, 0.14) 27px, rgba(148, 163, 184, 0.14) 28px);
+    border-color: #334155;
+    border-left-color: #9e1b1e;
+  }
+
+  .basics-nb-sheet.nb-paper .basics-nb-head {
+    border-bottom: 1.5px solid rgba(30, 58, 138, 0.25);
+    color: #1e293b;
+  }
+
+  [data-theme="dark"] .basics-nb-sheet.nb-paper .basics-nb-head {
+    border-bottom-color: rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+  }
+
+  .basics-nb-sheet.nb-paper .basics-nb-line {
+    font-family: "Kalam", "Segoe Print", "Bradley Hand", cursive;
+    font-size: 0.88rem;
+    line-height: 1.38;
+    color: #1e3a8a;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .basics-nb-sheet.nb-paper .basics-nb-line:hover {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.22);
+  }
+
+  [data-theme="dark"] .basics-nb-sheet.nb-paper .basics-nb-line {
+    color: #cbd5e1;
+  }
+
+  .basics-nb-sheet.nb-paper .basics-nb-line.flagged {
+    border-color: rgba(220, 38, 38, 0.72);
+    background: rgba(220, 38, 38, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.18);
+  }
+
+  .basics-nb-sheet.nb-paper .basics-nb-line.nb-false {
+    border-color: #d97706;
+    background: rgba(245, 158, 11, 0.10);
+  }
+
+  .basics-nb-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border-color);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  /* --- Realistic SDS Booklet + Reagent Bottle Label --- */
+  .basics-sds-layout {
+    display: grid;
+    grid-template-columns: 158px 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  @media (max-width: 680px) {
+    .basics-sds-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .basics-bottle-label {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #94a3b8;
+    border-top: 6px solid #7b1113;
+    border-radius: 6px;
+    padding: 8px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  [data-theme="dark"] .basics-bottle-label {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #64748b;
+  }
+
+  .basics-bottle-label-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .basics-bottle-label-meta {
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    color: #475569;
+  }
+
+  .basics-bottle-label-slots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 5px;
+    border: 1px dashed #94a3b8;
+    border-radius: 5px;
+    background: #f1f5f9;
+  }
+
+  .basics-bottle-label-slots .basics-ghs-svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .basics-sds-doc {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-top: 4px solid #0f172a;
+    border-radius: 4px 8px 8px 4px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  [data-theme="dark"] .basics-sds-doc {
+    border-top-color: #94a3b8;
+  }
+
+  .basics-sds-doc-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    border-bottom: 1.5px solid var(--border-color);
+    padding-bottom: 5px;
+  }
+
+  .basics-sds-doc-banner strong {
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
   .basics-data-pills {
     display: flex;
     flex-wrap: wrap;
