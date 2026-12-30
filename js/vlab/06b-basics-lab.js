@@ -1178,7 +1178,6 @@
   }
 
   function buildPhCalHtml(task) {
-    let html = "";
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
     const ord = basicsState.phOrder || [];
