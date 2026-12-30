@@ -122,6 +122,8 @@
   }
 
   function resetBasicsInputs() {
+  function bIcon(name) {
+    return (typeof UI_ICONS !== "undefined" && UI_ICONS[name]) ? UI_ICONS[name] : "";
     [
       "basicsAnswerInput", "basicsSdsValInput", "basicsBalReadInput", "basicsNbReportInput",
       "bStatMean", "bStatSd", "bStatRsd", "bStatExp", "bStatBias", "bStatU"
@@ -188,10 +190,14 @@
       basicsState.graded = true;
       const isLast = basicsState.examIdx >= basicsState.examQueue.length - 1;
       const btn = document.getElementById("basicsSubmitBtn");
-      if (btn) btn.textContent = isLast ? "Finish Exam →" : "Next Question →";
+      if (btn) btn.innerHTML = (isLast ? "Finish Exam " : "Next Question ") + bIcon("arrowRight");
       const skipBtn = document.getElementById("basicsNextBtn");
       if (skipBtn) skipBtn.style.display = "none";
-      basicsState.lastResult = { badge: passed ? "Recorded ✓" : "Missed ✕", cls: passed ? "ok" : "bad", detail: detail };
+      basicsState.lastResult = {
+        badge: (passed ? ("Recorded " + bIcon("check")) : ("Missed " + bIcon("close"))),
+        cls: passed ? "ok" : "bad",
+        detail: detail
+      };
       renderBasicsLab();
       return;
     }
@@ -211,7 +217,7 @@
       }
       basicsState.graded = true;
       const btn = document.getElementById("basicsSubmitBtn");
-      if (btn) btn.textContent = "Next Problem →";
+      if (btn) btn.innerHTML = "Next Problem " + bIcon("arrowRight");
       const skipBtn = document.getElementById("basicsNextBtn");
       if (skipBtn) skipBtn.style.display = "none";
     } else if (!basicsState.usedHint && cls === "bad" && !allowRetry) {
@@ -360,6 +366,14 @@
         '<rect x="8" y="' + (menY - 11).toFixed(1) + '" width="92" height="22" rx="5" fill="' + (dark ? "#14532d" : "#dcfce7") + '" stroke="#16a34a" stroke-width="1.2"/>' +
         '<text x="54" y="' + (menY + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (dark ? "#86efac" : "#15803d") + '">True: ' + task.trueVal.toFixed(spec.decimals) + " mL</text>"
       : "";
+    const vesselAccent = spec.kind === "cylinder"
+      ? '<path d="M' + (tubeL - 10) + ',' + topY + ' Q' + (tubeL - 2) + ',' + (topY + 4) + ' ' + tubeL + ',' + topY + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.2"/>' +
+        '<path d="M' + tubeR + ',' + topY + ' Q' + (tubeR + 2) + ',' + (topY + 4) + ' ' + (tubeR + 10) + ',' + topY + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.2"/>' +
+        '<polygon points="' + (tubeL - 18) + ',' + (botY + 12) + ' ' + (tubeR + 18) + ',' + (botY + 12) + ' ' + (tubeR + 6) + ',' + botY + ' ' + (tubeL - 6) + ',' + botY + '" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + glassStroke + '" stroke-width="1.8"/>'
+      : (spec.kind === "mohr_pipette"
+        ? '<path d="M' + tubeL + ',' + botY + ' L' + (menMidX - 10) + ',' + (botY + 18) + ' M' + tubeR + ',' + botY + ' L' + (menMidX + 10) + ',' + (botY + 18) + '" stroke="' + glassStroke + '" stroke-width="2" fill="none"/>' +
+          '<text x="64" y="150" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + muted + '">TD 20 °C</text>'
+        : '<text x="64" y="150" text-anchor="middle" font-size="8.5" font-weight="800" fill="' + muted + '">Class A</text>');
     return '<svg id="bScaleSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="' + escapeHtml(spec.title) + ' meniscus reading">' +
       '<defs><clipPath id="bGlassClip"><rect x="' + (tubeL + 1) + '" y="' + topY + '" width="' + (tubeW - 2) + '" height="' + plotH + '"/></clipPath></defs>' +
       '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + dirArrow + readCard +
@@ -369,7 +383,7 @@
         '<line x1="' + (tubeR - 12) + '" y1="' + (topY + 10) + '" x2="' + (tubeR - 12) + '" y2="' + (botY - 10) + '" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>' +
       "</g>" +
       '<rect x="' + tubeL + '" y="' + topY + '" width="' + tubeW + '" height="' + plotH + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.4"/>' +
-      ticks + answerLine + levelRail +
+      ticks + vesselAccent + answerLine + levelRail +
       '<g id="bScaleApparentGroup" style="display:none;">' +
         '<line x1="' + (tubeL - 6) + '" y1="0" x2="' + (tubeR + 6) + '" y2="0" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.75"/>' +
         '<rect id="bScaleApparentBox" x="' + (tubeR + 8) + '" y="-10" width="98" height="19" rx="4" fill="' + (dark ? "rgba(120,53,15,0.85)" : "rgba(254,243,199,0.94)") + '" stroke="#d97706" stroke-width="1"/>' +
@@ -439,14 +453,14 @@
     const eyeOff = basicsState.eyeOffset;
     const isLevel = Math.abs(eyeOff) <= 0.14;
     const sightCol = isLevel ? "#16a34a" : "#d97706";
-    const statusTxt = isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Too High ⚠" : "Too Low ⚠");
+    const statusTxt = isLevel ? "Eye Level" : (eyeOff > 0 ? "Too High" : "Too Low");
     const inlineEye = document.getElementById("basicsEyeInline");
     const inlineLbl = document.getElementById("basicsEyeInlineStatus");
     const fillSl = document.getElementById("basicsFillSlider");
     if (inlineEye && inlineEye.value !== String(eyeOff)) inlineEye.value = String(eyeOff);
     if (fillSl && isFill) fillSl.value = String(basicsState.fillVal.toFixed(1));
     if (inlineLbl) {
-      inlineLbl.textContent = isLevel ? "Level ✓" : (eyeOff > 0 ? "Too High" : "Too Low");
+      inlineLbl.innerHTML = isLevel ? ("Level " + bIcon("check")) : (eyeOff > 0 ? "Too High" : "Too Low");
       inlineLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
     }
     if (isFill) {
@@ -792,7 +806,7 @@
       html += '<div class="basics-sds-sec' + (open ? " open" : "") + '">' +
         '<button type="button" class="basics-sds-head" data-sds-sec="' + sec.num + '" aria-expanded="' + String(open) + '">' +
           '<span><strong class="mono">Sec. ' + sec.num + "</strong> — " + escapeHtml(sec.title) + "</span>" +
-          "<span>" + (open ? "▾" : "▸") + "</span>" +
+          "<span>" + bIcon(open ? "chevronDown" : "chevronRight") + "</span>" +
         "</button>" +
         (open ? ('<div class="basics-sds-body">' + bodyHtml + "</div>") : "") +
       "</div>";
@@ -1011,26 +1025,87 @@
   }
 
   function buildPipetteVisualHtml(task) {
+    const PIPETTE_TIP_SPECS = {
+    p20: {
+      cap: "#cbd5e1", capStroke: "#475569",
+      collar: "M58,154 L70,154 L69,161 L59,161 Z",
+      body: "M59,161 L69,161 L65.2,199 L62.8,199 Z",
+      liq: "M61.2,181 L66.8,181 L65.2,199 L62.8,199 Z",
+      rings: [173, 185],
+      fill: "rgba(226, 232, 240, 0.72)"
+    },
+    p200: {
+      cap: "#facc15", capStroke: "#a16207",
+      collar: "M56,154 L72,154 L71,163 L57,163 Z",
+      body: "M57,163 L71,163 L65.8,222 L62.2,222 Z",
+      liq: "M59.5,190 L68.5,190 L65.8,222 L62.2,222 Z",
+      rings: [179, 196],
+      fill: "rgba(250, 204, 21, 0.74)"
+    },
+    p1000: {
+      cap: "#2563eb", capStroke: "#1e3a8a",
+      collar: "M53,154 L75,154 L74,166 L54,166 Z",
+      body: "M54,166 L74,166 L66.8,248 L61.2,248 Z",
+      liq: "M57.2,198 L70.8,198 L66.8,248 L61.2,248 Z",
+      rings: [184, 204, 224],
+      fill: "rgba(59, 130, 246, 0.68)"
+    }
+  };
+
+  function getPipetteMotionState() {
+    const ord = basicsState.pipOrder || [];
+    const last = ord.length ? ord[ord.length - 1] : "";
+    const hasAsp = ord.indexOf("aspirate") >= 0;
+    const hasDisp = ord.indexOf("dispense1") >= 0 || ord.indexOf("blowout") >= 0;
+    const plungerY = last === "blowout" ? 9 : ((last === "stop1_pre" || last === "dispense1") ? 5 : 0);
+    return { plungerY: plungerY, showLiq: hasAsp && !hasDisp };
+  }
+
+  function buildPipetteVisualHtml(task) {
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+    const ts = PIPETTE_TIP_SPECS[p.id] || PIPETTE_TIP_SPECS.p200;
+    const mot = getPipetteMotionState();
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
-    const unitHint = p.id === "p1000" ? "mL scale" : "µL scale";
-    const dividerX = p.id === "p20" ? 65 : (p.id === "p1000" ? 50 : -1);
-    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:136px 1fr;gap:12px;align-items:center;">' +
-      '<svg viewBox="0 0 120 220" style="width:100%;max-height:210px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;">' +
-        '<rect x="46" y="16" width="28" height="16" rx="4" fill="#7b1113"/><rect x="52" y="32" width="16" height="14" fill="#64748b"/>' +
-        '<rect x="36" y="46" width="48" height="92" rx="9" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.6"/>' +
-        '<rect x="41" y="61" width="38" height="32" rx="4" fill="#0b1120" stroke="#64748b" stroke-width="1.2"/>' +
-        '<line id="bPipDividerLine" x1="' + dividerX + '" y1="63" x2="' + dividerX + '" y2="91" stroke="#f87171" stroke-width="1" opacity="' + (dividerX > 0 ? "0.7" : "0") + '" stroke-dasharray="2,2"/>' +
-        '<text id="bPipWindowText" x="60" y="81" text-anchor="middle" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
-        '<text id="bPipUnitText" x="60" y="104" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">' + unitHint + "</text>" +
-        '<text id="bPipNameText" x="60" y="119" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
-        '<text id="bPipScaleText" x="60" y="130" text-anchor="middle" font-size="6.8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
-        '<polygon points="48,138 72,138 66,164 54,164" fill="#475569"/>' +
-        '<polygon id="bPipTipPoly" points="54,164 66,164 61.5,208 58.5,208" fill="' + p.tipCol + '" stroke="' + fg + '" stroke-width="1.1"/>' +
+    const bodyFill = dark ? "#334155" : "#e2e8f0";
+    const unitHint = p.id === "p1000" ? "mL" : "µL";
+    const dividerX = p.id === "p20" ? 69 : (p.id === "p1000" ? 54 : -1);
+    const ringsSvg = ts.rings.map(function(ry) {
+      return '<line x1="56" y1="' + ry + '" x2="72" y2="' + ry + '" stroke="' + fg + '" stroke-width="0.7" opacity="0.35"/>';
+    }).join("");
+    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:144px 1fr;gap:12px;align-items:center;">' +
+      '<svg viewBox="0 0 132 262" style="width:100%;max-height:252px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Realistic ' + p.name + ' micropipette">' +
+        // Moving thumb plunger + color-coded cap
+        '<g id="bPipPlungerGrp" transform="translate(0,' + mot.plungerY + ')">' +
+          '<rect x="57" y="21" width="14" height="17" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
+          '<rect id="bPipCap" x="49" y="10" width="30" height="13" rx="5" fill="' + ts.cap + '" stroke="' + ts.capStroke + '" stroke-width="1.3"/>' +
+          '<line x1="55" y1="14" x2="73" y2="14" stroke="#ffffff" stroke-width="1.6" opacity="0.4" stroke-linecap="round"/>' +
+        "</g>" +
+        // Side tip ejector button & stainless sliding arm
+        '<rect x="81" y="34" width="10" height="14" rx="2" fill="#475569" stroke="' + fg + '" stroke-width="0.9"/>' +
+        '<path d="M84,48 L84,132 L78,150 L74,150 L80,132 L80,48 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>' +
+        // Ergonomic finger hook
+        '<path d="M47,42 L34,46 Q29,48 31,53 Q33,57 38,54 L47,50 Z" fill="' + bodyFill + '" stroke="' + fg + '" stroke-width="1.3"/>' +
+        // Contoured barrel body
+        '<path d="M47,36 L81,36 L81,98 L75,134 L53,134 L47,98 Z" fill="' + bodyFill + '" stroke="' + fg + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M51,42 L51,95" stroke="#ffffff" stroke-width="2.2" opacity="0.28" stroke-linecap="round"/>' +
+        // Tapered lower nose cone
+        '<polygon points="53,134 75,134 71,154 57,154" fill="#64748b" stroke="' + fg + '" stroke-width="1.1"/>' +
+        // Mechanical 3/4-digit volumeter window
+        '<rect x="48" y="54" width="32" height="30" rx="3.5" fill="#0b1120" stroke="#64748b" stroke-width="1.2"/>' +
+        '<line id="bPipDividerLine" x1="' + dividerX + '" y1="56" x2="' + dividerX + '" y2="82" stroke="#f87171" stroke-width="1" opacity="' + (dividerX > 0 ? "0.7" : "0") + '" stroke-dasharray="2,2"/>' +
+        '<text id="bPipWindowText" x="64" y="73" text-anchor="middle" font-size="9.2" font-weight="800" font-family="JetBrains Mono, monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
+        '<text id="bPipUnitText" x="64" y="95" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">' + unitHint + "</text>" +
+        '<text id="bPipNameText" x="64" y="108" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
+        '<text id="bPipScaleText" x="64" y="119" text-anchor="middle" font-size="6" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
+        // Proportional disposable pipette tip + optional aspirated liquid
+        '<path id="bPipTipCollar" d="' + ts.collar + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1"/>' +
+        '<path id="bPipTipPoly" d="' + ts.body + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1.15" stroke-linejoin="round"/>' +
+        '<g id="bPipTipRings">' + ringsSvg + "</g>" +
+        '<path id="bPipLiquid" d="' + ts.liq + '" fill="rgba(14,165,233,0.72)" style="display:' + (mot.showLiq ? "" : "none") + ';"/>' +
       "</svg>" +
       '<div style="display:flex;flex-direction:column;gap:8px;">';
-    if (basicsState.pipWarnMsg) html += '<div class="basics-splash-warn" style="margin-bottom:0;">' + escapeHtml(basicsState.pipWarnMsg) + "</div>";
+    if (basicsState.pipWarnMsg) html += '<div class="basics-splash-warn" style="margin-bottom:0;">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.pipWarnMsg.replace(/^⚠\s*/, "")) + "</div>";
     html += '<div class="basics-sub-label">Pipetting Sequence (tap steps in order):</div><div class="basics-seq-slots">';
     for (let i = 0; i < BASICS_PIPETTE_SEQ.length; i++) {
       const sid = basicsState.pipOrder[i];
@@ -1054,6 +1129,10 @@
 
   function syncPipetteDom() {
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+    const ts = PIPETTE_TIP_SPECS[p.id] || PIPETTE_TIP_SPECS.p200;
+    const mot = getPipetteMotionState();
+    const dark = Boolean(ptState.darkMode);
+    const fg = dark ? "#e2e8f0" : "#1e293b";
     document.querySelectorAll("[data-pip-choice]").forEach(function(b) {
       b.classList.toggle("active", b.dataset.pipChoice === basicsState.pipSelected);
     });
@@ -1067,19 +1146,36 @@
     const unitEl = document.getElementById("bPipUnitText");
     const nameEl = document.getElementById("bPipNameText");
     const scaleEl = document.getElementById("bPipScaleText");
+    const capEl = document.getElementById("bPipCap");
+    const colEl = document.getElementById("bPipTipCollar");
     const tipEl = document.getElementById("bPipTipPoly");
+    const ringEl = document.getElementById("bPipTipRings");
+    const liqEl = document.getElementById("bPipLiquid");
+    const plgEl = document.getElementById("bPipPlungerGrp");
     const warnEl = document.getElementById("basicsPipRangeWarn");
     if (winEl) winEl.innerHTML = renderPipetteWindowMarkup(p, basicsState.pipDialVal);
     if (divEl) {
-      const dx = p.id === "p20" ? 65 : (p.id === "p1000" ? 50 : -1);
+      const dx = p.id === "p20" ? 69 : (p.id === "p1000" ? 54 : -1);
       divEl.setAttribute("x1", String(dx));
       divEl.setAttribute("x2", String(dx));
       divEl.setAttribute("opacity", dx > 0 ? "0.7" : "0");
     }
-    if (unitEl) unitEl.textContent = p.id === "p1000" ? "mL scale" : "µL scale";
+    if (unitEl) unitEl.textContent = p.id === "p1000" ? "mL" : "µL";
     if (nameEl) nameEl.textContent = p.name;
     if (scaleEl) scaleEl.textContent = p.min + "–" + p.max + " µL";
-    if (tipEl) tipEl.setAttribute("fill", p.tipCol);
+    if (capEl) { capEl.setAttribute("fill", ts.cap); capEl.setAttribute("stroke", ts.capStroke); }
+    if (colEl) { colEl.setAttribute("d", ts.collar); colEl.setAttribute("fill", ts.fill); }
+    if (tipEl) { tipEl.setAttribute("d", ts.body); tipEl.setAttribute("fill", ts.fill); }
+    if (ringEl) {
+      ringEl.innerHTML = ts.rings.map(function(ry) {
+        return '<line x1="56" y1="' + ry + '" x2="72" y2="' + ry + '" stroke="' + fg + '" stroke-width="0.7" opacity="0.35"/>';
+      }).join("");
+    }
+    if (liqEl) {
+      liqEl.setAttribute("d", ts.liq);
+      liqEl.style.display = mot.showLiq ? "" : "none";
+    }
+    if (plgEl) plgEl.setAttribute("transform", "translate(0," + mot.plungerY + ")");
     if (warnEl) {
       const w = getPipetteRangeWarning(p, basicsState.pipDialVal);
       warnEl.textContent = w.text;
@@ -1089,7 +1185,38 @@
 
   function buildPhCalHtml(task) {
     let html = "";
-    if (basicsState.phWarnMsg) html += '<div class="basics-splash-warn">' + escapeHtml(basicsState.phWarnMsg) + "</div>";
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
+    const ord = basicsState.phOrder || [];
+    const has7 = ord.indexOf("buf7") >= 0;
+    const hasSlope = ord.indexOf("rinse2") >= 0;
+    const lcdVal = hasSlope ? "4.00 pH" : (has7 ? "7.00 pH" : "--.-- pH");
+    const beakerFill = hasSlope ? "rgba(244,114,182,0.52)" : (has7 ? "rgba(250,204,21,0.50)" : "rgba(56,189,248,0.38)");
+    const beakerLbl = hasSlope ? "pH 4" : (has7 ? "pH 7" : "DI");
+    const meterSvg =
+      '<svg viewBox="0 0 156 218" style="width:100%;max-height:220px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Benchtop pH meter and glass electrode">' +
+        // Meter console + LCD
+        '<rect x="12" y="114" width="76" height="82" rx="7" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.5"/>' +
+        '<rect x="20" y="124" width="60" height="30" rx="4" fill="#0b1120" stroke="#475569"/>' +
+        '<text x="50" y="143" text-anchor="middle" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + lcdVal + "</text>" +
+        '<circle cx="30" cy="172" r="4" fill="#16a34a"/><circle cx="50" cy="172" r="4" fill="#0284c7"/><circle cx="70" cy="172" r="4" fill="#64748b"/>' +
+        '<text x="50" y="187" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">CAL / READ</text>' +
+        // Articulated electrode arm & glass bulb probe
+        '<path d="M84,132 L92,42 L120,42 L120,66" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="114" y="66" width="12" height="92" rx="4" fill="rgba(226,232,240,0.65)" stroke="' + fg + '" stroke-width="1.3"/>' +
+        '<circle cx="120" cy="162" r="7" fill="rgba(56,189,248,0.45)" stroke="' + fg + '" stroke-width="1.2"/>' +
+        // Sample / buffer beaker
+        '<rect x="98" y="144" width="44" height="52" rx="2" fill="' + beakerFill + '" stroke="' + fg + '" stroke-width="1.5"/>' +
+        '<text x="120" y="187" text-anchor="middle" font-size="8" font-weight="800" fill="' + fg + '">' + beakerLbl + "</text>" +
+        // Buffer mini-bottles
+        '<rect x="16" y="62" width="16" height="32" rx="3" fill="rgba(250,204,21,0.55)" stroke="' + fg + '" stroke-width="1"/><text x="24" y="81" text-anchor="middle" font-size="6.5" font-weight="800" fill="#0f172a">7</text>' +
+        '<rect x="37" y="62" width="16" height="32" rx="3" fill="rgba(244,114,182,0.55)" stroke="' + fg + '" stroke-width="1"/><text x="45" y="81" text-anchor="middle" font-size="6.5" font-weight="800" fill="#0f172a">4</text>' +
+        '<rect x="58" y="62" width="16" height="32" rx="3" fill="rgba(96,165,250,0.55)" stroke="' + fg + '" stroke-width="1"/><text x="66" y="81" text-anchor="middle" font-size="6.2" font-weight="800" fill="#0f172a">10</text>' +
+        '<text x="45" y="54" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">BUFFERS</text>' +
+        '<rect x="12" y="196" width="134" height="10" rx="2" fill="' + (dark ? "#475569" : "#cbd5e1") + '"/>' +
+      "</svg>";
+    let html = '<div style="display:grid;grid-template-columns:156px 1fr;gap:12px;align-items:start;">' + meterSvg + '<div>';
+    if (basicsState.phWarnMsg) html += '<div class="basics-splash-warn">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.phWarnMsg.replace(/^⚠\s*/, "")) + "</div>";
     html += '<div class="basics-sub-label">Calibration Order (tap to remove):</div><div class="basics-seq-slots">';
     for (let i = 0; i < BASICS_PH_CAL_STEPS.length; i++) {
       const sid = basicsState.phOrder[i];
@@ -1108,7 +1235,7 @@
         return '<button type="button" class="basics-seq-pick" data-ph-add="' + st.id + '">' + escapeHtml(st.text) + "</button>";
       }).join("") + "</div>";
     }
-    return html;
+    return html + "</div></div>";
   }
 
   function buildCuvettePrepSvg() {
@@ -1122,22 +1249,28 @@
     const sideFill = clear ? "rgba(56, 189, 248, 0.22)" : "rgba(148, 163, 184, 0.55)";
 
     return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette orientation and blanking">' +
+      <defs><pattern id="cuvFrostPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="2.2" opacity="0.55"/></pattern></defs>' +
       '<rect x="0" y="0" width="440" height="240" fill="' + bg + '" rx="8"/>' +
-      '<line x1="28" y1="120" x2="176" y2="120" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
-      '<polygon points="172,112 184,120 172,128" fill="#f59e0b"/>' +
-      '<text x="72" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">Beam (I₀)</text>' +
-      '<rect x="186" y="86" width="68" height="68" rx="4" fill="rgba(56, 189, 248, 0.14)" stroke="' + fg + '" stroke-width="2.4"/>' +
-      '<rect x="186" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
-      '<rect x="245" y="86" width="9" height="68" fill="' + sideFill + '"/>' +
-      '<rect x="186" y="86" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,248,0.22)") + '"/>' +
-      '<rect x="186" y="146" width="68" height="8" fill="' + (clear ? "rgba(148,163,184,0.55)" : "rgba(56,189,184,0.22)") + '"/>' +
-      (!wiped ? '<circle cx="204" cy="112" r="5" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/><circle cx="234" cy="128" r="6" fill="rgba(217,119,6,0.45)" stroke="#b45309" stroke-width="1"/>' : "") +
-      '<line x1="256" y1="120" x2="365" y2="120" stroke="rgba(245,158,11,' + outAlpha + ')" stroke-width="6" stroke-linecap="round"/>' +
-      '<polygon points="360,112 372,120 360,128" fill="rgba(245,158,11,' + outAlpha + ')"/>' +
-      '<rect x="374" y="96" width="44" height="48" rx="5" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.8"/>' +
-      '<text x="396" y="123" text-anchor="middle" font-size="9" font-weight="800" fill="' + (zeroed ? "#16a34a" : fg) + '">' + (zeroed ? "0.000" : "DET.") + "</text>" +
-      '<text x="220" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (clear ? "#16a34a" : "#dc2626") + '">' + (clear ? "Clear optical walls face beam ✓" : "Frosted walls facing beam (scattering!)") + "</text>" +
-      '<text x="220" y="199" text-anchor="middle" font-size="9.5" font-weight="600" fill="' + fg + '" opacity="0.82">' + (wiped ? "Wiped clean ✓" : "Fingerprints present ⚠") + " • " + (zeroed ? "Blank zeroed ✓" : "Not zeroed yet") + "</text>" +
+      '<line x1="28" y1="116" x2="176" y2="116" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
+      '<polygon points="172,108 184,116 172,124" fill="#f59e0b"/>' +
+      '<text x="78" y="101" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">Beam (I₀)</text>' +
+      '<rect x="186" y="82" width="68" height="68" rx="4" fill="rgba(56, 189, 248, 0.14)" stroke="' + fg + '" stroke-width="2.4"/>' +
+      '<rect x="186" y="82" width="9" height="68" fill="' + (clear ? "rgba(56,189,248,0.22)" : "url(#cuvFrostPat)") + '"/>' +
+      '<rect x="245" y="82" width="9" height="68" fill="' + (clear ? "rgba(56,189,248,0.22)" : "url(#cuvFrostPat)") + '"/>' +
+      '<rect x="186" y="82" width="68" height="8" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.22)") + '"/>' +
+      '<rect x="186" y="142" width="68" height="8" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.22)") + '"/>' +
+      (!wiped ? '<g fill="none" stroke="#b45309" stroke-width="1.2" opacity="0.82"><ellipse cx="204" cy="108" rx="6" ry="4"/><ellipse cx="204" cy="108" rx="3" ry="1.8"/><ellipse cx="234" cy="124" rx="6.5" ry="4.2"/><ellipse cx="234" cy="124" rx="3.2" ry="2"/></g>' : "") +
+      '<line x1="186" y1="163" x2="254" y2="163" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
+      '<line x1="186" y1="159" x2="186" y2="167" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
+      '<line x1="254" y1="159" x2="254" y2="167" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
+      '<text x="220" y="175" text-anchor="middle" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.72">b = 1.0 cm</text>' +
+      '<line x1="256" y1="116" x2="358" y2="116" stroke="rgba(245,158,11,' + outAlpha + ')" stroke-width="6" stroke-linecap="round"/>' +
+      '<polygon points="353,108 365,116 353,124" fill="rgba(245,158,11,' + outAlpha + ')"/>' +
+      '<rect x="368" y="88" width="54" height="56" rx="6" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.8"/>' +
+      '<rect x="374" y="100" width="42" height="32" rx="4" fill="#0b1120" stroke="#475569"/>' +
+      '<text x="395" y="119" text-anchor="middle" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (zeroed ? "#4ade80" : (!clear ? "#f87171" : "#fbbf24")) + '">' + (zeroed ? "0.000" : (!clear ? "SCAT" : "DET")) + "</text>" +
+      '<text x="220" y="198" text-anchor="middle" font-size="10.2" font-weight="700" fill="' + (clear ? "#16a34a" : "#dc2626") + '">' + (clear ? "Clear optical walls face beam" : "Frosted walls facing beam (scattering!)") + "</text>" +
+      '<text x="220" y="214" text-anchor="middle" font-size="9.2" font-weight="600" fill="' + fg + '" opacity="0.82">' + (wiped ? "Wiped clean" : "Fingerprints present") + " • " + (zeroed ? "Blank zeroed" : "Not zeroed yet") + "</text>" +
     "</svg>";
   }
 
@@ -1148,38 +1281,50 @@
     const closed = basicsState.bunsenCollarClosed;
     const lit = basicsState.bunsenLit;
     const blue = basicsState.bunsenBlueCone;
-    const collarX = (closed && !blue) ? 204 : 210;
     const flameSvg = !lit
       ? ""
       : (blue
-        ? '<path d="M220,126 Q198,86 220,38 Q242,86 220,126 Z" fill="rgba(59,130,246,0.52)"/>' +
-          '<path d="M220,126 Q209,102 220,76 Q231,102 220,126 Z" fill="#38bdf8"/>'
-        : '<path d="M220,126 Q192,82 220,34 Q248,82 220,126 Z" fill="#f97316" opacity="0.88"/>' +
-          '<path d="M220,126 Q204,96 220,66 Q236,96 220,126 Z" fill="#fde047"/>');
+        ? '<path d="M220,124 Q194,80 220,30 Q246,80 220,124 Z" fill="rgba(59,130,246,0.44)"/>' +
+          '<path d="M220,124 Q207,98 220,66 Q233,98 220,124 Z" fill="#38bdf8" opacity="0.92"/>' +
+          '<line x1="226" y1="68" x2="262" y2="62" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2,2"/>' +
+          '<text x="266" y="65" font-size="7.5" font-weight="800" fill="#0284c7">Hottest tip</text>'
+        : '<path d="M220,124 Q188,78 220,28 Q252,78 220,124 Z" fill="#f97316" opacity="0.86"/>' +
+          '<path d="M220,124 Q202,92 220,58 Q238,92 220,124 Z" fill="#fde047"/>');
     const solventSvg = !cleared
-      ? '<g><rect x="292" y="182" width="38" height="50" rx="4" fill="rgba(250,204,21,0.55)" stroke="#ca8a04" stroke-width="1.6"/>' +
-        '<text x="311" y="210" text-anchor="middle" font-size="8" font-weight="800" fill="#0f172a">HEX</text>' +
-        '<text x="311" y="176" text-anchor="middle" font-size="7.5" font-weight="700" fill="#dc2626">FLAMMABLE</text></g>'
-      : '<text x="322" y="210" text-anchor="middle" font-size="9" font-weight="700" fill="#16a34a">Flammables cleared ✓</text>';
+      ? '<g><rect x="292" y="178" width="42" height="54" rx="5" fill="rgba(250,204,21,0.58)" stroke="#a16207" stroke-width="1.6"/>' +
+        '<rect x="303" y="170" width="20" height="8" rx="2" fill="#dc2626"/>' +
+        '<text x="313" y="209" text-anchor="middle" font-size="8.2" font-weight="800" fill="#0f172a">HEX</text>' +
+        '<text x="313" y="164" text-anchor="middle" font-size="7.2" font-weight="800" fill="#dc2626">FLAMMABLE</text></g>'
+      : '<text x="330" y="208" text-anchor="middle" font-size="9" font-weight="700" fill="#16a34a">Flammables cleared</text>';
     const statusTxt = !lit
       ? (closed ? "Air collar closed • Ready to ignite" : "Air collar open (close before lighting)")
-      : (blue ? "Non-luminous blue inner cone ✓" : "Luminous yellow safety flame — open collar");
+      : (blue ? "Non-luminous blue inner cone" : "Luminous yellow safety flame — open collar");
     const statusCol = (cleared && lit && blue) ? "#16a34a" : (!cleared ? "#dc2626" : "#d97706");
-    return (basicsState.bunsenWarnMsg ? '<div class="basics-splash-warn" style="margin-bottom:6px;">' + escapeHtml(basicsState.bunsenWarnMsg) + "</div>" : "") +
+    return (basicsState.bunsenWarnMsg ? '<div class="basics-splash-warn" style="margin-bottom:6px;">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.bunsenWarnMsg.replace(/^⚠\s*/, "")) + "</div>" : "") +
       '<svg viewBox="0 0 440 260" class="basics-svg" role="img" aria-label="Bunsen burner setup and flame control">' +
         '<rect x="0" y="0" width="440" height="260" fill="' + bg + '" rx="8"/>' +
         '<rect x="0" y="232" width="440" height="28" fill="' + (dark ? "#334155" : "#cbd5e1") + '"/>' +
-        '<path d="M56,220 C105,220 135,232 184,220" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' +
-        '<rect x="34" y="210" width="24" height="18" rx="3" fill="#475569"/>' +
+        // Benchtop gas tap & braided rubber hose
+        '<rect x="34" y="204" width="24" height="28" rx="3" fill="#b45309" stroke="' + fg + '" stroke-width="1.2"/>' +
+        '<rect x="' + (lit ? "42" : "28") + '" y="' + (lit ? "188" : "196") + '" width="' + (lit ? "8" : "36") + '" height="' + (lit ? "18" : "7") + '" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="1"/>' +
+        '<path d="M58,218 C108,220 132,232 184,218" fill="none" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>' +
+        '<rect x="176" y="213" width="12" height="9" rx="1.5" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
         flameSvg +
-        '<rect x="206" y="126" width="28" height="84" rx="2" fill="#94a3b8" stroke="' + fg + '" stroke-width="1.6"/>' +
-        '<rect x="203" y="190" width="34" height="20" rx="2" fill="#64748b" stroke="' + fg + '" stroke-width="1.4"/>' +
-        (!closed || blue ? '<rect x="' + collarX + '" y="195" width="20" height="10" rx="4" fill="#0f172a"/>' : '<line x1="205" y1="200" x2="235" y2="200" stroke="#334155" stroke-width="1.5"/>') +
-        '<path d="M174,232 L188,214 L252,214 L266,232 Z" fill="#475569" stroke="' + fg + '" stroke-width="1.6"/>' +
+        // Steel chimney + rim + rotating air collar
+        '<rect x="206" y="124" width="28" height="86" rx="1.5" fill="#94a3b8" stroke="' + fg + '" stroke-width="1.6"/>' +
+        '<rect x="203" y="121" width="34" height="6" rx="2" fill="#64748b" stroke="' + fg + '" stroke-width="1.2"/>' +
+        '<line x1="212" y1="130" x2="212" y2="188" stroke="#ffffff" stroke-width="2.2" opacity="0.26" stroke-linecap="round"/>' +
+        '<rect x="202" y="189" width="36" height="21" rx="2.5" fill="#64748b" stroke="' + fg + '" stroke-width="1.4"/>' +
+        (!closed || blue
+          ? '<rect x="210" y="194" width="20" height="11" rx="4.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="0.9"/>'
+          : '<line x1="205" y1="199.5" x2="235" y2="199.5" stroke="#334155" stroke-width="1.6"/>') +
+        // Weighted stepped base
+        '<path d="M170,232 L184,213 L256,213 L270,232 Z" fill="#475569" stroke="' + fg + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<rect x="166" y="229" width="108" height="4" rx="1.5" fill="#334155"/>' +
         solventSvg +
         '<text x="220" y="249" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + statusCol + '">' + statusTxt + "</text>" +
       "</svg>";
-  }
+    }
 
   /* ================= UNIFIED POOL ROTATORS ================= */
   function startNewEquipPoolTask() {
