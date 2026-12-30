@@ -255,27 +255,47 @@
       if (y < topY + 2 || y > botY - 2) continue;
       const isMajor = Math.abs(Math.round(v / spec.majorStep) * spec.majorStep - v) < 1e-4;
       const isHalf = !isMajor && Math.abs(Math.round(v / spec.halfStep) * spec.halfStep - v) < 1e-4;
-      const len = isMajor ? 42 : (isHalf ? 27 : 15), sw = isMajor ? 1.9 : (isHalf ? 1.4 : 1.0);
-      ticks += '<line x1="' + (tubeL + 1) + '" y1="' + y.toFixed(1) + '" x2="' + (tubeL + len) + '" y2="' + y.toFixed(1) + '" stroke="' + fg + '" stroke-width="' + sw + '" opacity="' + (isMajor ? "0.95" : (isHalf ? "0.85" : "0.68")) + '"/>';
+      const lenL = isMajor ? 42 : (isHalf ? 27 : 15), sw = isMajor ? 1.9 : (isHalf ? 1.4 : 1.0);
+      const lenR = isMajor ? 16 : (isHalf ? 10 : 6), op = isMajor ? "0.95" : (isHalf ? "0.85" : "0.68");
+      ticks += '<line x1="' + (tubeL + 1) + '" y1="' + y.toFixed(1) + '" x2="' + (tubeL + lenL) + '" y2="' + y.toFixed(1) + '" stroke="' + fg + '" stroke-width="' + sw + '" opacity="' + op + '"/>';
+      ticks += '<line x1="' + (tubeR - lenR) + '" y1="' + y.toFixed(1) + '" x2="' + (tubeR - 1) + '" y2="' + y.toFixed(1) + '" stroke="' + fg + '" stroke-width="' + sw + '" opacity="' + op + '"/>';
       if (isMajor) ticks += '<text x="' + (tubeL - 12) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + v.toFixed(0) + "</text>";
     }
     const dirArrow = spec.readsDown
       ? '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↓</text>'
       : '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↓</text>';
+    const readCard =
+      '<g opacity="0.96">' +
+        '<rect x="' + (tubeL - 10) + '" y="' + (menY - 26).toFixed(1) + '" width="' + (tubeW + 20) + '" height="56" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>' +
+        '<rect x="' + (tubeL - 8) + '" y="' + (menY + 4).toFixed(1) + '" width="' + (tubeW + 16) + '" height="16" fill="#0f172a" opacity="0.88"/>' +
+      "</g>";
+    const levelRail =
+      '<line x1="352" y1="' + (menY - 66).toFixed(1) + '" x2="352" y2="' + (menY + 66).toFixed(1) + '" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.55"/>' +
+      '<line x1="344" y1="' + menY.toFixed(1) + '" x2="360" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="1.6" opacity="0.75"/>' +
+      '<text x="364" y="' + (menY + 3).toFixed(1) + '" font-size="8.5" font-weight="700" fill="#16a34a" opacity="0.82">Level</text>';
     const answerLine = basicsState.graded
-      ? '<line x1="' + (tubeL - 6) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeR + 6) + '" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>'
+      ? '<line x1="' + (tubeL - 6) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeR + 6) + '" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>' +
+        '<rect x="8" y="' + (menY - 11).toFixed(1) + '" width="92" height="22" rx="5" fill="' + (dark ? "#14532d" : "#dcfce7") + '" stroke="#16a34a" stroke-width="1.2"/>' +
+        '<text x="54" y="' + (menY + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (dark ? "#86efac" : "#15803d") + '">True: ' + task.trueVal.toFixed(spec.decimals) + " mL</text>"
       : "";
     return '<svg id="bScaleSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="' + escapeHtml(spec.title) + ' meniscus reading">' +
       '<defs><clipPath id="bGlassClip"><rect x="' + (tubeL + 1) + '" y="' + topY + '" width="' + (tubeW - 2) + '" height="' + plotH + '"/></clipPath></defs>' +
-      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + dirArrow +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + dirArrow + readCard +
       '<g clip-path="url(#bGlassClip)">' +
         '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 5).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + ' L' + tubeR + ',' + botY + ' L' + tubeL + ',' + botY + ' Z" fill="' + liqFill + '"/>' +
         '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 5).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + '" fill="none" stroke="' + liqEdge + '" stroke-width="2.2"/>' +
         '<line x1="' + (tubeR - 12) + '" y1="' + (topY + 10) + '" x2="' + (tubeR - 12) + '" y2="' + (botY - 10) + '" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>' +
       "</g>" +
       '<rect x="' + tubeL + '" y="' + topY + '" width="' + tubeW + '" height="' + plotH + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.4"/>' +
-      ticks + answerLine +
+      ticks + answerLine + levelRail +
+      '<g id="bScaleApparentGroup" style="display:none;">' +
+        '<line x1="' + (tubeL - 6) + '" y1="0" x2="' + (tubeR + 6) + '" y2="0" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.75"/>' +
+        '<rect id="bScaleApparentBox" x="' + (tubeR + 8) + '" y="-10" width="98" height="19" rx="4" fill="' + (dark ? "rgba(120,53,15,0.85)" : "rgba(254,243,199,0.94)") + '" stroke="#d97706" stroke-width="1"/>' +
+        '<text id="bScaleApparentText" x="' + (tubeR + 57) + '" y="3" text-anchor="middle" font-size="8.2" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (dark ? "#fde68a" : "#92400e") + '"></text>' +
+      "</g>" +
+      '<line id="bScaleShiftBar" x1="' + (tubeL - 4) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeL - 4) + '" y2="' + menY.toFixed(1) + '" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" style="display:none;"/>' +
       '<line id="bScaleSightLine" x1="352" y1="' + menY.toFixed(1) + '" x2="' + tubeL + '" y2="' + menY.toFixed(1) + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
+      '<circle id="bScaleMenDot" cx="' + menMidX + '" cy="' + menY.toFixed(1) + '" r="3.4" fill="none" stroke="#d97706" stroke-width="1.4" opacity="0.82"/>' +
       '<circle id="bScaleSightDot" cx="' + tubeL + '" cy="' + menY.toFixed(1) + '" r="3.6" fill="#d97706"/>' +
       '<g id="bScaleEyeGroup" transform="translate(352,' + menY.toFixed(1) + ')"><path id="bScaleEyePath" d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="#d97706" stroke-width="2"/><circle id="bScaleEyePupil" cx="-2" cy="0" r="4" fill="#d97706"/></g>' +
       '<text id="bScaleEyeText" x="352" y="' + (menY + 22).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Too High ⚠</text>' +
@@ -285,14 +305,24 @@
   function buildFlaskFillSvg(task) {
     const dark = Boolean(ptState.darkMode);
     const fg = dark ? "#e2e8f0" : "#1e293b", bg = dark ? "#0f172a" : "#ffffff";
+    const muted = dark ? "#94a3b8" : "#64748b";
     const glassStroke = dark ? "#cbd5e1" : "#334155";
     const liqFill = dark ? "rgba(56, 189, 248, 0.42)" : "rgba(56, 189, 248, 0.50)";
     const liqEdge = "rgba(14, 165, 233, 0.96)";
     const ringCol = dark ? "#38bdf8" : "#0284c7";
     const W = 440, H = 290, neckL = 170, neckR = 230, midX = 200, lineY = 128;
+    const neckCard =
+      '<g opacity="0.95">' +
+        '<rect x="' + (neckL - 8) + '" y="' + (lineY - 24) + '" width="' + (neckR - neckL + 16) + '" height="48" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>' +
+        '<rect x="' + (neckL - 6) + '" y="' + (lineY + 4) + '" width="' + (neckR - neckL + 12) + '" height="14" fill="#0f172a" opacity="0.86"/>' +
+      "</g>";
+    const levelRail =
+      '<line x1="342" y1="' + (lineY - 62) + '" x2="342" y2="' + (lineY + 62) + '" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.55"/>' +
+      '<line x1="334" y1="' + lineY + '" x2="350" y2="' + lineY + '" stroke="#16a34a" stroke-width="1.6" opacity="0.75"/>' +
+      '<text x="354" y="' + (lineY + 3) + '" font-size="8.5" font-weight="700" fill="#16a34a" opacity="0.82">Level</text>';
     return '<svg id="bFlaskSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="Volumetric flask calibration line">' +
       '<defs><clipPath id="bFlaskNeckClip"><path d="M171,22 L229,22 L229,185 C229,205 268,225 276,262 L124,262 C132,225 171,205 171,185 Z"/></clipPath></defs>' +
-      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + neckCard +
       '<g clip-path="url(#bFlaskNeckClip)">' +
         '<path id="bFlaskLiqBody" d="" fill="' + liqFill + '"/>' +
         '<path id="bFlaskLiqEdge" d="" fill="none" stroke="' + liqEdge + '" stroke-width="2.2"/>' +
@@ -303,7 +333,9 @@
       '<text x="' + (neckL - 14) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="' + ringCol + '">Etched Line</text>' +
       '<text x="' + midX + '" y="246" text-anchor="middle" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
       '<text x="' + midX + '" y="261" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" opacity="0.8">TC 20 °C • Class A</text>' +
+      levelRail +
       '<line id="bFlaskSightLine" x1="342" y1="' + lineY + '" x2="' + neckL + '" y2="' + lineY + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
+      '<circle id="bFlaskSightDot" cx="' + neckL + '" cy="' + lineY + '" r="3.4" fill="#d97706"/>' +
       '<g id="bFlaskEyeGroup" transform="translate(342,' + lineY + ')"><path id="bFlaskEyePath" d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="#d97706" stroke-width="2"/><circle id="bFlaskEyePupil" cx="-2" cy="0" r="4" fill="#d97706"/></g>' +
       '<text id="bFlaskEyeText" x="342" y="' + (lineY + 22) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Too High ⚠</text>' +
     "</svg>";
@@ -333,20 +365,23 @@
       inlineLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
     }
     if (task.type === "flask_fill") {
-      const lineY = 128, midX = 200, eyeX = 342;
+      const lineY = 128, midX = 200, neckL = 170, eyeX = 342;
       const menBottomY = lineY + (50 - basicsState.fillVal) * 2.15;
       const menRimY = menBottomY - 5;
       const eyeY = lineY - eyeOff * 62;
+      const projY = menBottomY + ((menBottomY - eyeY) / (midX - eyeX)) * (neckL - midX);
       const body = document.getElementById("bFlaskLiqBody");
       const edge = document.getElementById("bFlaskLiqEdge");
       const sLine = document.getElementById("bFlaskSightLine");
+      const sDot = document.getElementById("bFlaskSightDot");
       const eGrp = document.getElementById("bFlaskEyeGroup");
       const ePath = document.getElementById("bFlaskEyePath");
       const ePup = document.getElementById("bFlaskEyePupil");
       const eTxt = document.getElementById("bFlaskEyeText");
       if (body) body.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1) + " L280,265 L120,265 Z");
       if (edge) edge.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1));
-      if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
+      if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("y2", projY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
+      if (sDot) { sDot.setAttribute("cy", projY.toFixed(1)); sDot.setAttribute("fill", sightCol); }
       if (eGrp) eGrp.setAttribute("transform", "translate(" + eyeX + "," + eyeY.toFixed(1) + ")");
       if (ePath) ePath.setAttribute("stroke", sightCol);
       if (ePup) ePup.setAttribute("fill", sightCol);
@@ -354,18 +389,49 @@
     } else {
       const spec = task.spec;
       const tubeL = 138, topY = 24, botY = 266;
-      const centerY = topY + (botY - topY) * 0.50;
+      const plotH = botY - topY, centerY = topY + plotH * 0.50;
       const menY = centerY;
       const eyeX = 352, eyeY = menY - eyeOff * 68, menMidX = (tubeL + 232) / 2;
       const scaleProjY = menY + ((menY - eyeY) / (menMidX - eyeX)) * (tubeL - menMidX);
+      const pxPerUnit = plotH / (spec.viewHalfSpan * 2);
+      const apparentVal = spec.readsDown
+        ? (task.trueVal + (scaleProjY - menY) / pxPerUnit)
+        : (task.trueVal - (scaleProjY - menY) / pxPerUnit);
       const sLine = document.getElementById("bScaleSightLine");
       const sDot = document.getElementById("bScaleSightDot");
+      const mDot = document.getElementById("bScaleMenDot");
+      const shiftBar = document.getElementById("bScaleShiftBar");
+      const appGrp = document.getElementById("bScaleApparentGroup");
+      const appTxt = document.getElementById("bScaleApparentText");
+      const appBox = document.getElementById("bScaleApparentBox");
       const eGrp = document.getElementById("bScaleEyeGroup");
       const ePath = document.getElementById("bScaleEyePath");
       const ePup = document.getElementById("bScaleEyePupil");
       const eTxt = document.getElementById("bScaleEyeText");
       if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("y2", scaleProjY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
       if (sDot) { sDot.setAttribute("cy", scaleProjY.toFixed(1)); sDot.setAttribute("fill", sightCol); }
+      if (mDot) mDot.setAttribute("stroke", sightCol);
+      if (shiftBar) {
+        if (!isLevel) {
+          shiftBar.style.display = "";
+          shiftBar.setAttribute("y1", menY.toFixed(1));
+          shiftBar.setAttribute("y2", scaleProjY.toFixed(1));
+        } else {
+          shiftBar.style.display = "none";
+        }
+      }
+      if (appGrp && appTxt) {
+        if (basicsState.graded && Math.abs(eyeOff) > 0.08) {
+          appGrp.style.display = "";
+          appGrp.setAttribute("transform", "translate(0," + scaleProjY.toFixed(1) + ")");
+          const yNudge = eyeOff > 0 ? 2 : -2;
+          if (appBox) appBox.setAttribute("y", String(-10 + yNudge));
+          appTxt.setAttribute("y", String(3 + yNudge));
+          appTxt.textContent = "Apparent: ~" + apparentVal.toFixed(spec.decimals);
+        } else {
+          appGrp.style.display = "none";
+        }
+      }
       if (eGrp) eGrp.setAttribute("transform", "translate(" + eyeX + "," + eyeY.toFixed(1) + ")");
       if (ePath) ePath.setAttribute("stroke", sightCol);
       if (ePup) ePup.setAttribute("fill", sightCol);
@@ -752,45 +818,120 @@
     const netMass = getBalanceNetMass();
     const displayStr = (Math.abs(netMass) < 0.00005 ? "0.0000" : netMass.toFixed(4)) + " g";
     const stable = basicsState.balDoorClosed;
-    const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(245, 158, 11, 0.08)";
+    const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(56, 189, 248, 0.10)";
+    const doorStroke = stable ? "#0284c7" : "#d97706";
+    // Sliding glass side doors + handles (meet in center when closed, slide outward when open)
+    const leftDoorX = stable ? 129 : 84;
+    const rightDoorX = stable ? 221 : 266;
+    const doorW = 90;
+    const slidingDoors =
+      '<g opacity="0.96">' +
+        '<rect x="' + leftDoorX + '" y="44" width="' + doorW + '" height="127" rx="2" fill="' + doorFill + '" stroke="' + doorStroke + '" stroke-width="1.6"/>' +
+        '<line x1="' + (leftDoorX + 12) + '" y1="54" x2="' + (leftDoorX + 26) + '" y2="160" stroke="#ffffff" stroke-width="2.4" opacity="0.22" stroke-linecap="round"/>' +
+        '<rect x="' + (leftDoorX + doorW - 10) + '" y="96" width="5" height="28" rx="2" fill="' + (dark ? "#cbd5e1" : "#334155") + '"/>' +
+        '<rect x="' + rightDoorX + '" y="44" width="' + doorW + '" height="127" rx="2" fill="' + doorFill + '" stroke="' + doorStroke + '" stroke-width="1.6"/>' +
+        '<line x1="' + (rightDoorX + doorW - 26) + '" y1="54" x2="' + (rightDoorX + doorW - 12) + '" y2="160" stroke="#ffffff" stroke-width="2.4" opacity="0.22" stroke-linecap="round"/>' +
+        '<rect x="' + (rightDoorX + 5) + '" y="96" width="5" height="28" rx="2" fill="' + (dark ? "#cbd5e1" : "#334155") + '"/>' +
+      "</g>";
+    const panRimSvg =
+      '<rect x="158" y="168" width="124" height="5" rx="2" fill="' + (dark ? "#cbd5e1" : "#64748b") + '"/>' +
+      '<ellipse cx="220" cy="168" rx="62" ry="3.2" fill="' + (dark ? "#e2e8f0" : "#cbd5e1") + '" stroke="#64748b" stroke-width="1"/>' +
+      '<rect x="210" y="173" width="20" height="5" rx="1" fill="#475569"/>' +
+      '<rect x="213" y="178" width="14" height="9" fill="#64748b"/>';
     const boatSvg = basicsState.balHasBoat ? '<path d="M168,154 L272,154 L258,168 L182,168 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>' : "";
     const pileR = basicsState.balSampleMass > 0 ? Math.min(26, 7 + Math.sqrt(basicsState.balSampleMass) * 24) : 0;
     const sampleSvg = (basicsState.balHasBoat && pileR > 0)
       ? '<path d="M' + (220 - pileR).toFixed(1) + ',154 Q220,' + (154 - pileR * 0.65).toFixed(1) + " " + (220 + pileR).toFixed(1) + ',154 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.1"/>'
       : "";
+    const tareReady = basicsState.balHasBoat && !basicsState.graded;
+    const tareFill = basicsState.balTared ? "#0284c7" : (tareReady ? "#16a34a" : (dark ? "#475569" : "#94a3b8"));
     return '<svg viewBox="0 0 440 280" class="basics-svg" role="img" aria-label="Analytical balance draft shield and display">' +
       '<rect x="0" y="0" width="440" height="280" fill="' + bg + '" rx="8"/>' +
-      '<rect x="128" y="42" width="184" height="132" rx="4" fill="' + doorFill + '" stroke="' + glassStroke + '" stroke-width="2" ' + (stable ? "" : 'stroke-dasharray="6,4"') + "/>" +
-      '<text x="220" y="59" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT SHIELD CLOSED ✓" : "DOORS OPEN — AIR DRIFT ⚠") + "</text>" +
-      '<rect x="162" y="168" width="116" height="6" rx="2" fill="#94a3b8"/><rect x="213" y="174" width="14" height="14" fill="#64748b"/>' +
-      boatSvg + sampleSvg +
-      '<rect x="108" y="186" width="224" height="72" rx="8" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
-      '<rect x="130" y="200" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
-      '<circle cx="144" cy="212" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
-      '<text x="153" y="215" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
-      (basicsState.balTared ? '<text x="298" y="215" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
-      '<text id="basicsBalDisplayText" x="298" y="235" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
+      // Chamber rails + fixed back frame
+      '<rect x="128" y="42" width="184" height="132" rx="4" fill="' + (dark ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.65)") + '" stroke="' + glassStroke + '" stroke-width="2"/>' +
+      '<line x1="78" y1="42" x2="362" y2="42" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="78" y1="173" x2="362" y2="173" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
+      // Interior weighing pan, boat & sample
+      panRimSvg + boatSvg + sampleSvg +
+      // Sliding glass doors in front of chamber
+      slidingDoors +
+      '<text x="220" y="34" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT DOORS CLOSED ✓" : "DOORS SLID OPEN — AIR DRIFT ⚠") + "</text>" +
+      // Balance bezel housing
+      '<rect x="96" y="185" width="248" height="79" rx="9" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
+      // Spirit bubble level on left bezel
+      '<circle cx="113" cy="218" r="9.5" fill="' + (dark ? "#0f172a" : "#f8fafc") + '" stroke="#64748b" stroke-width="1.4"/>' +
+      '<circle cx="113" cy="218" r="4.6" fill="none" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,1.5"/>' +
+      '<circle cx="113" cy="218" r="3.2" fill="#22c55e"/>' +
+      '<text x="113" y="237" text-anchor="middle" font-size="6.4" font-weight="800" fill="' + fg + '" opacity="0.8">LVL</text>' +
+      // LCD readout
+      '<rect x="130" y="198" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
+      '<circle cx="144" cy="210" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
+      '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
+      (basicsState.balTared ? '<text x="298" y="213" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
+      '<text id="basicsBalDisplayText" x="298" y="233" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
+      // Interactive bezel TARE button
+      '<g class="basics-hit" data-bal-tare="1" tabindex="0" role="button" aria-label="Tare balance" style="cursor:' + (tareReady ? "pointer" : "default") + ';">' +
+        '<rect x="184" y="244" width="72" height="14" rx="4" fill="' + tareFill + '" opacity="' + (tareReady || basicsState.balTared ? "1" : "0.65") + '"/>' +
+        '<text x="220" y="254" text-anchor="middle" font-size="7.8" font-weight="800" font-family="JetBrains Mono, monospace" fill="#ffffff">TARE</text>' +
+      "</g>" +
+      // Unit label on right bezel
+      '<text x="326" y="222" text-anchor="middle" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.8">0.1</text>' +
+      '<text x="326" y="231" text-anchor="middle" font-size="6.8" font-weight="700" fill="' + fg + '" opacity="0.65">mg</text>' +
     "</svg>";
   }
 
+  function renderPipetteWindowMarkup(p, val) {
+    const safeVal = Number.isFinite(val) ? val : p.min;
+    if (p.id === "p20") {
+      const s = safeVal.toFixed(1).split(".");
+      const intPart = s[0].padStart(2, "0");
+      return '<tspan fill="#4ade80">' + intPart + '</tspan><tspan fill="#f87171">.' + (s[1] || "0") + "</tspan>";
+    }
+    if (p.id === "p1000") {
+      const mlParts = (safeVal / 1000).toFixed(3).split(".");
+      return '<tspan fill="#f87171">' + mlParts[0] + '.</tspan><tspan fill="#4ade80">' + (mlParts[1] || "000") + "</tspan>";
+    }
+    return '<tspan fill="#4ade80">' + Math.round(safeVal).toString().padStart(3, "0") + "</tspan>";
+  }
+
   function formatPipetteWindowText(p, val) {
-    const dialStr = p.id === "p20" ? val.toFixed(1) : Math.round(val).toString();
-    const parts = dialStr.split(".");
-    return parts.length === 2 ? (parts[0].padStart(2, "0") + "." + parts[1]) : dialStr.padStart(p.id === "p1000" ? 4 : 3, "0");
+    const safeVal = Number.isFinite(val) ? val : p.min;
+    if (p.id === "p20") {
+      const s = safeVal.toFixed(1).split(".");
+      return s[0].padStart(2, "0") + "." + (s[1] || "0");
+    }
+    if (p.id === "p1000") return (safeVal / 1000).toFixed(3);
+    return Math.round(safeVal).toString().padStart(3, "0");
+  }
+
+  function getPipetteRangeWarning(p, val) {
+    if (!Number.isFinite(val)) return { text: "", err: false };
+    if (val > p.max) return { text: "Exceeds " + p.name + " max (" + p.max + " µL) — pick a larger pipette", err: true };
+    if (val < p.max * 0.10) {
+      return {
+        text: "<10% range — poor accuracy" + (val < p.min ? (" (below " + p.name + " min " + p.min + " µL)") : ""),
+        err: true
+      };
+    }
+    return { text: "", err: false };
   }
 
   function buildPipetteVisualHtml(task) {
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
-    const windowTxt = formatPipetteWindowText(p, basicsState.pipDialVal);
-    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;">' +
+    const unitHint = p.id === "p1000" ? "mL scale" : "µL scale";
+    const dividerX = p.id === "p20" ? 65 : (p.id === "p1000" ? 50 : -1);
+    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:136px 1fr;gap:12px;align-items:center;">' +
       '<svg viewBox="0 0 120 220" style="width:100%;max-height:210px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;">' +
         '<rect x="46" y="16" width="28" height="16" rx="4" fill="#7b1113"/><rect x="52" y="32" width="16" height="14" fill="#64748b"/>' +
-        '<rect x="42" y="46" width="36" height="92" rx="8" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.6"/>' +
-        '<rect x="49" y="64" width="22" height="44" rx="3" fill="#0b1120" stroke="#64748b"/>' +
-        '<text id="bPipWindowText" x="60" y="90" text-anchor="middle" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + windowTxt + "</text>" +
-        '<text id="bPipNameText" x="60" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
+        '<rect x="36" y="46" width="48" height="92" rx="9" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.6"/>' +
+        '<rect x="41" y="61" width="38" height="32" rx="4" fill="#0b1120" stroke="#64748b" stroke-width="1.2"/>' +
+        '<line id="bPipDividerLine" x1="' + dividerX + '" y1="63" x2="' + dividerX + '" y2="91" stroke="#f87171" stroke-width="1" opacity="' + (dividerX > 0 ? "0.7" : "0") + '" stroke-dasharray="2,2"/>' +
+        '<text id="bPipWindowText" x="60" y="81" text-anchor="middle" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
+        '<text id="bPipUnitText" x="60" y="104" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">' + unitHint + "</text>" +
+        '<text id="bPipNameText" x="60" y="119" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
+        '<text id="bPipScaleText" x="60" y="130" text-anchor="middle" font-size="6.8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
         '<polygon points="48,138 72,138 66,164 54,164" fill="#475569"/>' +
         '<polygon id="bPipTipPoly" points="54,164 66,164 61.5,208 58.5,208" fill="' + p.tipCol + '" stroke="' + fg + '" stroke-width="1.1"/>' +
       "</svg>" +
@@ -828,11 +969,28 @@
       if (document.activeElement !== dIn) dIn.value = String(basicsState.pipDialVal);
     }
     const winEl = document.getElementById("bPipWindowText");
+    const divEl = document.getElementById("bPipDividerLine");
+    const unitEl = document.getElementById("bPipUnitText");
     const nameEl = document.getElementById("bPipNameText");
+    const scaleEl = document.getElementById("bPipScaleText");
     const tipEl = document.getElementById("bPipTipPoly");
-    if (winEl) winEl.textContent = formatPipetteWindowText(p, basicsState.pipDialVal);
+    const warnEl = document.getElementById("basicsPipRangeWarn");
+    if (winEl) winEl.innerHTML = renderPipetteWindowMarkup(p, basicsState.pipDialVal);
+    if (divEl) {
+      const dx = p.id === "p20" ? 65 : (p.id === "p1000" ? 50 : -1);
+      divEl.setAttribute("x1", String(dx));
+      divEl.setAttribute("x2", String(dx));
+      divEl.setAttribute("opacity", dx > 0 ? "0.7" : "0");
+    }
+    if (unitEl) unitEl.textContent = p.id === "p1000" ? "mL scale" : "µL scale";
     if (nameEl) nameEl.textContent = p.name;
+    if (scaleEl) scaleEl.textContent = p.min + "–" + p.max + " µL";
     if (tipEl) tipEl.setAttribute("fill", p.tipCol);
+    if (warnEl) {
+      const w = getPipetteRangeWarning(p, basicsState.pipDialVal);
+      warnEl.textContent = w.text;
+      warnEl.classList.toggle("err", w.err);
+    }
   }
 
   function buildPhCalHtml(task) {
@@ -999,6 +1157,12 @@
           renderBasicsLab();
         });
       });
+      } else if (sub === "equipment" && basicsState.equipTask && basicsState.equipTask.type === "balance") {
+        const tareSvgBtn = stage.querySelector("[data-bal-tare]");
+        onActivate(tareSvgBtn, function() {
+          if (basicsState.graded || !basicsState.balHasBoat) return;
+          document.getElementById("basicsBalTareBtn")?.click();
+        });
       } else if (sub === "equipment" && basicsState.equipTask) {
       const t = basicsState.equipTask;
       if (t.type === "pipette") {
@@ -1254,6 +1418,7 @@
 
         stage.innerHTML = '<div class="basics-svg-wrap">' + buildBalanceSvg() + "</div>";
         syncBasicsBalanceDriftTimer();
+        bindStageInteractions(stage, "equipment");
       } else if (t.type === "pipette") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Pick the smallest accurate pipette for <strong>" + t.targetVol + " µL</strong>, dial the volume, and order the 5 plunger steps.";
         document.querySelectorAll("[data-pip-choice]").forEach(function(b) {
@@ -1263,6 +1428,7 @@
         const dIn = document.getElementById("basicsPipDialInput");
         if (dIn) { dIn.min = String(pMeta.min); dIn.max = String(pMeta.max); dIn.step = String(pMeta.step); dIn.value = String(basicsState.pipDialVal); }
         stage.innerHTML = buildPipetteVisualHtml(t);
+        syncPipetteDom();
         bindStageInteractions(stage, "equipment");
       } else if (t.type === "ph_cal") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Tap the 4 electrode calibration steps in proper sequence (avoid static traps!).";
