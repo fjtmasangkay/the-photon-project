@@ -5599,7 +5599,11 @@
               <div id="basicsNotebookControls" style="display:none;">
                 <div class="field-group">
                   <label id="basicsNbReportLabel" for="basicsNbReportInput">Reported Final Value</label>
-                  <input type="text" id="basicsNbReportInput" class="input-box mono" placeholder="e.g., 0.0984 ± 0.0003" autocomplete="off">
+                  <div style="display:flex;gap:6px;align-items:stretch;">
+                    <input type="text" id="basicsNbReportInput" class="input-box mono" style="flex:1;" placeholder="e.g., 1.23 ± 0.04" autocomplete="off">
+                    <button type="button" class="btn-small" id="basicsNbPmBtn" title="Insert ± symbol" aria-label="Insert plus-minus symbol" style="padding:0 12px;font-size:1rem;font-weight:800;">±</button>
+                  </div>
+                  <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">Click <strong>±</strong> or type <code>+/-</code> between value and uncertainty.</div>
                 </div>
               </div>
 
