@@ -5642,13 +5642,16 @@
   .basics-badge-strip {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 5px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .basics-badge-btn {
     cursor: pointer;
     font-family: inherit;
+    padding: 3px 8px;
+    font-size: 0.69rem;
     transition: transform 0.12s ease, border-color 0.15s ease;
   }
 
@@ -6001,6 +6004,27 @@
   [data-theme="dark"] .basics-pip-btn.active {
     border-color: #fca5a5;
     background: rgba(248, 113, 113, 0.14);
+  }
+
+  .basics-pip-warn {
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #b45309;
+    margin-top: 3px;
+    line-height: 1.3;
+    min-height: 1em;
+  }
+
+  .basics-pip-warn.err {
+    color: #dc2626;
+  }
+
+  [data-theme="dark"] .basics-pip-warn {
+    color: #fbbf24;
+  }
+
+  [data-theme="dark"] .basics-pip-warn.err {
+    color: #fca5a5;
   }
 
   .basics-data-card,
