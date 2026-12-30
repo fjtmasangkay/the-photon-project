@@ -106,7 +106,7 @@
       type: "stats_bias_u", passNum: 6, title: "Pass 6/6: Relative Bias & Uncertainty",
       crm: crm, xBar: xBar, sd: sd, n: n, relBias: relBias, uMean: uMean, uExp: uExp, overlaps: overlaps,
       hint: "Rel. Bias (%) = ((x̄ − μ) / μ) × 100%. Expanded uncertainty U(k=2) = 2 × s / √N.",
-      why: "Relative bias is " + (relBias >= 0 ? "+" : "") + relBias.toFixed(2) + "% and U(k=2) = ±" + uExp.toFixed(2) + " → " + (overlaps ? "overlaps CRM μ (statistically unbiased at 95%)." : "does NOT overlap CRM μ (significant systematic bias!).")
+      why: "Relative bias is " + (relBias >= 0 ? "+" : "") + relBias.toFixed(2) + "% and U(k=2) = ±" + uExp.toFixed(2) + " → " + (overlaps ? "overlaps CRM μ (statistically unbiased at 95%)." : "does NOT overlap CRM μ (significant systematic bias!).") + " (Using normal coverage factor k = 2; for small N, Student's t gives a wider interval.)"
     };
   }
 
@@ -189,7 +189,7 @@
       '<div class="basics-sub-label">CRM Verification (N = ' + t.n + ")</div>" +
       '<div class="mono" style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">CRM μ = ' + t.crm.toFixed(1) + " mg/L &nbsp;•&nbsp; x̄ = " + t.xBar.toFixed(2) + " mg/L &nbsp;•&nbsp; s = " + t.sd.toFixed(2) + " mg/L</div>" +
       buildBiasBarSvg(t) +
-      '<details class="basics-peek-box"><summary>Peek Formulas</summary><div class="mono" style="font-size:0.72rem;margin-top:6px;">Rel. Bias (%) = ((x̄ − μ)/μ)×100% &nbsp;•&nbsp; U(k=2) = 2·s / √N</div></details>' +
+       '<details class="basics-peek-box"><summary>Peek Formulas</summary><div class="mono" style="font-size:0.72rem;margin-top:6px;">Rel. Bias (%) = ((x̄ − μ)/μ)×100% &nbsp;•&nbsp; U(k=2) = 2·s / √N</div><div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Using normal coverage factor k = 2; for small N, Student\'s t gives a wider interval.</div></details>' +
     "</div>";
   }
 
@@ -257,16 +257,6 @@
       { sub: "stats",     task: generateStatsTask(statPasses[0]) },
       { sub: "stats",     task: generateStatsTask(statPasses[1]) },
       { sub: "stats",     task: generateStatsTask(statPasses[2]) },
-      { sub: "notebook",  task: BASICS_NOTEBOOK_TEMPLATES[Math.floor(Math.random() * BASICS_NOTEBOOK_TEMPLATES.length)] }
-    ];
-    basicsState.examQueue = [
-      { sub: "glassware", task: generateGlasswareTask() },
-      { sub: "safety",    task: { type: "waste_sort", title: "Waste Carboy Sorting", items: shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6), hint: "", why: "Segregate chlorinated solvents, heavy metals, acids, bases, and sharps." } },
-      { sub: "sds",       task: BASICS_SDS_TASKS[Math.floor(Math.random() * BASICS_SDS_TASKS.length)] },
-      { sub: "equipment", task: { type: "cuvette", title: "UV-Vis Cuvette Prep & Blanking", hint: "", why: "Clear walls face the beam, fingerprints wiped, and blank zeroed." } },
-      { sub: "stats",     task: generateStatsTask(1) },
-      { sub: "stats",     task: generateStatsTask(4) },
-      { sub: "stats",     task: generateStatsTask(5) },
       { sub: "notebook",  task: BASICS_NOTEBOOK_TEMPLATES[Math.floor(Math.random() * BASICS_NOTEBOOK_TEMPLATES.length)] }
     ];
     loadExamItem(0);
@@ -561,19 +551,39 @@
       const t = basicsState.nbTask;
       if (!t) return;
       const rawRep = (document.getElementById("basicsNbReportInput")?.value || "").trim();
-      const normRep = rawRep.replace(/\s+/g, "").replace(/\+\/-/g, "±").replace(/(?:M|%)$/i, "");
+      
+      function normNbNum(s) {
+        return s.replace(/^0+(?=\d)/, "").replace(/^\./, "0.");
+      }
+      function stripTrailingZeros(s) {
+        return s.replace(/(\.\d*?[1-9])0+/,"1").replace(/\.0+$/, "");
+      }
+      const normBase = rawRep
+        .replace(/\s+/g, "")
+        .replace(/(?:M|%)$/i, "")
+        .replace(/(\d)(?:\+\/-|[–—-])(\d|\.)/g, "1±2");
+      const normParts = normBase.split("±");
+      const normRep = normParts.length === 2
+        ? (normNbNum(normParts[0]) + "±" + normNbNum(normParts[1]))
+        : normBase;
       const badIds = t.lines.filter(function(l) { return l.bad; }).map(function(l) { return l.id; }).sort().join(",");
       const pickedIds = basicsState.nbFlagged.slice().sort().join(",");
       const flagsOk = badIds === pickedIds;
       const exactTarget = t.targetReport.replace(/\s+/g, "");
       const repOk = normRep === exactTarget;
+      const targetParts = exactTarget.split("±");
+      const sigFigOnlyOff = !repOk && normParts.length === 2 && targetParts.length === 2 &&
+        stripTrailingZeros(normNbNum(normParts[0])) === stripTrailingZeros(targetParts[0]) &&
+        stripTrailingZeros(normNbNum(normParts[1])) === stripTrailingZeros(targetParts[1]);
       if (flagsOk && repOk) {
         const inp = document.getElementById("basicsNbReportInput");
         if (inp) inp.disabled = true;
         awardBasicsAttempt("notebook", true, "Notebook Cleared ✓", "ok", t.why, false);
       } else {
-        const msg = (flagsOk ? "" : "Flag all 4 flawed lines (no false positives). ") +
-          (repOk ? "" : "Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>.");
+        const fmtMsg = sigFigOnlyOff
+          ? ("Right value, extra trailing zero(s)! Match exact sig figs: <strong>" + escapeHtml(t.targetReport) + "</strong>.")
+          : ("Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>.");
+        const msg = (flagsOk ? "" : "Flag all 4 flawed lines (no false positives). ") + (repOk ? "" : fmtMsg);
         awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", msg, true);
       }
     }
