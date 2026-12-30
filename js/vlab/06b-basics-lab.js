@@ -122,9 +122,7 @@
   }
 
   function resetBasicsInputs() {
-  function bIcon(name) {
-    return (typeof UI_ICONS !== "undefined" && UI_ICONS[name]) ? UI_ICONS[name] : "";
-    [
+  [
       "basicsAnswerInput", "basicsSdsValInput", "basicsBalReadInput", "basicsNbReportInput",
       "bStatMean", "bStatSd", "bStatRsd", "bStatExp", "bStatBias", "bStatU"
     ].forEach(function(id) {
@@ -133,6 +131,10 @@
     });
     const secEl = document.getElementById("basicsSdsSecSelect");
     if (secEl) secEl.value = "";
+  }
+
+  function bIcon(name) {
+    return (typeof UI_ICONS !== "undefined" && UI_ICONS[name]) ? UI_ICONS[name] : "";
   }
 
   function getActiveBasicsCtx() {
@@ -1026,42 +1028,31 @@
 
   function buildPipetteVisualHtml(task) {
     const PIPETTE_TIP_SPECS = {
-    p20: {
-      cap: "#cbd5e1", capStroke: "#475569",
-      collar: "M58,154 L70,154 L69,161 L59,161 Z",
-      body: "M59,161 L69,161 L65.2,199 L62.8,199 Z",
-      liq: "M61.2,181 L66.8,181 L65.2,199 L62.8,199 Z",
-      rings: [173, 185],
-      fill: "rgba(226, 232, 240, 0.72)"
-    },
-    p200: {
-      cap: "#facc15", capStroke: "#a16207",
-      collar: "M56,154 L72,154 L71,163 L57,163 Z",
-      body: "M57,163 L71,163 L65.8,222 L62.2,222 Z",
-      liq: "M59.5,190 L68.5,190 L65.8,222 L62.2,222 Z",
-      rings: [179, 196],
-      fill: "rgba(250, 204, 21, 0.74)"
-    },
-    p1000: {
-      cap: "#2563eb", capStroke: "#1e3a8a",
-      collar: "M53,154 L75,154 L74,166 L54,166 Z",
-      body: "M54,166 L74,166 L66.8,248 L61.2,248 Z",
-      liq: "M57.2,198 L70.8,198 L66.8,248 L61.2,248 Z",
-      rings: [184, 204, 224],
-      fill: "rgba(59, 130, 246, 0.68)"
-    }
-  };
-
-  function getPipetteMotionState() {
-    const ord = basicsState.pipOrder || [];
-    const last = ord.length ? ord[ord.length - 1] : "";
-    const hasAsp = ord.indexOf("aspirate") >= 0;
-    const hasDisp = ord.indexOf("dispense1") >= 0 || ord.indexOf("blowout") >= 0;
-    const plungerY = last === "blowout" ? 9 : ((last === "stop1_pre" || last === "dispense1") ? 5 : 0);
-    return { plungerY: plungerY, showLiq: hasAsp && !hasDisp };
-  }
-
-  function buildPipetteVisualHtml(task) {
+      p20: {
+        cap: "#cbd5e1", capStroke: "#475569",
+        collar: "M58,154 L70,154 L69,161 L59,161 Z",
+        body: "M59,161 L69,161 L65.2,199 L62.8,199 Z",
+        liq: "M61.2,181 L66.8,181 L65.2,199 L62.8,199 Z",
+        rings: [173, 185],
+        fill: "rgba(226, 232, 240, 0.72)"
+      },
+      p200: {
+        cap: "#facc15", capStroke: "#a16207",
+        collar: "M56,154 L72,154 L71,163 L57,163 Z",
+        body: "M57,163 L71,163 L65.8,222 L62.2,222 Z",
+        liq: "M59.5,190 L68.5,190 L65.8,222 L62.2,222 Z",
+        rings: [179, 196],
+        fill: "rgba(250, 204, 21, 0.74)"
+      },
+      p1000: {
+        cap: "#2563eb", capStroke: "#1e3a8a",
+        collar: "M53,154 L75,154 L74,166 L54,166 Z",
+        body: "M54,166 L74,166 L66.8,248 L61.2,248 Z",
+        liq: "M57.2,198 L70.8,198 L66.8,248 L61.2,248 Z",
+        rings: [184, 204, 224],
+        fill: "rgba(59, 130, 246, 0.68)"
+      }
+    };
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
     const ts = PIPETTE_TIP_SPECS[p.id] || PIPETTE_TIP_SPECS.p200;
     const mot = getPipetteMotionState();
@@ -1075,30 +1066,23 @@
     }).join("");
     let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:144px 1fr;gap:12px;align-items:center;">' +
       '<svg viewBox="0 0 132 262" style="width:100%;max-height:252px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Realistic ' + p.name + ' micropipette">' +
-        // Moving thumb plunger + color-coded cap
         '<g id="bPipPlungerGrp" transform="translate(0,' + mot.plungerY + ')">' +
           '<rect x="57" y="21" width="14" height="17" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
           '<rect id="bPipCap" x="49" y="10" width="30" height="13" rx="5" fill="' + ts.cap + '" stroke="' + ts.capStroke + '" stroke-width="1.3"/>' +
           '<line x1="55" y1="14" x2="73" y2="14" stroke="#ffffff" stroke-width="1.6" opacity="0.4" stroke-linecap="round"/>' +
         "</g>" +
-        // Side tip ejector button & stainless sliding arm
         '<rect x="81" y="34" width="10" height="14" rx="2" fill="#475569" stroke="' + fg + '" stroke-width="0.9"/>' +
         '<path d="M84,48 L84,132 L78,150 L74,150 L80,132 L80,48 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>' +
-        // Ergonomic finger hook
         '<path d="M47,42 L34,46 Q29,48 31,53 Q33,57 38,54 L47,50 Z" fill="' + bodyFill + '" stroke="' + fg + '" stroke-width="1.3"/>' +
-        // Contoured barrel body
         '<path d="M47,36 L81,36 L81,98 L75,134 L53,134 L47,98 Z" fill="' + bodyFill + '" stroke="' + fg + '" stroke-width="1.6" stroke-linejoin="round"/>' +
         '<path d="M51,42 L51,95" stroke="#ffffff" stroke-width="2.2" opacity="0.28" stroke-linecap="round"/>' +
-        // Tapered lower nose cone
         '<polygon points="53,134 75,134 71,154 57,154" fill="#64748b" stroke="' + fg + '" stroke-width="1.1"/>' +
-        // Mechanical 3/4-digit volumeter window
         '<rect x="48" y="54" width="32" height="30" rx="3.5" fill="#0b1120" stroke="#64748b" stroke-width="1.2"/>' +
         '<line id="bPipDividerLine" x1="' + dividerX + '" y1="56" x2="' + dividerX + '" y2="82" stroke="#f87171" stroke-width="1" opacity="' + (dividerX > 0 ? "0.7" : "0") + '" stroke-dasharray="2,2"/>' +
         '<text id="bPipWindowText" x="64" y="73" text-anchor="middle" font-size="9.2" font-weight="800" font-family="JetBrains Mono, monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
         '<text id="bPipUnitText" x="64" y="95" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">' + unitHint + "</text>" +
         '<text id="bPipNameText" x="64" y="108" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
         '<text id="bPipScaleText" x="64" y="119" text-anchor="middle" font-size="6" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
-        // Proportional disposable pipette tip + optional aspirated liquid
         '<path id="bPipTipCollar" d="' + ts.collar + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1"/>' +
         '<path id="bPipTipPoly" d="' + ts.body + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1.15" stroke-linejoin="round"/>' +
         '<g id="bPipTipRings">' + ringsSvg + "</g>" +
@@ -1249,7 +1233,7 @@
     const sideFill = clear ? "rgba(56, 189, 248, 0.22)" : "rgba(148, 163, 184, 0.55)";
 
     return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette orientation and blanking">' +
-      <defs><pattern id="cuvFrostPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="2.2" opacity="0.55"/></pattern></defs>' +
+      '<defs><pattern id="cuvFrostPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="2.2" opacity="0.55"/></pattern></defs>' +
       '<rect x="0" y="0" width="440" height="240" fill="' + bg + '" rx="8"/>' +
       '<line x1="28" y1="116" x2="176" y2="116" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
       '<polygon points="172,108 184,116 172,124" fill="#f59e0b"/>' +
