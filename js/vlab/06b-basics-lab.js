@@ -222,8 +222,7 @@
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
-    const inp = document.getElementById("basicsAnswerInput");
-    if (inp) { inp.value = ""; inp.disabled = false; }
+    resetBasicsInputs();
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
     renderBasicsLab();
@@ -387,6 +386,7 @@
     basicsState.wasteWrongIds = [];
     basicsState.seqOrder = [];
     basicsState.seqSplashMsg = "";
+    resetBasicsInputs();
 
     if (kindIdx === 0) {
       const picked = shuffleArr(BASICS_HAZARDS).slice(0, 4);
@@ -606,10 +606,7 @@
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
-    const valEl = document.getElementById("basicsSdsValInput");
-    if (valEl) { valEl.value = ""; valEl.disabled = false; }
-    const secEl = document.getElementById("basicsSdsSecSelect");
-    if (secEl) secEl.value = "";
+    resetBasicsInputs();
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
     renderBasicsLab();
@@ -705,7 +702,7 @@
         hint: "Place the boat → press TARE → add sample close to " + target.toFixed(4) + " g → close draft shield until STABLE → record all 4 decimal places.",
         why: "Closing draft-shield doors prevents air currents from drifting the last two digits, and taring removes the weighing-boat mass before adding sample."
       };
-      const inp = document.getElementById("basicsBalReadInput");
+      resetBasicsInputs();
       if (inp) { inp.value = ""; inp.disabled = false; }
     } else if (r === 1) {
       const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
@@ -902,12 +899,19 @@
   function renderBasicsMasteryStrip() {
     const strip = document.getElementById("basicsMasteryStrip");
     if (!strip || !basicsState.progress) return;
+    const activeSub = vlabState.basicsSub || "glassware";
     strip.innerHTML = BASICS_MODULES.map(function(m) {
       const p = basicsState.progress[m.key];
       const cls = p.cleared ? "ok" : (m.live ? "warn" : "");
+      const actCls = activeSub === m.key ? " active" : "";
       const txt = p.cleared ? (m.label + " ✓") : (m.live ? (m.label + " " + p.streak + "/" + m.clearTarget) : m.label);
-      return '<span class="lab-status-pill ' + cls + '" style="opacity:' + (m.live ? "1" : "0.48") + ';" title="' + escapeHtml(m.title) + (m.live ? (" • Best streak: " + p.bestStreak) : " (Coming soon)") + '"><span>' + txt + "</span></span>";
+      return '<button type="button" class="lab-status-pill basics-badge-btn ' + cls + actCls + '" data-basics-jump="' + m.key + '" style="opacity:' + (m.live ? "1" : "0.48") + ';" title="Open ' + escapeHtml(m.title) + (m.live ? (" • Best streak: " + p.bestStreak) : "") + '"><span>' + txt + "</span></button>";
     }).join("");
+    strip.querySelectorAll("[data-basics-jump]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        activateVLab("basics", btn.dataset.basicsJump);
+      });
+    });
   }
 
   function onActivate(el, handler) {
@@ -923,7 +927,7 @@
       const t = basicsState.safetyTask;
       if (t.type === "hazard_hunt") {
         stage.querySelectorAll(".basics-hit").forEach(function(el) {
-          el.addEventListener("click", function() {
+          onActivate(el, function() {
             if (basicsState.graded) return;
             const hid = el.dataset.haz;
             if (hid === "safe") {
@@ -956,7 +960,7 @@
           });
         });
         stage.querySelectorAll("[data-waste-bin]").forEach(function(bin) {
-          bin.addEventListener("click", function() {
+          onActivate(bin, function() {
             if (basicsState.graded || !basicsState.wasteSelectedId) return;
             basicsState.wastePlaced[basicsState.wasteSelectedId] = bin.dataset.wasteBin;
             basicsState.wasteSelectedId = null;
@@ -1089,14 +1093,14 @@
       stage.innerHTML =
         '<div class="basics-placeholder">' +
           '<div style="font-size:1.1rem;font-weight:800;margin-bottom:6px;">' + escapeHtml(meta.title) + "</div>" +
-          '<p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
-            "This module is coming in Phase 4. Try <strong>Glassware</strong>, <strong>Safety &amp; Waste</strong>, <strong>SDS Detective</strong>, or <strong>Balance &amp; Pipette</strong> now!" +
+          <p style="font-size:0.84rem;color:var(--text-secondary);max-width:400px;margin:0 auto;">' +
+            "Select any module badge above to begin." +
           "</p>" +
         "</div>";
       if (ctrl) ctrl.style.display = "none";
       if (soon) soon.style.display = "block";
-      if (conceptT) conceptT.textContent = meta.title + " (Upcoming Module)";
-      if (conceptB) conceptB.textContent = "Upcoming phases add interactive analytical balance & micropipette drills, statistical QC with Q-test tables, a red-pen lab notebook editor, and a full mixed Practical Exam.";
+      if (conceptT) conceptT.textContent = meta.title;
+      if (conceptB) conceptB.textContent = "Use the module badges above or the Basics menu to jump between labs.";
       return;
     }
 
@@ -1248,36 +1252,6 @@
         if (boatBtn) boatBtn.textContent = basicsState.balHasBoat ? "Boat Placed ✓" : "1. Place Boat";
         const tareBtn = document.getElementById("basicsBalTareBtn");
         if (tareBtn) tareBtn.disabled = !basicsState.balHasBoat || basicsState.graded;
-
-        const minusOneBtn = document.querySelector('[data-scoop="-0.001"]');
-        if (minusOneBtn && !document.getElementById("basicsBalResetBoatBtn")) {
-          const subTenBtn = document.createElement("button");
-          subTenBtn.type = "button";
-          subTenBtn.className = minusOneBtn.className;
-          subTenBtn.dataset.scoop = "-0.01";
-          subTenBtn.textContent = "−0.01 g";
-          subTenBtn.addEventListener("click", function() {
-            if (basicsState.graded) return;
-            if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat first", true); return; }
-            basicsState.balSampleMass = Math.max(0, +(basicsState.balSampleMass - 0.01).toFixed(4));
-            renderBasicsLab();
-          });
-          const resetBoatBtn = document.createElement("button");
-          resetBoatBtn.id = "basicsBalResetBoatBtn";
-          resetBoatBtn.type = "button";
-          resetBoatBtn.className = minusOneBtn.className;
-          resetBoatBtn.textContent = "Empty Boat";
-          resetBoatBtn.addEventListener("click", function() {
-            if (basicsState.graded || !basicsState.balHasBoat) return;
-            basicsState.balSampleMass = 0;
-            basicsState.balTareOffset = basicsState.balBoatMass;
-            basicsState.balTared = true;
-            showPhotonToast("Replaced with clean tared boat (0.0000 g)");
-            renderBasicsLab();
-          });
-          minusOneBtn.insertAdjacentElement("afterend", subTenBtn);
-          subTenBtn.insertAdjacentElement("afterend", resetBoatBtn);
-        }
 
         stage.innerHTML = '<div class="basics-svg-wrap">' + buildBalanceSvg() + "</div>";
         syncBasicsBalanceDriftTimer();
@@ -1555,10 +1529,6 @@
       basicsState.lastResult = null;
       renderBasicsLab();
     });
-    onEl("basicsEyeSlider", "input", function(e) {
-      basicsState.eyeOffset = parseFloat(e.target.value) || 0;
-      syncGlasswareDom();
-    });
     onEl("basicsBalBoatBtn", "click", function() { basicsState.balHasBoat = true; renderBasicsLab(); });
     onEl("basicsBalTareBtn", "click", function() {
       if (!basicsState.balHasBoat || basicsState.graded) return;
@@ -1580,6 +1550,14 @@
         basicsState.balSampleMass = Math.max(0, +(basicsState.balSampleMass + delta).toFixed(4));
         renderBasicsLab();
       });
+    });
+    onEl("basicsBalResetBoatBtn", "click", function() {
+      if (basicsState.graded || !basicsState.balHasBoat) return;
+      basicsState.balSampleMass = 0;
+      basicsState.balTareOffset = basicsState.balBoatMass;
+      basicsState.balTared = true;
+      showPhotonToast("Replaced with clean tared boat (0.0000 g)");
+      renderBasicsLab();
     });
     onEl("basicsBalReadInput", "keydown", function(e) {
       if (e.key === "Enter") { e.preventDefault(); handleBasicsSubmit(); }
