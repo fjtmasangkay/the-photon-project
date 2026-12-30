@@ -198,6 +198,20 @@
     } else if (subtabId === "orgchem") {
       activateOrgChemDomain(subDomain || activeOrgChemDomain);
     } 
+    const orgLbl = document.getElementById("orgChemTabLabel");
+    const techLbl = document.getElementById("techTabLabel");
+    const otherLbl = document.getElementById("otherTabLabel");
+    if (orgLbl && subtabId !== "orgchem") orgLbl.textContent = "OrgChem";
+    if (techLbl && subtabId !== "technical") techLbl.textContent = "Technical Analysis";
+    if (otherLbl && subtabId !== "othercalc") otherLbl.textContent = "Other Calculators";
+
+    if (subtabId === "technical") {
+      activateTechDomain(subDomain || activeTechDomain);
+    } else if (subtabId === "othercalc") {
+      activateOtherDomain(subDomain || activeOtherDomain);
+    } else if (subtabId === "orgchem") {
+      activateOrgChemDomain(subDomain || activeOrgChemDomain);
+    }
   }
 
   function gcd(a, b) {
