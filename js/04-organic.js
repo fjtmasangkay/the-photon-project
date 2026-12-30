@@ -424,8 +424,6 @@
     });
     molState.atoms.forEach(function(a) {
       const used = bondOrderSum[a.id] || 0, charge = a.charge || 0;
-      const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
-      if (a.element !== "C" || used <= 1 || molState.atoms.length === 1 || charge !== 0) {
         let labelSpec = null;
       if (a.element !== "C" || used <= 1 || molState.atoms.length === 1 || charge !== 0) {
         labelSpec = getAtomLabelParts(a, bondOrderSum, adj, atomMap);
