@@ -306,6 +306,18 @@
       basicsState.cuvClearFacing = false;
       basicsState.cuvWiped = false;
       basicsState.cuvZeroed = false;
+      basicsState.balHasBoat = false;
+      basicsState.balBoatMass = +(1.1500 + Math.random() * 0.3500).toFixed(4);
+      basicsState.balTared = false;
+      basicsState.balTareOffset = 0;
+      basicsState.balSampleMass = 0;
+      basicsState.balDoorClosed = false;
+      basicsState.pipSelected = item.task.bestPip === "p20" ? "p200" : "p20";
+      basicsState.pipDialVal = BASICS_PIPETTES[basicsState.pipSelected].min;
+      basicsState.pipOrder = [];
+      basicsState.pipWarnMsg = "";
+      basicsState.phOrder = [];
+      basicsState.phWarnMsg = "";
     } else if (item.sub === "stats") {
       basicsState.statsTask = item.task;
       basicsState.statsDecision = "";
