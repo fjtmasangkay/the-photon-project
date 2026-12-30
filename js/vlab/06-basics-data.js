@@ -406,7 +406,8 @@
     { id: "rinse1", text: "Rinse glass electrode with deionized water" },
     { id: "blot1",  text: "Gently blot (never wipe!) bulb with lint-free tissue" },
     { id: "buf7",   text: "Immerse in pH 7.00 neutral buffer & calibrate offset" },
-    { id: "rinse2", text: "Rinse & blot, then calibrate slope in pH 4.00 / 10.00 buffer" }
+    { id: "rinse2", text: "Rinse & gently blot electrode with DI water" },
+    { id: "buf4",   text: "Immerse in pH 4.00 / 10.00 buffer & calibrate slope" }
   ];
 
   const BASICS_BUNSEN_STEPS = [
