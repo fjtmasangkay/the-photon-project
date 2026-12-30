@@ -117,9 +117,7 @@
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
-    ["bStatMean", "bStatSd", "bStatRsd", "bStatExp", "bStatBias", "bStatU"].forEach(function(id) {
-      const el = document.getElementById(id); if (el) { el.value = ""; el.disabled = false; }
-    });
+    resetBasicsInputs();
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
     renderBasicsLab();
@@ -203,8 +201,7 @@
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
-    const inp = document.getElementById("basicsNbReportInput");
-    if (inp) { inp.value = ""; inp.disabled = false; }
+    resetBasicsInputs();
     const btn = document.getElementById("basicsSubmitBtn");
     if (btn) btn.textContent = "Check Answer";
     renderBasicsLab();
