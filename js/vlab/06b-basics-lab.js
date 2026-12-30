@@ -577,114 +577,283 @@
     const dark = Boolean(ptState.darkMode);
     const active = new Set(task.hazards.map(function(h) { return h.id; }));
     const found = new Set(basicsState.safetyFoundIds);
-    const wallBg = dark ? "#0f172a" : "#f1f5f9";
-    const benchTop = dark ? "#334155" : "#cbd5e1";
-    const benchFront = dark ? "#1e293b" : "#94a3b8";
     const fg = dark ? "#e2e8f0" : "#1e293b";
+    const muted = dark ? "#94a3b8" : "#64748b";
+    const lineCol = dark ? "#334155" : "#cbd5e1";
 
     function markRing(cx, cy, r, id) {
       if (!found.has(id)) return "";
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="rgba(22,163,74,0.18)" stroke="#16a34a" stroke-width="2.5" pointer-events="none"/>' +
-        '<text x="' + (cx + r * 0.7) + '" y="' + (cy - r * 0.65) + '" font-size="13" font-weight="800" fill="#16a34a" pointer-events="none">✓</text>';
+      const bx = cx + r * 0.68, by = cy - r * 0.68;
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="rgba(22,163,74,0.14)" stroke="#16a34a" stroke-width="2.2" pointer-events="none"/>' +
+        '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="9" fill="#16a34a" stroke="#ffffff" stroke-width="1.5" pointer-events="none"/>' +
+        '<polyline points="' + (bx - 4).toFixed(1) + "," + by.toFixed(1) + " " + (bx - 1).toFixed(1) + "," + (by + 3).toFixed(1) + " " + (bx + 4.5).toFixed(1) + "," + (by - 3).toFixed(1) + '" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
     }
     function hitPad(x, y, w, h) {
       return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent" style="cursor:pointer;"/>';
     }
-    const hoodSashY = active.has("hood_sash") ? 58 : 138;
-    const hood = '<g class="basics-hit" data-haz="' + (active.has("hood_sash") ? "hood_sash" : "safe") + '" tabindex="0" role="button" aria-label="Fume hood" style="cursor:pointer;">' +
-      hitPad(16, 30, 136, 156) +
-      '<rect x="20" y="34" width="128" height="148" rx="4" fill="' + (dark ? "#1e293b" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="2"/>' +
-      '<rect x="30" y="46" width="108" height="126" fill="' + (dark ? "#0b1120" : "#f8fafc") + '"/>' +
-      '<line x1="28" y1="126" x2="140" y2="126" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3"/>' +
-      '<text x="136" y="121" text-anchor="end" font-size="8" font-weight="800" fill="#dc2626">MAX SASH</text>' +
-      '<rect x="30" y="' + hoodSashY + '" width="108" height="10" fill="rgba(56,189,248,0.45)" stroke="#0284c7" stroke-width="1.4"/>' +
-      markRing(84, hoodSashY + 5, 34, "hood_sash") +
+
+    // Subtle backsplash tile grid
+    let tiles = "";
+    for (let tx = 0; tx <= 472; tx += 34) {
+      tiles += '<line x1="' + tx + '" y1="126" x2="' + tx + '" y2="196" stroke="' + lineCol + '" stroke-width="0.7" opacity="0.55"/>';
+    }
+    for (let ty = 126; ty <= 196; ty += 23) {
+      tiles += '<line x1="0" y1="' + ty + '" x2="472" y2="' + ty + '" stroke="' + lineCol + '" stroke-width="0.7" opacity="0.55"/>';
+    }
+
+    // Fume hood (x: 18..178, deck at y=198)
+    const sashLow = !active.has("hood_sash");
+    const sashY = sashLow ? 140 : 78;
+    const hood = '<g class="basics-hit" data-haz="' + (sashLow ? "safe" : "hood_sash") + '" tabindex="0" role="button" aria-label="Fume hood" style="cursor:pointer;">' +
+      hitPad(14, 16, 168, 184) +
+      // Exhaust duct
+      '<rect x="74" y="0" width="48" height="22" fill="' + (dark ? "#475569" : "#94a3b8") + '" stroke="' + fg + '" stroke-width="1" stroke-opacity="0.35"/>' +
+      // Outer housing & header soffit
+      '<rect x="18" y="20" width="160" height="178" rx="4" fill="' + (dark ? "#334155" : "#dce3ec") + '" stroke="' + fg + '" stroke-width="1.5" stroke-opacity="0.6"/>' +
+      '<rect x="18" y="20" width="160" height="24" rx="4" fill="' + (dark ? "#1e293b" : "#94a3b8") + '"/>' +
+      // Digital face-velocity monitor
+      '<rect x="122" y="25" width="48" height="14" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="0.8"/>' +
+      '<text x="146" y="34.5" text-anchor="middle" font-size="6.8" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (sashLow ? "#4ade80" : "#fbbf24") + '">' + (sashLow ? "100 fpm" : "LOW AIR") + "</text>" +
+      '<circle cx="112" cy="32" r="3" fill="' + (sashLow ? "#22c55e" : "#f59e0b") + '"/>' +
+      '<text x="28" y="34.5" font-size="6.6" font-weight="800" letter-spacing="0.4" fill="#f8fafc" opacity="0.88">FUME HOOD</text>' +
+      // Recessed interior chamber with baffle back panel
+      '<rect x="30" y="46" width="136" height="148" fill="url(#hbHoodInt)"/>' +
+      '<rect x="38" y="54" width="120" height="114" fill="' + (dark ? "#1e293b" : "#e8edf3") + '" opacity="0.65"/>' +
+      '<rect x="44" y="66" width="108" height="5" rx="1" fill="' + (dark ? "#0f172a" : "#94a3b8") + '" opacity="0.55"/>' +
+      '<rect x="44" y="150" width="108" height="6" rx="1" fill="' + (dark ? "#0f172a" : "#94a3b8") + '" opacity="0.55"/>' +
+      // Interior reagent bottle silhouette for depth
+      '<rect x="52" y="158" width="16" height="24" rx="2" fill="rgba(217,119,6,0.45)" stroke="' + muted + '" stroke-width="0.8"/>' +
+      '<rect x="56" y="153" width="8" height="5" rx="1" fill="#475569"/>' +
+      // Interior floor deck lip
+      '<rect x="30" y="182" width="136" height="12" fill="' + (dark ? "#0f172a" : "#334155") + '"/>' +
+      // MAX SASH reference line
+      '<line x1="30" y1="138" x2="166" y2="138" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="4,3"/>' +
+      '<polygon points="164,138 158,135 158,141" fill="#dc2626"/>' +
+      '<text x="155" y="133.5" text-anchor="end" font-size="6.4" font-weight="800" fill="#dc2626">MAX SASH</text>' +
+      // Sliding glass sash panel + diagonal glare + pull bar
+      '<rect x="31" y="46" width="134" height="' + (sashY - 46) + '" fill="rgba(186,230,253,0.22)" stroke="#0284c7" stroke-width="1"/>' +
+      '<line x1="46" y1="50" x2="' + (46 + Math.max(8, (sashY - 52) * 0.45)).toFixed(1) + '" y2="' + (sashY - 6) + '" stroke="#ffffff" stroke-width="3" opacity="0.32" stroke-linecap="round"/>' +
+      '<rect x="29" y="' + sashY + '" width="138" height="7" rx="1.5" fill="' + (dark ? "#94a3b8" : "#64748b") + '" stroke="' + fg + '" stroke-width="0.8" stroke-opacity="0.5"/>' +
+      '<rect x="80" y="' + (sashY + 1.8) + '" width="36" height="3.2" rx="1.5" fill="#e2e8f0" opacity="0.85"/>' +
+      markRing(98, sashY + 4, 34, "hood_sash") +
     "</g>";
+
+    // Safety plaque (wall-mounted, x: 236..316, y: 30..68)
+    const safeSign = '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Safety goggles sign" style="cursor:pointer;">' +
+      hitPad(232, 26, 88, 46) +
+      '<rect x="236" y="30" width="80" height="38" rx="4" fill="#15803d" stroke="#14532d" stroke-width="1.4"/>' +
+      '<rect x="239" y="33" width="74" height="32" rx="2.5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>' +
+      // Vector goggles glyph
+      '<path d="M261,44 Q276,39 291,44 L290,51 Q282,53 277,48 Q276,46 275,48 Q270,53 262,51 Z" fill="#ffffff" opacity="0.95"/>' +
+      '<text x="276" y="61" text-anchor="middle" font-size="6.4" font-weight="800" letter-spacing="0.4" fill="#ffffff">GOGGLES ON</text>' +
+    "</g>";
+
+    // Wall utility outlet (background realism)
+    const outlet = '<g opacity="0.72">' +
+      '<rect x="358" y="136" width="18" height="24" rx="2" fill="' + (dark ? "#334155" : "#f8fafc") + '" stroke="' + muted + '" stroke-width="0.9"/>' +
+      '<circle cx="367" cy="143" r="3" fill="none" stroke="' + muted + '" stroke-width="0.9"/>' +
+      '<circle cx="367" cy="153" r="3" fill="none" stroke="' + muted + '" stroke-width="0.9"/>' +
+    "</g>";
+
+    // Burner + open volatile HEX bottle (x: 188..264, base at y=198)
     const flames = active.has("solvent_flame")
       ? '<g class="basics-hit" data-haz="solvent_flame" tabindex="0" role="button" aria-label="Bunsen burner next to open solvent" style="cursor:pointer;">' +
-          hitPad(160, 112, 76, 76) +
-          '<rect x="174" y="156" width="18" height="26" fill="#475569"/><rect x="166" y="178" width="34" height="6" rx="2" fill="#334155"/>' +
-          '<path d="M183,156 Q173,134 183,118 Q193,134 183,156 Z" fill="#f97316"/><path d="M183,156 Q177,140 183,130 Q189,140 183,156 Z" fill="#38bdf8"/>' +
-          '<rect x="206" y="142" width="24" height="40" rx="3" fill="rgba(250,204,21,0.55)" stroke="' + fg + '" stroke-width="1.6"/>' +
-          '<text x="218" y="165" text-anchor="middle" font-size="6.2" font-weight="800" fill="#0f172a">HEX</text>' +
-          '<path d="M214,138 Q211,130 216,125 M222,138 Q225,130 220,125" stroke="#d97706" stroke-width="1.2" fill="none"/>' +
-          markRing(202, 152, 34, "solvent_flame") +
+          hitPad(186, 114, 80, 86) +
+          // Contact shadows
+          '<ellipse cx="209" cy="198" rx="16" ry="2.6" fill="rgba(0,0,0,0.22)"/>' +
+          '<ellipse cx="246" cy="198" rx="13" ry="2.4" fill="rgba(0,0,0,0.20)"/>' +
+          // Red gas tubing
+          '<path d="M188,187 Q193,194 201,192" fill="none" stroke="#b91c1c" stroke-width="2.6" stroke-linecap="round"/>' +
+          // Flame
+          '<path d="M209,158 Q197,138 209,118 Q221,138 209,158 Z" fill="url(#hbFlameOuter)"/>' +
+          '<path d="M209,158 Q203,144 209,132 Q215,144 209,158 Z" fill="#38bdf8" opacity="0.92"/>' +
+          // Burner barrel, rim, collar & stepped iron base
+          '<rect x="204.5" y="159" width="9" height="29" rx="1" fill="#94a3b8" stroke="' + fg + '" stroke-width="0.9" stroke-opacity="0.7"/>' +
+          '<rect x="202.5" y="157" width="13" height="3.5" rx="1" fill="#475569"/>' +
+          '<rect x="203" y="182" width="12" height="7" rx="1" fill="#64748b"/>' +
+          '<path d="M196,197 L202,190 L216,190 L222,197 Z" fill="#334155" stroke="' + fg + '" stroke-width="0.8"/>' +
+          // Open glass solvent bottle (Winchester shape)
+          '<path d="M236,162 Q236,156 241,155 L241,148 L251,148 L251,155 Q256,156 256,162 L256,196 Q256,198 254,198 L238,198 Q236,198 236,196 Z" fill="rgba(250,204,21,0.34)" stroke="' + fg + '" stroke-width="1.2"/>' +
+          '<rect x="237" y="172" width="18" height="25" rx="1" fill="rgba(250,204,21,0.48)"/>' +
+          '<line x1="239" y1="164" x2="239" y2="193" stroke="#ffffff" stroke-width="1.6" opacity="0.5"/>' +
+          '<rect x="236.5" y="173" width="19" height="11" fill="#f8fafc" stroke="#ca8a04" stroke-width="0.6"/>' +
+          '<text x="246" y="180.5" text-anchor="middle" font-size="5.6" font-weight="800" fill="#0f172a">HEX</text>' +
+          // Open cap lying beside bottle + vapor wisps
+          '<ellipse cx="261" cy="196.5" rx="4.2" ry="2.2" fill="#dc2626"/>' +
+          '<path d="M243,144 Q239,136 244,129 M249,144 Q253,136 248,129" stroke="#d97706" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.8"/>' +
+          markRing(228, 162, 34, "solvent_flame") +
         "</g>"
       : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Capped ethanol bottle" style="cursor:pointer;">' +
-          hitPad(172, 130, 48, 56) +
-          '<rect x="184" y="144" width="24" height="38" rx="3" fill="rgba(56,189,248,0.4)" stroke="' + fg + '" stroke-width="1.6"/>' +
-          '<rect x="188" y="137" width="16" height="7" rx="2" fill="#16a34a"/>' +
-          '<text x="196" y="166" text-anchor="middle" font-size="6" font-weight="800" fill="' + fg + '">EtOH</text>' +
+          hitPad(218, 146, 36, 54) +
+          '<ellipse cx="236" cy="198" rx="13" ry="2.4" fill="rgba(0,0,0,0.18)"/>' +
+          '<path d="M225,163 Q225,157 231,155 L231,150 L241,150 L241,155 Q247,157 247,163 L247,196 Q247,198 245,198 L227,198 Q225,198 225,196 Z" fill="rgba(56,189,248,0.28)" stroke="' + fg + '" stroke-width="1.15"/>' +
+          '<rect x="226" y="174" width="20" height="23" fill="rgba(56,189,248,0.34)"/>' +
+          '<rect x="229.5" y="145" width="13" height="6" rx="1.5" fill="#15803d"/>' +
+          '<rect x="226" y="173" width="20" height="11" fill="#f8fafc" stroke="#0284c7" stroke-width="0.6"/>' +
+          '<text x="236" y="180.5" text-anchor="middle" font-size="5.6" font-weight="800" fill="#0f172a">EtOH</text>' +
         "</g>";
+
+    // Griffin Beaker (x: 272..314, base at y=198)
     const beaker = active.has("unlabeled")
       ? '<g class="basics-hit" data-haz="unlabeled" tabindex="0" role="button" aria-label="Unlabeled beaker" style="cursor:pointer;">' +
-          hitPad(240, 138, 48, 48) +
-          '<rect x="248" y="146" width="32" height="36" rx="2" fill="rgba(250,204,21,0.48)" stroke="' + fg + '" stroke-width="1.8"/>' +
-          '<text x="264" y="169" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">?</text>' +
-          markRing(264, 164, 24, "unlabeled") +
+          hitPad(270, 150, 46, 50) +
+          '<ellipse cx="293" cy="198" rx="16" ry="2.5" fill="rgba(0,0,0,0.18)"/>' +
+          '<path d="M275,160 L279,163 L279,195 Q279,198 282,198 L304,198 Q307,198 307,195 L307,163 L309,160 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M280,174 Q293,176 306,174 L306,195 Q306,197 303,197 L283,197 Q280,197 280,195 Z" fill="rgba(250,204,21,0.48)"/>' +
+          '<ellipse cx="293" cy="174" rx="13" ry="1.8" fill="rgba(254,240,138,0.65)" stroke="#ca8a04" stroke-width="0.7"/>' +
+          '<line x1="283" y1="166" x2="283" y2="194" stroke="#ffffff" stroke-width="2" opacity="0.5"/>' +
+          '<line x1="300" y1="178" x2="305" y2="178" stroke="' + fg + '" stroke-width="0.7" opacity="0.55"/>' +
+          '<line x1="302" y1="184" x2="305" y2="184" stroke="' + fg + '" stroke-width="0.7" opacity="0.55"/>' +
+          '<line x1="300" y1="190" x2="305" y2="190" stroke="' + fg + '" stroke-width="0.7" opacity="0.55"/>' +
+          '<text x="293" y="187" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e">?</text>' +
+          markRing(293, 178, 22, "unlabeled") +
         "</g>"
       : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Labeled DI water beaker" style="cursor:pointer;">' +
-          hitPad(240, 138, 48, 48) +
-          '<rect x="248" y="146" width="32" height="36" rx="2" fill="rgba(56,189,248,0.35)" stroke="' + fg + '" stroke-width="1.8"/>' +
-          '<text x="264" y="168" text-anchor="middle" font-size="7.5" font-weight="800" fill="' + fg + '">H₂O</text>' +
+          hitPad(270, 150, 46, 50) +
+          '<ellipse cx="293" cy="198" rx="16" ry="2.5" fill="rgba(0,0,0,0.18)"/>' +
+          '<path d="M275,160 L279,163 L279,195 Q279,198 282,198 L304,198 Q307,198 307,195 L307,163 L309,160 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2"/>' +
+          '<path d="M280,174 Q293,176 306,174 L306,195 Q306,197 303,197 L283,197 Q280,197 280,195 Z" fill="rgba(56,189,248,0.34)"/>' +
+          '<rect x="281" y="177" width="24" height="10" rx="1" fill="#f8fafc" stroke="#0284c7" stroke-width="0.6"/>' +
+          '<text x="293" y="184" text-anchor="middle" font-size="5.6" font-weight="800" fill="#0f172a">DI H₂O</text>' +
         "</g>";
+
+    // Erlenmeyer Flask (x: 320..366, base at y=198)
     const flask = active.has("cracked_flask")
       ? '<g class="basics-hit" data-haz="cracked_flask" tabindex="0" role="button" aria-label="Cracked Erlenmeyer flask" style="cursor:pointer;">' +
-          hitPad(288, 132, 46, 54) +
-          '<path d="M306,136 L316,136 L326,182 L296,182 Z" fill="rgba(148,163,184,0.35)" stroke="' + fg + '" stroke-width="1.8"/>' +
-          '<polyline points="309,149 314,158 307,165 316,176" fill="none" stroke="#dc2626" stroke-width="1.8"/>' +
-          markRing(311, 161, 25, "cracked_flask") +
+          hitPad(319, 146, 48, 54) +
+          '<ellipse cx="343" cy="198" rx="18" ry="2.6" fill="rgba(0,0,0,0.20)"/>' +
+          '<path d="M336,151 L350,151 L348.5,163 L361,192 Q363,198 355,198 L331,198 Q323,198 325,192 L337.5,163 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<ellipse cx="343" cy="151" rx="7.5" ry="1.8" fill="none" stroke="' + fg + '" stroke-width="1.2"/>' +
+          '<path d="M330,181 L356,181 L360,192 Q361.5,197 355,197 L331,197 Q324.5,197 326,192 Z" fill="rgba(148,163,184,0.24)"/>' +
+          '<line x1="337" y1="168" x2="331" y2="191" stroke="#ffffff" stroke-width="2" opacity="0.52" stroke-linecap="round"/>' +
+          // Hairline fracture + glints
+          '<polyline points="341,164 346,172 339,179 348,187 344,193" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<line x1="346" y1="172" x2="352" y2="171" stroke="#ef4444" stroke-width="0.9"/>' +
+          markRing(343, 176, 24, "cracked_flask") +
         "</g>"
       : "";
-    const cup = active.has("food_drink")
-      ? '<g class="basics-hit" data-haz="food_drink" tabindex="0" role="button" aria-label="Coffee cup on lab bench" style="cursor:pointer;">' +
-          hitPad(334, 140, 46, 46) +
-          '<rect x="342" y="152" width="22" height="30" rx="2" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>' +
-          '<rect x="340" y="148" width="26" height="5" rx="2" fill="#78350f"/>' +
-          '<path d="M364,158 Q372,162 364,170" fill="none" stroke="#78350f" stroke-width="2"/>' +
-          '<text x="353" y="171" text-anchor="middle" font-size="6.5" font-weight="800" fill="#78350f">CUP</text>' +
-          markRing(353, 165, 22, "food_drink") +
-        "</g>"
-      : "";
+
+    // Amber Acid Bottle (x: 372..416, sits cleanly on counter y=198!)
     const acid = active.has("open_acid")
       ? '<g class="basics-hit" data-haz="open_acid" tabindex="0" role="button" aria-label="Uncapped fuming acid bottle" style="cursor:pointer;">' +
-          hitPad(142, 178, 66, 62) +
-          '<rect x="150" y="196" width="24" height="36" rx="3" fill="rgba(220,38,38,0.45)" stroke="#991b1b" stroke-width="1.6"/>' +
-          '<text x="162" y="218" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">HCl</text>' +
-          '<ellipse cx="188" cy="232" rx="14" ry="4" fill="rgba(220,38,38,0.55)"/>' +
-          '<path d="M158,192 Q155,184 160,180 M166,192 Q169,184 164,180" stroke="#dc2626" stroke-width="1.2" fill="none"/>' +
-          markRing(166, 214, 27, "open_acid") +
+          hitPad(370, 140, 49, 60) +
+          // Spilled acid puddle on counter
+          '<ellipse cx="404" cy="199" rx="14" ry="3.2" fill="rgba(220,38,38,0.42)"/>' +
+          '<ellipse cx="388" cy="198" rx="13" ry="2.4" fill="rgba(0,0,0,0.20)"/>' +
+          // Amber glass reagent bottle
+          '<path d="M376,162 Q376,154 383,153 L383,146 L393,146 L393,153 Q400,154 400,162 L400,196 Q400,198 398,198 L378,198 Q376,198 376,196 Z" fill="url(#hbAmberGrad)" stroke="' + fg + '" stroke-width="1.15"/>' +
+          '<line x1="380" y1="163" x2="380" y2="192" stroke="#ffffff" stroke-width="1.8" opacity="0.38" stroke-linecap="round"/>' +
+          // Corrosive label band
+          '<rect x="376.8" y="170" width="22.4" height="14" fill="#fef2f2" stroke="#dc2626" stroke-width="0.7"/>' +
+          '<rect x="376.8" y="170" width="22.4" height="3.2" fill="#dc2626"/>' +
+          '<text x="388" y="180.5" text-anchor="middle" font-size="6.4" font-weight="800" fill="#991b1b">HCl</text>' +
+          // Cap off beside bottle + fuming vapor
+          '<rect x="403" y="191.5" width="9" height="5" rx="1" fill="#dc2626"/>' +
+          '<path d="M385,142 Q382,135 386,129 M391,142 Q394,135 390,129" stroke="#dc2626" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.78"/>' +
+          markRing(391, 174, 24, "open_acid") +
         "</g>"
       : "";
+
+    // Takeout Coffee Cup (x: 422..462, sits cleanly on counter y=198!)
+    const cup = active.has("food_drink")
+      ? '<g class="basics-hit" data-haz="food_drink" tabindex="0" role="button" aria-label="Coffee cup on lab bench" style="cursor:pointer;">' +
+          hitPad(422, 146, 40, 54) +
+          '<ellipse cx="442" cy="198" rx="12" ry="2.2" fill="rgba(0,0,0,0.20)"/>' +
+          // Tapered paper cup body + cardboard sleeve + domed lid
+          '<path d="M430,164 L454,164 L450,197 Q450,198 448,198 L436,198 Q434,198 434,197 Z" fill="#f8fafc" stroke="#475569" stroke-width="1.1"/>' +
+          '<path d="M431.8,175 L452.2,175 L450.8,188 L433.2,188 Z" fill="#b45309" opacity="0.88"/>' +
+          '<rect x="428" y="160" width="28" height="4.2" rx="1.5" fill="#e2e8f0" stroke="#475569" stroke-width="0.9"/>' +
+          '<path d="M431,160 L433,155 L451,155 L453,160 Z" fill="#cbd5e1" stroke="#475569" stroke-width="0.9"/>' +
+          // Steam curls
+          '<path d="M438,151 Q435,146 439,142 M445,151 Q448,146 444,142" stroke="' + muted + '" stroke-width="1.0" fill="none" stroke-linecap="round" opacity="0.72"/>' +
+          markRing(442, 178, 22, "food_drink") +
+        "</g>"
+      : "";
+
+    // High-Pressure Gas Cylinder standing on FLOOR (x: 486..542, base y=284)
+    const cylBody =
+      '<path d="M496,120 C496,102 532,102 532,120 L532,276 Q532,284 524,284 L504,284 Q496,284 496,276 Z" fill="url(#hbCylGrad)" stroke="' + fg + '" stroke-width="1.4" stroke-opacity="0.75"/>' +
+      // Foot ring
+      '<rect x="494" y="278" width="40" height="6" rx="2" fill="#0c4a6e"/>' +
+      // Neck & brass regulator + dual gauge dials
+      '<rect x="508" y="96" width="12" height="10" rx="2" fill="#475569"/>' +
+      '<rect x="504" y="90" width="20" height="6" rx="2" fill="#d97706" stroke="#78350f" stroke-width="0.8"/>' +
+      '<rect x="512" y="84" width="4" height="6" fill="#b45309"/>' +
+      '<line x1="518" y1="93" x2="531" y2="88" stroke="#b45309" stroke-width="2.4"/>' +
+      '<circle cx="534" cy="83" r="6" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>' +
+      '<line x1="534" y1="83" x2="537" y2="80" stroke="#dc2626" stroke-width="1"/>' +
+      '<circle cx="523" cy="79" r="5" fill="#f8fafc" stroke="#475569" stroke-width="1.1"/>' +
+      '<line x1="523" y1="79" x2="521" y2="76" stroke="#0f172a" stroke-width="1"/>' +
+      // Label band
+      '<rect x="497" y="176" width="34" height="26" fill="rgba(255,255,255,0.16)"/>' +
+      '<text x="514" y="193" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">N₂</text>';
+
     const cyl = active.has("unsecured_cyl")
       ? '<g class="basics-hit" data-haz="unsecured_cyl" tabindex="0" role="button" aria-label="Unsecured tilted gas cylinder" style="cursor:pointer;">' +
-          hitPad(380, 84, 68, 156) +
-          '<g transform="rotate(14, 412, 230)"><rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/><rect x="406" y="88" width="12" height="16" fill="#475569"/><text x="412" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text></g>' +
-          markRing(406, 152, 34, "unsecured_cyl") +
+          hitPad(478, 70, 78, 222) +
+          '<ellipse cx="520" cy="286" rx="22" ry="4" fill="rgba(0,0,0,0.22)"/>' +
+          '<g transform="rotate(9, 514, 282)">' + cylBody + "</g>" +
+          markRing(522, 166, 36, "unsecured_cyl") +
         "</g>"
       : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Chained gas cylinder" style="cursor:pointer;">' +
-          hitPad(386, 84, 54, 156) +
-          '<rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/><rect x="406" y="88" width="12" height="16" fill="#475569"/>' +
-          '<line x1="390" y1="145" x2="434" y2="145" stroke="#16a34a" stroke-width="4" stroke-dasharray="6,3"/><text x="412" y="172" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text>' +
+          hitPad(478, 70, 72, 222) +
+          '<ellipse cx="514" cy="286" rx="21" ry="3.8" fill="rgba(0,0,0,0.22)"/>' +
+          // Wall mount bracket & safety steel chain
+          '<rect x="484" y="152" width="60" height="8" rx="1.5" fill="#475569"/>' +
+          cylBody +
+          '<line x1="490" y1="156" x2="538" y2="156" stroke="#16a34a" stroke-width="4" stroke-dasharray="5,3"/>' +
         "</g>";
-    const safeSign = '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Safety goggles sign" style="cursor:pointer;">' +
-      hitPad(236, 36, 78, 40) +
-      '<rect x="242" y="42" width="66" height="28" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="1.2"/>' +
-      '<text x="275" y="60" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">GOGGLES ON</text>' +
-    "</g>";
+
+    // Lower lab cabinetry (x: 0..472, y: 209..286)
+    const cabinets =
+      '<g>' +
+        '<rect x="0" y="209" width="472" height="77" fill="url(#hbCabGrad)"/>' +
+        '<rect x="0" y="281" width="472" height="19" fill="' + (dark ? "#0b1120" : "#334155") + '"/>' +
+        // 3 cabinet bays
+        '<rect x="14" y="216" width="142" height="58" rx="2" fill="none" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.2"/>' +
+        '<line x1="85" y1="216" x2="85" y2="274" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.1"/>' +
+        '<rect x="70" y="232" width="4" height="16" rx="1.5" fill="#cbd5e1"/><rect x="96" y="232" width="4" height="16" rx="1.5" fill="#cbd5e1"/>' +
+        '<rect x="170" y="216" width="138" height="18" rx="2" fill="none" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.2"/>' +
+        '<rect x="225" y="223.5" width="28" height="3" rx="1.5" fill="#cbd5e1"/>' +
+        '<rect x="170" y="238" width="138" height="36" rx="2" fill="none" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.2"/>' +
+        '<line x1="239" y1="238" x2="239" y2="274" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.1"/>' +
+        '<rect x="224" y="248" width="4" height="14" rx="1.5" fill="#cbd5e1"/><rect x="250" y="248" width="4" height="14" rx="1.5" fill="#cbd5e1"/>' +
+        '<rect x="322" y="216" width="136" height="58" rx="2" fill="none" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.2"/>' +
+        '<line x1="390" y1="216" x2="390" y2="274" stroke="' + fg + '" stroke-opacity="0.22" stroke-width="1.1"/>' +
+        '<rect x="375" y="232" width="4" height="16" rx="1.5" fill="#cbd5e1"/><rect x="401" y="232" width="4" height="16" rx="1.5" fill="#cbd5e1"/>' +
+        // Benchtop overhang shadow
+        '<rect x="0" y="209" width="472" height="5" fill="rgba(0,0,0,0.22)"/>' +
+      "</g>";
+
     const foundPills = basicsState.safetyFoundIds.length
-      ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">' +
+      ? '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;padding-top:2px;">' +
           basicsState.safetyFoundIds.map(function(fid) {
             const meta = BASICS_HAZARDS.find(function(h) { return h.id === fid; });
-            return '<span class="lab-status-pill ok" style="font-size:0.7rem;"><span>✓ ' + escapeHtml(meta ? meta.name : fid) + "</span></span>";
+            return '<span class="lab-status-pill ok" style="font-size:0.72rem;">' + bIcon("check") + " <span>" + escapeHtml(meta ? meta.name : fid) + "</span></span>";
           }).join("") +
         "</div>"
-      : '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;">Tap any unsafe equipment, chemical, or condition on the bench above.</div>';
-    return '<svg viewBox="0 0 460 260" class="basics-svg" role="img" aria-label="Interactive lab bench hazard hunt">' +
-      '<rect x="0" y="0" width="460" height="260" fill="' + wallBg + '" rx="8"/>' +
-      '<rect x="0" y="182" width="460" height="16" fill="' + benchTop + '"/>' +
-      '<rect x="0" y="198" width="460" height="62" fill="' + benchFront + '"/>' +
-      safeSign + hood + flames + beaker + flask + cup + acid + cyl +
+      : '<div style="font-size:0.74rem;color:var(--text-muted);text-align:center;width:100%;">Tap any unsafe equipment, chemical, or condition on the bench above.</div>';
+
+    return '<svg viewBox="0 0 560 300" class="basics-svg" role="img" aria-label="Interactive lab bench hazard hunt">' +
+      "<defs>" +
+        '<linearGradient id="hbWallGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + (dark ? "#0f172a" : "#f4f7fb") + '"/><stop offset="100%" stop-color="' + (dark ? "#172033" : "#e3ebf3") + '"/></linearGradient>' +
+        '<linearGradient id="hbHoodInt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + (dark ? "#1e293b" : "#f8fafc") + '"/><stop offset="100%" stop-color="' + (dark ? "#0f172a" : "#cbd5e1") + '"/></linearGradient>' +
+        '<linearGradient id="hbCabGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + (dark ? "#1e293b" : "#64748b") + '"/><stop offset="100%" stop-color="' + (dark ? "#111827" : "#475569") + '"/></linearGradient>' +
+        '<linearGradient id="hbCylGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0369a1"/><stop offset="32%" stop-color="#38bdf8"/><stop offset="68%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0c4a6e"/></linearGradient>' +
+        '<linearGradient id="hbGlassShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(226,232,240,0.52)"/><stop offset="50%" stop-color="rgba(255,255,255,0.18)"/><stop offset="100%" stop-color="rgba(148,163,184,0.42)"/></linearGradient>' +
+        '<linearGradient id="hbAmberGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(180,83,9,0.82)"/><stop offset="40%" stop-color="rgba(245,158,11,0.72)"/><stop offset="100%" stop-color="rgba(146,64,14,0.86)"/></linearGradient>' +
+        '<linearGradient id="hbFlameOuter" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#ea580c"/><stop offset="70%" stop-color="#f97316"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient>' +
+      "</defs>" +
+      // Wall & right floor section
+      '<rect x="0" y="0" width="560" height="300" fill="url(#hbWallGrad)" rx="8"/>' +
+      '<rect x="472" y="281" width="88" height="19" fill="' + (dark ? "#0b1120" : "#cbd5e1") + '"/>' +
+      '<line x1="472" y1="0" x2="472" y2="281" stroke="' + lineCol + '" stroke-width="1"/>' +
+      tiles +
+      // Benchtop resin surface & overhang
+      '<rect x="0" y="196" width="474" height="13" fill="' + (dark ? "#334155" : "#334155") + '"/>' +
+      '<line x1="0" y1="196.8" x2="474" y2="196.8" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>' +
+      cabinets +
+      outlet + safeSign + hood + flames + beaker + flask + acid + cup + cyl +
     "</svg>" + foundPills;
   }
 
@@ -1674,7 +1843,7 @@
       const st = basicsState.safetyTask;
       if (st.type === "hazard_hunt") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(st.title) + ":</strong> Spot and tap all <strong>" + st.hazards.length + " safety hazards</strong> on the bench (" + basicsState.safetyFoundIds.length + "/" + st.hazards.length + " found).";
-        stage.innerHTML = '<div class="basics-svg-wrap">' + buildHazardBenchSvg(st) + "</div>";
+        stage.innerHTML = '<div class="basics-svg-wrap" style="flex-direction:column;align-items:stretch;gap:8px;">' + buildHazardBenchSvg(st) + "</div>";
       } else if (st.type === "waste_sort") {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(st.title) + ":</strong> Tap each reagent bottle, then tap its matching waste container. Never mix halogenated and non-halogenated organics!";
         stage.innerHTML = buildWasteSortHtml(st);
