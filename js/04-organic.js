@@ -368,6 +368,17 @@
       bondOrderSum[b.a] = (bondOrderSum[b.a] || 0) + ord;
       bondOrderSum[b.b] = (bondOrderSum[b.b] || 0) + ord;
     });
+    const adj = {};
+    let molCx = 0, molCy = 0;
+    molState.atoms.forEach(function(a) { adj[a.id] = []; molCx += a.x; molCy += a.y; });
+    if (molState.atoms.length) { molCx /= molState.atoms.length; molCy /= molState.atoms.length; }
+    molState.bonds.forEach(function(b) {
+      if (adj[b.a] && adj[b.b]) {
+        const ord = typeof b.order === "number" ? b.order : 1;
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+      }
+    });
     const parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="' + minX.toFixed(1) + " " + minY.toFixed(1) + " " + w + " " + h + '">'];
     if (!isTransparent) parts.push('<rect x="' + minX.toFixed(1) + '" y="' + minY.toFixed(1) + '" width="' + w + '" height="' + h + '" fill="#ffffff"/>');
     molState.bonds.forEach(function(b) {
@@ -415,13 +426,25 @@
       const used = bondOrderSum[a.id] || 0, charge = a.charge || 0;
       const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
       if (a.element !== "C" || used <= 1 || molState.atoms.length === 1 || charge !== 0) {
-        let chgStr = "";
-        if (charge > 0) chgStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
-        if (charge < 0) chgStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
-        const lbl = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chgStr;
-        if (!isTransparent) parts.push('<circle cx="' + a.x.toFixed(1) + '" cy="' + a.y.toFixed(1) + '" r="13" fill="#ffffff"/>');
+        let labelSpec = null;
+      if (a.element !== "C" || used <= 1 || molState.atoms.length === 1 || charge !== 0) {
+        labelSpec = getAtomLabelParts(a, bondOrderSum, adj, atomMap);
+        const elemHalf = (labelSpec.elem.length * 4.8);
+        const approxW = Math.max(11, labelSpec.text.length * 8.4);
+        const drawX = labelSpec.reverse ? (a.x + elemHalf) : (a.x - elemHalf);
+        const boxLeft = labelSpec.reverse ? (drawX - approxW) : drawX;
+        const anchor = labelSpec.reverse ? "end" : "start";
+        if (!isTransparent) {
+          parts.push('<rect x="' + (boxLeft - 2.5).toFixed(1) + '" y="' + (a.y - 7.5).toFixed(1) + '" width="' + (approxW + 5).toFixed(1) + '" height="15" rx="4" fill="#ffffff"/>');
+        }
         const col = a.element === "C" ? "#0f172a" : (ATOM_COLORS[a.element] || "#dc2626");
-        parts.push('<text x="' + a.x.toFixed(1) + '" y="' + a.y.toFixed(1) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="' + col + '">' + lbl + "</text>");
+        parts.push('<text x="' + drawX.toFixed(1) + '" y="' + a.y.toFixed(1) + '" font-family="Inter,sans-serif" font-size="14" font-weight="700" text-anchor="' + anchor + '" dominant-baseline="central" fill="' + col + '">' + labelSpec.text + "</text>");
+      }
+      if ((a.lonePairs || 0) > 0) {
+        computeLonePairCoords(a, a.lonePairs, adj, atomMap, labelSpec, molCx, molCy).forEach(function(pt) {
+          parts.push('<circle cx="' + pt[0].toFixed(1) + '" cy="' + pt[1].toFixed(1) + '" r="1.65" fill="#b45309"/>');
+          parts.push('<circle cx="' + pt[2].toFixed(1) + '" cy="' + pt[3].toFixed(1) + '" r="1.65" fill="#b45309"/>');
+        });
       }
     });
     parts.push("</svg>");
@@ -1127,6 +1150,122 @@
     return inside;
   }
 
+  function getAtomLabelParts(a, bondOrderSum, adj, atomMap) {
+    const used = bondOrderSum[a.id] || 0;
+    const charge = a.charge || 0;
+    const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+    const hStr = impH > 0 ? ("H" + (impH > 1 ? toSubscriptStr(String(impH)) : "")) : "";
+    let chargeStr = "";
+    if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
+    if (charge < 0) chargeStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
+
+    const nbs = adj[a.id] || [];
+    let reverse = false;
+    if (nbs.length === 1 && (hStr || chargeStr)) {
+      const nb = atomMap[nbs[0].to];
+      if (nb) {
+        const dx = nb.x - a.x, dy = nb.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Bond enters from the right -> flip label so the heavy atom touches the bond
+        if (dx / len > 0.25) reverse = true;
+      }
+    }
+    return {
+      text: reverse ? (chargeStr + hStr + a.element) : (a.element + hStr + chargeStr),
+      elem: a.element,
+      hStr: hStr,
+      reverse: reverse
+    };
+  }
+
+  function normAngle(ang) {
+    let v = ang % (Math.PI * 2);
+    if (v < 0) v += Math.PI * 2;
+    return v;
+  }
+
+  function angDist(a, b) {
+    const d = Math.abs(normAngle(a) - normAngle(b));
+    return Math.min(d, Math.PI * 2 - d);
+  }
+
+  function computeLonePairCoords(a, lpCount, adj, atomMap, labelInfo, molCx, molCy) {
+    const lp = Math.min(4, lpCount || 0);
+    if (lp <= 0) return [];
+    const nbs = adj[a.id] || [];
+    const blocked = [];
+    nbs.forEach(function(e) {
+      const nb = atomMap[e.to];
+      if (nb) blocked.push(normAngle(Math.atan2(nb.y - a.y, nb.x - a.x)));
+    });
+    // Also discourage placing lone pairs directly on top of implicit H text (e.g. OH / HO)
+    if (labelInfo && labelInfo.hStr && nbs.length <= 1) {
+      blocked.push(labelInfo.reverse ? Math.PI : 0);
+    }
+
+    let angles = [];
+    const bondOnly = nbs.map(function(e) {
+      const nb = atomMap[e.to];
+      return nb ? normAngle(Math.atan2(nb.y - a.y, nb.x - a.x)) : 0;
+    }).sort(function(x, y) { return x - y; });
+
+    if (bondOnly.length === 0) {
+      angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI].slice(0, lp);
+    } else if (bondOnly.length === 1 && !(labelInfo && labelInfo.hStr)) {
+      const opp = normAngle(bondOnly[0] + Math.PI);
+      if (lp === 1) angles = [opp];
+      else if (lp === 2) angles = [opp - Math.PI * 55 / 180, opp + Math.PI * 55 / 180];
+      else if (lp === 3) angles = [opp - Math.PI / 2, opp, opp + Math.PI / 2];
+      else angles = [opp - Math.PI * 3 / 4, opp - Math.PI / 4, opp + Math.PI / 4, opp + Math.PI * 3 / 4];
+    } else {
+      const refAngles = (blocked.length ? blocked : bondOnly).slice().sort(function(x, y) { return x - y; });
+      const gaps = [];
+      for (let i = 0; i < refAngles.length; i++) {
+        const start = refAngles[i];
+        const end = (i === refAngles.length - 1) ? (refAngles[0] + Math.PI * 2) : refAngles[i + 1];
+        gaps.push({ start: start, span: end - start, mid: normAngle(start + (end - start) / 2) });
+      }
+      const outAng = (molCx !== undefined && molCy !== undefined)
+        ? normAngle(Math.atan2(a.y - molCy, a.x - molCx))
+        : null;
+      gaps.sort(function(g1, g2) {
+        if (Math.abs(g2.span - g1.span) > 0.14) return g2.span - g1.span;
+        if (outAng !== null) return angDist(g1.mid, outAng) - angDist(g2.mid, outAng);
+        return 0;
+      });
+      const best = gaps[0];
+      if (lp === 1) {
+        angles = [best.mid];
+      } else if (lp === 2 && best.span >= Math.PI * 0.72) {
+        angles = [best.start + best.span / 3, best.start + (2 * best.span) / 3];
+      } else {
+        const occupied = blocked.slice();
+        for (let k = 0; k < lp; k++) {
+          let bestA = 0, bestScore = -1;
+          for (let s = 0; s < 72; s++) {
+            const cand = (s * Math.PI * 2) / 72;
+            let minD = Infinity;
+            occupied.forEach(function(oa) { minD = Math.min(minD, angDist(cand, oa)); });
+            const tieBias = outAng !== null ? (0.04 * (Math.PI - angDist(cand, outAng))) : 0;
+            if (minD + tieBias > bestScore) { bestScore = minD + tieBias; bestA = cand; }
+          }
+          angles.push(bestA);
+          occupied.push(bestA);
+        }
+      }
+    }
+
+    const dist = 10.5;
+    const halfSep = 2.55;
+    return angles.map(function(ang) {
+      const cx = a.x + Math.cos(ang) * dist;
+      const cy = a.y + Math.sin(ang) * dist;
+      const tx = -Math.sin(ang) * halfSep;
+      const ty = Math.cos(ang) * halfSep;
+      return [cx + tx, cy + ty, cx - tx, cy - ty];
+    });
+  }
+
   function drawMolecule() {
     const canvas = document.getElementById("molCanvas");
     if (!canvas) return;
@@ -1155,6 +1294,17 @@
       const numOrder = typeof b.order === "number" ? b.order : 1;
       bondOrderSum[b.a] = (bondOrderSum[b.a] || 0) + numOrder;
       bondOrderSum[b.b] = (bondOrderSum[b.b] || 0) + numOrder;
+    });
+    const adj = {};
+    let molCx = 0, molCy = 0;
+    molState.atoms.forEach(function(a) { adj[a.id] = []; molCx += a.x; molCy += a.y; });
+    if (molState.atoms.length) { molCx /= molState.atoms.length; molCy /= molState.atoms.length; }
+    molState.bonds.forEach(function(b) {
+      if (adj[b.a] && adj[b.b]) {
+        const ord = typeof b.order === "number" ? b.order : 1;
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+      }
     });
 
     const strokeCol = ptState.darkMode ? "#e2e8f0" : "#1e293b";
@@ -1337,18 +1487,24 @@
         ctx.fill();
       }
 
+      let labelSpec = null;
       if (a.element !== "C" || isTerminalCarbon || molState.atoms.length === 1 || charge !== 0) {
-        let chargeStr = "";
-        if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
-        if (charge < 0) chargeStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
-        const label = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chargeStr;
+        labelSpec = getAtomLabelParts(a, bondOrderSum, adj, atomMap);
+        const fullW = ctx.measureText(labelSpec.text).width;
+        const elemW = ctx.measureText(labelSpec.elem).width;
+        const drawX = labelSpec.reverse ? (a.x + elemW / 2) : (a.x - elemW / 2);
+        const boxLeft = labelSpec.reverse ? (drawX - fullW) : drawX;
+
         ctx.fillStyle = ptState.darkMode ? "#0b1120" : "#f8fafc";
         ctx.beginPath();
-        ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+        if (ctx.roundRect) ctx.roundRect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15, 4);
+        else ctx.rect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15);
         ctx.fill();
 
+        ctx.textAlign = labelSpec.reverse ? "right" : "left";
         ctx.fillStyle = a.element === "C" ? (ptState.darkMode ? "#38bdf8" : "#0f172a") : (ATOM_COLORS[a.element] || "#dc2626");
-        ctx.fillText(label, a.x, a.y);
+        ctx.fillText(labelSpec.text, drawX, a.y);
+        ctx.textAlign = "center";
       } else {
         ctx.fillStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.22)" : "rgba(123, 17, 19, 0.14)";
         ctx.beginPath();
@@ -1364,16 +1520,11 @@
       const lp = a.lonePairs || 0;
       if (lp > 0) {
         ctx.fillStyle = ptState.darkMode ? "#fbbf24" : "#b45309";
-        const positions = [
-          [[-3, -16], [3, -16]],
-          [[16, -3], [16, 3]],
-          [[-3, 16], [3, 16]],
-          [[-16, -3], [-16, 3]]
-        ];
-        for (let p = 0; p < Math.min(4, lp); p++) {
-          ctx.beginPath(); ctx.arc(a.x + positions[p][0][0], a.y + positions[p][0][1], 1.8, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(a.x + positions[p][1][0], a.y + positions[p][1][1], 1.8, 0, Math.PI * 2); ctx.fill();
-        }
+        const pairs = computeLonePairCoords(a, lp, adj, atomMap, labelSpec, molCx, molCy);
+        pairs.forEach(function(pt) {
+          ctx.beginPath(); ctx.arc(pt[0], pt[1], 1.65, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(pt[2], pt[3], 1.65, 0, Math.PI * 2); ctx.fill();
+        });
       }
     });
 
@@ -1438,6 +1589,17 @@ function exportStructurePng(transparentArg) {
       const numOrder = typeof b.order === "number" ? b.order : 1;
       bondOrderSum[b.a] = (bondOrderSum[b.a] || 0) + numOrder;
       bondOrderSum[b.b] = (bondOrderSum[b.b] || 0) + numOrder;
+    });
+    const adj = {};
+    let molCx = 0, molCy = 0;
+    molState.atoms.forEach(function(a) { adj[a.id] = []; molCx += a.x; molCy += a.y; });
+    if (molState.atoms.length) { molCx /= molState.atoms.length; molCy /= molState.atoms.length; }
+    molState.bonds.forEach(function(b) {
+      if (adj[b.a] && adj[b.b]) {
+        const ord = typeof b.order === "number" ? b.order : 1;
+        adj[b.a].push({ to: b.b, order: ord });
+        adj[b.b].push({ to: b.a, order: ord });
+      }
     });
 
     ctx.strokeStyle = "#0f172a";
@@ -1564,43 +1726,44 @@ function exportStructurePng(transparentArg) {
       const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
       const isTerminalCarbon = a.element === "C" && used <= 1;
 
+      let labelSpec = null;
       if (a.element !== "C" || isTerminalCarbon || molState.atoms.length === 1 || charge !== 0) {
-        let chargeStr = "";
-        if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
-        if (charge < 0) chargeStr = (Math.abs(charge) > 1 ? toSuperscriptStr(String(Math.abs(charge))) : "") + "⁻";
-        const label = a.element + (impH > 0 ? "H" + (impH > 1 ? toSubscriptStr(String(impH)) : "") : "") + chargeStr;
+        labelSpec = getAtomLabelParts(a, bondOrderSum, adj, atomMap);
+        const fullW = ctx.measureText(labelSpec.text).width;
+        const elemW = ctx.measureText(labelSpec.elem).width;
+        const drawX = labelSpec.reverse ? (a.x + elemW / 2) : (a.x - elemW / 2);
+        const boxLeft = labelSpec.reverse ? (drawX - fullW) : drawX;
 
         if (isTransparent) {
           ctx.save();
           ctx.globalCompositeOperation = "destination-out";
           ctx.beginPath();
-          ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+          if (ctx.roundRect) ctx.roundRect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15, 4);
+          else ctx.rect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15);
           ctx.fill();
           ctx.restore();
         } else {
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(a.x, a.y, 13, 0, Math.PI * 2);
+          if (ctx.roundRect) ctx.roundRect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15, 4);
+          else ctx.rect(boxLeft - 2.5, a.y - 7.5, fullW + 5, 15);
           ctx.fill();
         }
 
+        ctx.textAlign = labelSpec.reverse ? "right" : "left";
         ctx.fillStyle = a.element === "C" ? "#0f172a" : (ATOM_COLORS[a.element] || "#dc2626");
-        ctx.fillText(label, a.x, a.y);
+        ctx.fillText(labelSpec.text, drawX, a.y);
+        ctx.textAlign = "center";
       }
 
       const lp = a.lonePairs || 0;
       if (lp > 0) {
         ctx.fillStyle = "#b45309";
-        const positions = [
-          [[-3, -16], [3, -16]],
-          [[16, -3], [16, 3]],
-          [[-3, 16], [3, 16]],
-          [[-16, -3], [-16, 3]]
-        ];
-        for (let p = 0; p < Math.min(4, lp); p++) {
-          ctx.beginPath(); ctx.arc(a.x + positions[p][0][0], a.y + positions[p][0][1], 1.8, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(a.x + positions[p][1][0], a.y + positions[p][1][1], 1.8, 0, Math.PI * 2); ctx.fill();
-        }
+        const pairs = computeLonePairCoords(a, lp, adj, atomMap, labelSpec, molCx, molCy);
+        pairs.forEach(function(pt) {
+          ctx.beginPath(); ctx.arc(pt[0], pt[1], 1.65, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(pt[2], pt[3], 1.65, 0, Math.PI * 2); ctx.fill();
+        });
       }
     });
 
