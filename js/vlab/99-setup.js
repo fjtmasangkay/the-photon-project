@@ -1507,6 +1507,8 @@
         if (vlabState.rafId) { cancelAnimationFrame(vlabState.rafId); vlabState.rafId = null; }
       } else if (isVLabAnimating() && document.getElementById("view-labs")?.classList.contains("active")) {
         startVLabLoop();
+      } else if (vlabState.active === "basics" && document.getElementById("view-labs")?.classList.contains("active")) {
+        if (typeof syncBasicsBalanceDriftTimer === "function") syncBasicsBalanceDriftTimer();
       }
     });
     
