@@ -218,7 +218,7 @@
         const isF = flagged.has(ln.id);
         const gradeCls = basicsState.graded ? (ln.bad ? " nb-bad-revealed" : (isF ? " nb-false" : "")) : "";
         return '<button type="button" class="basics-nb-line' + (isF ? " flagged" : "") + gradeCls + '" data-nb-line="' + ln.id + '">' +
-          '<span class="basics-nb-mark">' + (isF ? "✕" : "•") + "</span>" +
+          '<span class="basics-nb-mark">' + (isF ? bIcon("close") : "•") + "</span>" +
           "<span>" + escapeHtml(ln.text) + (basicsState.graded && ln.bad ? ('<br><small style="color:#dc2626;font-weight:700;">' + escapeHtml(ln.reason) + "</small>") : "") + "</span>" +
         "</button>";
       }).join("") +
@@ -450,7 +450,7 @@
             '<input type="file" id="basicsExamPhotoIn" accept="image/*" style="display:none;">' +
             '<button type="button" class="secondary-btn" id="basicsExamPhotoBtn">Choose Photo</button>' +
             (basicsState.examPhoto ? '<button type="button" class="btn-small" id="basicsExamPhotoClearBtn">Use Default Avatar</button>' : "") +
-            '<button type="button" class="primary-btn" id="basicsExamStartBtn">Start Exam →</button>' +
+            '<button type="button" class="primary-btn" id="basicsExamStartBtn">Start Exam ' + bIcon("arrowRight") + "</button>" +
           "</div>" +
         "</div>";
       onEl("basicsExamNameIn", "input", function(e) { basicsState.examName = e.target.value; });
@@ -477,10 +477,10 @@
         '<div class="basics-cert-card">' +
           '<div class="basics-avatar-wrap">' + avHtml + "</div>" +
           '<div style="font-size:1.15rem;font-weight:800;">' + escapeHtml(nameVal || "Lab Candidate") + "</div>" +
-          '<span class="lab-status-pill ' + (passed ? "ok" : "warn") + '"><span>' + right + "/" + basicsState.examQueue.length + " (" + pct + "%) — " + (passed ? "CLEARED ✓" : "NEEDS REVIEW") + "</span></span>" +
+          '<span class="lab-status-pill ' + (passed ? "ok" : "warn") + '"><span>' + right + "/" + basicsState.examQueue.length + " (" + pct + "%) — " + (passed ? ("CLEARED " + bIcon("check")) : "NEEDS REVIEW") + "</span></span>" +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
-            '<button type="button" class="primary-btn" id="basicsCertDlBtn">Download Certificate PNG</button>' +
-            '<button type="button" class="secondary-btn" id="basicsExamRetryBtn">Retake Exam</button>' +
+            '<button type="button" class="primary-btn" id="basicsCertDlBtn">' + bIcon("download") + " Download Certificate PNG</button>" +
+            '<button type="button" class="secondary-btn" id="basicsExamRetryBtn">' + bIcon("rotate") + " Retake Exam</button>" +
           "</div>" +
         "</div>";
       onEl("basicsCertDlBtn", "click", exportBasicsCertificatePng);
