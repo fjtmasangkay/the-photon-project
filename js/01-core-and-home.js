@@ -196,7 +196,8 @@ function onEl(id, event, fn) {
     alertTriangle: makeUiSvg('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
     pin: makeUiSvg('<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>'),
     target: makeUiSvg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
-    check: makeUiSvg('<polyline points="20 6 9 17 4 12"/>')
+    check: makeUiSvg('<polyline points="20 6 9 17 4 12"/>'),
+    plusMinus: makeUiSvg('<line x1="12" y1="4.5" x2="12" y2="13.5"/><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="7.5" y1="18.5" x2="16.5" y2="18.5"/>')
   };
 
   function upgradeStaticUiIcons() {
@@ -300,6 +301,10 @@ function onEl(id, event, fn) {
     if (chIcon) chIcon.innerHTML = UI_ICONS.target;
     const magBtn = document.getElementById("buretteMagBtn");
     if (magBtn) magBtn.innerHTML = UI_ICONS.search;
+    const nbPmBtn = document.getElementById("basicsNbPmBtn");
+    if (nbPmBtn) nbPmBtn.innerHTML = UI_ICONS.plusMinus;
+    const dropBtn = document.getElementById("basicsAddDropBtn");
+    if (dropBtn) dropBtn.innerHTML = UI_ICONS.plus + " Drop";
   }
   
   /* =====================================================================
@@ -921,12 +926,9 @@ function onEl(id, event, fn) {
       { title: "Titration: Complexometric (EDTA / pM / Hardness)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("titration", "complex"); } },
       { title: "Titration: Precipitation (Argentometry: Mohr, Volhard, Fajans)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("titration", "precip"); } },
       { title: "Titration: Redox (Permanganometry KMnO₄ & Starch Iodometry)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("titration", "redox"); } },
-      { title: "Basics: Glassware & Meniscus (Parallax & Sig Figs)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "glassware"); } },
-      { title: "Basics: Safety & Waste Disposal", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "safety"); } },
-      { title: "Basics: SDS Detective (GHS / MSDS)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "sds"); } },
-      { title: "Basics: Analytical Balance & Micropipette", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "equipment"); } },
-      { title: "Basics: Stats & QC (Dixon, Grubbs, Chauvenet, Bias & U)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "stats"); } },
-      { title: "Basics: Lab Notebook Red-Pen Editor", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "notebook"); } },
+      { title: "Basics: Glassware & Equipment (Burette, Pipettes, Balance, pH, Cuvette, Bunsen)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "equip"); } },
+      { title: "Basics: Lab Safety & Waste Handling (Hazards, Carboys, SDS / GHS)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "safety"); } },
+      { title: "Basics: Documentation & Reporting (Stats, QC & Lab Notebook)", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "docs"); } },
       { title: "Basics: Practical Exam & Certificate", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("basics", "exam"); } },
       { title: "UV-Vis Standard Curve & Linear Regression", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("beer"); } },
       { title: "Soil Fertility & Liming Lab", tag: "Virtual Labs", action: function() { switchView("labs"); activateVLab("soil"); } },
