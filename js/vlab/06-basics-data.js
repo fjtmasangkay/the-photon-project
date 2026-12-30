@@ -1,16 +1,15 @@
 "use strict";
 
-  const BASICS_STORAGE_KEY = "photon_basics_progress_v1";
+  const BASICS_STORAGE_KEY = "photon_basics_progress_v2";
+  const BASICS_LEGACY_KEYS = ["photon_basics_progress_v1"];
 
   const BASICS_MODULES = [
-    { key: "glassware", label: "Glassware",  title: "Glassware & Meniscus",  live: true,  clearTarget: 3 },
-    { key: "safety",    label: "Safety",     title: "Safety & Waste",        live: true,  clearTarget: 3 },
-    { key: "sds",       label: "SDS",        title: "SDS Detective",         live: true,  clearTarget: 3 },
-    { key: "equipment", label: "Equipment",  title: "Balance & Pipette",     live: true,  clearTarget: 3 },
-    { key: "stats",     label: "Stats",      title: "Stats & QC",            live: true,  clearTarget: 6 },
-    { key: "notebook",  label: "Notebook",   title: "Lab Notebook",          live: true,  clearTarget: 3 }
+    { key: "equip",  label: "Glassware & Equipment",     title: "Glassware & Equipment",       live: true, clearTarget: 7 },
+    { key: "safety", label: "Lab Safety & Waste",        title: "Lab Safety & Waste Handling", live: true, clearTarget: 7 },
+    { key: "docs",   label: "Documentation & Reporting", title: "Documentation & Reporting",   live: true, clearTarget: 7 }
   ];
 
+  const BASICS_TRANSFER_PIP_VOLS = [5, 10, 20, 25];
   const GLASSWARE_SPECS = [
     {
       kind: "burette",
@@ -79,6 +78,23 @@
       unit: "mL",
       hint: "This 100 mL cylinder reads upward with 1 mL ticks. Align at eye level and report 1 decimal place.",
       why: "Read the bottom of the concave meniscus at eye level and interpolate one uncertain digit (tenths) beyond the 1 mL scale."
+    },
+    {
+      kind: "mohr_pipette",
+      title: "Class A Mohr Pipette (10 mL, TD)",
+      readsDown: true,
+      min: 0,
+      max: 10,
+      minorStep: 0.1,
+      majorStep: 1.0,
+      halfStep: 0.5,
+      viewHalfSpan: 1.5,
+      decimals: 2,
+      tolExact: 0.03,
+      tolClose: 0.06,
+      unit: "mL",
+      hint: "Like a burette, Mohr pipettes read downward (0 mL at top). Read the bottom of the meniscus to 2 decimal places.",
+      why: "A 10 mL Mohr (graduated) pipette is calibrated To Deliver (TD) with 0.1 mL ticks reading downward, so report to ±0.01 mL."
     }
   ];
 
@@ -144,18 +160,6 @@
         { id: "contain",   text: "Dike the spill perimeter with absorbent/neutralizer" },
         { id: "neutral",   text: "Slowly add NaHCO₃ until fizzing stops" },
         { id: "dispose",   text: "Scoop residue into labeled waste bag & wipe bench" }
-      ]
-    },
-    {
-      id: "bunsen",
-      title: "Light & Operate a Bunsen Burner Safely",
-      prompt: "Tap the steps in order before striking a match or spark lighter.",
-      why: "Clearing flammables and confirming closed air holes prevent flash fires and dangerous strike-backs when igniting gas.",
-      steps: [
-        { id: "clear",     text: "Clear flammable solvents & tie back loose hair/sleeves" },
-        { id: "hose",      text: "Inspect hose, connect to gas tap & close air collar" },
-        { id: "ignite",    text: "Hold spark lighter beside rim, then open gas valve" },
-        { id: "adjust",    text: "Open air collar slowly for a crisp non-luminous blue cone" }
       ]
     }
   ];
@@ -256,6 +260,40 @@
         { num: "9",  title: "Physical & Chemical Props", body: "White crystalline solid, odorless. MP: 470 °C (decomposes) • Water solubility: 565 g/L at 20 °C • Density: 4.53 g/mL." },
         { num: "13", title: "Disposal Considerations",   body: "NEVER flush down sink! Collect aqueous filtrates in Aqueous Heavy Metals waste; solids as toxic lead hazardous waste." }
       ]
+    },
+    {
+      id: "h2so4",
+      name: "Sulfuric Acid (Conc., 95–98%)",
+      cas: "7664-93-9",
+      formula: "H₂SO₄",
+      pictograms: ["corrosion"],
+      sections: [
+        { num: "1",  title: "Identification",            body: "Product: Sulfuric Acid (ACS, 95–98%) • CAS: 7664-93-9 • Recommended use: Digestion, acidification, standard preparation." },
+        { num: "2",  title: "Hazard Identification",     body: "Signal word: DANGER. H290 May be corrosive to metals. H314 Causes severe skin burns & eye damage (Cat. 1A). Pictogram: Corrosion." },
+        { num: "4",  title: "First-Aid Measures",        body: "Skin/Eyes: Rinse immediately with copious running water for at least 15–30 minutes. Call emergency medical care immediately." },
+        { num: "6",  title: "Accidental Release",        body: "Evacuate immediate area if fuming. Dike and absorb with inert dry material; neutralize cautiously with soda ash / NaHCO₃ (exothermic)." },
+        { num: "7",  title: "Handling & Storage",        body: "Handle inside a fume hood. ALWAYS add acid slowly to water (never water to acid). Store upright in secondary acid-cabinet containment." },
+        { num: "8",  title: "Exposure Controls & PPE",   body: "PEL: 1 mg/m³ (TWA). Wear chemical splash goggles, face shield when pouring, acid apron, and thick nitrile/butyl gloves." },
+        { num: "9",  title: "Physical & Chemical Props", body: "Dense oily colorless liquid. BP: 337 °C (decomp.) • MP: 10 °C • Density: 1.84 g/mL at 20 °C • Miscible with water (highly exothermic)." },
+        { num: "13", title: "Disposal Considerations",   body: "Do NOT pour conc. acid down drains or into organic carboys. Collect in vented Corrosive Acid waste." }
+      ]
+    },
+    {
+      id: "naoh",
+      name: "Sodium Hydroxide (Pellets)",
+      cas: "1310-73-2",
+      formula: "NaOH",
+      pictograms: ["corrosion"],
+      sections: [
+        { num: "1",  title: "Identification",            body: "Product: Sodium Hydroxide (≥98% pellets) • CAS: 1310-73-2 • Recommended use: Primary titrant base, neutralization, saponification." },
+        { num: "2",  title: "Hazard Identification",     body: "Signal word: DANGER. H290 May be corrosive to metals. H314 Causes severe skin burns & eye damage (Cat. 1A). Pictogram: Corrosion." },
+        { num: "4",  title: "First-Aid Measures",        body: "Eyes/Skin: Flush immediately with water for at least 15–30 minutes (alkalis penetrate tissue deeply). Seek urgent medical attention." },
+        { num: "6",  title: "Accidental Release",        body: "Sweep dry pellets into a sealed container—avoid water mist (slippery & exothermic). Neutralize dilute residues with weak acid (e.g., citric)." },
+        { num: "7",  title: "Handling & Storage",        body: "Hygroscopic—keep tightly capped. Dissolve slowly in cold water with stirring (exothermic). Store separate from strong acids and aluminum." },
+        { num: "8",  title: "Exposure Controls & PPE",   body: "PEL: 2 mg/m³ (Ceiling). Wear chemical splash goggles, lab coat, and nitrile gloves; avoid breathing dust during weighing." },
+        { num: "9",  title: "Physical & Chemical Props", body: "White deliquescent pellets, odorless. MP: 318 °C • BP: 1388 °C • Water solubility: 1090 g/L at 20 °C • pH (1 M): 14.0." },
+        { num: "13", title: "Disposal Considerations",   body: "Segregate aqueous waste into the Corrosive Base carboy; never mix directly with concentrated mineral acids or halogenated organics." }
+      ]
     }
   ];
 
@@ -311,6 +349,32 @@
       unit: "g/L",
       hint: "Pb(NO₃)₂ carries three GHS diamonds in Section 2 (Oxidizer, Health Hazard, Environment); solubility is in Section 9.",
       why: "Lead(II) nitrate is an oxidizer, reproductive toxin, and severe aquatic hazard (Section 2), dissolving at 565 g/L (Section 9) — never pour down drains."
+    },
+    {
+      chemId: "h2so4",
+      prompt: "Before preparing 1 M H₂SO₄, verify its <strong>GHS pictogram</strong>, which SDS section specifies <strong>add acid to water</strong> handling, and its <strong>density (g/mL)</strong>.",
+      askPictograms: true,
+      targetPictograms: ["corrosion"],
+      askSection: "7",
+      askValueLabel: "Density at 20 °C (g/mL)",
+      targetValue: 1.84,
+      tol: 0.03,
+      unit: "g/mL",
+      hint: "Concentrated H₂SO₄ carries only ONE GHS diamond (Corrosion). Look in Section 7 for Handling & Storage and Section 9 for density.",
+      why: "H₂SO₄ is severely corrosive (Corrosion only in Sec. 2), requires adding acid to water (Sec. 7), and has a density of 1.84 g/mL (Sec. 9)."
+    },
+    {
+      chemId: "naoh",
+      prompt: "You are weighing dry NaOH pellets for a standard base. Identify its <strong>GHS pictogram</strong>, which section lists <strong>PPE &amp; PEL</strong>, and its <strong>water solubility (g/L)</strong>.",
+      askPictograms: true,
+      targetPictograms: ["corrosion"],
+      askSection: "8",
+      askValueLabel: "Solubility at 20 °C (g/L)",
+      targetValue: 1090,
+      tol: 25,
+      unit: "g/L",
+      hint: "Strong bases use the Corrosion diamond (Sec. 2). PPE/PEL is in Section 8 and solubility is in Section 9.",
+      why: "NaOH causes severe alkaline burns (Corrosion, Sec. 2), requires goggles/gloves and PEL ≤ 2 mg/m³ (Sec. 8), and dissolves at 1090 g/L at 20 °C (Sec. 9)."
     }
   ];
 
@@ -343,6 +407,13 @@
     { id: "blot1",  text: "Gently blot (never wipe!) bulb with lint-free tissue" },
     { id: "buf7",   text: "Immerse in pH 7.00 neutral buffer & calibrate offset" },
     { id: "rinse2", text: "Rinse & blot, then calibrate slope in pH 4.00 / 10.00 buffer" }
+  ];
+
+  const BASICS_BUNSEN_STEPS = [
+    { id: "clear",  text: "Clear flammable solvents & tie back loose hair/sleeves" },
+    { id: "collar", text: "Inspect hose, connect to gas tap & close air collar" },
+    { id: "ignite", text: "Hold spark lighter beside rim, then open gas valve" },
+    { id: "adjust", text: "Open air collar slowly for a crisp inner blue cone" }
   ];
 
 /* ================= STATS & QC + LAB NOTEBOOK DATA ================= */
@@ -420,6 +491,22 @@
         { id: "n5", text: "Recorded data later on a sticky note before copying here.", bad: true, reason: "Always record raw data directly and contemporaneously in the bound notebook." },
         { id: "n6", text: "Final % moisture: 11.23841%, U(k=2) = 0.18% (n = 3)", bad: true, reason: "Round U to 0.2% and match mean to tenths: 11.2 ± 0.2%." },
         { id: "n7", text: "Constant weight verified (Δm ≤ 0.0005 g between weighings).", bad: false }
+      ]
+    },
+    {
+      title: "UV-Vis Phosphate Calibration Curve (880 nm)",
+      prompt: "Tap the <strong>4 documentation errors</strong> on the notebook sheet, then type the properly rounded sample concentration.",
+      reportLabel: "Reported [PO₄³⁻] (mg/L, round to uncertainty)",
+      targetReport: "0.482 ± 0.008",
+      why: "Always record instrument settings & blanking, use permanent ink with single-line strike-throughs, include units on standards/results, and match reported decimals to the 1-sig-fig uncertainty (0.482 ± 0.008 mg/L).",
+      lines: [
+        { id: "u1", text: "2026-12-04  •  Analyst: M. Cruz  •  λ = 880 nm, b = 1.00 cm", bad: false },
+        { id: "u2", text: "Standards prepared: 0.00, 0.20, 0.40, 0.60, 0.80, 1.00 (no units logged)", bad: true, reason: "Missing concentration unit (mg/L or µM)!" },
+        { id: "u3", text: "Cuvette blank skipped — used tap water in frosted face direction.", bad: true, reason: "Always blank with reagent/DI matrix using the clear optical walls." },
+        { id: "u4", text: "Regression: A = 0.914·C + 0.003, R² = 0.9994 (n = 6 standards)", bad: false },
+        { id: "u5", text: "Unknown A = 0.443 (erased previous reading after re-running sample)", bad: true, reason: "Never erase raw entries — single-line strike-through + initials + reason." },
+        { id: "u6", text: "Sample [PO₄³⁻]: 0.48173 mg/L, U(k=2) = 0.0079 mg/L", bad: true, reason: "Round U to 0.008 mg/L and match mean to thousandths: 0.482 ± 0.008 mg/L." },
+        { id: "u7", text: "Check standard (0.50 mg/L) recovered 99.2% (within ±5% QC limit).", bad: false }
       ]
     }
   ];
