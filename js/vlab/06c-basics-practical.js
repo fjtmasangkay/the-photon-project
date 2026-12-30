@@ -247,16 +247,45 @@
   function loadExamItem(idx) {
     const item = basicsState.examQueue[idx];
     if (!item) { finishPracticalExam(); return; }
+    resetBasicsInputs();
     basicsState.examIdx = idx;
     basicsState.usedHint = false;
     basicsState.graded = false;
     basicsState.lastResult = null;
-    if (item.sub === "glassware") { basicsState.currentTask = item.task; basicsState.eyeOffset = randomEyeOffset(); basicsState.fillVal = 24; }
-    if (item.sub === "safety") { basicsState.safetyTask = item.task; basicsState.wasteSelectedId = null; basicsState.wastePlaced = {}; basicsState.wasteWrongIds = []; }
-    if (item.sub === "sds") { basicsState.sdsTask = item.task; basicsState.sdsOpenSecs = {}; basicsState.sdsSelectedPics = []; }
-    if (item.sub === "equipment") { basicsState.equipTask = item.task; basicsState.cuvClearFacing = false; basicsState.cuvWiped = false; basicsState.cuvZeroed = false; }
-    if (item.sub === "stats") { basicsState.statsTask = item.task; basicsState.statsDecision = ""; basicsState.statsErrPick = ""; }
-    if (item.sub === "notebook") { basicsState.nbTask = item.task; basicsState.nbFlagged = []; }
+    const btn = document.getElementById("basicsSubmitBtn");
+    if (btn) btn.textContent = "Submit Answer";
+    const skipBtn = document.getElementById("basicsNextBtn");
+    if (skipBtn) skipBtn.style.display = "none";
+
+    if (item.sub === "glassware") {
+      basicsState.currentTask = item.task;
+      basicsState.eyeOffset = randomEyeOffset();
+      basicsState.fillVal = 24;
+    } else if (item.sub === "safety") {
+      basicsState.safetyTask = item.task;
+      basicsState.safetyFoundIds = [];
+      basicsState.wasteSelectedId = null;
+      basicsState.wastePlaced = {};
+      basicsState.wasteWrongIds = [];
+      basicsState.seqOrder = [];
+      basicsState.seqSplashMsg = "";
+    } else if (item.sub === "sds") {
+      basicsState.sdsTask = item.task;
+      basicsState.sdsOpenSecs = {};
+      basicsState.sdsSelectedPics = [];
+    } else if (item.sub === "equipment") {
+      basicsState.equipTask = item.task;
+      basicsState.cuvClearFacing = false;
+      basicsState.cuvWiped = false;
+      basicsState.cuvZeroed = false;
+    } else if (item.sub === "stats") {
+      basicsState.statsTask = item.task;
+      basicsState.statsDecision = "";
+      basicsState.statsErrPick = "";
+    } else if (item.sub === "notebook") {
+      basicsState.nbTask = item.task;
+      basicsState.nbFlagged = [];
+    }
     renderBasicsLab();
   }
 
@@ -449,26 +478,40 @@
       const t = basicsState.statsTask;
       if (!t) return;
       if (t.type === "stats_desc") {
-        const m = parseFloat(document.getElementById("bStatMean")?.value);
-        const s = parseFloat(document.getElementById("bStatSd")?.value);
-        const r = parseFloat(document.getElementById("bStatRsd")?.value);
-        if (![m, s, r].every(Number.isFinite)) { showPhotonToast("Enter Mean, SD, and % RSD", true); return; }
-        const ok = Math.abs(m - t.mean) <= 0.03 && Math.abs(s - t.sd) <= Math.max(0.02, t.sd * 0.06) && Math.abs(r - t.rsd) <= Math.max(0.08, t.rsd * 0.06);
+        const m = parseCleanNumber(document.getElementById("bStatMean")?.value, false);
+        const s = parseCleanNumber(document.getElementById("bStatSd")?.value, false);
+        const r = parseCleanNumber(document.getElementById("bStatRsd")?.value, false);
+        if (![m, s, r].every(Number.isFinite)) {
+          showPhotonToast("Enter valid numbers for Mean, SD, and % RSD", true);
+          return;
+        }
+        const ok = Math.abs(m - t.mean) <= 0.03 &&
+          Math.abs(s - t.sd) <= Math.max(0.02, t.sd * 0.06) &&
+          Math.abs(r - t.rsd) <= Math.max(0.08, t.rsd * 0.06);
         awardBasicsAttempt("stats", ok, ok ? "Exact Stats ✓" : "Check Math", ok ? "ok" : "warn", "x̄ = <strong>" + t.mean.toFixed(3) + "</strong>, s = <strong>" + t.sd.toFixed(3) + "</strong>, %RSD = <strong>" + t.rsd.toFixed(2) + "%</strong>.", !ok);
       } else if (t.type === "stats_outlier") {
-        const eVal = parseFloat(document.getElementById("bStatExp")?.value);
-        if (!Number.isFinite(eVal) || !basicsState.statsDecision) { showPhotonToast("Enter " + t.sym + "_exp and pick Retain or Reject", true); return; }
+        const eVal = parseCleanNumber(document.getElementById("bStatExp")?.value, false);
+        if (!Number.isFinite(eVal) || !basicsState.statsDecision) {
+          showPhotonToast("Enter a valid number for " + t.sym + "_exp and pick Retain or Reject", true);
+          return;
+        }
         const decOk = (basicsState.statsDecision === "reject") === t.reject;
         const valOk = Math.abs(eVal - t.expVal) <= 0.03;
         awardBasicsAttempt("stats", decOk && valOk, (decOk && valOk) ? "Correct Call ✓" : "Re-check Test", (decOk && valOk) ? "ok" : "warn", t.why, !(decOk && valOk));
       } else if (t.type === "stats_error") {
-        if (!basicsState.statsErrPick) { showPhotonToast("Pick Gross, Systematic, or Random", true); return; }
+        if (!basicsState.statsErrPick) {
+          showPhotonToast("Pick Gross, Systematic, or Random", true);
+          return;
+        }
         const ok = basicsState.statsErrPick === t.answer;
         awardBasicsAttempt("stats", ok, ok ? "Correct Type ✓" : "Try Again", ok ? "ok" : "bad", t.why, !ok);
       } else {
-        const b = parseFloat(document.getElementById("bStatBias")?.value);
-        const u = parseFloat(document.getElementById("bStatU")?.value);
-        if (!Number.isFinite(b) || !Number.isFinite(u)) { showPhotonToast("Enter Relative Bias (%) and U(k=2)", true); return; }
+        const b = parseCleanNumber(document.getElementById("bStatBias")?.value, false);
+        const u = parseCleanNumber(document.getElementById("bStatU")?.value, true);
+        if (!Number.isFinite(b) || !Number.isFinite(u) || u < 0) {
+          showPhotonToast("Enter valid numbers for Relative Bias (%) and positive U(k=2)", true);
+          return;
+        }
         const ok = Math.abs(b - t.relBias) <= 0.15 && Math.abs(u - t.uExp) <= Math.max(0.04, t.uExp * 0.06);
         awardBasicsAttempt("stats", ok, ok ? "Exact Bias & U ✓" : "Re-check Bias / U", ok ? "ok" : "warn", t.why, !ok);
       }
@@ -477,13 +520,22 @@
     if (sub === "notebook") {
       const t = basicsState.nbTask;
       if (!t) return;
-      const rep = (document.getElementById("basicsNbReportInput")?.value || "").trim().replace(/\s+/g, "");
+      const rawRep = (document.getElementById("basicsNbReportInput")?.value || "").trim();
+      const normRep = rawRep.replace(/\s+/g, "").replace(/\+\/-/g, "±").replace(/(?:M|%)$/i, "");
       const badIds = t.lines.filter(function(l) { return l.bad; }).map(function(l) { return l.id; }).sort().join(",");
       const pickedIds = basicsState.nbFlagged.slice().sort().join(",");
       const flagsOk = badIds === pickedIds;
-      const repOk = t.altReports.some(function(a) { return rep.indexOf(a.replace(/\s+/g, "")) === 0; });
-      if (flagsOk && repOk) awardBasicsAttempt("notebook", true, "Notebook Cleared ✓", "ok", t.why, false);
-      else awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", (flagsOk ? "" : "Flag all 4 flawed lines (no false positives). ") + (repOk ? "" : "Format target: <strong>" + t.targetReport + "</strong>."), true);
+      const exactTarget = t.targetReport.replace(/\s+/g, "");
+      const repOk = normRep === exactTarget;
+      if (flagsOk && repOk) {
+        const inp = document.getElementById("basicsNbReportInput");
+        if (inp) inp.disabled = true;
+        awardBasicsAttempt("notebook", true, "Notebook Cleared ✓", "ok", t.why, false);
+      } else {
+        const msg = (flagsOk ? "" : "Flag all 4 flawed lines (no false positives). ") +
+          (repOk ? "" : "Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>.");
+        awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", msg, true);
+      }
     }
   }
 
