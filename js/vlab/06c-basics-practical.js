@@ -38,7 +38,7 @@
     }
     const shouldReject = Math.random() < 0.55;
     const dir = Math.random() < 0.5 ? 1 : -1;
-    let extra = shouldReject ? +(base + dir * (0.65 + Math.random() * 0.45)).toFixed(2) : +(base + dir * (0.14 + Math.random() * 0.07)).toFixed(2);
+    const extra = shouldReject ? +(base + dir * (0.65 + Math.random() * 0.45)).toFixed(2) : +(base + dir * (0.14 + Math.random() * 0.07)).toFixed(2);
     data.push(extra);
 
     const sus = pickSuspect(data);
@@ -61,7 +61,7 @@
       for (let i = 0; i < 4; i++) data.push(+(base + (Math.random() - 0.5) * 0.6).toFixed(2));
       const m = p4Mean(data), s = p4Sd(data), rsd = (s / Math.abs(m)) * 100;
       return {
-        type: "stats_desc", passNum: 1, title: "Pass 1/6: Mean, Sample SD & % RSD",
+        type: "stats_desc", passNum: 1, title: "Mean, Sample SD & % RSD",
         data: data, mean: m, sd: s, rsd: rsd,
         hint: "Use sample SD with (N − 1) in the denominator! % RSD = (s / mean) × 100%.",
         why: "Analytical replicates use sample SD (N−1 = 3 here), and % RSD normalizes precision relative to the mean."
@@ -70,7 +70,7 @@
     if (pass === 1 || pass === 2 || pass === 3) {
       const kind = pass === 1 ? "dixon" : (pass === 2 ? "grubbs" : "chauvenet");
       const ds = makeOutlierDataset(kind);
-      const lbl = kind === "dixon" ? "Pass 2/6: Dixon's Q-Test (95%)" : (kind === "grubbs" ? "Pass 3/6: Grubbs' Test (95%)" : "Pass 4/6: Chauvenet's Criterion");
+      const lbl = kind === "dixon" ? "Dixon's Q-Test (95%)" : (kind === "grubbs" ? "Grubbs' Test (95%)" : "Chauvenet's Criterion");
       const sym = kind === "dixon" ? "Q" : (kind === "grubbs" ? "G" : "d");
       const fHint = kind === "dixon"
         ? "Q = |x_suspect − x_nearest| / (x_max − x_min). Reject if Q_exp > Q_crit."
@@ -86,13 +86,12 @@
     if (pass === 4) {
       const sc = BASICS_ERROR_SCENARIOS[Math.floor(Math.random() * BASICS_ERROR_SCENARIOS.length)];
       return {
-        type: "stats_error", passNum: 5, title: "Pass 5/6: Error Classification",
+        type: "stats_error", passNum: 5, title: "Error Classification",
         scenario: sc.text, answer: sc.kind, pattern: sc.pattern,
         hint: "Constant offset in one direction = Systematic; symmetric scatter = Random; isolated blunder = Gross.",
         why: sc.why
       };
     }
-    // Pass 6: Relative Bias (%) & Expanded Uncertainty U (k = 2)
     const crm = +(50 + Math.random() * 50).toFixed(1);
     const n = 4 + Math.floor(Math.random() * 3);
     const biasPctTrue = (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 3.8);
@@ -103,7 +102,7 @@
     const uExp = 2 * uMean;
     const overlaps = Math.abs(xBar - crm) <= uExp;
     return {
-      type: "stats_bias_u", passNum: 6, title: "Pass 6/6: Relative Bias & Uncertainty",
+      type: "stats_bias_u", passNum: 6, title: "Relative Bias & Uncertainty",
       crm: crm, xBar: xBar, sd: sd, n: n, relBias: relBias, uMean: uMean, uExp: uExp, overlaps: overlaps,
       hint: "Rel. Bias (%) = ((x̄ − μ) / μ) × 100%. Expanded uncertainty U(k=2) = 2 × s / √N.",
       why: "Relative bias is " + (relBias >= 0 ? "+" : "") + relBias.toFixed(2) + "% and U(k=2) = ±" + uExp.toFixed(2) + " → " + (overlaps ? "overlaps CRM μ (statistically unbiased at 95%)." : "does NOT overlap CRM μ (significant systematic bias!).") + " (Using normal coverage factor k = 2; for small N, Student's t gives a wider interval.)"
@@ -111,6 +110,8 @@
   }
 
   function startNewStatsTask(forcedPass) {
+    stopBasicsEquipTimer();
+    basicsState.docsKind = "stats";
     basicsState.statsTask = generateStatsTask(forcedPass);
     basicsState.statsDecision = "";
     basicsState.statsErrPick = "";
@@ -189,12 +190,14 @@
       '<div class="basics-sub-label">CRM Verification (N = ' + t.n + ")</div>" +
       '<div class="mono" style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">CRM μ = ' + t.crm.toFixed(1) + " mg/L &nbsp;•&nbsp; x̄ = " + t.xBar.toFixed(2) + " mg/L &nbsp;•&nbsp; s = " + t.sd.toFixed(2) + " mg/L</div>" +
       buildBiasBarSvg(t) +
-       '<details class="basics-peek-box"><summary>Peek Formulas</summary><div class="mono" style="font-size:0.72rem;margin-top:6px;">Rel. Bias (%) = ((x̄ − μ)/μ)×100% &nbsp;•&nbsp; U(k=2) = 2·s / √N</div><div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Using normal coverage factor k = 2; for small N, Student\'s t gives a wider interval.</div></details>' +
+      '<details class="basics-peek-box"><summary>Peek Formulas</summary><div class="mono" style="font-size:0.72rem;margin-top:6px;">Rel. Bias (%) = ((x̄ − μ)/μ)×100% &nbsp;•&nbsp; U(k=2) = 2·s / √N</div><div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Using normal coverage factor k = 2; for small N, Student\'s t gives a wider interval.</div></details>' +
     "</div>";
   }
 
   /* ================= LAB NOTEBOOK RED-PEN EDITOR ================= */
   function startNewNotebookTask() {
+    stopBasicsEquipTimer();
+    basicsState.docsKind = "notebook";
     basicsState.nbSeq = (basicsState.nbSeq || 0) + 1;
     basicsState.nbTask = BASICS_NOTEBOOK_TEMPLATES[(basicsState.nbSeq - 1) % BASICS_NOTEBOOK_TEMPLATES.length];
     basicsState.nbFlagged = [];
@@ -222,42 +225,39 @@
     "</div>";
   }
 
-  /* ================= PRACTICAL EXAM (NAME, PHOTO, 8 MIXED TASKS, CERTIFICATE) ================= */
+  /* ================= PRACTICAL EXAM (8 MIXED TASKS ACROSS 3 PILLARS) ================= */
   function startPracticalExam() {
+    stopBasicsEquipTimer();
     basicsState.examActive = true;
     basicsState.examDone = false;
     basicsState.examIdx = 0;
     basicsState.examScores = [];
-    const safetyExamPool = [
-      { type: "waste_sort", title: "Waste Carboy Sorting", items: shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6), hint: "", why: "Segregate chlorinated solvents, heavy metals, acids, bases, and sharps." },
-      { type: "hazard_hunt", title: "Spot-the-Hazard Bench", hazards: shuffleArr(BASICS_HAZARDS).slice(0, 4), hint: "", why: "Identify unsafe conditions, open flammables, and unchained cylinders before starting." },
-      (function() {
-        const seq = BASICS_SAFETY_SEQS[Math.floor(Math.random() * BASICS_SAFETY_SEQS.length)];
-        return { type: "sequence", title: seq.title, seq: seq, shuffled: shuffleArr(seq.steps), hint: "", why: seq.why };
-      })()
-    ];
-    const equipExamPool = [
-      { type: "cuvette", title: "UV-Vis Cuvette Prep & Blanking", hint: "", why: "Clear walls face the beam, fingerprints wiped, and blank zeroed." },
-      (function() {
-        const targets = [0.2500, 0.3500, 0.5000, 0.7500];
-        return { type: "balance", title: "Analytical Balance (0.0001 g)", target: targets[Math.floor(Math.random() * targets.length)], hint: "", why: "Tare the boat, close draft-shield doors until stable, and record 4 decimal places." };
-      })(),
-      (function() {
-        const pick = BASICS_PIPETTE_TARGETS[Math.floor(Math.random() * BASICS_PIPETTE_TARGETS.length)];
-        return { type: "pipette", title: "Micropipette (" + pick.vol + " µL)", targetVol: pick.vol, bestPip: pick.best, shuffled: shuffleArr(BASICS_PIPETTE_SEQ.concat([{ id: "stop2_pre", text: "Press to the 2nd stop before immersing tip", trap: true }])), hint: "", why: "Select the smallest accurate pipette range and press only to the 1st stop before aspirating." };
-      })(),
-      { type: "ph_cal", title: "pH Meter Calibration", shuffled: shuffleArr(BASICS_PH_CAL_STEPS.concat([{ id: "wipe_dry", text: "Rub glass bulb dry vigorously with paper towel", trap: true }])), hint: "", why: "Rinse, blot gently without wiping, calibrate offset at pH 7.00, then calibrate slope." }
-    ];
-    const statPasses = shuffleArr([0, 1, 2, 3, 4, 5]).slice(0, 3);
+
+    const safetyKinds = ["waste_sort", "hazard_hunt", "sequence"];
+    const safetyPick = safetyKinds[Math.floor(Math.random() * safetyKinds.length)];
+    const safetyTaskObj = safetyPick === "waste_sort"
+      ? { type: "waste_sort", title: "Waste Carboy Sorting", items: shuffleArr(BASICS_WASTE_ITEMS).slice(0, 6), hint: "", why: "Segregate chlorinated solvents, heavy metals, acids, bases, and sharps." }
+      : (safetyPick === "hazard_hunt"
+        ? { type: "hazard_hunt", title: "Spot-the-Hazard Bench", hazards: shuffleArr(BASICS_HAZARDS).slice(0, 4), hint: "", why: "Identify unsafe conditions, open flammables, and unchained cylinders before starting." }
+        : (function() {
+            const seq = BASICS_SAFETY_SEQS[Math.floor(Math.random() * BASICS_SAFETY_SEQS.length)];
+            return { type: "sequence", title: seq.title, seq: seq, shuffled: shuffleArr(seq.steps), hint: "", why: seq.why };
+          })());
+
+    const eqPrimaryType = Math.random() < 0.5 ? "balance" : "pipette";
+    const eqSecondaryPool = ["ph_cal", "cuvette", "bunsen"];
+    const eqSecondaryType = eqSecondaryPool[Math.floor(Math.random() * eqSecondaryPool.length)];
+    const statPasses = shuffleArr([0, 1, 2, 3, 4, 5]).slice(0, 2);
+
     basicsState.examQueue = [
-      { sub: "glassware", task: generateGlasswareTask() },
-      { sub: "safety",    task: safetyExamPool[Math.floor(Math.random() * safetyExamPool.length)] },
-      { sub: "sds",       task: BASICS_SDS_TASKS[Math.floor(Math.random() * BASICS_SDS_TASKS.length)] },
-      { sub: "equipment", task: equipExamPool[Math.floor(Math.random() * equipExamPool.length)] },
-      { sub: "stats",     task: generateStatsTask(statPasses[0]) },
-      { sub: "stats",     task: generateStatsTask(statPasses[1]) },
-      { sub: "stats",     task: generateStatsTask(statPasses[2]) },
-      { sub: "notebook",  task: BASICS_NOTEBOOK_TEMPLATES[Math.floor(Math.random() * BASICS_NOTEBOOK_TEMPLATES.length)] }
+      { sub: "equip",  kind: "glassware",      task: generateGlasswareTask() },
+      { sub: "equip",  kind: eqPrimaryType,    task: makeEquipmentTask(eqPrimaryType) },
+      { sub: "equip",  kind: eqSecondaryType,  task: makeEquipmentTask(eqSecondaryType) },
+      { sub: "safety", kind: "safety",         task: safetyTaskObj },
+      { sub: "safety", kind: "sds",            task: BASICS_SDS_TASKS[Math.floor(Math.random() * BASICS_SDS_TASKS.length)] },
+      { sub: "docs",   kind: "stats",          task: generateStatsTask(statPasses[0]) },
+      { sub: "docs",   kind: "stats",          task: generateStatsTask(statPasses[1]) },
+      { sub: "docs",   kind: "notebook",       task: BASICS_NOTEBOOK_TEMPLATES[Math.floor(Math.random() * BASICS_NOTEBOOK_TEMPLATES.length)] }
     ];
     loadExamItem(0);
   }
@@ -265,6 +265,7 @@
   function loadExamItem(idx) {
     const item = basicsState.examQueue[idx];
     if (!item) { finishPracticalExam(); return; }
+    stopBasicsEquipTimer();
     resetBasicsInputs();
     basicsState.examIdx = idx;
     basicsState.usedHint = false;
@@ -275,11 +276,11 @@
     const skipBtn = document.getElementById("basicsNextBtn");
     if (skipBtn) skipBtn.style.display = "none";
 
-    if (item.sub === "glassware") {
+    if (item.kind === "glassware") {
       basicsState.currentTask = item.task;
       basicsState.eyeOffset = randomEyeOffset();
       basicsState.fillVal = 24;
-    } else if (item.sub === "safety") {
+    } else if (item.kind === "safety") {
       basicsState.safetyTask = item.task;
       basicsState.safetyFoundIds = [];
       basicsState.wasteSelectedId = null;
@@ -287,32 +288,17 @@
       basicsState.wasteWrongIds = [];
       basicsState.seqOrder = [];
       basicsState.seqSplashMsg = "";
-    } else if (item.sub === "sds") {
+    } else if (item.kind === "sds") {
       basicsState.sdsTask = item.task;
       basicsState.sdsOpenSecs = {};
       basicsState.sdsSelectedPics = [];
-    } else if (item.sub === "equipment") {
-      basicsState.equipTask = item.task;
-      basicsState.cuvClearFacing = false;
-      basicsState.cuvWiped = false;
-      basicsState.cuvZeroed = false;
-      basicsState.balHasBoat = false;
-      basicsState.balBoatMass = +(1.1500 + Math.random() * 0.3500).toFixed(4);
-      basicsState.balTared = false;
-      basicsState.balTareOffset = 0;
-      basicsState.balSampleMass = 0;
-      basicsState.balDoorClosed = false;
-      basicsState.pipSelected = item.task.bestPip === "p20" ? "p200" : "p20";
-      basicsState.pipDialVal = BASICS_PIPETTES[basicsState.pipSelected].min;
-      basicsState.pipOrder = [];
-      basicsState.pipWarnMsg = "";
-      basicsState.phOrder = [];
-      basicsState.phWarnMsg = "";
-    } else if (item.sub === "stats") {
+    } else if (item.sub === "equip") {
+      applyEquipmentTaskState(item.task);
+    } else if (item.kind === "stats") {
       basicsState.statsTask = item.task;
       basicsState.statsDecision = "";
       basicsState.statsErrPick = "";
-    } else if (item.sub === "notebook") {
+    } else if (item.kind === "notebook") {
       basicsState.nbTask = item.task;
       basicsState.nbFlagged = [];
     }
@@ -366,7 +352,7 @@
       ctx.fillText(right + "/" + total + " (" + pct + "%) — " + (passed ? "CLEARED" : "REVIEW"), 240, 340);
 
       ctx.fillStyle = "#64748b"; ctx.font = "500 13px Inter, sans-serif";
-      ctx.fillText("Modules: Glassware • Safety & Waste • SDS • Balance & Pipette • Stats & QC • Lab Notebook", 44, 464);
+      ctx.fillText("Modules: Glassware & Equipment • Lab Safety & Waste Handling • Documentation & Reporting", 44, 464);
 
       const a = document.createElement("a");
       a.download = "benzene-basics-clearance.png";
@@ -401,8 +387,8 @@
     }
   }
 
-  function renderP4Sub(sub, stage, promptEl, conceptT, conceptB) {
-    if (sub === "stats") {
+  function renderP4Sub(kind, stage, promptEl, conceptT, conceptB) {
+    if (kind === "stats") {
       if (!basicsState.statsTask) { startNewStatsTask(); return; }
       const t = basicsState.statsTask;
       if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + "</strong>";
@@ -425,7 +411,7 @@
       if (conceptB) conceptB.innerHTML = t.why;
       return;
     }
-    if (sub === "notebook") {
+    if (kind === "notebook") {
       if (!basicsState.nbTask) { startNewNotebookTask(); return; }
       const t = basicsState.nbTask;
       if (promptEl) promptEl.innerHTML = t.prompt;
@@ -458,7 +444,7 @@
         '<div class="basics-exam-setup">' +
           '<div class="basics-avatar-wrap">' + avHtml + "</div>" +
           '<div style="font-size:1.02rem;font-weight:800;">Lab Basics Practical Exam</div>' +
-          '<div style="font-size:0.78rem;color:var(--text-secondary);">8 randomized interactive tasks across all 6 Basics modules • Pass threshold: <strong>85%</strong></div>' +
+          '<div style="font-size:0.78rem;color:var(--text-secondary);">8 randomized interactive tasks across all 3 Basics modules • Pass threshold: <strong>85%</strong></div>' +
           '<div style="width:100%;max-width:300px;"><input type="text" id="basicsExamNameIn" class="input-box" placeholder="Enter your full name" value="' + escapeHtml(nameVal) + '"></div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">' +
             '<input type="file" id="basicsExamPhotoIn" accept="image/*" style="display:none;">' +
@@ -503,8 +489,8 @@
     }
   }
 
-  function gradeP4Sub(sub) {
-    if (sub === "stats") {
+  function gradeP4Sub(kind) {
+    if (kind === "stats") {
       const t = basicsState.statsTask;
       if (!t) return;
       if (t.type === "stats_desc") {
@@ -518,7 +504,7 @@
         const ok = Math.abs(m - t.mean) <= 0.03 &&
           Math.abs(s - t.sd) <= Math.max(0.02, t.sd * 0.06) &&
           Math.abs(r - t.rsd) <= Math.max(0.08, t.rsd * 0.06);
-        awardBasicsAttempt("stats", ok, ok ? "Exact Stats ✓" : "Check Math", ok ? "ok" : "warn", "x̄ = <strong>" + t.mean.toFixed(3) + "</strong>, s = <strong>" + t.sd.toFixed(3) + "</strong>, %RSD = <strong>" + t.rsd.toFixed(2) + "%</strong>.", !ok);
+        awardBasicsAttempt("docs", ok, ok ? "Exact Stats ✓" : "Check Math", ok ? "ok" : "warn", "x̄ = <strong>" + t.mean.toFixed(3) + "</strong>, s = <strong>" + t.sd.toFixed(3) + "</strong>, %RSD = <strong>" + t.rsd.toFixed(2) + "%</strong>.", !ok);
       } else if (t.type === "stats_outlier") {
         const eVal = parseCleanNumber(document.getElementById("bStatExp")?.value, false);
         if (!Number.isFinite(eVal) || !basicsState.statsDecision) {
@@ -527,14 +513,14 @@
         }
         const decOk = (basicsState.statsDecision === "reject") === t.reject;
         const valOk = Math.abs(eVal - t.expVal) <= 0.03;
-        awardBasicsAttempt("stats", decOk && valOk, (decOk && valOk) ? "Correct Call ✓" : "Re-check Test", (decOk && valOk) ? "ok" : "warn", t.why, !(decOk && valOk));
+        awardBasicsAttempt("docs", decOk && valOk, (decOk && valOk) ? "Correct Call ✓" : "Re-check Test", (decOk && valOk) ? "ok" : "warn", t.why, !(decOk && valOk));
       } else if (t.type === "stats_error") {
         if (!basicsState.statsErrPick) {
           showPhotonToast("Pick Gross, Systematic, or Random", true);
           return;
         }
         const ok = basicsState.statsErrPick === t.answer;
-        awardBasicsAttempt("stats", ok, ok ? "Correct Type ✓" : "Try Again", ok ? "ok" : "bad", t.why, !ok);
+        awardBasicsAttempt("docs", ok, ok ? "Correct Type ✓" : "Try Again", ok ? "ok" : "bad", t.why, !ok);
       } else {
         const b = parseCleanNumber(document.getElementById("bStatBias")?.value, false);
         const u = parseCleanNumber(document.getElementById("bStatU")?.value, true);
@@ -543,15 +529,14 @@
           return;
         }
         const ok = Math.abs(b - t.relBias) <= 0.15 && Math.abs(u - t.uExp) <= Math.max(0.04, t.uExp * 0.06);
-        awardBasicsAttempt("stats", ok, ok ? "Exact Bias & U ✓" : "Re-check Bias / U", ok ? "ok" : "warn", t.why, !ok);
+        awardBasicsAttempt("docs", ok, ok ? "Exact Bias & U ✓" : "Re-check Bias / U", ok ? "ok" : "warn", t.why, !ok);
       }
       return;
     }
-    if (sub === "notebook") {
+    if (kind === "notebook") {
       const t = basicsState.nbTask;
       if (!t) return;
       const rawRep = (document.getElementById("basicsNbReportInput")?.value || "").trim();
-      
       function normNbNum(s) {
         return s.replace(/^0+(?=\d)/, "").replace(/^\./, "0.");
       }
@@ -560,7 +545,7 @@
       }
       const normBase = rawRep
         .replace(/\s+/g, "")
-        .replace(/(?:M|%)$/i, "")
+        .replace(/(?:mg\/L|µM|uM|M|%)$/i, "")
         .replace(/(\d)(?:\+\/-|[–—-])(\d|\.)/g, "$1±$2");
       const normParts = normBase.split("±");
       const normRep = normParts.length === 2
@@ -585,7 +570,7 @@
       if (flagsOk && repOk) {
         const inp = document.getElementById("basicsNbReportInput");
         if (inp) inp.disabled = true;
-        awardBasicsAttempt("notebook", true, "Notebook Cleared ✓", "ok", t.why, false);
+        awardBasicsAttempt("docs", true, "Notebook Cleared ✓", "ok", t.why, false);
       } else {
         let flagMsg = "";
         if (!flagsOk) {
@@ -598,7 +583,7 @@
           : (sigFigOnlyOff
             ? ("Right value, extra trailing zero(s)! Match exact sig figs: <strong>" + escapeHtml(t.targetReport) + "</strong>.")
             : ("Format target with uncertainty: <strong>" + escapeHtml(t.targetReport) + "</strong>."));
-        awardBasicsAttempt("notebook", false, "Check Flags / Format", "warn", flagMsg + (repOk ? "" : fmtMsg), true);
+        awardBasicsAttempt("docs", false, "Check Flags / Format", "warn", flagMsg + (repOk ? "" : fmtMsg), true);
       }
     }
   }
