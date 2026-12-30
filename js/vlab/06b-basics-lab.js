@@ -26,6 +26,7 @@
     balHasBoat: false,
     balBoatMass: 1.2842,
     balTared: false,
+    balTareOffset: 0,
     balSampleMass: 0,
     balDoorClosed: false,
     pipSelected: "p200",
@@ -86,8 +87,64 @@
     return copy;
   }
 
+  function parseCleanNumber(raw, allowPlusMinus) {
+    let s = String(raw || "").trim();
+    if (!s) return NaN;
+    if (allowPlusMinus) s = s.replace(/^±\s*/, "");
+    s = s.replace(/\s*(?:mL|g\/L|g|°C|C|%|M|µL|uL)$/i, "").trim();
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)) return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function resetBasicsInputs() {
+    [
+      "basicsAnswerInput", "basicsSdsValInput", "basicsBalReadInput", "basicsNbReportInput",
+      "bStatMean", "bStatSd", "bStatRsd", "bStatExp", "bStatBias", "bStatU"
+    ].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) { el.value = ""; el.disabled = false; }
+    });
+    const secEl = document.getElementById("basicsSdsSecSelect");
+    if (secEl) secEl.value = "";
+  }
+
+  function renderExamProgressBarHtml() {
+    if (vlabState.basicsSub !== "exam" || !basicsState.examActive || basicsState.examDone) return "";
+    const total = basicsState.examQueue.length;
+    const cur = basicsState.examIdx;
+    let segs = "";
+    for (let i = 0; i < total; i++) {
+      let bg = "var(--border-color)";
+      if (i < basicsState.examScores.length) bg = basicsState.examScores[i] ? "#16a34a" : "#dc2626";
+      else if (i === cur) bg = "#d97706";
+      segs += '<div style="flex:1;height:6px;border-radius:99px;background:' + bg + ';transition:background 0.2s;"></div>';
+    }
+    return '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-secondary);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;font-weight:800;margin-bottom:6px;">' +
+        '<span>PRACTICAL EXAM • QUESTION ' + (cur + 1) + " OF " + total + "</span>" +
+        '<span class="mono" style="color:#b45309;">HINTS LOCKED</span>' +
+      "</div>" +
+      '<div style="display:flex;gap:4px;">' + segs + "</div>" +
+    "</div>";
+  }
+
   function awardBasicsAttempt(moduleKey, passed, badge, cls, detail, allowRetry) {
+    const isExam = vlabState.basicsSub === "exam" && basicsState.examActive && !basicsState.examDone;
+    if (isExam) {
+      basicsState.examScores[basicsState.examIdx] = Boolean(passed);
+      basicsState.graded = true;
+      const isLast = basicsState.examIdx >= basicsState.examQueue.length - 1;
+      const btn = document.getElementById("basicsSubmitBtn");
+      if (btn) btn.textContent = isLast ? "Finish Exam →" : "Next Question →";
+      const skipBtn = document.getElementById("basicsNextBtn");
+      if (skipBtn) skipBtn.style.display = "none";
+      basicsState.lastResult = { badge: passed ? "Recorded ✓" : "Missed ✕", cls: passed ? "ok" : "bad", detail: detail };
+      renderBasicsLab();
+      return;
+    }
     const p = basicsState.progress[moduleKey];
+    if (!p) return;
     const modMeta = BASICS_MODULES.find(function(m) { return m.key === moduleKey; }) || { title: moduleKey, clearTarget: 3 };
     p.attempts += 1;
     if (passed) {
@@ -103,6 +160,8 @@
       basicsState.graded = true;
       const btn = document.getElementById("basicsSubmitBtn");
       if (btn) btn.textContent = "Next Problem →";
+      const skipBtn = document.getElementById("basicsNextBtn");
+      if (skipBtn) skipBtn.style.display = "none";
     } else if (!basicsState.usedHint && cls === "bad" && !allowRetry) {
       p.streak = 0;
     }
@@ -182,16 +241,15 @@
     const W = 440, H = 290, tubeL = 138, tubeR = 232, tubeW = tubeR - tubeL;
     const topY = 24, botY = 266, plotH = botY - topY, centerY = topY + plotH * 0.50;
     const pxPerUnit = plotH / (spec.viewHalfSpan * 2);
-    const valToY = function(v) { return spec.readsDown ? centerY + (v - task.trueVal) * pxPerUnit : centerY - (v - task.trueVal) * pxPerUnit; };
-    const menY = valToY(task.trueVal), menRimY = menY - 12;
-    const eyeOff = basicsState.eyeOffset, isLevel = Math.abs(eyeOff) <= 0.14;
-    const eyeX = 352, eyeY = menY - eyeOff * 68, menMidX = (tubeL + tubeR) / 2;
-    const scaleProjY = menY + ((menY - eyeY) / (menMidX - eyeX)) * (tubeL - menMidX);
-    const sightCol = isLevel ? "#16a34a" : "#d97706";
+    const valToY = function(v) {
+      return spec.readsDown ? centerY + (v - task.trueVal) * pxPerUnit : centerY - (v - task.trueVal) * pxPerUnit;
+    };
+    const menY = valToY(task.trueVal);
+    const menRimY = menY - 5;
+    const menMidX = (tubeL + tubeR) / 2;
     const vMin = Math.max(spec.min, Math.floor((task.trueVal - spec.viewHalfSpan * 1.15) / spec.minorStep) * spec.minorStep);
     const vMax = Math.min(spec.max, Math.ceil((task.trueVal + spec.viewHalfSpan * 1.15) / spec.minorStep) * spec.minorStep);
     const nTicks = Math.round((vMax - vMin) / spec.minorStep);
-
     let ticks = "";
     for (let i = 0; i <= nTicks; i++) {
       const v = +(vMin + i * spec.minorStep).toFixed(4), y = valToY(v);
@@ -203,24 +261,25 @@
       if (isMajor) ticks += '<text x="' + (tubeL - 12) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + v.toFixed(0) + "</text>";
     }
     const dirArrow = spec.readsDown
-      ? '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">0 ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">50 ↓</text>'
-      : '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">0 ↓</text>';
-    const answerLine = basicsState.graded ? '<line x1="' + (tubeL - 6) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeR + 6) + '" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>' : "";
-
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="' + escapeHtml(spec.title) + ' meniscus reading">' +
+      ? '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↓</text>'
+      : '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↓</text>';
+    const answerLine = basicsState.graded
+      ? '<line x1="' + (tubeL - 6) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeR + 6) + '" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>'
+      : "";
+    return '<svg id="bScaleSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="' + escapeHtml(spec.title) + ' meniscus reading">' +
       '<defs><clipPath id="bGlassClip"><rect x="' + (tubeL + 1) + '" y="' + topY + '" width="' + (tubeW - 2) + '" height="' + plotH + '"/></clipPath></defs>' +
       '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' + dirArrow +
       '<g clip-path="url(#bGlassClip)">' +
-        '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 12).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + ' L' + tubeR + ',' + botY + ' L' + tubeL + ',' + botY + ' Z" fill="' + liqFill + '"/>' +
-        '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 12).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + '" fill="none" stroke="' + liqEdge + '" stroke-width="2.4"/>' +
+        '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 5).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + ' L' + tubeR + ',' + botY + ' L' + tubeL + ',' + botY + ' Z" fill="' + liqFill + '"/>' +
+        '<path d="M' + tubeL + ',' + menRimY.toFixed(1) + ' Q' + menMidX + ',' + (menY + 5).toFixed(1) + ' ' + tubeR + ',' + menRimY.toFixed(1) + '" fill="none" stroke="' + liqEdge + '" stroke-width="2.2"/>' +
         '<line x1="' + (tubeR - 12) + '" y1="' + (topY + 10) + '" x2="' + (tubeR - 12) + '" y2="' + (botY - 10) + '" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>' +
       "</g>" +
       '<rect x="' + tubeL + '" y="' + topY + '" width="' + tubeW + '" height="' + plotH + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.4"/>' +
       ticks + answerLine +
-      '<line x1="' + eyeX + '" y1="' + eyeY.toFixed(1) + '" x2="' + tubeL + '" y2="' + scaleProjY.toFixed(1) + '" stroke="' + sightCol + '" stroke-width="1.8" stroke-dasharray="5,4"/>' +
-      '<circle cx="' + tubeL + '" cy="' + scaleProjY.toFixed(1) + '" r="3.6" fill="' + sightCol + '"/>' +
-      '<g transform="translate(' + eyeX + ',' + eyeY.toFixed(1) + ')"><path d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="' + sightCol + '" stroke-width="2"/><circle cx="-2" cy="0" r="4" fill="' + sightCol + '"/></g>' +
-      '<text x="' + eyeX + '" y="' + (eyeY + 22).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + sightCol + '">' + (isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Too High ⚠" : "Too Low ⚠")) + "</text>" +
+      '<line id="bScaleSightLine" x1="352" y1="' + menY.toFixed(1) + '" x2="' + tubeL + '" y2="' + menY.toFixed(1) + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
+      '<circle id="bScaleSightDot" cx="' + tubeL + '" cy="' + menY.toFixed(1) + '" r="3.6" fill="#d97706"/>' +
+      '<g id="bScaleEyeGroup" transform="translate(352,' + menY.toFixed(1) + ')"><path id="bScaleEyePath" d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="#d97706" stroke-width="2"/><circle id="bScaleEyePupil" cx="-2" cy="0" r="4" fill="#d97706"/></g>' +
+      '<text id="bScaleEyeText" x="352" y="' + (menY + 22).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Too High ⚠</text>' +
     "</svg>";
   }
 
@@ -230,28 +289,89 @@
     const glassStroke = dark ? "#cbd5e1" : "#334155";
     const liqFill = dark ? "rgba(56, 189, 248, 0.42)" : "rgba(56, 189, 248, 0.50)";
     const liqEdge = "rgba(14, 165, 233, 0.96)";
+    const ringCol = dark ? "#38bdf8" : "#0284c7";
     const W = 440, H = 290, neckL = 170, neckR = 230, midX = 200, lineY = 128;
-    const menBottomY = lineY + (50 - basicsState.fillVal) * 2.15, menRimY = menBottomY - 11;
-    const eyeOff = basicsState.eyeOffset, isLevel = Math.abs(eyeOff) <= 0.14;
-    const eyeX = 342, eyeY = lineY - eyeOff * 62, sightCol = isLevel ? "#16a34a" : "#d97706";
-
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="Volumetric flask calibration line">' +
+    return '<svg id="bFlaskSvg" data-seq="' + basicsState.taskSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" viewBox="0 0 ' + W + ' ' + H + '" class="basics-svg" role="img" aria-label="Volumetric flask calibration line">' +
       '<defs><clipPath id="bFlaskNeckClip"><path d="M171,22 L229,22 L229,185 C229,205 268,225 276,262 L124,262 C132,225 171,205 171,185 Z"/></clipPath></defs>' +
       '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bg + '" rx="8"/>' +
       '<g clip-path="url(#bFlaskNeckClip)">' +
-        '<path d="M168,' + menRimY.toFixed(1) + ' Q' + midX + ',' + (menBottomY + 11).toFixed(1) + ' 232,' + menRimY.toFixed(1) + ' L280,265 L120,265 Z" fill="' + liqFill + '"/>' +
-        '<path d="M168,' + menRimY.toFixed(1) + ' Q' + midX + ',' + (menBottomY + 11).toFixed(1) + ' 232,' + menRimY.toFixed(1) + '" fill="none" stroke="' + liqEdge + '" stroke-width="2.4"/>' +
+        '<path id="bFlaskLiqBody" d="" fill="' + liqFill + '"/>' +
+        '<path id="bFlaskLiqEdge" d="" fill="none" stroke="' + liqEdge + '" stroke-width="2.2"/>' +
         '<line x1="219" y1="30" x2="219" y2="178" stroke="#ffffff" stroke-width="3.5" opacity="0.22" stroke-linecap="round"/>' +
       "</g>" +
       '<path d="M164,18 L170,26 L170,185 C170,205 131,226 123,262 Q122,272 136,272 L264,272 Q278,272 277,262 C269,226 230,205 230,185 L230,26 L236,18" fill="none" stroke="' + glassStroke + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-      '<line x1="' + (neckL - 6) + '" y1="' + lineY + '" x2="' + (neckR + 6) + '" y2="' + lineY + '" stroke="#dc2626" stroke-width="2.2"/>' +
-      '<text x="' + (neckL - 14) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="#dc2626">Etched Line</text>' +
+      '<line x1="' + (neckL - 6) + '" y1="' + lineY + '" x2="' + (neckR + 6) + '" y2="' + lineY + '" stroke="' + ringCol + '" stroke-width="2.2"/>' +
+      '<text x="' + (neckL - 14) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="' + ringCol + '">Etched Line</text>' +
       '<text x="' + midX + '" y="246" text-anchor="middle" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
       '<text x="' + midX + '" y="261" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" opacity="0.8">TC 20 °C • Class A</text>' +
-      '<line x1="' + eyeX + '" y1="' + eyeY.toFixed(1) + '" x2="' + neckL + '" y2="' + lineY + '" stroke="' + sightCol + '" stroke-width="1.8" stroke-dasharray="5,4"/>' +
-      '<g transform="translate(' + eyeX + ',' + eyeY.toFixed(1) + ')"><path d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="' + sightCol + '" stroke-width="2"/><circle cx="-2" cy="0" r="4" fill="' + sightCol + '"/></g>' +
-      '<text x="' + eyeX + '" y="' + (eyeY + 22).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + sightCol + '">' + (isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Too High ⚠" : "Too Low ⚠")) + "</text>" +
+      '<line id="bFlaskSightLine" x1="342" y1="' + lineY + '" x2="' + neckL + '" y2="' + lineY + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
+      '<g id="bFlaskEyeGroup" transform="translate(342,' + lineY + ')"><path id="bFlaskEyePath" d="M-15,0 Q0,-10 15,0 Q0,10 -15,0 Z" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="#d97706" stroke-width="2"/><circle id="bFlaskEyePupil" cx="-2" cy="0" r="4" fill="#d97706"/></g>' +
+      '<text id="bFlaskEyeText" x="342" y="' + (lineY + 22) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Too High ⚠</text>' +
     "</svg>";
+  }
+
+  function syncGlasswareDom() {
+    const task = basicsState.currentTask;
+    if (!task) return;
+    const eyeOff = basicsState.eyeOffset;
+    const isLevel = Math.abs(eyeOff) <= 0.14;
+    const sightCol = isLevel ? "#16a34a" : "#d97706";
+    const statusTxt = isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Too High ⚠" : "Too Low ⚠");
+    const eyeEl = document.getElementById("basicsEyeSlider");
+    const eyeLbl = document.getElementById("basicsEyeLabel");
+    const inlineEye = document.getElementById("basicsEyeInline");
+    const inlineLbl = document.getElementById("basicsEyeInlineStatus");
+    const fillSl = document.getElementById("basicsFillSlider");
+    if (eyeEl && eyeEl.value !== String(eyeOff)) eyeEl.value = String(eyeOff);
+    if (inlineEye && inlineEye.value !== String(eyeOff)) inlineEye.value = String(eyeOff);
+    if (fillSl && task.type === "flask_fill") fillSl.value = String(basicsState.fillVal.toFixed(1));
+    if (eyeLbl) {
+      eyeLbl.textContent = isLevel ? "Eye Level ✓" : (eyeOff > 0 ? "Above Eye Level" : "Below Eye Level");
+      eyeLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
+    }
+    if (inlineLbl) {
+      inlineLbl.textContent = isLevel ? "Level ✓" : (eyeOff > 0 ? "Too High" : "Too Low");
+      inlineLbl.style.color = isLevel ? "var(--brand-green)" : "#b45309";
+    }
+    if (task.type === "flask_fill") {
+      const lineY = 128, midX = 200, eyeX = 342;
+      const menBottomY = lineY + (50 - basicsState.fillVal) * 2.15;
+      const menRimY = menBottomY - 5;
+      const eyeY = lineY - eyeOff * 62;
+      const body = document.getElementById("bFlaskLiqBody");
+      const edge = document.getElementById("bFlaskLiqEdge");
+      const sLine = document.getElementById("bFlaskSightLine");
+      const eGrp = document.getElementById("bFlaskEyeGroup");
+      const ePath = document.getElementById("bFlaskEyePath");
+      const ePup = document.getElementById("bFlaskEyePupil");
+      const eTxt = document.getElementById("bFlaskEyeText");
+      if (body) body.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1) + " L280,265 L120,265 Z");
+      if (edge) edge.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1));
+      if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
+      if (eGrp) eGrp.setAttribute("transform", "translate(" + eyeX + "," + eyeY.toFixed(1) + ")");
+      if (ePath) ePath.setAttribute("stroke", sightCol);
+      if (ePup) ePup.setAttribute("fill", sightCol);
+      if (eTxt) { eTxt.setAttribute("y", (eyeY + 22).toFixed(1)); eTxt.setAttribute("fill", sightCol); eTxt.textContent = statusTxt; }
+    } else {
+      const spec = task.spec;
+      const tubeL = 138, topY = 24, botY = 266;
+      const centerY = topY + (botY - topY) * 0.50;
+      const menY = centerY;
+      const eyeX = 352, eyeY = menY - eyeOff * 68, menMidX = (tubeL + 232) / 2;
+      const scaleProjY = menY + ((menY - eyeY) / (menMidX - eyeX)) * (tubeL - menMidX);
+      const sLine = document.getElementById("bScaleSightLine");
+      const sDot = document.getElementById("bScaleSightDot");
+      const eGrp = document.getElementById("bScaleEyeGroup");
+      const ePath = document.getElementById("bScaleEyePath");
+      const ePup = document.getElementById("bScaleEyePupil");
+      const eTxt = document.getElementById("bScaleEyeText");
+      if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("y2", scaleProjY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
+      if (sDot) { sDot.setAttribute("cy", scaleProjY.toFixed(1)); sDot.setAttribute("fill", sightCol); }
+      if (eGrp) eGrp.setAttribute("transform", "translate(" + eyeX + "," + eyeY.toFixed(1) + ")");
+      if (ePath) ePath.setAttribute("stroke", sightCol);
+      if (ePup) ePup.setAttribute("fill", sightCol);
+      if (eTxt) { eTxt.setAttribute("y", (eyeY + 22).toFixed(1)); eTxt.setAttribute("fill", sightCol); eTxt.textContent = statusTxt; }
+    }
   }
 
   /* ================= PHASE 2A: SAFETY & WASTE DISPOSAL ================= */
@@ -294,12 +414,15 @@
 
     function markRing(cx, cy, r, id) {
       if (!found.has(id)) return "";
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="rgba(22,163,74,0.18)" stroke="#16a34a" stroke-width="2.5"/><text x="' + (cx + r * 0.7) + '" y="' + (cy - r * 0.65) + '" font-size="13" font-weight="800" fill="#16a34a">✓</text>';
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="rgba(22,163,74,0.18)" stroke="#16a34a" stroke-width="2.5" pointer-events="none"/>' +
+        '<text x="' + (cx + r * 0.7) + '" y="' + (cy - r * 0.65) + '" font-size="13" font-weight="800" fill="#16a34a" pointer-events="none">✓</text>';
     }
-
-    // Fume hood (left): sash high = hazard, sash low = safe
+    function hitPad(x, y, w, h) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent" style="cursor:pointer;"/>';
+    }
     const hoodSashY = active.has("hood_sash") ? 58 : 138;
-    const hood = '<g class="basics-hit" data-haz="' + (active.has("hood_sash") ? "hood_sash" : "safe") + '" tabindex="0" role="button" aria-label="Fume hood">' +
+    const hood = '<g class="basics-hit" data-haz="' + (active.has("hood_sash") ? "hood_sash" : "safe") + '" tabindex="0" role="button" aria-label="Fume hood" style="cursor:pointer;">' +
+      hitPad(16, 30, 136, 156) +
       '<rect x="20" y="34" width="128" height="148" rx="4" fill="' + (dark ? "#1e293b" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="2"/>' +
       '<rect x="30" y="46" width="108" height="126" fill="' + (dark ? "#0b1120" : "#f8fafc") + '"/>' +
       '<line x1="28" y1="126" x2="140" y2="126" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3"/>' +
@@ -307,10 +430,9 @@
       '<rect x="30" y="' + hoodSashY + '" width="108" height="10" fill="rgba(56,189,248,0.45)" stroke="#0284c7" stroke-width="1.4"/>' +
       markRing(84, hoodSashY + 5, 34, "hood_sash") +
     "</g>";
-
-    // Bunsen burner + open acetone (hazard) vs capped bottle (safe)
     const flames = active.has("solvent_flame")
-      ? '<g class="basics-hit" data-haz="solvent_flame" tabindex="0" role="button" aria-label="Bunsen burner next to open solvent">' +
+      ? '<g class="basics-hit" data-haz="solvent_flame" tabindex="0" role="button" aria-label="Bunsen burner next to open solvent" style="cursor:pointer;">' +
+          hitPad(160, 112, 76, 76) +
           '<rect x="174" y="156" width="18" height="26" fill="#475569"/><rect x="166" y="178" width="34" height="6" rx="2" fill="#334155"/>' +
           '<path d="M183,156 Q173,134 183,118 Q193,134 183,156 Z" fill="#f97316"/><path d="M183,156 Q177,140 183,130 Q189,140 183,156 Z" fill="#38bdf8"/>' +
           '<rect x="206" y="142" width="24" height="40" rx="3" fill="rgba(250,204,21,0.55)" stroke="' + fg + '" stroke-width="1.6"/>' +
@@ -318,36 +440,35 @@
           '<path d="M214,138 Q211,130 216,125 M222,138 Q225,130 220,125" stroke="#d97706" stroke-width="1.2" fill="none"/>' +
           markRing(202, 152, 34, "solvent_flame") +
         "</g>"
-      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Capped ethanol bottle">' +
+      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Capped ethanol bottle" style="cursor:pointer;">' +
+          hitPad(172, 130, 48, 56) +
           '<rect x="184" y="144" width="24" height="38" rx="3" fill="rgba(56,189,248,0.4)" stroke="' + fg + '" stroke-width="1.6"/>' +
           '<rect x="188" y="137" width="16" height="7" rx="2" fill="#16a34a"/>' +
           '<text x="196" y="166" text-anchor="middle" font-size="6" font-weight="800" fill="' + fg + '">EtOH</text>' +
         "</g>";
-
-    // Unlabeled beaker
     const beaker = active.has("unlabeled")
-      ? '<g class="basics-hit" data-haz="unlabeled" tabindex="0" role="button" aria-label="Unlabeled beaker">' +
+      ? '<g class="basics-hit" data-haz="unlabeled" tabindex="0" role="button" aria-label="Unlabeled beaker" style="cursor:pointer;">' +
+          hitPad(240, 138, 48, 48) +
           '<rect x="248" y="146" width="32" height="36" rx="2" fill="rgba(250,204,21,0.48)" stroke="' + fg + '" stroke-width="1.8"/>' +
           '<text x="264" y="169" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">?</text>' +
           markRing(264, 164, 24, "unlabeled") +
         "</g>"
-      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Labeled DI water beaker">' +
+      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Labeled DI water beaker" style="cursor:pointer;">' +
+          hitPad(240, 138, 48, 48) +
           '<rect x="248" y="146" width="32" height="36" rx="2" fill="rgba(56,189,248,0.35)" stroke="' + fg + '" stroke-width="1.8"/>' +
           '<text x="264" y="168" text-anchor="middle" font-size="7.5" font-weight="800" fill="' + fg + '">H₂O</text>' +
         "</g>";
-
-    // Cracked flask
     const flask = active.has("cracked_flask")
-      ? '<g class="basics-hit" data-haz="cracked_flask" tabindex="0" role="button" aria-label="Cracked Erlenmeyer flask">' +
+      ? '<g class="basics-hit" data-haz="cracked_flask" tabindex="0" role="button" aria-label="Cracked Erlenmeyer flask" style="cursor:pointer;">' +
+          hitPad(288, 132, 46, 54) +
           '<path d="M306,136 L316,136 L326,182 L296,182 Z" fill="rgba(148,163,184,0.35)" stroke="' + fg + '" stroke-width="1.8"/>' +
           '<polyline points="309,149 314,158 307,165 316,176" fill="none" stroke="#dc2626" stroke-width="1.8"/>' +
           markRing(311, 161, 25, "cracked_flask") +
         "</g>"
       : "";
-
-    // Coffee cup (food & drink)
     const cup = active.has("food_drink")
-      ? '<g class="basics-hit" data-haz="food_drink" tabindex="0" role="button" aria-label="Coffee cup on lab bench">' +
+      ? '<g class="basics-hit" data-haz="food_drink" tabindex="0" role="button" aria-label="Coffee cup on lab bench" style="cursor:pointer;">' +
+          hitPad(334, 140, 46, 46) +
           '<rect x="342" y="152" width="22" height="30" rx="2" fill="#ffffff" stroke="#78350f" stroke-width="1.8"/>' +
           '<rect x="340" y="148" width="26" height="5" rx="2" fill="#78350f"/>' +
           '<path d="M364,158 Q372,162 364,170" fill="none" stroke="#78350f" stroke-width="2"/>' +
@@ -355,10 +476,9 @@
           markRing(353, 165, 22, "food_drink") +
         "</g>"
       : "";
-
-    // Uncapped fuming acid
     const acid = active.has("open_acid")
-      ? '<g class="basics-hit" data-haz="open_acid" tabindex="0" role="button" aria-label="Uncapped fuming acid bottle">' +
+      ? '<g class="basics-hit" data-haz="open_acid" tabindex="0" role="button" aria-label="Uncapped fuming acid bottle" style="cursor:pointer;">' +
+          hitPad(142, 178, 66, 62) +
           '<rect x="150" y="196" width="24" height="36" rx="3" fill="rgba(220,38,38,0.45)" stroke="#991b1b" stroke-width="1.6"/>' +
           '<text x="162" y="218" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">HCl</text>' +
           '<ellipse cx="188" cy="232" rx="14" ry="4" fill="rgba(220,38,38,0.55)"/>' +
@@ -366,33 +486,36 @@
           markRing(166, 214, 27, "open_acid") +
         "</g>"
       : "";
-
-    // Gas cylinder (right side): tilted/unsecured = hazard, chained upright = safe
     const cyl = active.has("unsecured_cyl")
-      ? '<g class="basics-hit" data-haz="unsecured_cyl" tabindex="0" role="button" aria-label="Unsecured tilted gas cylinder">' +
-          '<g transform="rotate(14, 412, 230)"><rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/>' +
-          '<rect x="406" y="88" width="12" height="16" fill="#475569"/><text x="412" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text></g>' +
+      ? '<g class="basics-hit" data-haz="unsecured_cyl" tabindex="0" role="button" aria-label="Unsecured tilted gas cylinder" style="cursor:pointer;">' +
+          hitPad(380, 84, 68, 156) +
+          '<g transform="rotate(14, 412, 230)"><rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/><rect x="406" y="88" width="12" height="16" fill="#475569"/><text x="412" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text></g>' +
           markRing(406, 152, 34, "unsecured_cyl") +
         "</g>"
-      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Chained gas cylinder">' +
-          '<rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/>' +
-          '<rect x="406" y="88" width="12" height="16" fill="#475569"/>' +
-          '<line x1="390" y1="145" x2="434" y2="145" stroke="#16a34a" stroke-width="4" stroke-dasharray="6,3"/>' +
-          '<text x="412" y="172" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text>' +
+      : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Chained gas cylinder" style="cursor:pointer;">' +
+          hitPad(386, 84, 54, 156) +
+          '<rect x="396" y="102" width="32" height="132" rx="12" fill="#0284c7" stroke="' + fg + '" stroke-width="2"/><rect x="406" y="88" width="12" height="16" fill="#475569"/>' +
+          '<line x1="390" y1="145" x2="434" y2="145" stroke="#16a34a" stroke-width="4" stroke-dasharray="6,3"/><text x="412" y="172" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">N₂</text>' +
         "</g>";
-
-    // Safe eyewash sign above middle
-    const safeSign = '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Safety goggles sign">' +
+    const safeSign = '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Safety goggles sign" style="cursor:pointer;">' +
+      hitPad(236, 36, 78, 40) +
       '<rect x="242" y="42" width="66" height="28" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="1.2"/>' +
       '<text x="275" y="60" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">GOGGLES ON</text>' +
     "</g>";
-
+    const foundPills = basicsState.safetyFoundIds.length
+      ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">' +
+          basicsState.safetyFoundIds.map(function(fid) {
+            const meta = BASICS_HAZARDS.find(function(h) { return h.id === fid; });
+            return '<span class="lab-status-pill ok" style="font-size:0.7rem;"><span>✓ ' + escapeHtml(meta ? meta.name : fid) + "</span></span>";
+          }).join("") +
+        "</div>"
+      : '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;">Tap any unsafe equipment, chemical, or condition on the bench above.</div>';
     return '<svg viewBox="0 0 460 260" class="basics-svg" role="img" aria-label="Interactive lab bench hazard hunt">' +
       '<rect x="0" y="0" width="460" height="260" fill="' + wallBg + '" rx="8"/>' +
       '<rect x="0" y="182" width="460" height="16" fill="' + benchTop + '"/>' +
       '<rect x="0" y="198" width="460" height="62" fill="' + benchFront + '"/>' +
       safeSign + hood + flames + beaker + flask + cup + acid + cyl +
-    "</svg>";
+    "</svg>" + foundPills;
   }
 
   function buildWasteSortHtml(task) {
@@ -400,27 +523,39 @@
     const placedItems = basicsState.wastePlaced;
     const unplaced = task.items.filter(function(it) { return !placedItems[it.id]; });
     const sel = basicsState.wasteSelectedId;
+    const selItem = sel ? task.items.find(function(it) { return it.id === sel; }) : null;
+    const bannerHtml = selItem
+      ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;margin-bottom:8px;border-radius:8px;background:rgba(2,132,199,0.12);border:1.5px solid #0284c7;font-size:0.76rem;">' +
+          '<span>Selected: <strong>' + escapeHtml(selItem.label) + "</strong> — tap a waste container below</span>" +
+          '<button type="button" class="btn-small" data-waste-clear="1" style="padding:2px 7px;font-size:0.7rem;">Cancel</button>' +
+        "</div>"
+      : '<div style="padding:7px 10px;margin-bottom:8px;border-radius:8px;background:var(--bg-secondary);border:1px solid var(--border-color);font-size:0.75rem;color:var(--text-secondary);">Tap any bottle below (or tap an already-sorted bottle to move it), then tap its matching waste container.</div>';
 
-    let trayHtml = '<div class="basics-sub-label">1. Tap a waste bottle to select:</div><div class="basics-bottle-tray">';
+    let trayHtml = bannerHtml + '<div class="basics-sub-label">1. Unsorted Reagent Bottles (' + unplaced.length + ' left):</div><div class="basics-bottle-tray">';
     if (unplaced.length) {
       unplaced.forEach(function(it) {
         const isSel = sel === it.id;
-        trayHtml += '<button type="button" class="basics-bottle-chip' + (isSel ? " selected" : "") + '" data-waste-item="' + it.id + '">' + escapeHtml(it.label) + "</button>";
+        trayHtml += '<button type="button" class="basics-bottle-chip' + (isSel ? " selected" : "") + '" data-waste-item="' + it.id + '" aria-pressed="' + String(isSel) + '">' + escapeHtml(it.label) + "</button>";
       });
     } else {
-      trayHtml += '<span style="font-size:0.75rem;color:var(--text-muted);">All bottles sorted! Click <strong>Check Answer</strong> (or tap any placed chip to move it back).</span>';
+      trayHtml += '<span style="font-size:0.75rem;color:var(--brand-green);font-weight:700;">All bottles sorted! Click Check Answer (or tap any placed bottle to reassign it).</span>';
     }
     trayHtml += "</div>";
 
-    let binsHtml = '<div class="basics-sub-label" style="margin-top:8px;">2. Tap the matching waste container:</div><div class="basics-carboy-grid">';
+    let binsHtml = '<div class="basics-sub-label" style="margin-top:8px;">2. Waste Containers' + (selItem ? ' <span style="color:#0284c7;">(Tap destination)</span>' : "") + ':</div><div class="basics-carboy-grid">';
     BASICS_WASTE_BINS.forEach(function(b) {
       const inside = task.items.filter(function(it) { return placedItems[it.id] === b.id; });
-      binsHtml += '<div class="basics-carboy' + (sel ? " armed" : "") + '" data-waste-bin="' + b.id + '" role="button" tabindex="0" style="border-top:4px solid ' + b.color + ';">' +
+      const canDrop = Boolean(selItem && placedItems[selItem.id] !== b.id);
+      binsHtml += '<div class="basics-carboy' + (canDrop ? " armed" : "") + '" data-waste-bin="' + b.id + '" role="button" tabindex="0" aria-label="' + escapeHtml(b.label) + ' container" style="border-top:4px solid ' + b.color + ';' + (canDrop ? "box-shadow:0 0 0 2px " + b.color + "44;cursor:pointer;" : "") + '">' +
         '<div class="basics-carboy-title" style="color:' + b.color + ';">' + escapeHtml(b.label) + "</div>" +
         '<div class="basics-carboy-items">' +
           inside.map(function(it) {
-            const cls = basicsState.graded ? (wrongSet.has(it.id) ? " bad" : " ok") : "";
-            return '<button type="button" class="basics-placed-chip' + cls + '" data-unplace="' + it.id + '" title="Tap to return">' + escapeHtml(it.label) + " ×</button>";
+            const isSel = sel === it.id;
+            const cls = isSel ? " selected" : (basicsState.graded ? (wrongSet.has(it.id) ? " bad" : " ok") : "");
+            return '<span class="basics-placed-chip' + cls + '" style="display:inline-flex;align-items:center;gap:4px;">' +
+              '<button type="button" data-waste-item="' + it.id + '" title="Tap to move to another container" style="all:unset;cursor:pointer;font-weight:700;">' + escapeHtml(it.label) + "</button>" +
+              '<button type="button" data-unplace="' + it.id + '" title="Return to unsorted tray" aria-label="Remove ' + escapeHtml(it.label) + '" style="all:unset;cursor:pointer;padding:0 3px;font-weight:800;opacity:0.75;">×</button>' +
+            "</span>";
           }).join("") +
         "</div>" +
       "</div>";
@@ -521,30 +656,27 @@
     }
   }
 
+  function getBalanceNetMass() {
+    const gross = (basicsState.balHasBoat ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
+    return +(gross - (basicsState.balTareOffset || 0)).toFixed(4);
+  }
+
   function syncBasicsBalanceDriftTimer() {
     const t = basicsState.equipTask;
-    const needsDrift = vlabState.active === "basics" &&
-      vlabState.basicsSub === "equipment" &&
-      t && t.type === "balance" &&
-      !basicsState.balDoorClosed &&
-      !basicsState.graded &&
-      !document.hidden;
-
-    if (!needsDrift) {
-      stopBasicsEquipTimer();
-      return;
-    }
+    const needsDrift = (vlabState.active === "basics") &&
+      (vlabState.basicsSub === "equipment" || (vlabState.basicsSub === "exam" && basicsState.examActive && !basicsState.examDone)) &&
+      t && t.type === "balance" && !basicsState.balDoorClosed && !basicsState.graded && !document.hidden;
+    if (!needsDrift) { stopBasicsEquipTimer(); return; }
     if (basicsState.balTimer) return;
     basicsState.balTimer = setInterval(function() {
-      if (vlabState.active !== "basics" || vlabState.basicsSub !== "equipment" || !basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
+      if (!basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
         stopBasicsEquipTimer();
         return;
       }
       const dispEl = document.getElementById("basicsBalDisplayText");
       if (!dispEl) { stopBasicsEquipTimer(); return; }
-      const base = (basicsState.balHasBoat && !basicsState.balTared ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
-      const jitter = (Math.random() - 0.5) * 0.0024;
-      dispEl.textContent = (base + jitter).toFixed(4) + " g";
+      const val = getBalanceNetMass() + (Math.random() - 0.5) * 0.0024;
+      dispEl.textContent = (Math.abs(val) < 0.00005 ? "0.0000" : val.toFixed(4)) + " g";
     }, 240);
   }
 
@@ -619,62 +751,54 @@
 
   function buildBalanceSvg() {
     const dark = Boolean(ptState.darkMode);
-    const bg = dark ? "#0f172a" : "#f1f5f9";
-    const body = dark ? "#334155" : "#e2e8f0";
-    const fg = dark ? "#e2e8f0" : "#1e293b";
-    const glassStroke = dark ? "#94a3b8" : "#64748b";
-    const baseMass = (basicsState.balHasBoat && !basicsState.balTared ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
+    const bg = dark ? "#0f172a" : "#f1f5f9", body = dark ? "#334155" : "#e2e8f0";
+    const fg = dark ? "#e2e8f0" : "#1e293b", glassStroke = dark ? "#94a3b8" : "#64748b";
+    const netMass = getBalanceNetMass();
+    const displayStr = (Math.abs(netMass) < 0.00005 ? "0.0000" : netMass.toFixed(4)) + " g";
     const stable = basicsState.balDoorClosed;
     const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(245, 158, 11, 0.08)";
-    const boatSvg = basicsState.balHasBoat
-      ? '<path d="M168,154 L272,154 L258,168 L182,168 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>'
-      : "";
+    const boatSvg = basicsState.balHasBoat ? '<path d="M168,154 L272,154 L258,168 L182,168 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>' : "";
     const pileR = basicsState.balSampleMass > 0 ? Math.min(26, 7 + Math.sqrt(basicsState.balSampleMass) * 24) : 0;
     const sampleSvg = (basicsState.balHasBoat && pileR > 0)
       ? '<path d="M' + (220 - pileR).toFixed(1) + ',154 Q220,' + (154 - pileR * 0.65).toFixed(1) + " " + (220 + pileR).toFixed(1) + ',154 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.1"/>'
       : "";
-
     return '<svg viewBox="0 0 440 280" class="basics-svg" role="img" aria-label="Analytical balance draft shield and display">' +
       '<rect x="0" y="0" width="440" height="280" fill="' + bg + '" rx="8"/>' +
-      // Draft shield box
       '<rect x="128" y="42" width="184" height="132" rx="4" fill="' + doorFill + '" stroke="' + glassStroke + '" stroke-width="2" ' + (stable ? "" : 'stroke-dasharray="6,4"') + "/>" +
       '<text x="220" y="59" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT SHIELD CLOSED ✓" : "DOORS OPEN — AIR DRIFT ⚠") + "</text>" +
-      // Weighing pan + boat + sample
-      '<rect x="162" y="168" width="116" height="6" rx="2" fill="#94a3b8"/>' +
-      '<rect x="213" y="174" width="14" height="14" fill="#64748b"/>' +
+      '<rect x="162" y="168" width="116" height="6" rx="2" fill="#94a3b8"/><rect x="213" y="174" width="14" height="14" fill="#64748b"/>' +
       boatSvg + sampleSvg +
-      // Balance base + LCD readout
       '<rect x="108" y="186" width="224" height="72" rx="8" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
       '<rect x="130" y="200" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
       '<circle cx="144" cy="212" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
       '<text x="153" y="215" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
       (basicsState.balTared ? '<text x="298" y="215" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
-      '<text id="basicsBalDisplayText" x="298" y="235" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + baseMass.toFixed(4) + " g</text>" +
+      '<text id="basicsBalDisplayText" x="298" y="235" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
     "</svg>";
+  }
+
+  function formatPipetteWindowText(p, val) {
+    const dialStr = p.id === "p20" ? val.toFixed(1) : Math.round(val).toString();
+    const parts = dialStr.split(".");
+    return parts.length === 2 ? (parts[0].padStart(2, "0") + "." + parts[1]) : dialStr.padStart(p.id === "p1000" ? 4 : 3, "0");
   }
 
   function buildPipetteVisualHtml(task) {
     const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
     const dark = Boolean(ptState.darkMode);
-    const bg = dark ? "#0f172a" : "#ffffff";
-    const fg = dark ? "#e2e8f0" : "#1e293b";
-    const dialStr = basicsState.pipSelected === "p20" ? basicsState.pipDialVal.toFixed(1) : Math.round(basicsState.pipDialVal).toString();
-    const parts = dialStr.split(".");
-    const windowTxt = parts.length === 2 ? (parts[0].padStart(2, "0") + "." + parts[1]) : dialStr.padStart(p.id === "p1000" ? 4 : 3, "0");
-
-    let html = '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;">' +
+    const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
+    const windowTxt = formatPipetteWindowText(p, basicsState.pipDialVal);
+    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;">' +
       '<svg viewBox="0 0 120 220" style="width:100%;max-height:210px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;">' +
-        '<rect x="46" y="16" width="28" height="16" rx="4" fill="#7b1113"/>' +
-        '<rect x="52" y="32" width="16" height="14" fill="#64748b"/>' +
+        '<rect x="46" y="16" width="28" height="16" rx="4" fill="#7b1113"/><rect x="52" y="32" width="16" height="14" fill="#64748b"/>' +
         '<rect x="42" y="46" width="36" height="92" rx="8" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.6"/>' +
         '<rect x="49" y="64" width="22" height="44" rx="3" fill="#0b1120" stroke="#64748b"/>' +
-        '<text x="60" y="90" text-anchor="middle" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + windowTxt + "</text>" +
-        '<text x="60" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
+        '<text id="bPipWindowText" x="60" y="90" text-anchor="middle" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + windowTxt + "</text>" +
+        '<text id="bPipNameText" x="60" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
         '<polygon points="48,138 72,138 66,164 54,164" fill="#475569"/>' +
-        '<polygon points="54,164 66,164 61.5,208 58.5,208" fill="' + p.tipCol + '" stroke="' + fg + '" stroke-width="1.1"/>' +
+        '<polygon id="bPipTipPoly" points="54,164 66,164 61.5,208 58.5,208" fill="' + p.tipCol + '" stroke="' + fg + '" stroke-width="1.1"/>' +
       "</svg>" +
       '<div style="display:flex;flex-direction:column;gap:8px;">';
-
     if (basicsState.pipWarnMsg) html += '<div class="basics-splash-warn" style="margin-bottom:0;">' + escapeHtml(basicsState.pipWarnMsg) + "</div>";
     html += '<div class="basics-sub-label">Pipetting Sequence (tap steps in order):</div><div class="basics-seq-slots">';
     for (let i = 0; i < BASICS_PIPETTE_SEQ.length; i++) {
@@ -694,8 +818,25 @@
         return '<button type="button" class="basics-seq-pick" data-pip-add="' + st.id + '">' + escapeHtml(st.text) + "</button>";
       }).join("") + "</div>";
     }
-    html += "</div></div>";
-    return html;
+    return html + "</div></div>";
+  }
+
+  function syncPipetteDom() {
+    const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+    document.querySelectorAll("[data-pip-choice]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.pipChoice === basicsState.pipSelected);
+    });
+    const dIn = document.getElementById("basicsPipDialInput");
+    if (dIn) {
+      dIn.min = String(p.min); dIn.max = String(p.max); dIn.step = String(p.step);
+      if (document.activeElement !== dIn) dIn.value = String(basicsState.pipDialVal);
+    }
+    const winEl = document.getElementById("bPipWindowText");
+    const nameEl = document.getElementById("bPipNameText");
+    const tipEl = document.getElementById("bPipTipPoly");
+    if (winEl) winEl.textContent = formatPipetteWindowText(p, basicsState.pipDialVal);
+    if (nameEl) nameEl.textContent = p.name;
+    if (tipEl) tipEl.setAttribute("fill", p.tipCol);
   }
 
   function buildPhCalHtml(task) {
@@ -767,6 +908,14 @@
       const txt = p.cleared ? (m.label + " ✓") : (m.live ? (m.label + " " + p.streak + "/" + m.clearTarget) : m.label);
       return '<span class="lab-status-pill ' + cls + '" style="opacity:' + (m.live ? "1" : "0.48") + ';" title="' + escapeHtml(m.title) + (m.live ? (" • Best streak: " + p.bestStreak) : " (Coming soon)") + '"><span>' + txt + "</span></span>";
     }).join("");
+  }
+
+  function onActivate(el, handler) {
+    if (!el) return;
+    el.addEventListener("click", handler);
+    el.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(e); }
+    });
   }
 
   function bindStageInteractions(stage, sub) {
@@ -901,7 +1050,11 @@
 
   function renderBasicsLab() {
     if (!basicsState.progress) loadBasicsProgress();
-    const sub = vlabState.basicsSub || "glassware";
+    const rawSub = vlabState.basicsSub || "glassware";
+    const isExamActive = rawSub === "exam" && basicsState.examActive && !basicsState.examDone;
+    const examItem = isExamActive ? basicsState.examQueue[basicsState.examIdx] : null;
+    const sub = isExamActive ? (examItem ? examItem.sub : "glassware") : rawSub;
+
     if (basicsState.lastRenderedSub !== sub) {
       basicsState.lastRenderedSub = sub;
       basicsState.lastResult = null;
@@ -909,7 +1062,7 @@
       basicsState.usedHint = false;
       stopBasicsEquipTimer();
       const btn = document.getElementById("basicsSubmitBtn");
-      if (btn) btn.textContent = "Check Answer";
+      if (btn) btn.textContent = isExamActive ? "Submit Answer" : "Check Answer";
     }
 
     const stage = document.getElementById("basicsStage");
@@ -930,7 +1083,7 @@
     setLabDynamicEq("");
     setLabChallenge("", "", null);
 
-    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment" || sub === "stats" || sub === "notebook" || sub === "exam";
+    const isLive = sub === "glassware" || sub === "safety" || sub === "sds" || sub === "equipment" || sub === "stats" || sub === "notebook" || rawSub === "exam";
     if (!isLive) {
       const meta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || { title: "Practical Exam" };
       stage.innerHTML =
@@ -954,57 +1107,83 @@
     if (eqBox) eqBox.style.display = sub === "equipment" ? "block" : "none";
     if (stBox) stBox.style.display = sub === "stats" ? "block" : "none";
     if (nbBox) nbBox.style.display = sub === "notebook" ? "block" : "none";
-    if (sub === "exam" && (!basicsState.examActive || basicsState.examDone)) {
+
+    if (rawSub === "exam" && (!basicsState.examActive || basicsState.examDone)) {
       if (ctrl) ctrl.style.display = "none";
       renderExamStage(stage, promptEl, conceptT, conceptB);
       return;
     }
+
     const hintBtnEl = document.getElementById("basicsHintBtn");
-    if (hintBtnEl) hintBtnEl.style.display = sub === "exam" ? "none" : "inline-flex";
+    if (hintBtnEl) hintBtnEl.style.display = isExamActive ? "none" : "inline-flex";
+    const skipBtnEl = document.getElementById("basicsNextBtn");
+    if (skipBtnEl) skipBtnEl.style.display = (isExamActive || basicsState.graded) ? "none" : "inline-flex";
 
     if (sub === "glassware") {
       if (!basicsState.currentTask) { startNewGlasswareTask(); return; }
       const task = basicsState.currentTask;
       const isFlask = task.type === "flask_fill";
-      const eyeEl = document.getElementById("basicsEyeSlider");
-      const eyeLbl = document.getElementById("basicsEyeLabel");
-      if (eyeEl) eyeEl.value = String(basicsState.eyeOffset);
-      if (eyeLbl) {
-        const absO = Math.abs(basicsState.eyeOffset);
-        eyeLbl.textContent = absO <= 0.14 ? "Eye Level ✓" : (basicsState.eyeOffset > 0 ? "Above Eye Level" : "Below Eye Level");
-        eyeLbl.style.color = absO <= 0.14 ? "var(--brand-green)" : "#b45309";
-      }
-      const readWrap = document.getElementById("basicsReadInputWrap");
-      const fillWrap = document.getElementById("basicsFillControlsWrap");
-      if (readWrap) readWrap.style.display = isFlask ? "none" : "block";
-      if (fillWrap) fillWrap.style.display = isFlask ? "block" : "none";
-      if (promptEl) {
-        promptEl.innerHTML = isFlask
-          ? ("<strong>" + escapeHtml(task.title) + ":</strong> Level your eye to the calibration ring, then fill until the bottom of the concave meniscus sits tangent to the etched line.")
-          : ("<strong>" + escapeHtml(task.title) + ":</strong> Level your eye to eliminate parallax, then type the meniscus reading with the exact precision (" + task.spec.decimals + " decimal " + (task.spec.decimals === 1 ? "place" : "places") + ").");
-      }
-      const fillSl = document.getElementById("basicsFillSlider");
-      if (fillSl && isFlask) fillSl.value = String(basicsState.fillVal.toFixed(1));
+      const darkFlag = ptState.darkMode ? "1" : "0";
+      const gradedFlag = basicsState.graded ? "1" : "0";
+      const existingSvg = document.getElementById(isFlask ? "bFlaskSvg" : "bScaleSvg");
+      const sideEyeSlider = document.getElementById("basicsEyeSlider");
+      if (sideEyeSlider && sideEyeSlider.parentElement) sideEyeSlider.parentElement.style.display = "none";
 
-      stage.innerHTML =
-        '<div class="basics-svg-wrap">' + (isFlask ? buildFlaskFillSvg(task) : buildScaleSvg(task)) + "</div>" +
-        '<div class="basics-eye-bar">' +
-          '<span style="font-size:0.74rem;font-weight:700;">Eye Level</span>' +
-          '<input type="range" id="basicsEyeInline" min="-0.9" max="0.9" step="0.02" value="' + basicsState.eyeOffset + '" aria-label="Adjust eye level to remove parallax">' +
-          '<span class="mono" style="font-size:0.72rem;font-weight:700;min-width:96px;text-align:right;color:' + (Math.abs(basicsState.eyeOffset) <= 0.14 ? "var(--brand-green)" : "#b45309") + ';">' + (Math.abs(basicsState.eyeOffset) <= 0.14 ? "Level ✓" : (basicsState.eyeOffset > 0 ? "Too High" : "Too Low")) + "</span>" +
-        "</div>";
-      const inlineEye = document.getElementById("basicsEyeInline");
-      if (inlineEye) {
-        inlineEye.addEventListener("input", function() {
-          basicsState.eyeOffset = parseFloat(inlineEye.value) || 0;
-          if (eyeEl) eyeEl.value = inlineEye.value;
-          renderBasicsLab();
-        });
+      const isAlreadyMounted = existingSvg &&
+        existingSvg.dataset.seq === String(basicsState.taskSeq) &&
+        existingSvg.dataset.graded === gradedFlag &&
+        existingSvg.dataset.dark === darkFlag;
+
+      if (!isAlreadyMounted) {
+        const readWrap = document.getElementById("basicsReadInputWrap");
+        const fillWrap = document.getElementById("basicsFillControlsWrap");
+        if (readWrap) readWrap.style.display = isFlask ? "none" : "block";
+        if (fillWrap) fillWrap.style.display = isFlask ? "block" : "none";
+        if (promptEl) {
+          promptEl.innerHTML = isFlask
+            ? ("<strong>" + escapeHtml(task.title) + ":</strong> Align your eye to the etched ring, then fill until the bottom of the concave meniscus sits tangent to the calibration line.")
+            : ("<strong>" + escapeHtml(task.title) + ":</strong> Level your eye to eliminate parallax, then record the meniscus reading to <strong>" + task.spec.decimals + " decimal " + (task.spec.decimals === 1 ? "place" : "places") + "</strong>.");
+        }
+        stage.innerHTML =
+          '<div class="basics-svg-wrap">' + (isFlask ? buildFlaskFillSvg(task) : buildScaleSvg(task)) + "</div>" +
+          '<div class="basics-eye-bar" style="display:flex;align-items:center;gap:8px;margin-top:8px;">' +
+            '<span style="font-size:0.74rem;font-weight:700;white-space:nowrap;">Eye Level</span>' +
+            '<input type="range" id="basicsEyeInline" min="-0.9" max="0.9" step="0.02" value="' + basicsState.eyeOffset + '" aria-label="Adjust eye level to remove parallax" style="flex:1;">' +
+            '<button type="button" id="basicsSnapEyeBtn" class="btn-small" style="padding:3px 8px;font-size:0.7rem;white-space:nowrap;" title="Snap sightline to eye level">Snap Level</button>' +
+            '<span id="basicsEyeInlineStatus" class="mono" style="font-size:0.72rem;font-weight:700;min-width:86px;text-align:right;"></span>' +
+          "</div>";
+        const inlineEye = document.getElementById("basicsEyeInline");
+        if (inlineEye) {
+          inlineEye.addEventListener("input", function() {
+            basicsState.eyeOffset = +(parseFloat(inlineEye.value) || 0).toFixed(2);
+            syncGlasswareDom();
+          });
+          inlineEye.addEventListener("keydown", function(e) {
+            if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+              e.preventDefault();
+              basicsState.eyeOffset = Math.min(0.9, +(basicsState.eyeOffset + 0.02).toFixed(2));
+              syncGlasswareDom();
+            } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              basicsState.eyeOffset = Math.max(-0.9, +(basicsState.eyeOffset - 0.02).toFixed(2));
+              syncGlasswareDom();
+            }
+          });
+        }
+        const snapBtn = document.getElementById("basicsSnapEyeBtn");
+        if (snapBtn) {
+          snapBtn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            basicsState.eyeOffset = 0;
+            syncGlasswareDom();
+          });
+        }
+        if (conceptT) conceptT.textContent = isFlask ? "Volumetric Flask (TC) & Meniscus Alignment" : "Reading Menisci, Parallax Error & Significant Figures";
+        if (conceptB) conceptB.innerHTML = isFlask ? task.why : (task.spec.readsDown
+          ? "Burettes read <strong>downward</strong> from 0.00 mL at the top. Keep your eye level with the bottom of the concave meniscus and record <strong>2 decimal places</strong>."
+          : "Graduated cylinders read <strong>upward</strong> from the base. Eliminate parallax first, then read the lowest curve of the meniscus and estimate one uncertain digit past the smallest tick.");
       }
-      if (conceptT) conceptT.textContent = isFlask ? "Volumetric Flask (TC) & Meniscus Alignment" : "Reading Menisci, Parallax Error & Significant Figures";
-      if (conceptB) conceptB.innerHTML = isFlask ? task.why : (task.spec.readsDown
-        ? "Burettes read <strong>downward</strong> from 0.00 mL at the top. Always keep your eye level with the bottom of the concave meniscus and record <strong>2 decimal places</strong>."
-        : "Graduated cylinders read <strong>upward</strong> from the base. Eliminate parallax first, then read the lowest curve of the meniscus and estimate one uncertain digit past the smallest tick.");
+      syncGlasswareDom();
     } else if (sub === "safety") {
       if (!basicsState.safetyTask) { startNewSafetyTask(); return; }
       const st = basicsState.safetyTask;
@@ -1051,8 +1230,7 @@
       bindStageInteractions(stage, "sds");
       if (conceptT) conceptT.textContent = "SDS (formerly MSDS) — 16-Section GHS Format";
       if (conceptB) conceptB.innerHTML = "Open the collapsed SDS sections on the left to locate exact hazards (Sec. 2), first aid (Sec. 4), spill response (Sec. 6), physical properties (Sec. 9), and disposal (Sec. 13).";
-    }
-    else if (sub === "equipment") {
+    } else if (sub === "equipment") {
       if (!basicsState.equipTask) { startNewEquipmentTask(); return; }
       const t = basicsState.equipTask;
       const bCtrl = document.getElementById("basicsBalCtrlBox");
@@ -1069,7 +1247,38 @@
         const boatBtn = document.getElementById("basicsBalBoatBtn");
         if (boatBtn) boatBtn.textContent = basicsState.balHasBoat ? "Boat Placed ✓" : "1. Place Boat";
         const tareBtn = document.getElementById("basicsBalTareBtn");
-        if (tareBtn) tareBtn.disabled = !basicsState.balHasBoat;
+        if (tareBtn) tareBtn.disabled = !basicsState.balHasBoat || basicsState.graded;
+
+        const minusOneBtn = document.querySelector('[data-scoop="-0.001"]');
+        if (minusOneBtn && !document.getElementById("basicsBalResetBoatBtn")) {
+          const subTenBtn = document.createElement("button");
+          subTenBtn.type = "button";
+          subTenBtn.className = minusOneBtn.className;
+          subTenBtn.dataset.scoop = "-0.01";
+          subTenBtn.textContent = "−0.01 g";
+          subTenBtn.addEventListener("click", function() {
+            if (basicsState.graded) return;
+            if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat first", true); return; }
+            basicsState.balSampleMass = Math.max(0, +(basicsState.balSampleMass - 0.01).toFixed(4));
+            renderBasicsLab();
+          });
+          const resetBoatBtn = document.createElement("button");
+          resetBoatBtn.id = "basicsBalResetBoatBtn";
+          resetBoatBtn.type = "button";
+          resetBoatBtn.className = minusOneBtn.className;
+          resetBoatBtn.textContent = "Empty Boat";
+          resetBoatBtn.addEventListener("click", function() {
+            if (basicsState.graded || !basicsState.balHasBoat) return;
+            basicsState.balSampleMass = 0;
+            basicsState.balTareOffset = basicsState.balBoatMass;
+            basicsState.balTared = true;
+            showPhotonToast("Replaced with clean tared boat (0.0000 g)");
+            renderBasicsLab();
+          });
+          minusOneBtn.insertAdjacentElement("afterend", subTenBtn);
+          subTenBtn.insertAdjacentElement("afterend", resetBoatBtn);
+        }
+
         stage.innerHTML = '<div class="basics-svg-wrap">' + buildBalanceSvg() + "</div>";
         syncBasicsBalanceDriftTimer();
       } else if (t.type === "pipette") {
@@ -1092,34 +1301,56 @@
       }
       if (conceptT) conceptT.textContent = t.title;
       if (conceptB) conceptB.innerHTML = t.why;
-    }
-    else if (sub === "stats" || sub === "notebook") {
+    } else if (sub === "stats" || sub === "notebook") {
       renderP4Sub(sub, stage, promptEl, conceptT, conceptB);
     }
 
-    const p = basicsState.progress[sub];
-    const modMeta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || BASICS_MODULES[0];
-    const acc = p.attempts > 0 ? Math.round((p.correct / p.attempts) * 100) : 0;
-    const statusPill = basicsState.lastResult
-      ? ('<span class="lab-status-pill ' + basicsState.lastResult.cls + '"><span>' + basicsState.lastResult.badge + "</span></span>")
-      : (p.cleared ? '<span class="lab-status-pill ok"><span>Badge Cleared ✓</span></span>' : '<span class="lab-status-pill warn"><span>Practice Mode</span></span>');
+    if (isExamActive) stage.insertAdjacentHTML("afterbegin", renderExamProgressBarHtml());
 
     if (readout) {
-      readout.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-          '<span class="res-metric-label" style="margin:0;">Bench Progress</span>' + statusPill +
-        "</div>" +
-        '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Accuracy</div><div class="res-metric-val">' + acc + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Streak</div><div class="res-metric-val">' + p.streak + " / " + modMeta.clearTarget + "</div></div>" +
-        "</div>" +
-        (basicsState.lastResult ? ('<div class="res-note">' + basicsState.lastResult.detail + "</div>") : "");
+      if (isExamActive) {
+        const rightCount = basicsState.examScores.filter(Boolean).length;
+        readout.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Practical Exam</span>' +
+            '<span class="lab-status-pill warn"><span>In Progress</span></span>' +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Progress</div><div class="res-metric-val">' + (basicsState.examIdx + 1) + " / " + basicsState.examQueue.length + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Current Score</div><div class="res-metric-val">' + rightCount + " pts</div></div>" +
+          "</div>" +
+          (basicsState.lastResult ? ('<div class="res-note">' + basicsState.lastResult.detail + "</div>") : "");
+      } else {
+        const p = basicsState.progress[sub];
+        const modMeta = BASICS_MODULES.find(function(m) { return m.key === sub; }) || BASICS_MODULES[0];
+        const acc = p.attempts > 0 ? Math.round((p.correct / p.attempts) * 100) : 0;
+        const statusPill = basicsState.lastResult
+          ? ('<span class="lab-status-pill ' + basicsState.lastResult.cls + '"><span>' + basicsState.lastResult.badge + "</span></span>")
+          : (p.cleared ? '<span class="lab-status-pill ok"><span>Badge Cleared ✓</span></span>' : '<span class="lab-status-pill warn"><span>Practice Mode</span></span>');
+
+        readout.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Bench Progress</span>' + statusPill +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Accuracy</div><div class="res-metric-val">' + acc + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Streak</div><div class="res-metric-val">' + p.streak + " / " + modMeta.clearTarget + "</div></div>" +
+          "</div>" +
+          (basicsState.lastResult ? ('<div class="res-note">' + basicsState.lastResult.detail + "</div>") : "");
+      }
     }
   }
 
   function handleBasicsSubmit() {
-    const sub = vlabState.basicsSub || "glassware";
+    const rawSub = vlabState.basicsSub || "glassware";
+    const isExam = rawSub === "exam" && basicsState.examActive && !basicsState.examDone;
+    const activeItem = isExam ? basicsState.examQueue[basicsState.examIdx] : null;
+    const sub = isExam ? (activeItem ? activeItem.sub : "glassware") : rawSub;
+
     if (basicsState.graded) {
+      const skipBtn = document.getElementById("basicsNextBtn");
+      if (skipBtn) skipBtn.style.display = isExam ? "none" : "inline-flex";
+      if (isExam) { loadExamItem(basicsState.examIdx + 1); return; }
       if (sub === "glassware") startNewGlasswareTask();
       else if (sub === "safety") startNewSafetyTask();
       else if (sub === "sds") startNewSdsTask();
@@ -1138,12 +1369,14 @@
         if (!eyeOk) awardBasicsAttempt("glassware", false, "Parallax Error", "warn", "Your eye was <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> the etched line. Align to eye level first.", true);
         else if (diff <= 1.2) awardBasicsAttempt("glassware", true, basicsState.usedHint ? "Exact (Assisted)" : "Dead On ✓", "ok", "Bottom of the meniscus sits tangent to the " + task.vol + " mL TC line! " + task.why, false);
         else if (diff <= 3.0) awardBasicsAttempt("glassware", false, basicsState.fillVal > 50 ? "Slightly Overfilled" : "Slightly Underfilled", "warn", basicsState.fillVal > 50 ? "You went past the etched ring — in a real lab you must discard and re-prepare." : "Just a drop or two short of the etched line.", true);
-        else awardBasicsAttempt("glassware", false, basicsState.fillVal > 50 ? "Overfilled" : "Underfilled", "bad", basicsState.fillVal > 50 ? "Too high above the etched line." : "Fill further until the meniscus touches the red etched ring.", false);
+        else awardBasicsAttempt("glassware", false, basicsState.fillVal > 50 ? "Overfilled" : "Underfilled", "bad", basicsState.fillVal > 50 ? "Too high above the etched line." : "Fill further until the meniscus touches the etched ring.", false);
         return;
       }
       const raw = (document.getElementById("basicsAnswerInput")?.value || "").trim();
-      const num = parseFloat(raw), dec = countDecimalPlaces(raw), spec = task.spec;
-      if (!raw || !Number.isFinite(num)) { showPhotonToast("Enter a numeric volume reading first", true); return; }
+      const num = parseCleanNumber(raw, false);
+      const dec = countDecimalPlaces(raw);
+      const spec = task.spec;
+      if (!raw || !Number.isFinite(num) || dec === null) { showPhotonToast("Enter a valid numeric volume reading (e.g., 24.50)", true); return; }
       const err = Math.abs(num - task.trueVal);
       if (!eyeOk) awardBasicsAttempt("glassware", false, "Parallax Error", "warn", "Level your eye first! Reading from <strong>" + (basicsState.eyeOffset > 0 ? "above" : "below") + "</strong> skews the sightline.", true);
       else if (err <= spec.tolExact && dec === spec.decimals) {
@@ -1163,19 +1396,13 @@
         if (left <= 0) awardBasicsAttempt("safety", true, basicsState.usedHint ? "Cleared (Assisted)" : "Bench Cleared ✓", "ok", "All " + t.hazards.length + " hazards spotted! " + t.why, false);
         else awardBasicsAttempt("safety", false, left + " Left", "warn", "Keep scanning! You still have <strong>" + left + "</strong> hazard" + (left === 1 ? "" : "s") + " left to flag on the bench.", true);
       } else if (t.type === "waste_sort") {
-        if (Object.keys(basicsState.wastePlaced).length < t.items.length) {
-          showPhotonToast("Sort every bottle into a waste container first", true);
-          return;
-        }
+        if (Object.keys(basicsState.wastePlaced).length < t.items.length) { showPhotonToast("Sort every bottle into a waste container first", true); return; }
         const wrong = t.items.filter(function(it) { return basicsState.wastePlaced[it.id] !== it.bin; });
         basicsState.wasteWrongIds = wrong.map(function(w) { return w.id; });
         if (!wrong.length) awardBasicsAttempt("safety", true, basicsState.usedHint ? "Sorted (Assisted)" : "Perfect Segregation ✓", "ok", "Every waste stream placed safely! " + t.why, false);
         else awardBasicsAttempt("safety", false, wrong.length + " Mis-sorted", "bad", wrong[0].why + " (Tap red chips to move and retry.)", true);
       } else {
-        if (basicsState.seqOrder.length < t.seq.steps.length) {
-          showPhotonToast("Order all " + t.seq.steps.length + " steps first", true);
-          return;
-        }
+        if (basicsState.seqOrder.length < t.seq.steps.length) { showPhotonToast("Order all " + t.seq.steps.length + " steps first", true); return; }
         const ok = t.seq.steps.every(function(st, i) { return basicsState.seqOrder[i] === st.id; });
         if (ok) awardBasicsAttempt("safety", true, basicsState.usedHint ? "Correct (Assisted)" : "Safe Sequence ✓", "ok", t.why, false);
         else awardBasicsAttempt("safety", false, "Check Order", "bad", "One or more steps are out of order (look for red slots). Tap a step to pull it out and reorder.", true);
@@ -1188,17 +1415,11 @@
       if (!dt) return;
       const selSec = document.getElementById("basicsSdsSecSelect")?.value || "";
       const rawVal = (document.getElementById("basicsSdsValInput")?.value || "").trim();
-      const numVal = parseFloat(rawVal);
-      if (!selSec || !rawVal || !Number.isFinite(numVal)) {
-        showPhotonToast("Select GHS pictograms, SDS section, and enter the value", true);
-        return;
-      }
-      const picSortA = basicsState.sdsSelectedPics.slice().sort().join(",");
-      const picSortB = dt.targetPictograms.slice().sort().join(",");
-      const picsOk = picSortA === picSortB;
+      const numVal = parseCleanNumber(rawVal, false);
+      if (!selSec || !rawVal || !Number.isFinite(numVal)) { showPhotonToast("Select GHS pictograms, SDS section, and enter a valid numeric value", true); return; }
+      const picsOk = basicsState.sdsSelectedPics.slice().sort().join(",") === dt.targetPictograms.slice().sort().join(",");
       const secOk = selSec === dt.askSection;
       const valOk = Math.abs(numVal - dt.targetValue) <= dt.tol;
-
       if (picsOk && secOk && valOk) {
         const inp = document.getElementById("basicsSdsValInput"); if (inp) inp.disabled = true;
         awardBasicsAttempt("sds", true, basicsState.usedHint ? "Solved (Assisted)" : "SDS Mastered ✓", "ok", dt.why, false);
@@ -1209,7 +1430,9 @@
         if (!valOk) misses.push("numeric value (" + dt.askValueLabel + ")");
         awardBasicsAttempt("sds", false, "Check " + misses.length + " Item" + (misses.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + misses.join(", ") + "</strong>.", true);
       }
+      return;
     }
+
     if (sub === "equipment") {
       const t = basicsState.equipTask;
       if (!t) return;
@@ -1217,10 +1440,18 @@
         if (!basicsState.balHasBoat) { showPhotonToast("Place a weighing boat on the pan first", true); return; }
         if (!basicsState.balDoorClosed) { awardBasicsAttempt("equipment", false, "Doors Open", "warn", "Close the draft-shield doors! Air currents make the last two digits drift.", true); return; }
         const raw = (document.getElementById("basicsBalReadInput")?.value || "").trim();
-        const num = parseFloat(raw), dec = countDecimalPlaces(raw);
-        if (!raw || !Number.isFinite(num)) { showPhotonToast("Type the stabilized mass from the LCD display", true); return; }
-        if (!basicsState.balTared && Math.abs(num - (basicsState.balBoatMass + basicsState.balSampleMass)) <= 0.003) {
-          awardBasicsAttempt("equipment", false, "Forgot TARE", "warn", "You included the weighing boat mass (" + basicsState.balBoatMass.toFixed(4) + " g)! Press TARE first or subtract by difference.", true);
+        const num = parseCleanNumber(raw, false);
+        const dec = countDecimalPlaces(raw.replace(/\s*g$/i, ""));
+        if (!raw || !Number.isFinite(num) || dec === null) { showPhotonToast("Type the stabilized mass from the LCD display (4 decimals)", true); return; }
+
+        const netDisplay = getBalanceNetMass();
+        const grossMass = +(basicsState.balBoatMass + basicsState.balSampleMass).toFixed(4);
+        if (!basicsState.balTared && Math.abs(num - grossMass) <= 0.003) {
+          awardBasicsAttempt("equipment", false, "Forgot TARE", "warn", "You entered the gross mass (boat + sample = " + grossMass.toFixed(4) + " g). Press <strong>TARE</strong> on the empty boat or subtract the boat mass (" + basicsState.balBoatMass.toFixed(4) + " g).", true);
+          return;
+        }
+        if (basicsState.balTared && Math.abs(netDisplay) < 0.0005 && basicsState.balSampleMass > 0) {
+          awardBasicsAttempt("equipment", false, "Tared With Sample", "warn", "You pressed TARE after adding sample, zeroing out your reagent! Click <strong>Empty Boat</strong>, tare at 0.0000 g, then add sample.", true);
           return;
         }
         if (Math.abs(basicsState.balSampleMass - t.target) > 0.006) {
@@ -1231,22 +1462,24 @@
           awardBasicsAttempt("equipment", false, "Wrong Precision", "warn", "Analytical balances read to ±0.0001 g — record exactly <strong>4 decimal places</strong> (e.g., " + basicsState.balSampleMass.toFixed(4) + ").", true);
           return;
         }
-        if (Math.abs(num - basicsState.balSampleMass) <= 0.0004) {
+        const matchesDisplay = Math.abs(num - netDisplay) <= 0.0004;
+        const matchesTrueNet = Math.abs(num - basicsState.balSampleMass) <= 0.0004;
+        if (matchesDisplay || matchesTrueNet) {
           const inp = document.getElementById("basicsBalReadInput"); if (inp) inp.disabled = true;
-          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with closed draft shield!", false);
+          const note = basicsState.balTared
+            ? "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with closed draft shield!"
+            : "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample by difference (tip: pressing TARE on the empty boat saves subtraction!).";
+          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", note, false);
         } else {
-          awardBasicsAttempt("equipment", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong>.", true);
+          awardBasicsAttempt("equipment", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + netDisplay.toFixed(4) + " g</strong>.", true);
         }
       } else if (t.type === "pipette") {
-        if (basicsState.pipOrder.length < BASICS_PIPETTE_SEQ.length) {
-          showPhotonToast("Order all 5 plunger steps first", true); return;
-        }
+        if (basicsState.pipOrder.length < BASICS_PIPETTE_SEQ.length) { showPhotonToast("Order all 5 plunger steps first", true); return; }
         const pipOk = basicsState.pipSelected === t.bestPip;
         const dialOk = Math.abs(basicsState.pipDialVal - t.targetVol) <= (t.bestPip === "p20" ? 0.15 : (t.bestPip === "p200" ? 1 : 5));
         const seqOk = BASICS_PIPETTE_SEQ.every(function(st, i) { return basicsState.pipOrder[i] === st.id; });
-        if (pipOk && dialOk && seqOk) {
-          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Pipetted (Assisted)" : "Accurate Technique ✓", "ok", t.why, false);
-        } else {
+        if (pipOk && dialOk && seqOk) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Pipetted (Assisted)" : "Accurate Technique ✓", "ok", t.why, false);
+        else {
           const errs = [];
           if (!pipOk) errs.push("best pipette (" + BASICS_PIPETTES[t.bestPip].name + ")");
           if (!dialOk) errs.push("dial volume (" + t.targetVol + " µL)");
@@ -1254,16 +1487,13 @@
           awardBasicsAttempt("equipment", false, "Check " + errs.length + " Item" + (errs.length === 1 ? "" : "s"), "warn", "Re-check: <strong>" + errs.join(", ") + "</strong>.", true);
         }
       } else if (t.type === "ph_cal") {
-        if (basicsState.phOrder.length < BASICS_PH_CAL_STEPS.length) {
-          showPhotonToast("Order all 4 calibration steps first", true); return;
-        }
+        if (basicsState.phOrder.length < BASICS_PH_CAL_STEPS.length) { showPhotonToast("Order all 4 calibration steps first", true); return; }
         const ok = BASICS_PH_CAL_STEPS.every(function(st, i) { return basicsState.phOrder[i] === st.id; });
         if (ok) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Calibrated (Assisted)" : "Meter Calibrated ✓", "ok", t.why, false);
         else awardBasicsAttempt("equipment", false, "Check Order", "bad", "One or more calibration steps are out of order (red slots). Tap to pull out and reorder.", true);
       } else {
-        if (basicsState.cuvClearFacing && basicsState.cuvWiped && basicsState.cuvZeroed) {
-          awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Zeroed (Assisted)" : "Blank Ready ✓", "ok", t.why, false);
-        } else {
+        if (basicsState.cuvClearFacing && basicsState.cuvWiped && basicsState.cuvZeroed) awardBasicsAttempt("equipment", true, basicsState.usedHint ? "Zeroed (Assisted)" : "Blank Ready ✓", "ok", t.why, false);
+        else {
           const errs = [];
           if (!basicsState.cuvClearFacing) errs.push("rotate clear walls to beam");
           if (!basicsState.cuvWiped) errs.push("wipe fingerprints");
@@ -1271,11 +1501,10 @@
           awardBasicsAttempt("equipment", false, "Not Ready", "warn", "Still needed: <strong>" + errs.join(", ") + "</strong>.", true);
         }
       }
-    }
-    if (sub === "stats" || sub === "notebook") {
-      gradeP4Sub(sub);
       return;
     }
+
+    if (sub === "stats" || sub === "notebook") gradeP4Sub(sub);
   }
 
   function setupBasicsLab() {
@@ -1315,11 +1544,11 @@
     });
     onEl("basicsFillSlider", "input", function(e) {
       basicsState.fillVal = parseFloat(e.target.value) || 0;
-      renderBasicsLab();
+      syncGlasswareDom();
     });
     onEl("basicsAddDropBtn", "click", function() {
-      basicsState.fillVal = Math.min(100, basicsState.fillVal + 0.8);
-      renderBasicsLab();
+      basicsState.fillVal = Math.min(100, +(basicsState.fillVal + 0.8).toFixed(1));
+      syncGlasswareDom();
     });
     onEl("basicsDumpBtn", "click", function() {
       basicsState.fillVal = 15;
@@ -1328,13 +1557,16 @@
     });
     onEl("basicsEyeSlider", "input", function(e) {
       basicsState.eyeOffset = parseFloat(e.target.value) || 0;
-      renderBasicsLab();
+      syncGlasswareDom();
     });
     onEl("basicsBalBoatBtn", "click", function() { basicsState.balHasBoat = true; renderBasicsLab(); });
     onEl("basicsBalTareBtn", "click", function() {
-      if (!basicsState.balHasBoat) return;
+      if (!basicsState.balHasBoat || basicsState.graded) return;
+      if (basicsState.balSampleMass > 0) {
+        showPhotonToast("Tared current mass — empty boat first if weighing new sample", true);
+      }
+      basicsState.balTareOffset = +((basicsState.balHasBoat ? basicsState.balBoatMass : 0) + basicsState.balSampleMass).toFixed(4);
       basicsState.balTared = true;
-      basicsState.balSampleMass = 0;
       renderBasicsLab();
     });
     onEl("basicsBalDoorBtn", "click", function() {
@@ -1357,12 +1589,15 @@
         basicsState.pipSelected = btn.dataset.pipChoice;
         const pm = BASICS_PIPETTES[basicsState.pipSelected];
         basicsState.pipDialVal = Math.max(pm.min, Math.min(pm.max, basicsState.pipDialVal));
-        renderBasicsLab();
+        syncPipetteDom();
       });
     });
     onEl("basicsPipDialInput", "input", function(e) {
       const val = parseFloat(e.target.value);
-      if (Number.isFinite(val)) { basicsState.pipDialVal = val; renderBasicsLab(); }
+      if (Number.isFinite(val)) {
+        basicsState.pipDialVal = val;
+        syncPipetteDom();
+      }
     });
     onEl("basicsCuvRotateBtn", "click", function() { basicsState.cuvClearFacing = !basicsState.cuvClearFacing; renderBasicsLab(); });
     onEl("basicsCuvWipeBtn", "click", function() { basicsState.cuvWiped = true; renderBasicsLab(); });
