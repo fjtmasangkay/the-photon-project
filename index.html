@@ -5601,9 +5601,14 @@
                   <label id="basicsNbReportLabel" for="basicsNbReportInput">Reported Final Value</label>
                   <div style="display:flex;gap:6px;align-items:stretch;">
                     <input type="text" id="basicsNbReportInput" class="input-box mono" style="flex:1;" placeholder="e.g., 1.23 ± 0.04" autocomplete="off">
-                    <button type="button" class="btn-small" id="basicsNbPmBtn" title="Insert ± symbol" aria-label="Insert plus-minus symbol" style="padding:0 12px;font-size:1rem;font-weight:800;">±</button>
+                    <button type="button" class="btn-small" id="basicsNbPmBtn" title="Insert ± symbol" aria-label="Insert plus-minus symbol" style="width:38px;padding:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+                        <line x1="12" y1="4.5" x2="12" y2="13.5"/>
+                        <line x1="7.5" y1="9" x2="16.5" y2="9"/>
+                        <line x1="7.5" y1="18.5" x2="16.5" y2="18.5"/>
+                      </svg>
+                    </button>
                   </div>
-                  <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">Click <strong>±</strong> or type <code>+/-</code> between value and uncertainty.</div>
                 </div>
               </div>
 
