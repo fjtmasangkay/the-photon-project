@@ -5477,11 +5477,6 @@
               <div id="basicsPromptText" class="basics-prompt"></div>
               <div id="basicsGlasswareControls">
 
-              <div class="slider-group">
-                <div class="slider-header"><span>Eye Level (Parallax)</span><span id="basicsEyeLabel" class="mono" style="font-size:0.72rem;font-weight:700;">Above Eye Level</span></div>
-                <input type="range" id="basicsEyeSlider" min="-0.9" max="0.9" step="0.02" value="0.45">
-              </div>
-
               <div id="basicsReadInputWrap" class="field-group">
                 <label for="basicsAnswerInput">Your Reading (mL, exact sig figs)</label>
                 <input type="text" id="basicsAnswerInput" class="input-box mono" inputmode="decimal" placeholder="e.g., 24.30" autocomplete="off">
@@ -5538,6 +5533,8 @@
                     <button type="button" class="btn-small" data-scoop="0.01">+0.01 g</button>
                     <button type="button" class="btn-small" data-scoop="0.001">+0.001 g</button>
                     <button type="button" class="btn-small" data-scoop="-0.001">−0.001 g</button>
+                    <button type="button" class="btn-small" data-scoop="-0.01">−0.01 g</button>
+                    <button type="button" class="btn-small" id="basicsBalResetBoatBtn">Empty</button>
                   </div>
                   <div class="field-group">
                     <label for="basicsBalReadInput">Record Net Mass (g, 4 decimals)</label>
@@ -5614,9 +5611,9 @@
             </div>
 
             <div id="basicsComingSoonBox" style="display:none;font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">
-              Switch back to <strong>Glassware &amp; Meniscus</strong> in the Basics dropdown to practice interactive meniscus reading and volumetric flask alignment.
+              Select any module badge above or use the <strong>Basics</strong> dropdown to switch between modules.
             </div>
-
+            
             <div class="result-banner" id="basicsReadout" style="margin-top:0;"></div>
           </div>
           
