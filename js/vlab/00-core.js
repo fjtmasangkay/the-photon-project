@@ -433,6 +433,8 @@
     const basicsStageEl = document.getElementById("basicsStage");
     if (labCanvasEl) labCanvasEl.style.display = labId === "basics" ? "none" : "block";
     if (basicsStageEl) basicsStageEl.style.display = labId === "basics" ? "flex" : "none";
+    const basicsStripEl = document.getElementById("basicsMasteryStrip");
+    if (basicsStripEl) basicsStripEl.style.display = labId === "basics" ? "flex" : "none";
     const magBtnEl = document.getElementById("buretteMagBtn");
     const magPopEl = document.getElementById("buretteMagPopover");
     const visTitleEl = document.getElementById("labVisualTitle");
