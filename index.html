@@ -5200,29 +5200,20 @@
       <div class="subtab-bar" id="vlabTabs">
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-basics">
           <button type="button" class="subtab-btn active" id="vlabHubBtn-basics" data-vlab-hub="basics" aria-haspopup="true" aria-expanded="false">
-            <span id="vlabHubLabel-basics">Basics: Glassware</span> ▾
+            <span id="vlabHubLabel-basics">Basics: Glassware &amp; Equipment</span> ▾
           </button>
           <div class="subtab-dropdown-menu" id="vlabHubMenu-basics" role="menu">
-            <button type="button" class="subtab-dropdown-item active" data-vlab="basics" data-vlab-sub="glassware" role="menuitem">
-              <span>Glassware &amp; Meniscus</span><span style="font-size:0.68rem;opacity:0.75;">Parallax &amp; SF</span>
+            <button type="button" class="subtab-dropdown-item active" data-vlab="basics" data-vlab-sub="equip" role="menuitem">
+              <span>Glassware &amp; Equipment</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="safety" role="menuitem">
-              <span>Safety &amp; Waste</span><span style="font-size:0.68rem;opacity:0.75;">Hazards &amp; Bins</span>
+              <span>Lab Safety &amp; Waste Handling</span>
             </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="sds" role="menuitem">
-              <span>SDS Detective</span><span style="font-size:0.68rem;opacity:0.75;">GHS / MSDS</span>
-            </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="equipment" role="menuitem">
-              <span>Balance &amp; Pipette</span><span style="font-size:0.68rem;opacity:0.75;">Lab Gear</span>
-            </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="stats" role="menuitem">
-              <span>Stats &amp; QC</span><span style="font-size:0.68rem;opacity:0.75;">6 Passes</span>
-            </button>
-            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="notebook" role="menuitem">
-              <span>Lab Notebook</span><span style="font-size:0.68rem;opacity:0.75;">Red-Pen</span>
+            <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="docs" role="menuitem">
+              <span>Documentation &amp; Reporting</span>
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="basics" data-vlab-sub="exam" role="menuitem">
-              <span>Practical Exam</span><span style="font-size:0.68rem;opacity:0.75;">Certificate</span>
+              <span>Practical Exam</span>
             </button>
           </div>
         </div>
@@ -5374,7 +5365,7 @@
       <div class="lab-grid">
         <div class="canvas-card">
           <div class="lab-graph-toolbar">
-            <span id="vlabPlotTitle" style="font-size:0.8rem;font-weight:800;color:var(--text-primary);" title="Scroll or pinch to zoom, drag when zoomed, or hover to inspect">Basics — Glassware &amp; Meniscus</span>
+            <span id="vlabPlotTitle" style="font-size:0.8rem;font-weight:800;color:var(--text-primary);" title="Scroll or pinch to zoom, drag when zoomed, or hover to inspect">Basics — Glassware &amp; Equipment</span>
             <div class="lab-zoom-controls">
               <div class="org-tool-group" title="Viewport">
                 <button type="button" class="tool-chip" id="vlabZoomResetBtn" title="Reset View">
@@ -5468,7 +5459,7 @@
         <aside class="org-sidebar">
           <div id="vlabControls-basics">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-              <h4 id="basicsSidebarHeading" style="font-size:0.95rem;">Glassware &amp; Meniscus</h4>
+              <h4 id="basicsSidebarHeading" style="font-size:0.95rem;">Glassware &amp; Equipment</h4>
               <button type="button" class="btn-small" id="basicsResetProgBtn" style="padding:2px 7px;font-size:0.68rem;">Reset</button>
             </div>
 
@@ -5562,6 +5553,14 @@
                     <button type="button" class="secondary-btn" id="basicsCuvRotateBtn">Rotate 90°</button>
                     <button type="button" class="secondary-btn" id="basicsCuvWipeBtn">Wipe Clean</button>
                     <button type="button" class="secondary-btn" id="basicsCuvZeroBtn" style="grid-column:1 / -1;">Zero / Blank</button>
+                  </div>
+                </div>
+                <div id="basicsBunsenCtrlBox" style="display:none;">
+                  <div class="basics-bal-actions">
+                    <button type="button" class="secondary-btn" id="basicsBunsenClearBtn">Clear flammables</button>
+                    <button type="button" class="secondary-btn" id="basicsBunsenCollarBtn">Close air collar</button>
+                    <button type="button" class="secondary-btn" id="basicsBunsenIgniteBtn">Spark &amp; open gas</button>
+                    <button type="button" class="secondary-btn" id="basicsBunsenFlameBtn">Blue cone</button>
                   </div>
                 </div>
               </div>
