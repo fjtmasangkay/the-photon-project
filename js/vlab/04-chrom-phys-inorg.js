@@ -990,8 +990,8 @@
     const isNarrow = W < 480;
     const splitX = isNarrow ? W : Math.round(W * 0.52);
     const bW = Math.min(96, (splitX - 64) / 2);
-    const bH = isNarrow ? 76 : 108;
-    const bY = isNarrow ? 90 : 128;
+    const bH = isNarrow ? Math.min(72, Math.max(54, H * 0.18)) : 108;
+    const bY = isNarrow ? 66 : 128;
     const ax = 24;
     const cx = splitX - 24 - bW;
 
@@ -1003,7 +1003,7 @@
     halfCells.forEach(function(item) {
       const x = item.x, hc = item.hc;
       ctx.fillStyle = hc.color;
-      ctx.fillRect(x + 2, bY + 20, bW - 4, bH - 22);
+      ctx.fillRect(x + 2, bY + (isNarrow ? 14 : 20), bW - 4, bH - (isNarrow ? 16 : 22));
       ctx.strokeStyle = textColor;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1011,53 +1011,54 @@
       ctx.stroke();
 
       const ex = x + bW * item.elecFrac;
+      const elTop = bY - (isNarrow ? 16 : 22);
       ctx.fillStyle = hc.metalCol;
-      ctx.fillRect(ex, bY - 22, 13, bH * 0.8);
-      ctx.strokeRect(ex, bY - 22, 13, bH * 0.8);
+      ctx.fillRect(ex, elTop, 13, bH * 0.78);
+      ctx.strokeRect(ex, elTop, 13, bH * 0.78);
 
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = textColor;
-      ctx.font = "700 12px Inter, sans-serif";
-      ctx.fillText(item.lbl, x + bW / 2, bY + bH + 17);
+      ctx.font = isNarrow ? "700 11px Inter, sans-serif" : "700 12px Inter, sans-serif";
+      ctx.fillText(item.lbl, x + bW / 2, bY + bH + (isNarrow ? 14 : 17));
 
       ctx.fillStyle = item.roleCol;
-      ctx.font = "700 10.5px Inter, sans-serif";
-      ctx.fillText(item.role, x + bW / 2, bY + bH + 32);
+      ctx.font = isNarrow ? "700 9.5px Inter, sans-serif" : "700 10.5px Inter, sans-serif";
+      ctx.fillText(item.role, x + bW / 2, bY + bH + (isNarrow ? 26 : 32));
     });
 
     const sbL = ax + bW * 0.74, sbR = cx + bW * 0.26;
     ctx.strokeStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
-    ctx.lineWidth = 9;
+    ctx.lineWidth = isNarrow ? 7 : 9;
     ctx.beginPath();
-    ctx.moveTo(sbL, bY + 34); ctx.lineTo(sbL, bY - 8); ctx.lineTo(sbR, bY - 8); ctx.lineTo(sbR, bY + 34);
+    ctx.moveTo(sbL, bY + (isNarrow ? 24 : 34)); ctx.lineTo(sbL, bY - 6); ctx.lineTo(sbR, bY - 6); ctx.lineTo(sbR, bY + (isNarrow ? 24 : 34));
     ctx.stroke();
     ctx.textAlign = "center"; ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
-    ctx.fillText("Salt Bridge", (sbL + sbR) / 2, bY - 17);
+    ctx.fillText("Salt Bridge", (sbL + sbR) / 2, bY - (isNarrow ? 13 : 17));
 
     const wL = ax + bW * 0.28 + 6.5;
     const wR = cx + bW * 0.58 + 6.5;
     const vmX = (wL + wR) / 2;
-    const vmY = isNarrow ? 42 : 46;
-    const vmR = isNarrow ? 25 : 27;
+    const vmY = isNarrow ? 30 : 46;
+    const vmR = isNarrow ? 20 : 27;
 
     ctx.strokeStyle = textColor; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(wL, bY - 22); ctx.lineTo(wL, vmY); ctx.lineTo(wR, vmY); ctx.lineTo(wR, bY - 22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wL, bY - (isNarrow ? 16 : 22)); ctx.lineTo(wL, vmY); ctx.lineTo(wR, vmY); ctx.lineTo(wR, bY - (isNarrow ? 16 : 22)); ctx.stroke();
 
     ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#ffffff";
     ctx.beginPath(); ctx.arc(vmX, vmY, vmR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = spont ? "#16a34a" : "#dc2626";
-    ctx.font = "800 10.5px JetBrains Mono, monospace";
+    ctx.font = isNarrow ? "800 9.5px JetBrains Mono, monospace" : "800 10.5px JetBrains Mono, monospace";
     ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + " V", vmX, vmY + 0.5);
 
-    ctx.fillStyle = "#2563eb"; ctx.font = "700 11px Inter, sans-serif";
-    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - 9);
+    ctx.fillStyle = "#2563eb"; ctx.font = isNarrow ? "700 10px Inter, sans-serif" : "700 11px Inter, sans-serif";
+    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - (isNarrow ? 6 : 9));
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
     const pL = isNarrow ? 50 : splitX + 44, pR = 20, pW = W - pL - pR;
-    const pT = isNarrow ? (bY + bH + 54) : 28, padB = 38, pH = H - pT - padB;
+    const pT = isNarrow ? (bY + bH + 54) : 28, padB = 38, pH = Math.max(84, H - pT - padB);
     const rawLq = Math.log10(d.Q);
     const minLq = Math.min(-6, Math.floor(rawLq) - 1);
     const maxLq = Math.max(6, Math.ceil(rawLq) + 1);
@@ -1282,11 +1283,12 @@
     ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
     ctx.beginPath(); ctx.arc(toX(T), toY(P), 6.5, 0, Math.PI * 2); ctx.fill();
 
-    ctx.font = "600 9.5px Inter, sans-serif";
-    ctx.fillStyle = "#8b5cf6"; ctx.fillText("— Subl.", padL + 4, 14);
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— Melt", padL + 52, 14);
-    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("— Vap.", padL + 96, 14);
-    ctx.fillStyle = "rgba(100,116,139,0.9)"; ctx.fillText("··· 1 atm", padL + 140, 14);
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+      { color: "#8b5cf6", text: "— Subl." },
+      { color: "#2563eb", text: "— Melt" },
+      { color: ptState.darkMode ? "#4ade80" : "#1b5e20", text: "— Vap." },
+      { color: "rgba(100,116,139,0.9)", text: "··· 1 atm" }
+    ]);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -1456,12 +1458,11 @@
     ctx.fillStyle = "#d97706";
     ctx.beginPath(); ctx.arc(phX, toY(pctExt / 100), 5.5, 0, Math.PI * 2); ctx.fill();
 
-    ctx.font = "600 10px Inter, sans-serif";
-    let lx = padL + 4;
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— α₀", lx, 14); lx += 34;
-    if (type !== "neutral") { ctx.fillStyle = "#dc2626"; ctx.fillText("— α₁", lx, 14); lx += 34; }
-    if (type === "diprotic" || type === "amphoteric") { ctx.fillStyle = "#9333ea"; ctx.fillText("— α₂", lx, 14); lx += 34; }
-    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- % Ext.", lx, 14);
+    const spLeg = [{ color: "#2563eb", text: "— α₀" }];
+    if (type !== "neutral") spLeg.push({ color: "#dc2626", text: "— α₁" });
+    if (type === "diprotic" || type === "amphoteric") spLeg.push({ color: "#9333ea", text: "— α₂" });
+    spLeg.push({ color: ptState.darkMode ? "#4ade80" : "#1b5e20", text: "--- % Ext." });
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, spLeg);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -1817,7 +1818,7 @@ const GC_MIXTURES = {
     document.getElementById("labConceptText").textContent =
       "Unbound host proteins exit in Flow-Through (0–10 mL). Moderate Wash (10–18 mL) strips weakly bound impurities while keeping the tagged target locked until high Eluent (18–30 mL) displaces it.";
 
-    const padL = 54, padR = 48, padT = 28, padB = 40;
+    const padL = W < 420 ? 48 : 54, padR = W < 420 ? 42 : 48, padT = 32, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxV = 30;
     const toX = function(v) { return padL + (v / maxV) * plotW; };
@@ -1839,7 +1840,7 @@ const GC_MIXTURES = {
       ctx.fillText(String(v), x, padT + plotH + 15);
     }
     ctx.font = "700 9px Inter, sans-serif";
-    ctx.fillText("Load / FT", toX(5), padT + 12);
+    ctx.fillText(W < 400 ? "Load" : "Load / FT", toX(5), padT + 12);
     ctx.fillText("Wash", toX(14), padT + 12);
     ctx.fillText("Elution", toX(24), padT + 12);
 
@@ -1896,11 +1897,12 @@ const GC_MIXTURES = {
       ctx.restore();
     }
 
-    ctx.font = "600 9.5px Inter, sans-serif";
-    ctx.fillStyle = "#64748b"; ctx.fillText("— Host", padL + 4, 14);
-    ctx.fillStyle = "#d97706"; ctx.fillText("— Weak Imp.", padL + 56, 14);
-    ctx.fillStyle = "#16a34a"; ctx.fillText("— Target", padL + 132, 14);
-    ctx.fillStyle = "#a855f7"; ctx.fillText("--- " + af.sys.eluentName, padL + 190, 14);
+    drawLabTopLegend(ctx, padL + 2, 12, plotW - 2, [
+      { color: "#64748b", text: "— Host" },
+      { color: "#d97706", text: "— Imp." },
+      { color: "#16a34a", text: "— Target" },
+      { color: "#a855f7", text: "--- " + af.sys.eluentName }
+    ]);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -2023,10 +2025,10 @@ const SEC_RESINS = {
     const maxV = sc.vt * 1.15;
 
     const g1 = isNarrow
-      ? { pL: 44, pR: 18, pT: 48, pH: (H - 118) * 0.52, pW: W - 62 }
+      ? { pL: 44, pR: 16, pT: 50, pH: Math.max(84, (H - 152) * 0.52), pW: W - 60 }
       : { pL: 46, pR: W * 0.42, pT: 48, pH: H - 90, pW: W * 0.58 - 60 };
     const g2 = isNarrow
-      ? { pL: 44, pR: 18, pT: g1.pT + g1.pH + 48, pH: (H - 118) * 0.44, pW: W - 62 }
+      ? { pL: 44, pR: 16, pT: 50 + Math.max(84, (H - 152) * 0.52) + 56, pH: Math.max(76, (H - 152) * 0.48), pW: W - 60 }
       : { pL: g1.pL + g1.pW + 52, pR: 20, pT: 48, pH: H - 90, pW: W - (g1.pL + g1.pW + 72) };
 
     const toX1 = function(v) { return g1.pL + (v / maxV) * g1.pW; };
@@ -2072,12 +2074,18 @@ const SEC_RESINS = {
     ctx.textAlign = "left";
     ctx.fillText("Chromatogram (UV₂₈₀)", g1.pL, 16);
 
-    ctx.font = "600 9px Inter, sans-serif";
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— V₀ (2000k)", g1.pL, 31);
-    ctx.fillStyle = "#0891b2"; ctx.fillText("— Std (45k)", g1.pL + 76, 31);
-    ctx.fillStyle = "#d97706"; ctx.fillText("--- Unk (" + sc.unkMw + "k)", g1.pL + 146, 31);
-    ctx.fillStyle = "#dc2626"; ctx.fillText("— Vₜ (1.35k)", g1.pL + 232, 31);
-
+    drawLabTopLegend(ctx, g1.pL, 29, isNarrow ? g1.pW : (W - g1.pL - 12), isNarrow ? [
+      { color: "#2563eb", text: "— V₀" },
+      { color: "#0891b2", text: "— Std 45k" },
+      { color: "#d97706", text: "--- Unk " + sc.unkMw + "k" },
+      { color: "#dc2626", text: "— Vₜ" }
+    ] : [
+      { color: "#2563eb", text: "— V₀ (2000k)" },
+      { color: "#0891b2", text: "— Std (45k)" },
+      { color: "#d97706", text: "--- Unk (" + sc.unkMw + "k)" },
+      { color: "#dc2626", text: "— Vₜ (1.35k)" }
+    ], "600 9px Inter, sans-serif");
+    
     ctx.fillStyle = textColor;
     ctx.font = "600 10px Inter, sans-serif";
     ctx.textAlign = "center";
