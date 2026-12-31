@@ -5075,11 +5075,76 @@
                   <tbody id="specTableBody"></tbody>
                 </table>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div class="spec-footer-row">
                 <span style="font-size:0.68rem;color:var(--text-muted);">Click a row to highlight peak</span>
-                <div style="display:flex;gap:5px;">
+                <div class="spec-footer-actions">
                   <button type="button" class="btn-small" id="specCopyPeaksBtn" style="padding:2px 8px;font-size:0.68rem;">Copy Peaks</button>
-                  <button type="button" class="btn-small" id="specExportPngBtn" style="padding:2px 8px;font-size:0.68rem;">PNG</button>
+                  <div class="spec-gear-wrap" id="specGearWrap">
+                    <button type="button" id="specGearBtn" class="spec-gear-btn" title="Spectrum Options &amp; References" aria-label="Spectrum Options" aria-haspopup="true" aria-expanded="false">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                      </svg>
+                    </button>
+
+                    <div id="specGearMenu" class="spec-gear-popover" role="dialog" aria-label="Spectrum Settings &amp; References">
+                      <!-- Section 1: Data Source & External References -->
+                      <div class="spec-pop-sec">
+                        <div class="pt-cust-sec-title" style="margin-bottom:5px;">Source &amp; References</div>
+                        <div id="specSourceBadge" class="spec-source-pill pred">Predicted • Rule-Based</div>
+                        <div id="specRefLinks" class="spec-ref-row"></div>
+                      </div>
+
+                      <!-- Section 2: MS Experimental Toggle (only visible when MoNA MS is found) -->
+                      <div class="spec-pop-sec" id="specMsOptSec" style="display:none;">
+                        <label class="spec-pop-toggle">
+                          <span>Use Exp. MS (MoNA)</span>
+                          <input type="checkbox" id="msUseExpChk" checked>
+                        </label>
+                      </div>
+
+                      <!-- Section 3: NMR Controls (only visible on 1H / 13C NMR) -->
+                      <div class="spec-pop-sec" id="specNmrOptSec" style="display:none;">
+                        <div class="pt-cust-sec-title" style="margin-bottom:5px;">NMR Display</div>
+                        <div class="spec-pop-row" id="nmrFreqWrap">
+                          <label for="nmrFreqSel">Field</label>
+                          <select id="nmrFreqSel" class="input-box">
+                            <option value="300">300 MHz</option>
+                            <option value="400" selected>400 MHz</option>
+                            <option value="500">500 MHz</option>
+                            <option value="600">600 MHz</option>
+                          </select>
+                        </div>
+                        <div class="spec-pop-row">
+                          <label for="nmrSolvSel">Solvent</label>
+                          <select id="nmrSolvSel" class="input-box">
+                            <option value="none">None / TMS</option>
+                            <option value="cdcl3">CDCl₃ + TMS</option>
+                            <option value="dmso">DMSO-d₆ + TMS</option>
+                            <option value="d2o">D₂O</option>
+                            <option value="cd3od">CD₃OD + TMS</option>
+                          </select>
+                        </div>
+                        <label class="spec-pop-toggle" id="nmrIntWrap">
+                          <span>Integrals</span>
+                          <input type="checkbox" id="nmrIntChk" checked>
+                        </label>
+                        <label class="spec-pop-toggle" id="nmrDeptWrap" style="display:none;">
+                          <span>DEPT-135</span>
+                          <input type="checkbox" id="nmrDeptChk">
+                        </label>
+                      </div>
+
+                      <!-- Section 4: Export -->
+                      <div class="spec-pop-sec">
+                        <div class="pt-cust-sec-title" style="margin-bottom:5px;">Export</div>
+                        <button type="button" class="mol3d-pop-btn" id="specExportPngBtn" style="width:100%;">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          <span>Export PNG</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
