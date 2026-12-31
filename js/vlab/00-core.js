@@ -72,20 +72,22 @@
     const wrap = document.getElementById("titMoreWrap");
     const btn = document.getElementById("titMoreToggleBtn");
     if (!wrap || !btn) return;
-    wrap.classList.toggle("expanded", Boolean(isOpen));
-    btn.setAttribute("aria-expanded", String(Boolean(isOpen)));
-    btn.title = isOpen ? "Hide extra titration controls" : "Show more titration controls";
-    btn.innerHTML = isOpen ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
+    const open = Boolean(isOpen);
+    wrap.classList.toggle("expanded", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.title = open ? "Hide extra titration controls" : "Show more titration controls";
+    btn.innerHTML = (open ? "Fewer Controls " : "More Controls ") + (open ? UI_ICONS.chevronUp : UI_ICONS.chevronDown);
   }
 
   function setChromMoreExpanded(isOpen) {
     const wrap = document.getElementById("chromMoreWrap");
     const btn = document.getElementById("chromMoreToggleBtn");
     if (!wrap || !btn) return;
-    wrap.classList.toggle("expanded", Boolean(isOpen));
-    btn.setAttribute("aria-expanded", String(Boolean(isOpen)));
-    btn.title = isOpen ? "Hide extra chromatography controls" : "Show more chromatography controls";
-    btn.innerHTML = isOpen ? UI_ICONS.chevronUp : UI_ICONS.chevronDown;
+    const open = Boolean(isOpen);
+    wrap.classList.toggle("expanded", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.title = open ? "Hide extra chromatography controls" : "Show more chromatography controls";
+    btn.innerHTML = (open ? "Fewer Controls " : "More Controls ") + (open ? UI_ICONS.chevronUp : UI_ICONS.chevronDown);
   }
 
   function syncPrecipMethodUi() {
@@ -228,6 +230,136 @@
     envsoil: "Environmental & Soils",
     emerging: "Emerging"
   };
+
+  const VLAB_HUB_SHORT = {
+    basics: "Basics",
+    analytical: "Analytical",
+    physinorg: "Phys & Inorg",
+    biomolecules: "Biomolecules",
+    envsoil: "Env & Soil",
+    emerging: "Emerging"
+  };
+
+  function getActiveVlabMeta() {
+    const labId = vlabState.active;
+    const activeSub = labId === "titration"
+      ? vlabState.titSub
+      : (labId === "basics"
+        ? vlabState.basicsSub
+        : (labId === "beer"
+          ? vlabState.specSub
+          : (labId === "chrom"
+            ? vlabState.chromSub
+            : (labId === "biomolecules"
+              ? vlabState.bioSub
+              : (labId === "envchem" ? vlabState.envSub : (labId === "emerging" ? vlabState.emSub : null))))));
+    return activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
+  }
+
+  function syncVlabHubLabels() {
+    const meta = getActiveVlabMeta();
+    const activeHub = meta ? meta.hub : "analytical";
+    const compact = window.matchMedia("(max-width: 640px)").matches;
+    Object.keys(VLAB_HUB_DEFAULTS).forEach(function(hubKey) {
+      const btn = document.getElementById("vlabHubBtn-" + hubKey);
+      const lbl = document.getElementById("vlabHubLabel-" + hubKey);
+      const isAct = hubKey === activeHub;
+      if (btn) btn.classList.toggle("active", isAct);
+      if (lbl) {
+        lbl.textContent = compact
+          ? VLAB_HUB_SHORT[hubKey]
+          : (isAct && meta ? (VLAB_HUB_DEFAULTS[hubKey] + ": " + meta.short) : VLAB_HUB_DEFAULTS[hubKey]);
+      }
+    });
+  }
+
+  function getActiveVlabReadoutEl() {
+    const map = {
+      basics: "basicsReadout",
+      titration: "titReadout",
+      beer: (vlabState.specSub === "ftir_raman" ? "vrReadout" : "beerReadout"),
+      biomolecules: "bioReadout",
+      soil: "soilReadout",
+      envchem: "envReadout",
+      chrom: ({ tlc_hplc: "chromReadout", gc: "gcReadout", affinity: "affReadout", sec: "secReadout" }[vlabState.chromSub || "tlc_hplc"] || "chromReadout"),
+      kinetics: "kinReadout",
+      cft: "cftReadout",
+      electrochem: "ecReadout",
+      phase: "phReadout",
+      speciation: "spReadout",
+      emerging: "emReadout"
+    };
+    const id = map[vlabState.active];
+    return id ? document.getElementById(id) : null;
+  }
+
+  function syncVlabMobileReadout() {
+    const bar = document.getElementById("vlabMobileReadoutBar");
+    if (!bar) return;
+    const isStacked = window.matchMedia("(max-width: 1080px)").matches;
+    const src = getActiveVlabReadoutEl();
+    if (!isStacked || !src || !src.innerHTML.trim()) {
+      bar.classList.remove("visible");
+      if (bar.innerHTML) bar.innerHTML = "";
+      vlabState._lastMobileReadoutSig = "";
+      return;
+    }
+
+    const sig = vlabState.active + "|" + (vlabState.titSub || "") + "|" + (vlabState.basicsSub || "") + "|" + src.innerHTML;
+    if (vlabState._lastMobileReadoutSig === sig) return;
+    vlabState._lastMobileReadoutSig = sig;
+
+    const pill = src.querySelector(".lab-status-pill");
+    const metrics = Array.from(src.querySelectorAll(".res-metric"));
+    const note = vlabState.active === "basics" ? src.querySelector(".res-note") : null;
+
+    let html = "";
+    if (pill) {
+      const pClone = pill.cloneNode(true);
+      pClone.removeAttribute("id");
+      html += pClone.outerHTML;
+    }
+    if (metrics.length) {
+      html += '<div class="vlab-mobile-readout-metrics">';
+      metrics.forEach(function(m) {
+        const lblEl = m.querySelector(".res-metric-label");
+        const valEl = m.querySelector(".res-metric-val");
+        if (!lblEl && !valEl) return;
+        html += '<div class="vlab-mobile-metric-chip">' +
+          '<span class="lbl">' + (lblEl ? lblEl.innerHTML : "") + ':</span>' +
+          '<span class="val">' + (valEl ? valEl.innerHTML : "") + "</span>" +
+        "</div>";
+      });
+      html += "</div>";
+    } else if (!pill) {
+      html += '<div style="font-size:0.75rem;color:var(--text-secondary);">' + src.innerHTML + "</div>";
+    }
+    if (note && note.innerHTML.trim()) {
+      html += '<div class="vlab-mobile-readout-note">' + note.innerHTML + "</div>";
+    }
+
+    bar.innerHTML = html;
+    bar.classList.toggle("visible", Boolean(html));
+  }
+
+  function syncVlabMobileShell() {
+    const isStacked = window.matchMedia("(max-width: 1080px)").matches;
+    const promptEl = document.getElementById("basicsPromptText");
+    const promptSlot = document.getElementById("vlabMobilePromptSlot");
+    const promptHome = document.getElementById("basicsPromptHome");
+    const liveCtrl = document.getElementById("basicsLiveControls");
+    const showBasicsPrompt = isStacked && vlabState.active === "basics" && liveCtrl && liveCtrl.style.display !== "none";
+
+    if (promptEl && promptSlot && promptHome && promptHome.parentNode) {
+      if (showBasicsPrompt) {
+        if (promptEl.parentElement !== promptSlot) promptSlot.appendChild(promptEl);
+      } else if (promptEl.parentElement !== promptHome.parentNode) {
+        promptHome.parentNode.insertBefore(promptEl, promptHome.nextSibling);
+      }
+    }
+    syncVlabHubLabels();
+    syncVlabMobileReadout();
+  }
 
   const VLAB_META_MAP = {
     basics: {
@@ -385,13 +517,7 @@
     const meta = activeSub ? (VLAB_META_MAP[labId] && VLAB_META_MAP[labId][activeSub]) : VLAB_META_MAP[labId];
     const activeHub = meta ? meta.hub : "analytical";
 
-    Object.keys(VLAB_HUB_DEFAULTS).forEach(function(hubKey) {
-      const btn = document.getElementById("vlabHubBtn-" + hubKey);
-      const lbl = document.getElementById("vlabHubLabel-" + hubKey);
-      const isAct = hubKey === activeHub;
-      if (btn) btn.classList.toggle("active", isAct);
-      if (lbl) lbl.textContent = isAct && meta ? (VLAB_HUB_DEFAULTS[hubKey] + ": " + meta.short) : VLAB_HUB_DEFAULTS[hubKey];
-    });
+    syncVlabHubLabels();
     const titleEl = document.getElementById("vlabPlotTitle");
     if (titleEl && meta) titleEl.textContent = meta.full || meta.short;
 
@@ -451,6 +577,7 @@
     syncEmPlayBtn();
     if (isVLabAnimating()) startVLabLoop();
     else renderActiveVLab();
+    syncVlabMobileShell();
     if (typeof window.refreshAllScrollCues === "function") {
       requestAnimationFrame(window.refreshAllScrollCues);
     }
@@ -950,9 +1077,9 @@
     if (txt) txt.innerHTML = promptHtml;
     if (btn) {
       btn.style.display = btnLabel && onAction ? "inline-flex" : "none";
-      btn.textContent = (btnLabel && onAction) ? "Try!" : "";
+      btn.textContent = (btnLabel && onAction) ? btnLabel : "";
       btn.title = btnLabel || "";
-      btn.setAttribute("aria-label", btnLabel || "Try challenge");
+      btn.setAttribute("aria-label", btnLabel || "Load challenge");
     }
   }
 
