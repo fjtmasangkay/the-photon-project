@@ -1043,7 +1043,10 @@
     const needsDrift = (vlabState.active === "basics") &&
       (ctx.modKey === "equip") && ctx.kind === "balance" &&
       t && t.type === "balance" && !basicsState.balDoorClosed && !basicsState.graded && !document.hidden;
-    if (!needsDrift) { stopBasicsEquipTimer(); return; }
+    if (!needsDrift) {
+      if (basicsState.balTimer) { clearInterval(basicsState.balTimer); basicsState.balTimer = null; }
+      return;
+    }
     if (basicsState.balTimer) return;
     basicsState.balTimer = setInterval(function() {
       if (!basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
@@ -1283,7 +1286,7 @@
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
     const bodyFill = dark ? "#334155" : "#e2e8f0";
-    const unitHint = p.id === "p1000" ? ("mL (" + Math.round(basicsState.pipDialVal) + " µL)") : "µL";
+    const unitHint = p.id === "p1000" ? (Math.round(basicsState.pipDialVal) + " µL") : "µL";
     const dividerX = p.id === "p20" ? 69 : (p.id === "p1000" ? 54 : -1);
     const ringsSvg = ts.rings.map(function(ry) {
       return '<line x1="56" y1="' + ry + '" x2="72" y2="' + ry + '" stroke="' + fg + '" stroke-width="0.7" opacity="0.35"/>';
@@ -1368,7 +1371,7 @@
       divEl.setAttribute("x2", String(dx));
       divEl.setAttribute("opacity", dx > 0 ? "0.7" : "0");
     }
-    if (unitEl) unitEl.textContent = p.id === "p1000" ? ("mL (" + Math.round(basicsState.pipDialVal) + " µL)") : "µL";
+    if (unitEl) unitEl.textContent = p.id === "p1000" ? (Math.round(basicsState.pipDialVal) + " µL") : "µL";
     if (nameEl) nameEl.textContent = p.name;
     if (scaleEl) scaleEl.textContent = p.min + "–" + p.max + " µL";
     if (capEl) { capEl.setAttribute("fill", ts.cap); capEl.setAttribute("stroke", ts.capStroke); }
@@ -1397,7 +1400,10 @@
     }
   }
 
-  const ord = basicsState.phOrder || [];
+  function buildPhCalHtml(task) {
+    const dark = Boolean(ptState.darkMode);
+    const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
+    const ord = basicsState.phOrder || [];
     const has7 = ord.indexOf("buf7") >= 0;
     const hasSlope = ord.indexOf("buf4") >= 0;
     const lastPhStep = ord.length ? ord[ord.length - 1] : "";
@@ -1987,7 +1993,7 @@
         syncPipetteDom();
         bindStageInteractions(stage, "pipette");
       } else if (t.type === "ph_cal") {
-        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Tap the 4 electrode calibration steps in proper sequence (avoid static traps!).";
+        if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Tap the " + BASICS_PH_CAL_STEPS.length + " electrode calibration steps in proper sequence (avoid static traps!).";
         stage.innerHTML = buildPhCalHtml(t);
         bindStageInteractions(stage, "ph_cal");
       } else if (t.type === "bunsen") {
@@ -2318,7 +2324,11 @@
         syncPipetteDom();
       }
     });
-    onEl("basicsCuvRotateBtn", "click", function() { basicsState.cuvClearFacing = !basicsState.cuvClearFacing; renderBasicsLab(); });
+    onEl("basicsCuvRotateBtn", "click", function() {
+      basicsState.cuvClearFacing = !basicsState.cuvClearFacing;
+      basicsState.cuvZeroed = false;
+      renderBasicsLab();
+    });
     onEl("basicsCuvWipeBtn", "click", function() { basicsState.cuvWiped = true; renderBasicsLab(); });
     onEl("basicsCuvZeroBtn", "click", function() {
       if (!basicsState.cuvClearFacing || !basicsState.cuvWiped) {
