@@ -212,16 +212,20 @@
 
   function buildNotebookHtml(t) {
     const flagged = new Set(basicsState.nbFlagged);
-    return '<div class="basics-nb-sheet">' +
+    return '<div class="basics-nb-sheet nb-paper">' +
       '<div class="basics-nb-head"><strong>' + escapeHtml(t.title) + '</strong><span class="mono" style="font-size:0.68rem;">' + basicsState.nbFlagged.length + " selected</span></div>" +
       t.lines.map(function(ln) {
         const isF = flagged.has(ln.id);
         const gradeCls = basicsState.graded ? (ln.bad ? " nb-bad-revealed" : (isF ? " nb-false" : "")) : "";
         return '<button type="button" class="basics-nb-line' + (isF ? " flagged" : "") + gradeCls + '" data-nb-line="' + ln.id + '">' +
           '<span class="basics-nb-mark">' + (isF ? bIcon("close") : "•") + "</span>" +
-          "<span>" + escapeHtml(ln.text) + (basicsState.graded && ln.bad ? ('<br><small style="color:#dc2626;font-weight:700;">' + escapeHtml(ln.reason) + "</small>") : "") + "</span>" +
+          "<span>" + escapeHtml(ln.text) + (basicsState.graded && ln.bad ? ('<br><small style="color:#dc2626;font-weight:700;font-family:Inter,sans-serif;">' + escapeHtml(ln.reason) + "</small>") : "") + "</span>" +
         "</button>";
       }).join("") +
+      '<div class="basics-nb-foot">' +
+        '<span>Page <strong>' + (40 + ((basicsState.nbSeq || 1) * 3)) + "</strong></span>" +
+        '<span>Recorded by: _______________ &nbsp;|&nbsp; Witness: _______________</span>' +
+      "</div>" +
     "</div>";
   }
 
