@@ -358,6 +358,36 @@
         promptHome.parentNode.insertBefore(promptEl, promptHome.nextSibling);
       }
     }
+    const bCtx = typeof getActiveBasicsCtx === "function" ? getActiveBasicsCtx() : { kind: "" };
+    const inlineCtrlKinds = ["glassware", "balance", "pipette", "ph_cal", "cuvette", "bunsen"];
+    const inlineActKinds = inlineCtrlKinds.concat(["safety"]);
+    const useInlineCtrl = showBasicsPrompt && inlineCtrlKinds.indexOf(bCtx.kind) >= 0;
+    const useInlineAct = showBasicsPrompt && inlineActKinds.indexOf(bCtx.kind) >= 0;
+
+    const quickSlot = document.getElementById("vlabMobileQuickCtrlSlot");
+    const quickHome = document.getElementById("basicsQuickHome");
+    const glsCtrl = document.getElementById("basicsGlasswareControls");
+    const eqCtrl = document.getElementById("basicsEquipControls");
+    if (quickSlot && quickHome && quickHome.parentNode && glsCtrl && eqCtrl) {
+      if (useInlineCtrl) {
+        if (glsCtrl.parentElement !== quickSlot) quickSlot.appendChild(glsCtrl);
+        if (eqCtrl.parentElement !== quickSlot) quickSlot.appendChild(eqCtrl);
+      } else {
+        if (eqCtrl.parentElement !== quickHome.parentNode) quickHome.parentNode.insertBefore(eqCtrl, quickHome.nextSibling);
+        if (glsCtrl.parentElement !== quickHome.parentNode) quickHome.parentNode.insertBefore(glsCtrl, quickHome.nextSibling);
+      }
+    }
+
+    const actSlot = document.getElementById("vlabMobileActionSlot");
+    const actHome = document.getElementById("basicsActionHome");
+    const actBar = document.getElementById("basicsActionBar");
+    if (actSlot && actHome && actHome.parentNode && actBar) {
+      if (useInlineAct) {
+        if (actBar.parentElement !== actSlot) actSlot.appendChild(actBar);
+      } else if (actBar.parentElement !== actHome.parentNode) {
+        actHome.parentNode.insertBefore(actBar, actHome.nextSibling);
+      }
+    }
     syncVlabHubLabels();
     syncVlabMobileReadout();
   }
@@ -720,7 +750,7 @@
       '<text id="burRefillBadge" x="62" y="18" font-size="7.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#d97706" style="display:none;"></text>' +
       '<rect x="42" y="172" width="16" height="8" rx="2.5" fill="' + (ptState.darkMode ? "rgba(30,41,59,0.7)" : "rgba(241,245,249,0.85)") + '" stroke="' + strokeCol + '" stroke-width="1.3"/>' +
       '<g id="buretteStopcockHit" style="cursor:pointer;">' +
-        '<rect x="24" y="158" width="52" height="36" fill="transparent"/>' +
+        '<rect x="16" y="152" width="68" height="44" fill="transparent"/>' +
         '<rect id="burStopcockHandle" x="37" y="173" width="26" height="6" rx="2.2" fill="#7b1113"/>' +
         '<circle cx="50" cy="176" r="2.4" fill="#ffffff" opacity="0.88"/>' +
         '<text id="burStopcockText" x="67" y="178.5" font-size="7.5" font-weight="800" fill="#7b1113">OFF</text>' +
