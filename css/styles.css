@@ -5634,6 +5634,18 @@
   }
 
   @media (max-width: 640px) {
+    #vlabExportWrap .mol-export-group {
+      height: 38px;
+      min-height: 38px;
+    }
+
+    #vlabExportWrap #vlabExportMenuBtn,
+    #vlabExportWrap #vlabExportBtn {
+      padding: 0 9px !important;
+    }
+  }
+
+  @media (max-width: 640px) {
     #molExportMenu {
       left: 0;
       right: auto;
