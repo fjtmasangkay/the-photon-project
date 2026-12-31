@@ -42,7 +42,9 @@
     nmrSolvent: "none",       // "none" | "cdcl3" | "dmso" | "d2o" | "cd3od"
     hnmrShowIntegral: true,   // overlay cumulative integration staircase
     cnmrDept135: false,        // phase CH3/CH up, CH2 down, hide Cq
-    msUseExp: true           // prefer MoNA experimental MS when available
+    msUseExp: true,           // prefer MoNA experimental MS when available
+    showCipLabels: false,    // Phase 4: toggle (R)/(S) & (E)/(Z) overlay on canvas
+    cipLabels: { atoms: {}, bonds: {} }
   };
 
   const iupacLookupCache = {};
@@ -1575,6 +1577,48 @@
         });
       }
     });
+    
+    // Live (R)/(S) & (E)/(Z) CIP stereolabels (reads cached molState.cipLabels only — zero drag lag)
+    if (molState.showCipLabels && molState.cipLabels) {
+      ctx.font = "italic 700 10.5px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const pillBg = ptState.darkMode ? "rgba(123, 17, 19, 0.92)" : "rgba(123, 17, 19, 0.12)";
+      const pillFg = ptState.darkMode ? "#fca5a5" : "#7b1113";
+
+      Object.keys(molState.cipLabels.atoms || {}).forEach(function(idStr) {
+        const a = atomMap[idStr];
+        const lbl = "(" + molState.cipLabels.atoms[idStr] + ")";
+        if (!a) return;
+        const lx = a.x + 15, ly = a.y - 14;
+        const tw = ctx.measureText(lbl).width;
+        ctx.fillStyle = pillBg;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx - tw / 2 - 3, ly - 6.5, tw + 6, 13, 4);
+        else ctx.rect(lx - tw / 2 - 3, ly - 6.5, tw + 6, 13);
+        ctx.fill();
+        ctx.fillStyle = pillFg;
+        ctx.fillText(lbl, lx, ly + 0.5);
+      });
+
+      Object.keys(molState.cipLabels.bonds || {}).forEach(function(bKey) {
+        const parts = bKey.split("_");
+        const a1 = atomMap[parts[0]], a2 = atomMap[parts[1]];
+        if (!a1 || !a2) return;
+        const lbl = "(" + molState.cipLabels.bonds[bKey] + ")";
+        const mx = (a1.x + a2.x) / 2, my = (a1.y + a2.y) / 2;
+        const dx = a2.x - a1.x, dy = a2.y - a1.y, len = Math.hypot(dx, dy) || 1;
+        const lx = mx + (-dy / len) * 14, ly = my + (dx / len) * 14;
+        const tw = ctx.measureText(lbl).width;
+        ctx.fillStyle = pillBg;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx - tw / 2 - 3, ly - 6.5, tw + 6, 13, 4);
+        else ctx.rect(lx - tw / 2 - 3, ly - 6.5, tw + 6, 13);
+        ctx.fill();
+        ctx.fillStyle = pillFg;
+        ctx.fillText(lbl, lx, ly + 0.5);
+      });
+    }
 
     ctx.restore();
     const selEl = document.getElementById("molSelCount");
@@ -2421,7 +2465,15 @@ function exportStructurePng(transparentArg) {
       if (uniq.length === prevClassCount) break; // converged exact 1-WL partition
       prevClassCount = uniq.length;
     }
-    const sigMap = wl;
+    // Prefer exact OCL diastereotopic atom IDs when cached for this exact canvas
+    let sigMap = wl;
+    if (typeof window.oclGetCachedAnalysisForCurrentCanvas === "function") {
+      const oclCur = window.oclGetCachedAnalysisForCurrentCanvas();
+      if (oclCur && oclCur.diastereotopicById) {
+        const allPresent = atoms.every(function(a) { return Boolean(oclCur.diastereotopicById[a.id]); });
+        if (allPresent) sigMap = oclCur.diastereotopicById;
+      }
+    }
 
     // 2b. Canonical HOSE-Code Generator (spheres 1-3, aromatic-bond invariant)
     function cmpHose(a, b) {
@@ -3851,7 +3903,8 @@ function exportStructurePng(transparentArg) {
     sdfCache: {},
     seqId: 0,
     debounceTimer: null,
-    lastSignature: ""
+    lastSignature: "",
+    lastEnergyKcal: null
   };
 
   const COV_RADII_3D = {
@@ -4249,8 +4302,11 @@ function exportStructurePng(transparentArg) {
     if (!outEl) return;
 
     if (sel.length === 0) {
-      outEl.innerHTML = 'Click atoms in 3D: <strong>2 atoms</strong> for distance (Å), <strong>3 atoms</strong> for bond angle (°). Drag to rotate; scroll/pinch to zoom.';
-      return;
+      const eHtml = mol3dState.lastEnergyKcal !== null
+        ? '<div class="mono" style="margin-bottom:3px;color:var(--brand-green);font-weight:700;">MMFF94s+ Energy: ' + mol3dState.lastEnergyKcal.toFixed(2) + " kcal/mol</div>"
+        : "";
+      outEl.innerHTML = eHtml + 'Click atoms in 3D: <strong>2 atoms</strong> for distance (Å), <strong>3 atoms</strong> for bond angle (°). Drag to rotate; scroll/pinch to zoom.';
+      return;    
     }
 
     if (sel.length === 1) {
@@ -4415,21 +4471,39 @@ function exportStructurePng(transparentArg) {
       return;
     }
 
-    // Instant client-side VSEPR fallback if disconnected or has custom wedge/dash stereocenters
+    const molSnap = buildMolV2000Text();
+    mol3dState.lastEnergyKcal = null;
+
+    // 1. Disconnected or wedge/dash stereocenter -> local MMFF94s+ (preserves stereo offline)
     if (!smiles || hasStereo) {
-      render3dSdfModel(buildFallback3dSdfFromGraph(), hasStereo ? "VSEPR 3D (Stereo)" : "VSEPR 3D");
       mol3dState.lastSignature = sig;
+      const myLocalSeq = ++mol3dState.seqId;
+      render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D • Minimizing…");
+      if (typeof window.oclGenerate3dSdf === "function" && molSnap) {
+        try {
+          const gen = await window.oclGenerate3dSdf(molSnap);
+          if (myLocalSeq !== mol3dState.seqId || molState.sideTab !== "3d") return;
+          if (gen && gen.sdf) {
+            mol3dState.lastEnergyKcal = gen.energy;
+            render3dSdfModel(gen.sdf, hasStereo ? "MMFF94s+ 3D (Stereo)" : "MMFF94s+ 3D");
+            mol3dState.lastSignature = sig;
+            return;
+          }
+        } catch (e) {}
+      }
+      if (myLocalSeq === mol3dState.seqId && badge) badge.textContent = hasStereo ? "VSEPR 3D (Stereo)" : "VSEPR 3D";
       return;
     }
 
     if (mol3dState.sdfCache[smiles]) {
       const cached = mol3dState.sdfCache[smiles];
+      mol3dState.lastEnergyKcal = cached.energy !== undefined ? cached.energy : null;
       render3dSdfModel(cached.sdf, cached.source);
       mol3dState.lastSignature = sig;
       return;
     }
 
-    // Show immediate VSEPR 3D preview while PubChem 3D conformer loads
+    // 2. Show immediate VSEPR preview while PubChem 3D loads; fall back to local MMFF94s+
     render3dSdfModel(buildFallback3dSdfFromGraph(), "VSEPR 3D • Fetching PubChem…");
     mol3dState.lastSignature = sig;
 
@@ -4441,13 +4515,28 @@ function exportStructurePng(transparentArg) {
       if (resp.ok) {
         const sdf = await resp.text();
         if (sdf && (sdf.indexOf("V2000") !== -1 || sdf.indexOf("V3000") !== -1)) {
-          mol3dState.sdfCache[smiles] = { sdf: sdf, source: "PubChem 3D" };
+          mol3dState.lastEnergyKcal = null;
+          mol3dState.sdfCache[smiles] = { sdf: sdf, source: "PubChem 3D", energy: null };
           render3dSdfModel(sdf, "PubChem 3D");
           mol3dState.lastSignature = sig;
           return;
         }
       }
     } catch (e) {}
+
+    if (typeof window.oclGenerate3dSdf === "function" && molSnap) {
+      try {
+        const gen = await window.oclGenerate3dSdf(molSnap);
+        if (mySeq !== mol3dState.seqId || molState.sideTab !== "3d") return;
+        if (gen && gen.sdf) {
+          mol3dState.lastEnergyKcal = gen.energy;
+          mol3dState.sdfCache[smiles] = { sdf: gen.sdf, source: "MMFF94s+ 3D", energy: gen.energy };
+          render3dSdfModel(gen.sdf, "MMFF94s+ 3D");
+          mol3dState.lastSignature = sig;
+          return;
+        }
+      } catch (e) {}
+    }
 
     if (mySeq === mol3dState.seqId && badge) {
       badge.textContent = "VSEPR 3D (Offline/Local)";
@@ -4478,6 +4567,7 @@ function exportStructurePng(transparentArg) {
       iupacOut.textContent = "Empty Canvas";
       if (badgeOut) badgeOut.textContent = "Ready";
       if (smiOut) smiOut.textContent = "—";
+      molState.cipLabels = { atoms: {}, bonds: {} };
       renderSpectroscopyPanel();
       if (molState.sideTab === "3d") refresh3dFromCanvas();
       return;
@@ -4616,13 +4706,20 @@ function exportStructurePng(transparentArg) {
             if (hbondOut) hbondOut.textContent = res.donors + " / " + res.acceptors;
             if (logpOut) logpOut.textContent = res.tpsa.toFixed(1) + " Å² / " + res.logP.toFixed(2);
             if (smiOut && res.isomericSmiles) smiOut.textContent = res.isomericSmiles;
-            // Re-run PubChem IUPAC lookup if OCL produced a different canonical/isomeric SMILES
+            if (res.cipLabels) {
+              molState.cipLabels = res.cipLabels;
+              if (molState.showCipLabels) drawMolecule();
+            }
+            if (molState.sideTab === "spec") {
+              renderSpectroscopyPanel(); // applies diastereotopic symmetry & MoNA/PubChem lookup via isomeric SMILES
+            }
             if (res.isomericSmiles && res.isomericSmiles !== smiles) {
               const upgradedSeq = ++iupacLookupSeq;
               if (iupacLookupDebounce) clearTimeout(iupacLookupDebounce);
               iupacLookupDebounce = setTimeout(function() {
                 resolveAuthoritativeIupacName(res.isomericSmiles, localName, upgradedSeq);
               }, 120);
+              if (molState.sideTab === "3d") refresh3dFromCanvas();
             }
           })
           .catch(function() {}); // silently keep fast pure-JS estimates offline
@@ -5448,6 +5545,33 @@ function exportStructurePng(transparentArg) {
       molState.pointerPos = null;
       updateCanvasLockUI();
       drawMolecule();
+    });
+
+    onEl("molCipToggleBtn", "click", function() {
+      molState.showCipLabels = !molState.showCipLabels;
+      const btn = document.getElementById("molCipToggleBtn");
+      if (btn) {
+        btn.classList.toggle("active", molState.showCipLabels);
+        btn.setAttribute("aria-pressed", String(molState.showCipLabels));
+      }
+      if (molState.showCipLabels) {
+        if (typeof window.oclAnalyzeMolfile === "function" && molState.atoms.length) {
+          const snap = buildMolV2000Text();
+          const atomsSnap = molState.atoms.slice();
+          window.oclAnalyzeMolfile(snap, atomsSnap).then(function(res) {
+            if (res && res.cipLabels) {
+              molState.cipLabels = res.cipLabels;
+              drawMolecule();
+            }
+          }).catch(function() {
+            showPhotonToast("Stereolabels need OpenChemLib online", true);
+          });
+        } else {
+          drawMolecule();
+        }
+      } else {
+        drawMolecule();
+      }
     });
 
     function getClientPoint(e) {
