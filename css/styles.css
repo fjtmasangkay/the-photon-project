@@ -4632,7 +4632,9 @@
 
   @media (max-width: 680px) {
     .burette-mag-popover {
-      right: 8px;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
       top: auto;
       bottom: calc(100% + 8px);
     }
@@ -4662,13 +4664,55 @@
     }
     .burette-box {
       width: 100%;
-      flex-direction: row;
-      justify-content: space-around;
-      padding: 8px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto;
+      align-items: center;
+      justify-items: start;
+      gap: 6px 16px;
+      padding: 10px 14px;
+    }
+    .burette-box #labVisualTitle,
+    .burette-box #labVisualTitle.burette-title-left {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: end;
+      text-align: left;
+      padding: 0;
+    }
+    .burette-box #buretteFlaskPh {
+      grid-column: 1;
+      grid-row: 2;
+      font-size: 0.94rem !important;
+      text-align: left !important;
+    }
+    .burette-box .burette-mag-btn {
+      grid-column: 1;
+      grid-row: 3;
+      position: static;
+      align-self: start;
+      width: auto;
+      height: 32px;
+      padding: 0 11px;
+      gap: 5px;
+      border-radius: 999px;
+    }
+    .burette-box .burette-mag-btn.visible::after {
+      content: "Meniscus";
+      font-size: 0.72rem;
+      font-weight: 700;
     }
     .burette-box svg {
-      height: 152px;
-      width: 78px;
+      grid-column: 2;
+      grid-row: 1 / 4;
+      height: 158px;
+      width: 84px;
+    }
+    .burette-box #buretteMagSvg {
+      grid-column: auto;
+      grid-row: auto;
+      width: 116px;
+      height: 116px;
     }
   }
 
@@ -5925,6 +5969,11 @@
     display: none;
   }
 
+  .vlab-mobile-quick-slot,
+  .vlab-mobile-action-slot {
+    display: none;
+  }
+
   .vlab-mobile-prompt-slot:not(:empty) {
     margin-bottom: 8px;
   }
@@ -5936,6 +5985,29 @@
   @media (max-width: 1080px) {
     .vlab-mobile-prompt-slot:not(:empty) {
       display: block;
+    }
+
+    .vlab-mobile-quick-slot:not(:empty) {
+      display: block;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .vlab-mobile-quick-slot .field-group:last-child,
+    .vlab-mobile-quick-slot .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .vlab-mobile-action-slot:not(:empty) {
+      display: block;
+      margin-top: 10px;
+    }
+
+    .vlab-mobile-action-slot #basicsActionBar {
+      margin-bottom: 0 !important;
     }
 
     .vlab-mobile-readout-bar.visible {
@@ -6707,6 +6779,33 @@
     .basics-ghs-btn,
     #basicsSubmitBtn {
       min-height: 42px;
+    }
+
+    .basics-hit,
+    .basics-bottle-chip,
+    .basics-placed-chip,
+    .basics-seq-pick,
+    .basics-seq-slot,
+    .basics-bal-actions button,
+    .basics-bal-scoops button,
+    .basics-pip-btn,
+    #basicsActionBar button {
+      touch-action: manipulation;
+    }
+
+    .basics-bottle-tray {
+      padding: 6px;
+      min-height: 38px;
+    }
+
+    .basics-bottle-chip {
+      min-height: 36px;
+      padding: 5px 10px;
+    }
+
+    .basics-carboy {
+      min-height: 68px;
+      padding: 6px;
     }
 
     .basics-nb-sheet.nb-paper {
