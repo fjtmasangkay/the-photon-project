@@ -5510,6 +5510,8 @@
               <div class="mono" id="buretteFlaskPh" style="font-size:0.78rem;font-weight:700;text-align:center;white-space:nowrap;">pH 4.76</div>
             </div>
           </div>
+          <div id="vlabMobileQuickCtrlSlot" class="vlab-mobile-quick-slot"></div>
+          <div id="vlabMobileActionSlot" class="vlab-mobile-action-slot"></div>
           <div id="vlabMobileReadoutBar" class="vlab-mobile-readout-bar" aria-live="polite"></div>
           <div class="concept-card" id="labConceptBox">
             <h4 id="labConceptTitle">Acid-Base Equivalence &amp; Half-Equivalence</h4>
@@ -5536,6 +5538,7 @@
             <div id="basicsLiveControls">
               <span id="basicsPromptHome" style="display:none;" aria-hidden="true"></span>
               <div id="basicsPromptText" class="basics-prompt"></div>
+              <span id="basicsQuickHome" style="display:none;" aria-hidden="true"></span>
               <div id="basicsGlasswareControls">
 
               <div id="basicsReadInputWrap" class="field-group">
@@ -5682,7 +5685,8 @@
                 </div>
               </div>
 
-              <div style="display:flex;gap:6px;margin-bottom:12px;">
+              <span id="basicsActionHome" style="display:none;" aria-hidden="true"></span>
+              <div id="basicsActionBar" style="display:flex;gap:6px;margin-bottom:12px;">
                 <button type="button" class="primary-btn" id="basicsSubmitBtn" style="flex:1;">Check Answer</button>
                 <button type="button" class="secondary-btn" id="basicsHintBtn">Hint</button>
                 <button type="button" class="secondary-btn" id="basicsNextBtn">Skip</button>
