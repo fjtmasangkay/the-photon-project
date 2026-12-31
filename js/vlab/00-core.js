@@ -327,7 +327,7 @@
         const valEl = m.querySelector(".res-metric-val");
         if (!lblEl && !valEl) return;
         html += '<div class="vlab-mobile-metric-chip">' +
-          '<span class="lbl">' + (lblEl ? lblEl.innerHTML : "") + ':</span>' +
+          '<span class="lbl">' + (lblEl ? lblEl.innerHTML : "") + "</span>" +
           '<span class="val">' + (valEl ? valEl.innerHTML : "") + "</span>" +
         "</div>";
       });
