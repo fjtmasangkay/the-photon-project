@@ -41,7 +41,8 @@
     nmrFreqMHz: 400,         // 300 | 400 | 500 | 600
     nmrSolvent: "none",       // "none" | "cdcl3" | "dmso" | "d2o" | "cd3od"
     hnmrShowIntegral: true,   // overlay cumulative integration staircase
-    cnmrDept135: false        // phase CH3/CH up, CH2 down, hide Cq
+    cnmrDept135: false,        // phase CH3/CH up, CH2 down, hide Cq
+    msUseExp: true           // prefer MoNA experimental MS when available
   };
 
   const iupacLookupCache = {};
@@ -3129,6 +3130,158 @@ function exportStructurePng(transparentArg) {
     return { nominalM: M, exactM: +exactM.toFixed(4), peaks: peaks };
   }
 
+  /* ---- Experimental Reference Data (PubChem + MoNA EI-MS + NIST WebBook) ---- */
+  const expSpecCache = {}; // smiles -> { status, cid, inchi, inchiKey, pubchemUrl, nistUrl, monaUrl, monaId, monaLabel, expMsPeaks }
+  let expSpecDebounce = null;
+  let expSpecActiveSmiles = "";
+
+  function parseMonaSpectrum(rawStr) {
+    if (!rawStr || typeof rawStr !== "string") return [];
+    const bins = {};
+    rawStr.trim().split(/\s+/).forEach(function(tok) {
+      const parts = tok.split(":");
+      if (parts.length !== 2) return;
+      const mz = Math.round(parseFloat(parts[0]));
+      const inten = parseFloat(parts[1]);
+      if (!Number.isFinite(mz) || !Number.isFinite(inten) || mz < 1 || inten <= 0) return;
+      if (!bins[mz] || inten > bins[mz]) bins[mz] = inten;
+    });
+    const arr = Object.keys(bins).map(function(k) {
+      return { mz: parseInt(k, 10), raw: bins[k] };
+    });
+    if (!arr.length) return [];
+    const maxRaw = arr.reduce(function(m, p) { return Math.max(m, p.raw); }, 1);
+    return arr
+      .map(function(p) {
+        return {
+          mz: p.mz,
+          intensity: Math.round((p.raw / maxRaw) * 100),
+          ion: "Exp.",
+          assignment: "Experimental peak",
+          kind: "fragment"
+        };
+      })
+      .filter(function(p) { return p.intensity >= 2; })
+      .sort(function(a, b) { return b.intensity - a.intensity; })
+      .slice(0, 32)
+      .sort(function(a, b) { return a.mz - b.mz; });
+  }
+
+  function getMonaMeta(rec, targetName) {
+    const meta = Array.isArray(rec && rec.metaData) ? rec.metaData : [];
+    const lc = targetName.toLowerCase();
+    const hit = meta.find(function(m) { return m && String(m.name || "").toLowerCase() === lc; });
+    return hit ? String(hit.value || "") : "";
+  }
+
+  async function fetchWithTimeout(url, msTimeout) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, msTimeout || 7000) : null;
+    try {
+      return await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function scheduleExpSpecLookup(smiles) {
+    if (!smiles) return;
+    expSpecActiveSmiles = smiles;
+    const cached = expSpecCache[smiles];
+    if (cached && cached.status !== "idle") return;
+    expSpecCache[smiles] = { status: "loading" };
+    if (expSpecDebounce) clearTimeout(expSpecDebounce);
+    expSpecDebounce = setTimeout(function() {
+      fetchExperimentalSpecRef(smiles);
+    }, 350);
+  }
+
+  async function fetchExperimentalSpecRef(smiles) {
+    const entry = {
+      status: "none",
+      cid: null,
+      inchi: "",
+      inchiKey: "",
+      pubchemUrl: "",
+      nistUrl: "",
+      monaUrl: "",
+      monaId: "",
+      monaLabel: "",
+      expMsPeaks: []
+    };
+
+    try {
+      // 1. Resolve CID, InChI, and InChIKey from PubChem PUG-REST
+      const pcUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/" +
+        encodeURIComponent(smiles) + "/property/InChI,InChIKey,Title/JSON";
+      const pcResp = await fetchWithTimeout(pcUrl, 6500);
+      if (pcResp.ok) {
+        const pcData = await pcResp.json();
+        const prop = pcData && pcData.PropertyTable && pcData.PropertyTable.Properties && pcData.PropertyTable.Properties[0];
+        if (prop) {
+          entry.cid = prop.CID || null;
+          entry.inchi = prop.InChI || "";
+          entry.inchiKey = prop.InChIKey || "";
+          if (entry.cid) {
+            entry.pubchemUrl = "https://pubchem.ncbi.nlm.nih.gov/compound/" + entry.cid + "#section=Spectral-Information";
+          }
+          if (entry.inchi) {
+            entry.nistUrl = "https://webbook.nist.gov/cgi/cbook.cgi?InChI=" + encodeURIComponent(entry.inchi) + "&Units=SI";
+          }
+          entry.status = "found";
+        }
+      }
+
+      // 2. Query MoNA (MassBank of North America) by InChIKey for open experimental MS
+      if (entry.inchiKey) {
+        const q = "exists(compound.metaData.name:'InChIKey' and compound.metaData.value:'" + entry.inchiKey + "')";
+        const monaApi = "https://mona.fiehnlab.ucdavis.edu/rest/spectra/search?query=" +
+          encodeURIComponent(q) + "&size=12&page=0";
+        const mResp = await fetchWithTimeout(monaApi, 7500);
+        if (mResp.ok) {
+          const mList = await mResp.json();
+          if (Array.isArray(mList) && mList.length > 0) {
+            // Rank candidates: strongly prefer EI / GC-MS / MS1 over ESI / MS2
+            const ranked = mList.map(function(rec) {
+              const ionType = (getMonaMeta(rec, "ionization") || getMonaMeta(rec, "ionization mode")).toUpperCase();
+              const inst = getMonaMeta(rec, "instrument type") || getMonaMeta(rec, "instrument");
+              const msLvl = (getMonaMeta(rec, "ms level") || "").toUpperCase();
+              const peaks = parseMonaSpectrum(rec.spectrum);
+              let score = peaks.length ? 10 : -100;
+              if (/\bEI\b|ELECTRON/i.test(ionType + " " + inst)) score += 60;
+              if (/GC/i.test(inst)) score += 25;
+              if (msLvl === "MS" || msLvl === "MS1") score += 15;
+              if (peaks.length >= 4 && peaks.length <= 28) score += 8;
+              return { rec: rec, score: score, peaks: peaks, ionType: ionType, inst: inst, msLvl: msLvl };
+            }).filter(function(x) { return x.peaks.length > 0; }).sort(function(a, b) { return b.score - a.score; });
+
+            if (ranked.length > 0) {
+              const best = ranked[0];
+              entry.expMsPeaks = best.peaks;
+              entry.monaId = String(best.rec.id || "").replace(/[^A-Za-z0-9._-]/g, "");
+              if (entry.monaId) {
+                entry.monaUrl = "https://mona.fiehnlab.ucdavis.edu/spectra/display/" + encodeURIComponent(entry.monaId);
+              }
+              const tagBits = [];
+              if (/\bEI\b|ELECTRON/i.test(best.ionType + " " + best.inst)) tagBits.push("EI-MS");
+              else if (best.ionType) tagBits.push(best.ionType.replace(/[^A-Za-z0-9+/-]/g, ""));
+              if (best.msLvl && tagBits.join(" ").indexOf(best.msLvl) === -1) tagBits.push(best.msLvl);
+              entry.monaLabel = tagBits.length ? tagBits.join(" ") : "MS";
+              entry.status = "found";
+            }
+          }
+        }
+      }
+    } catch (e) {
+      if (!entry.pubchemUrl && !entry.nistUrl) entry.status = "error";
+    }
+
+    expSpecCache[smiles] = entry;
+    if (molState.sideTab === "spec" && molState.specMode === "sim" && expSpecActiveSmiles === smiles) {
+      renderSpectroscopyPanel();
+    }
+  }
+
   function renderSpectroscopyPanel() {
     if (molState.sideTab !== "spec" || molState.specMode !== "sim") return;
     const canvas = document.getElementById("specCanvas");
@@ -3206,6 +3359,67 @@ function exportStructurePng(transparentArg) {
     const spec = predictSpectraFromGraph();
     const ms = predictMsPeaksFromGraph();
     lastSimulatedSpec = { ir: spec.ir, hnmr: spec.hnmr, cnmr: spec.cnmr, ms: ms };
+
+    // Trigger background PubChem/MoNA experimental lookup for the current canvas molecule
+    const curSmiles = molState.atoms.length ? buildFullCanvasSmiles() : "";
+    if (curSmiles && curSmiles.indexOf(".") === -1) {
+      scheduleExpSpecLookup(curSmiles);
+    }
+    const expRef = (curSmiles && expSpecCache[curSmiles]) ? expSpecCache[curSmiles] : null;
+    const hasExpMs = Boolean(expRef && expRef.expMsPeaks && expRef.expMsPeaks.length > 0);
+    const usingExpMs = Boolean(molState.specType === "ms" && hasExpMs && molState.msUseExp);
+    const displayMs = usingExpMs
+      ? { nominalM: ms.nominalM, exactM: ms.exactM, peaks: expRef.expMsPeaks, isExp: true, label: expRef.monaLabel }
+      : { nominalM: ms.nominalM, exactM: ms.exactM, peaks: ms.peaks, isExp: false, label: "" };
+    lastSimulatedSpec.ms = displayMs;
+
+    // Lazily inject source-badge & external experimental reference bar
+    let expBar = document.getElementById("photonExpRefBar");
+    if (!expBar && canvas.parentElement && canvas.parentElement.parentElement) {
+      expBar = document.createElement("div");
+      expBar.id = "photonExpRefBar";
+      expBar.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;font-size:0.68rem;margin-bottom:5px;color:var(--text-secondary);";
+      canvas.parentElement.parentElement.insertBefore(expBar, canvas.parentElement);
+    }
+    if (expBar) {
+      let badgeHtml = "";
+      if (usingExpMs) {
+        badgeHtml = '<span style="background:rgba(22,163,74,0.16);color:#16a34a;border:1px solid rgba(22,163,74,0.35);border-radius:999px;padding:1px 7px;font-weight:700;">Experimental • MoNA (' + expRef.monaLabel + ")</span>";
+      } else if (molState.specType === "hnmr" || molState.specType === "cnmr") {
+        const hasHose = (molState.specType === "hnmr" ? spec.hnmr : spec.cnmr).some(function(p) { return p.source === "HOSE"; });
+        const lbl = hasHose ? "Predicted • HOSE + Rules" : "Predicted • Rule-Based";
+        badgeHtml = '<span style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.32);border-radius:999px;padding:1px 7px;font-weight:600;">' + lbl + "</span>";
+      } else {
+        badgeHtml = '<span style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.32);border-radius:999px;padding:1px 7px;font-weight:600;">Predicted • Rule-Based</span>';
+      }
+
+      const toggleHtml = (molState.specType === "ms" && hasExpMs)
+        ? '<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="msUseExpChk"' + (molState.msUseExp ? " checked" : "") + "> Use Exp. MS</label>"
+        : "";
+
+      const links = [];
+      const linkStyle = "color:var(--text-primary);text-decoration:none;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;padding:1px 5px;font-weight:600;";
+      if (expRef && expRef.status === "loading") {
+        links.push('<span style="opacity:0.65;">Checking refs…</span>');
+      } else if (expRef) {
+        if (expRef.pubchemUrl) links.push('<a href="' + expRef.pubchemUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">PubChem ↗</a>');
+        if (expRef.nistUrl) links.push('<a href="' + expRef.nistUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">NIST ↗</a>');
+        if (molState.specType === "ms" && expRef.monaUrl) links.push('<a href="' + expRef.monaUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">MoNA ↗</a>');
+      }
+
+      expBar.innerHTML =
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' + badgeHtml + toggleHtml + "</div>" +
+        '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' + links.join("") + "</div>";
+
+      const expChk = document.getElementById("msUseExpChk");
+      if (expChk) {
+        expChk.addEventListener("change", function(e) {
+          molState.msUseExp = e.target.checked;
+          molState.specHighlightVal = null;
+          renderSpectroscopyPanel();
+        });
+      }
+    }
 
     const padL = 28, padR = 12, padT = 14, padB = 24;
     const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -3412,13 +3626,14 @@ function exportStructurePng(transparentArg) {
       thead.innerHTML =
         (ms.nominalM > 0 ? '<tr><th colspan="3" style="font-size:0.68rem;color:var(--text-secondary);">Nominal M = ' + ms.nominalM + " Da &nbsp;•&nbsp; Exact M = " + ms.exactM.toFixed(4) + " Da</th></tr>" : "") +
         "<tr><th>m/z</th><th>Rel. %</th><th>Ion &amp; Assignment</th></tr>";
-      if (!ms.peaks.length) tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Draw a molecule to simulate EI-MS.</td></tr>';
-      else tbody.innerHTML = ms.peaks.map(function(p) {
+      if (!displayMs.peaks.length) tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Draw a molecule to simulate EI-MS.</td></tr>';
+      else tbody.innerHTML = displayMs.peaks.map(function(p) {
         const act = molState.specHighlightVal === p.mz ? ' style="background:rgba(245,158,11,0.16);"' : "";
         return '<tr data-spec-val="' + p.mz + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.mz + "</strong></td><td class='mono'>" + p.intensity + "%</td><td><span class='mono'>" + p.ion + "</span> — " + p.assignment + "</td></tr>";
       }).join("");
 
-      const maxMz = Math.max(120, (ms.nominalM || 100) + 15);
+      const maxPeakMz = displayMs.peaks.reduce(function(m, p) { return Math.max(m, p.mz); }, 0);
+      const maxMz = Math.max(120, (displayMs.nominalM || 100) + 15, maxPeakMz + 15);
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
       const step = maxMz > 240 ? 50 : 25;
       for (let mz = 0; mz <= maxMz; mz += step) {
@@ -3428,12 +3643,15 @@ function exportStructurePng(transparentArg) {
       }
       ctx.fillText("%I", 6, padT + 8);
       ctx.beginPath(); ctx.moveTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
-      ctx.strokeStyle = ptState.darkMode ? "#f59e0b" : "#b45309"; ctx.lineWidth = 2.0;
-      ms.peaks.forEach(function(p) {
+      ctx.strokeStyle = displayMs.isExp
+        ? (ptState.darkMode ? "#34d399" : "#15803d")
+        : (ptState.darkMode ? "#f59e0b" : "#b45309");
+      ctx.lineWidth = 2.0;
+      displayMs.peaks.forEach(function(p) {
         const x = padL + (p.mz / maxMz) * plotW, barH = (p.intensity / 100) * (plotH * 0.86);
         ctx.beginPath(); ctx.moveTo(x, padT + plotH); ctx.lineTo(x, padT + plotH - barH); ctx.stroke();
       });
-      if (molState.specHighlightVal !== null && ms.peaks.some(function(p) { return p.mz === molState.specHighlightVal; })) {
+      if (molState.specHighlightVal !== null && displayMs.peaks.some(function(p) { return p.mz === molState.specHighlightVal; })) {
         drawHighlightMarker(padL + (molState.specHighlightVal / maxMz) * plotW, "m/z " + molState.specHighlightVal);
       }
     }
@@ -4722,7 +4940,9 @@ function exportStructurePng(transparentArg) {
         else if (molState.specType === "hnmr") txt = (13 - rel * 13).toFixed(2) + " ppm";
         else if (molState.specType === "cnmr") txt = (220 - rel * 220).toFixed(1) + " ppm";
         else {
-          const maxMz = Math.max(120, ((predictMsPeaksFromGraph().nominalM) || 100) + 15);
+          const curMsRef = lastSimulatedSpec.ms || predictMsPeaksFromGraph();
+          const maxPeakMz = (curMsRef.peaks || []).reduce(function(m, p) { return Math.max(m, p.mz); }, 0);
+          const maxMz = Math.max(120, (curMsRef.nominalM || 100) + 15, maxPeakMz + 15);
           txt = "m/z " + Math.round(rel * maxMz);
         }
         specCursorBadge.textContent = txt;
