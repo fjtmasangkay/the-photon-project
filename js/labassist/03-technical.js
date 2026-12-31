@@ -6,7 +6,16 @@ function setupLabTechnical() {
     const techWaterSync = { tds: 340.0, cah: 103.1, alk: 146.0 };
 
     function renderInterp(text) {
-      return '<details class="res-note" style="cursor:pointer;"><summary style="font-weight:700;color:var(--text-secondary);user-select:none;">Interpretation</summary><div style="margin-top:4px;line-height:1.45;">' + text + "</div></details>";
+      return (
+        '<details class="res-note interp-details">' +
+          '<summary class="interp-summary">' +
+            '<span class="interp-chev-closed">' + UI_ICONS.chevronRight + "</span>" +
+            '<span class="interp-chev-open">' + UI_ICONS.chevronUp + "</span>" +
+            "<span>Interpretation</span>" +
+          "</summary>" +
+          '<div style="margin-top:4px;line-height:1.45;">' + text + "</div>" +
+        "</details>"
+      );
     }
 
     // --- 7A. Foods and Feeds ---
