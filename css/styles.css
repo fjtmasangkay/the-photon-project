@@ -4316,28 +4316,13 @@
   }
 
   .spec-ref-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 0.69rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    text-decoration: none;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 3px 7px;
-    transition: border-color 0.15s, color 0.15s;
+    margin-top: 0;
+    font-size: 0.72rem;
+    gap: 2px;
   }
 
-  .spec-ref-link:hover {
-    border-color: var(--brand-maroon);
-    color: var(--brand-maroon);
-  }
-
-  [data-theme="dark"] .spec-ref-link:hover {
-    border-color: #fca5a5;
-    color: #fca5a5;
+  .spec-ref-row {
+    gap: 10px;
   }
 
   .spec-pop-row {
@@ -4372,6 +4357,44 @@
   .spec-pop-toggle input[type="checkbox"] {
     width: 14px;
     height: 14px;
+  }
+
+  .interp-details > summary.interp-summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .interp-details > summary.interp-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .interp-details > summary.interp-summary .ui-icon {
+    width: 13px;
+    height: 13px;
+    stroke-width: 2.3;
+    vertical-align: 0;
+  }
+
+  .interp-details .interp-chev-closed {
+    display: inline-flex;
+  }
+
+  .interp-details .interp-chev-open {
+    display: none;
+  }
+
+  .interp-details[open] .interp-chev-closed {
+    display: none;
+  }
+
+  .interp-details[open] .interp-chev-open {
+    display: inline-flex;
   }
 
   .iupac-box {
