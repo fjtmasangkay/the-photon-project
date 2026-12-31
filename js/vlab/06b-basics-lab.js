@@ -1040,7 +1040,8 @@
   function syncBasicsBalanceDriftTimer() {
     const ctx = getActiveBasicsCtx();
     const t = basicsState.equipTask;
-    const needsDrift = (vlabState.active === "basics") &&
+    const labsOpen = Boolean(document.getElementById("view-labs")?.classList.contains("active"));
+    const needsDrift = labsOpen && (vlabState.active === "basics") &&
       (ctx.modKey === "equip") && ctx.kind === "balance" &&
       t && t.type === "balance" && !basicsState.balDoorClosed && !basicsState.graded && !document.hidden;
     if (!needsDrift) {
@@ -1049,7 +1050,8 @@
     }
     if (basicsState.balTimer) return;
     basicsState.balTimer = setInterval(function() {
-      if (!basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
+      const stillActive = Boolean(document.getElementById("view-labs")?.classList.contains("active"));
+      if (!stillActive || !basicsState.equipTask || basicsState.equipTask.type !== "balance" || basicsState.balDoorClosed || basicsState.graded || document.hidden) {
         stopBasicsEquipTimer();
         return;
       }
