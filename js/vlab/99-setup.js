@@ -32,6 +32,12 @@
     if (vlabTabsEl) {
       vlabTabsEl.addEventListener("scroll", closeAllVlabMenus, { passive: true });
       window.addEventListener("resize", closeAllVlabMenus);
+      window.addEventListener("scroll", function(e) {
+        if (!vlabTabsEl.classList.contains("menu-open")) return;
+        const tgt = e.target;
+        if (tgt && typeof tgt.closest === "function" && tgt.closest("#vlabTabs .subtab-dropdown-menu")) return;
+        closeAllVlabMenus();
+      }, { passive: true, capture: true });
       vlabTabsEl.addEventListener("click", function(e) {
         const item = e.target.closest(".subtab-dropdown-item[data-vlab]");
         if (item) {
@@ -538,8 +544,23 @@
         if (typeof emSimState !== "undefined") { emSimState.ccDragIdx = -1; emSimState.ccOrbiting = false; }
       });
 
+      let touchHoverTimer = null;
+      function clearTouchHoverSoon(delayMs) {
+        if (touchHoverTimer) clearTimeout(touchHoverTimer);
+        if (!vlabState.hoverPt) return;
+        touchHoverTimer = setTimeout(function() {
+          touchHoverTimer = null;
+          if (vlabState.hoverPt && !vlabState.dragStart) {
+            vlabState.hoverPt = null;
+            renderActiveVLab();
+          }
+        }, delayMs);
+      }
+
       labCanvas.addEventListener("touchstart", function(e) {
+        if (touchHoverTimer) { clearTimeout(touchHoverTimer); touchHoverTimer = null; }
         if (e.touches.length === 2) {
+          vlabState.hoverPt = null;
           vlabState.pinchDist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
@@ -561,6 +582,7 @@
       labCanvas.addEventListener("touchmove", function(e) {
         if (e.touches.length === 2 && vlabState.pinchDist) {
           e.preventDefault();
+          vlabState.hoverPt = null;
           const newDist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
@@ -576,6 +598,7 @@
         } else if (e.touches.length === 1 && vlabState.dragStart && vlabState.zoom > 1.0) {
           e.preventDefault();
           vlabState.didDrag = true;
+          vlabState.hoverPt = null;
           vlabState.panX = e.touches[0].clientX - vlabState.dragStart.x;
           vlabState.panY = e.touches[0].clientY - vlabState.dragStart.y;
           clampVLabPan();
@@ -583,12 +606,15 @@
         }
       }, { passive: false });
 
-      labCanvas.addEventListener("touchend", function() {
+      function endLabTouchGesture() {
         vlabState.dragStart = null;
         vlabState.pinchDist = null;
         vlabState.activeDragSlider = false;
         if (typeof emSimState !== "undefined") { emSimState.ccDragIdx = -1; emSimState.ccOrbiting = false; }
-      });
+        clearTouchHoverSoon(2200);
+      }
+      labCanvas.addEventListener("touchend", endLabTouchGesture);
+      labCanvas.addEventListener("touchcancel", endLabTouchGesture);
     }
 
     bindRangeAndNumber("titCa", "titCaNum", renderActiveVLab);
@@ -1625,6 +1651,18 @@
       vlabState.lastDomSyncMs = 0;
       renderActiveVLab();
     });
+    function syncLabConceptPlacement() {
+      const box = document.getElementById("labConceptBox");
+      const grid = document.querySelector("#view-labs .lab-grid");
+      const card = grid ? grid.querySelector(".canvas-card") : null;
+      if (!box || !grid || !card) return;
+      const isStacked = window.matchMedia("(max-width: 1080px)").matches;
+      if (isStacked && box.parentElement !== grid) grid.appendChild(box);
+      else if (!isStacked && box.parentElement !== card) card.appendChild(box);
+    }
+    syncLabConceptPlacement();
+    window.addEventListener("resize", syncLabConceptPlacement);
+
     if (typeof setupBasicsLab === "function") setupBasicsLab();
     activateVLab("basics", "equip");
   }
