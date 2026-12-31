@@ -126,10 +126,11 @@
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#7b1113";
     ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
 
-    ctx.font = "600 10px Inter, sans-serif";
-    ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("— Soil pH (CEC " + cec + ")", padL + 4, 14);
-    ctx.fillStyle = "#d97706"; ctx.fillText("--- Target pH " + targetPH.toFixed(1), padL + 126, 14);
-
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+      { color: ptState.darkMode ? "#4ade80" : "#1b5e20", text: "— Soil pH (CEC " + cec + ")" },
+      { color: "#d97706", text: "--- Target pH " + targetPH.toFixed(1) }
+    ]);
+    
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const hl = Math.max(0, Math.min(maxLime, ((px - padL) / plotW) * maxLime));
@@ -511,10 +512,11 @@
         ctx.fillStyle = "#dc2626";
         ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
 
-        ctx.font = "600 10px Inter, sans-serif";
-        ctx.fillStyle = "#2563eb"; ctx.fillText("— DO", padL + 4, 14);
-        ctx.fillStyle = "#d97706"; ctx.fillText("--- BOD", padL + 48, 14);
-        ctx.fillStyle = "#16a34a"; ctx.fillText("··· DO(sat)", padL + 102, 14);
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+          { color: "#2563eb", text: "— DO" },
+          { color: "#d97706", text: "--- BOD" },
+          { color: "#16a34a", text: "··· DO(sat)" }
+        ]);
         ctx.fillStyle = "#dc2626"; ctx.fillText("Hypoxic (<4)", padL + 6, yHyp + 14);
         ctx.save();
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
@@ -696,10 +698,11 @@
         const cx = toPX(ph);
         ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(cx, toY(afterPrecip), 5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(cx, toY(ce), 6, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "600 10px Inter, sans-serif";
-        ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Precip.", padL + 4, 14);
-        ctx.fillStyle = "#2563eb"; ctx.fillText("● +Carbon", padL + 66, 14);
-        ctx.fillStyle = "#16a34a"; ctx.fillText("--- MCL (" + meta.mcl + ")", padL + 132, 14);
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+          { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— Precip." },
+          { color: "#2563eb", text: "● +Carbon" },
+          { color: "#16a34a", text: "--- MCL (" + meta.mcl + ")" }
+        ]);
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
         ctx.fillText("Compliant (≤ MCL)", padL + 6, Math.min(padT + plotH - 6, yMcl + 13));
 
@@ -822,9 +825,10 @@
 
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(toX(Math.min(4, loadMeq)), toY(curPh), 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Buffered", padL + 4, 14);
-      ctx.fillStyle = "#94a3b8"; ctx.fillText("--- Granite (Unbuf.)", padL + 78, 14);
+      drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+        { color: "#2563eb", text: "— Buffered" },
+        { color: "#94a3b8", text: "--- Granite (Unbuf.)" }
+      ]);
       ctx.save();
       ctx.textAlign = "right";
       ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626";
@@ -943,12 +947,13 @@
         ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#dc2626";
         ctx.beginPath(); ctx.moveTo(xCur, padT); ctx.lineTo(xCur, padT + plotH); ctx.stroke();
         ctx.restore();
-        ctx.font = "600 10px Inter, sans-serif";
-        ctx.fillStyle = "#d97706"; ctx.fillText("— CO₂*", padL + 4, 14);
-        ctx.fillStyle = "#2563eb"; ctx.fillText("— HCO₃⁻", padL + 54, 14);
-        ctx.fillStyle = "#16a34a"; ctx.fillText("— CO₃²⁻", padL + 114, 14);
-        ctx.fillStyle = "#dc2626"; ctx.fillText("Current pH", padL + 172, 14);
-
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+          { color: "#d97706", text: "— CO₂*" },
+          { color: "#2563eb", text: "— HCO₃⁻" },
+          { color: "#16a34a", text: "— CO₃²⁻" },
+          { color: "#dc2626", text: "Current pH" }
+        ]);
+        
         vlabState.hoverSolver = function(px, py) {
           if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
           const hp = Math.max(4, Math.min(12, 4 + ((px - padL) / plotW) * 8));
@@ -1011,9 +1016,10 @@
       const curX = toX(Math.min(maxC, pco2));
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(curX, toY(st.omega), 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Ω(arag)", padL + 4, 14);
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("--- Surface pH", padL + 74, 14);
+      drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+        { color: "#2563eb", text: "— Ω(arag)" },
+        { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "--- Surface pH" }
+      ]);
       ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626"; ctx.fillText("Dissolution (Ω < 1)", padL + 6, y1 + 12);
       ctx.save();
       ctx.textAlign = "right";
@@ -1172,10 +1178,11 @@
 
       const curX = toX(ph);
       ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(curX, toY(mobPct), 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Mobile %", padL + 4, 14);
-      ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.fillText("--- Remaining (" + yrs + "y)", padL + 84, 14);
-
+      drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+        { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— Mobile %" },
+        { color: ptState.darkMode ? "#4ade80" : "#1b5e20", text: "--- Remaining (" + yrs + "y)" }
+      ]);
+      
       vlabState.hoverSolver = function(px, py) {
         if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
         const hp = Math.max(4.0, Math.min(8.5, 4.0 + ((px - padL) / plotW) * 4.5));
@@ -1283,11 +1290,12 @@
     plotDiurnal("no2", "#2563eb");
     plotDiurnal("o3", ptState.darkMode ? "#f87171" : "#7b1113");
 
-    ctx.font = "600 10px Inter, sans-serif";
-    ctx.fillStyle = "#94a3b8"; ctx.fillText("— NO", padL + 4, 14);
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— NO₂", padL + 46, 14);
-    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— O₃", padL + 94, 14);
-    ctx.fillStyle = "#d97706"; ctx.fillText("--- 70 ppb", padL + 138, 14);
+   drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+      { color: "#94a3b8", text: "— NO" },
+      { color: "#2563eb", text: "— NO₂" },
+      { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— O₃" },
+      { color: "#d97706", text: "--- 70 ppb" }
+    ]);
     ctx.save();
     ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626";
     ctx.textAlign = "right";
