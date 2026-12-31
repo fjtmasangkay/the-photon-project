@@ -3245,8 +3245,8 @@ const emSimState = {
         conceptText.innerHTML =
           "Axial (down) C1–OH α-D-glucose and equatorial (up) β-D-glucose interconvert via the transient open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.52 } : { x: 20, y: 30, w: W * 0.52, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.42 } : { x: W * 0.58, y: 30, w: W * 0.38, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.52, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.58, y: 30, w: W * 0.38, h: H - 56 };
 
         ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
         ctx.fillText("Haworth Ring-Flipping (pH " + p.ph.toFixed(1) + ")", s1.x, s1.y - 8);
@@ -3286,8 +3286,8 @@ const emSimState = {
           { color: "#f59e0b", shape: "line", label: "Open −CHO" }
         ], textColor);
 
-        const dr = Math.min(s2.w * 0.36, (s2.h - 48) * 0.72);
-        const dcx = s2.x + s2.w / 2, dcy = s2.y + (s2.h + dr - 8) / 2;
+        const dr = Math.min(s2.w * 0.38, (s2.h - 38) * 0.78);
+        const dcx = s2.x + s2.w / 2, dcy = s2.y + (s2.h + dr - 14) / 2;
         ctx.strokeStyle = gridColor; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(dcx, dcy, dr, Math.PI, 0); ctx.stroke();
         [ [112.2, "#dc2626", "α"], [52.7, "#16a34a", "Eq"], [18.7, "#2563eb", "β"] ].forEach(function(mk) {
@@ -3346,8 +3346,8 @@ const emSimState = {
       conceptText.innerHTML =
         "Starch amylose chains carry an exposed reducing end at t = 0, whereas sucrose must first collide with invertase to expose reducing glucose and fructose.";
 
-      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.54 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
-      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.40 } : { x: W * 0.66, y: 30, w: W * 0.30, h: H - 56 };
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.66, y: 30, w: W * 0.30, h: H - 56 };
 
       ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
       ctx.fillText((subKey === "sucrose" ? "Sucrose + Invertase" : "Amylose Starch + α-Amylase") + " (" + dose.toFixed(1) + " U/mL)", s1.x, s1.y - 8);
@@ -3412,20 +3412,50 @@ const emSimState = {
         { color: "#dc2626", label: "Reducing Sugar" }
       ], textColor);
 
-      const tubeW = Math.min(54, s2.w * 0.44), tubeH = Math.min(s2.h - 54, s2.h * 0.60);
-      const tubeX = s2.x + (s2.w - tubeW) / 2;
-      const tubeY = s2.y + Math.max(8, (s2.h - (tubeH + 34)) / 2);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+      ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
       const redMix = Math.min(1, curAbs / 1.45);
       const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
-      ctx.fillStyle = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
-      ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
-      ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
-      ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-      ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
-      ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
-      ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
-      ctx.textAlign = "left";
+      const dnsColor = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
+
+      if (isNarrow) {
+        const tubeW = Math.min(62, s2.w * 0.24);
+        const tubeH = Math.max(54, Math.min(96, s2.h - 24));
+        const infoW = Math.min(148, s2.w * 0.56);
+        const groupGap = 18;
+        const groupX = s2.x + (s2.w - (tubeW + groupGap + infoW)) / 2;
+        const tubeY = s2.y + (s2.h - tubeH) / 2;
+
+        ctx.fillStyle = dnsColor;
+        ctx.fillRect(groupX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+        ctx.strokeRect(groupX, tubeY, tubeW, tubeH);
+
+        const infoX = groupX + tubeW + groupGap;
+        const midInfoY = s2.y + s2.h / 2;
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillText("100 °C Bath", infoX, midInfoY - 14);
+        ctx.fillStyle = textColor; ctx.font = "700 13px JetBrains Mono, monospace";
+        ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), infoX, midInfoY + 4);
+        ctx.fillStyle = gridColor;
+        ctx.fillRect(infoX, midInfoY + 13, infoW, 7);
+        ctx.fillStyle = dnsColor;
+        ctx.fillRect(infoX, midInfoY + 13, Math.max(4, infoW * redMix), 7);
+      } else {
+        const tubeW = Math.min(60, s2.w * 0.48), tubeH = Math.min(s2.h - 52, s2.h * 0.64);
+        const tubeX = s2.x + (s2.w - tubeW) / 2;
+        const tubeY = s2.y + Math.max(8, (s2.h - (tubeH + 34)) / 2);
+        ctx.fillStyle = dnsColor;
+        ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+        ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
+        ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
+        ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
+        ctx.textAlign = "left";
+      }
 
       vlabState.hoverSolver = function(px, py) {
         if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
@@ -3700,9 +3730,9 @@ const emSimState = {
     conceptText.innerHTML =
       "AT-rich interior segments unzip first into local melting bubbles before triple-bonded G≡C clamps separate; click the thermal bar below the helix to hold any temperature.";
 
-    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.58 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
-    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.42 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
-
+    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
+    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
+      
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
@@ -3813,9 +3843,10 @@ const emSimState = {
     ], textColor);
 
     const uvMax = Math.max(a260 * 1.4, a280, 1.5);
-    const uBarH = Math.min(s2.h - 52, s2.h * 0.56), uBarW = 20;
-    const uTop = s2.y + Math.max(8, (s2.h - (uBarH + 32)) / 2);
-    const x260 = s2.x + s2.w * 0.34 - uBarW / 2, x280 = s2.x + s2.w * 0.66 - uBarW / 2;
+    const uBarH = Math.max(36, Math.min(s2.h - 42, s2.h * 0.66)), uBarW = isNarrow ? 34 : 24;
+    const uTop = s2.y + Math.max(6, (s2.h - (uBarH + 32)) / 2);
+    const x260 = s2.x + s2.w * (isNarrow ? 0.37 : 0.34) - uBarW / 2;
+    const x280 = s2.x + s2.w * (isNarrow ? 0.63 : 0.66) - uBarW / 2;
     const h260 = Math.min(uBarH, ((a260 * (1 + 0.38 * theta)) / uvMax) * uBarH);
     const h280 = Math.min(uBarH, (a280 / uvMax) * uBarH);
 
