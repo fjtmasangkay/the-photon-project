@@ -1144,7 +1144,7 @@ const emSimState = {
           "</div>" +
           '<div class="res-grid">' +
             '<div class="res-metric"><div class="res-metric-label">Bandgap E<sub>g</sub></div><div class="res-metric-val">' + eg.toFixed(2) + " eV</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Emission λ<sub>em</sub></div><div class="res-metric-val">' + (isExcited ? (lambdaEm.toFixed(0) + " nm") : "Off") + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Emission λ</div><div class="res-metric-val">' + (isExcited ? (lambdaEm.toFixed(0) + " nm") : "Off") + "</div></div>" +
           "</div>";
 
         setLabDynamicEq(
@@ -1355,8 +1355,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">' + mMeta.name + " Colloid</span>" + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">LSPR Peak λ<sub>max</sub></div><div class="res-metric-val">' + lsprNm.toFixed(0) + " nm</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Observed Color</div><div class="res-metric-val" style="font-size:0.84rem;">' + solLabel + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">LSPR λ<sub>max</sub></div><div class="res-metric-val">' + lsprNm.toFixed(0) + " nm</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Color</div><div class="res-metric-val" style="font-size:0.84rem;">' + solLabel + "</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>LSPR Biosensor:</strong> Na⁺ screens citrate⁻ → dipole coupling redshifts λ<sub>max</sub></span>" +
@@ -1510,8 +1510,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Solvent &amp; Intensity</span>' + solvMeta.badge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">E-Factor (Flow / Batch)</div><div class="res-metric-val">' + eFactorFlow.toFixed(1) + " / " + eFactorBatch.toFixed(1) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Flow Conv. / Select.</div><div class="res-metric-val">' + flowConv.toFixed(0) + "% / " + flowSel + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">E-Factor</div><div class="res-metric-val">' + eFactorFlow.toFixed(1) + " / " + eFactorBatch.toFixed(1) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Conv. / Sel.</div><div class="res-metric-val">' + flowConv.toFixed(0) + "% / " + flowSel + "%</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>E-Factor:</strong> Mass<sub>waste</sub> / Mass<sub>product</sub> • Microflow τ = " + tau.toFixed(1) + " min</span>" +
@@ -1690,8 +1690,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Photocatalysis</span>' + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Remaining C/C₀</div><div class="res-metric-val">' + Math.round(emSimState.photoC * 100) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">' + catName + ' Bandgap</div><div class="res-metric-val">' + ph.eGap.toFixed(2) + " eV</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">C / C₀</div><div class="res-metric-val">' + Math.round(emSimState.photoC * 100) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Bandgap</div><div class="res-metric-val">' + ph.eGap.toFixed(2) + " eV</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>Langmuir–Hinshelwood:</strong> " + catName + " + hν → e⁻/h⁺ → •OH  |  C/C₀ = e<sup>−k·t</sup></span>" +
@@ -1844,8 +1844,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Click Status</span>' + badge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Targets Labeled</div><div class="res-metric-val">' + labeledPct + "%</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">' + (env === "livecell" ? "Cell Viability" : "Medium") + '</div><div class="res-metric-val">' + (env === "livecell" ? Math.round(emSimState.cbHealth) + "%" : "Buffer") + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Labeled</div><div class="res-metric-val">' + labeledPct + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (env === "livecell" ? "Viability" : "Medium") + '</div><div class="res-metric-val">' + (env === "livecell" ? Math.round(emSimState.cbHealth) + "%" : "Buffer") + "</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>" + rxnLabel + ":</strong> " + (clickType === "iedda" ? "TCO + Tetrazine → Dihydropyridazine + N₂↑" : "R–N₃ + Alkyne → 1,2,3-Triazole") + "</span>" +
@@ -2032,8 +2032,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Degradation State</span>' + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Ternary Complex</div><div class="res-metric-val">' + ternaryPct + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Steady-State POI</div><div class="res-metric-val">' + Math.round(emSimState.cbPoiPct) + "% left</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Ternary</div><div class="res-metric-val">' + ternaryPct + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">POI Left</div><div class="res-metric-val">' + Math.round(emSimState.cbPoiPct) + "% left</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>Cooperative Ternary:</strong> θ = αu / [1 + (2 + α)u + u²]</span>" +
@@ -2275,8 +2275,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Force Field (3D)</span>' + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">' + (mode === "md" ? "E<sub>pot</sub> / E<sub>tot</sub>" : "Potential E<sub>pot</sub>") + '</div><div class="res-metric-val">' + emSimState.ccEpot.toFixed(1) + (mode === "md" ? (" / " + emSimState.ccEtot.toFixed(1)) : "") + " kJ</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">' + (mode === "md" ? "E<sub>kin</sub> / Temp" : "RMS Force / H-B") + '</div><div class="res-metric-val">' + (mode === "md" ? (emSimState.ccEkin.toFixed(1) + " kJ") : (emSimState.ccFrms.toFixed(1) + " / " + emSimState.ccHBonds)) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (mode === "md" ? "E<sub>pot</sub> / E<sub>tot</sub>" : "E<sub>pot</sub>") + '</div><div class="res-metric-val">' + emSimState.ccEpot.toFixed(1) + (mode === "md" ? (" / " + emSimState.ccEtot.toFixed(1)) : "") + " kJ</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + (mode === "md" ? "E<sub>kin</sub>" : "||F|| / H-B") + '</div><div class="res-metric-val">' + (mode === "md" ? (emSimState.ccEkin.toFixed(1) + " kJ") : (emSimState.ccFrms.toFixed(1) + " / " + emSimState.ccHBonds)) + "</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>3D Force Field:</strong> E<sub>tot</sub> = E<sub>bond</sub> + E<sub>angle</sub> + E<sub>torsion</sub> + E<sub>LJ</sub> + E<sub>elec</sub>/ε</span>" +
@@ -3230,7 +3230,7 @@ const emSimState = {
               '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
             "</div>" +
             '<div class="res-grid">' +
-              '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Rate k<sub>obs</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
               '<div class="res-metric"><div class="res-metric-label">Live [α]<sub>D</sub></div><div class="res-metric-val">+' + curSpec.toFixed(1) + "°</div></div>" +
             "</div>";
           setLabDynamicEq(
@@ -3455,8 +3455,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">At ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + "</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Cooperativity:</strong> f<sub>fluid</sub> = [1 + exp((ΔH<sub>vH</sub>/R)(1/T − 1/T<sub>m</sub>))]<sup>−1</sup></span>" +
@@ -3585,8 +3585,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Enzyme Mode</span>' + enzBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + " µM/min</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub></div><div class="res-metric-val">' + kmApp.toFixed(2) + " mM</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">App. V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + " µM/min</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">App. K<sub>m</sub></div><div class="res-metric-val">' + kmApp.toFixed(2) + " mM</div></div>" +
           "</div>";
         const sTerm = isHill ? ("[S]<sup>" + nH.toFixed(1) + "</sup>") : "[S]";
         const kTerm = isHill ? ("K<sub>m</sub><sup>" + nH.toFixed(1) + "</sup>") : "K<sub>m</sub>";
@@ -3685,8 +3685,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Melted / Rel. A<sub>260</sub></div><div class="res-metric-val">' + Math.round(theta * 100) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Melted</div><div class="res-metric-val">' + Math.round(theta * 100) + "%</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>T<sub>m</sub> =</strong> 81.5 + 16.6·log<sub>10</sub>[Na⁺] + 0.41(%GC) − 500/N − 0.63(%Form)</span>" +
@@ -4179,7 +4179,7 @@ const emSimState = {
         "</div>" +
         '<div class="res-grid">' +
           '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + " t/ha</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Lime Req.</div><div class="res-metric-val">' + reqLime.toFixed(2) + " t/ha</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>Exchange:</strong> 2 Soil–H⁺ + CaCO₃ → Soil–Ca²⁺ + H₂O + CO₂↑</span>" +
@@ -4378,8 +4378,8 @@ const emSimState = {
               '<span class="res-metric-label" style="margin:0;">Stream Health</span>' + badge +
             "</div>" +
             '<div class="res-grid">' +
-              '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + " mg/L</div></div>" +
-              '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + " mg/L</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + " mg/L</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub></div><div class="res-metric-val">' + d.doSat.toFixed(2) + " mg/L</div></div>" +
             "</div>";
           setLabDynamicEq(
             "<span><strong>Streeter–Phelps:</strong> D(t) = [k₁L₀/(k₂−k₁)](e<sup>−k₁t</sup> − e<sup>−k₂t</sup>) + D₀e<sup>−k₂t</sup></span>" +
@@ -4538,8 +4538,8 @@ const emSimState = {
               '<span class="res-metric-label" style="margin:0;">Treatment Target (' + ion + "²⁺)</span>" + mBadge +
             "</div>" +
             '<div class="res-grid">' +
-              '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</div></div>" +
-              '<div class="res-metric"><div class="res-metric-label">MCL / Carbon</div><div class="res-metric-val">' + mSt.meta.mcl + " mg/L</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Final Conc.</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">Target MCL</div><div class="res-metric-val">' + mSt.meta.mcl + " mg/L</div></div>" +
             "</div>";
           setLabDynamicEq(
             "<span><strong>Two-Stage:</strong> " + ion + "²⁺ + 2 OH⁻ ⇌ " + ion + "(OH)₂(s) → GAC Adsorption</span>" +
@@ -4685,8 +4685,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Watershed Status</span>' + arBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + lakePh.toFixed(2) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Total Alkalinity</div><div class="res-metric-val">' + alkMg + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Lake pH</div><div class="res-metric-val">' + lakePh.toFixed(2) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Alkalinity</div><div class="res-metric-val">' + alkMg + " mg/L</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Neutralization:</strong> HCO₃⁻ + H⁺ → H₂CO₃ → H₂O + CO₂↑</span>" +
@@ -4846,8 +4846,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Calcifier Health</span>' + omegaBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Surface pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Aragonite Ω</div><div class="res-metric-val">' + st.omega.toFixed(2) + "</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Le Chatelier:</strong> CO₂(aq) + H₂O + CO₃²⁻ ⇌ 2 HCO₃⁻</span>" +
@@ -5000,8 +5000,8 @@ const emSimState = {
             '<span class="res-metric-label" style="margin:0;">Contaminant Fate (' + speciesTxt + ")</span>" + riskBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + "%</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + "% left</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Mobile %</div><div class="res-metric-val">' + mobPct.toFixed(1) + "%</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr</div><div class="res-metric-val">' + remPhyto.toFixed(1) + "% left</div></div>" +
           "</div>";
         setLabDynamicEq(
           "<span><strong>Vadose Fate:</strong> " + speciesTxt + " (" + redoxTxt + " • pH " + ph.toFixed(1) + ", Eₕ " + eh + " mV)</span>" +
@@ -5137,8 +5137,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Air Quality (' + sm.regime + ")</span>" + o3Badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O₃</div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + " ppb</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">VOC / NOₓ Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Peak O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + " ppb</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub></div><div class="res-metric-val">' + sm.ratio.toFixed(1) + "</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>Leighton + VOC:</strong> NO₂ + hν → NO + O  |  O + O₂ → O₃</span>" +
@@ -5638,8 +5638,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Stage View</span>' + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>" + af.sys.name + ":</strong> " + stNames[stIdx] + "</span>" +
@@ -5941,8 +5941,8 @@ const emSimState = {
           '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + badge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">V₀ / Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
         "</div>";
       setLabDynamicEq(
         "<span><strong>SEC Partition:</strong> K<sub>av</sub> = (V<sub>e</sub> − V₀)/(Vₜ − V₀) • " + sc.resin.name + "</span>" +
