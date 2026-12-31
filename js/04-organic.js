@@ -1155,7 +1155,7 @@
   function getAtomLabelParts(a, bondOrderSum, adj, atomMap) {
     const used = bondOrderSum[a.id] || 0;
     const charge = a.charge || 0;
-    const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+    const impH = calcImplicitH(a.element, used, charge);
     const hStr = impH > 0 ? ("H" + (impH > 1 ? toSubscriptStr(String(impH)) : "")) : "";
     let chargeStr = "";
     if (charge > 0) chargeStr = (charge > 1 ? toSuperscriptStr(String(charge)) : "") + "⁺";
@@ -1478,7 +1478,7 @@
     molState.atoms.forEach(function(a) {
       const used = bondOrderSum[a.id] || 0;
       const charge = a.charge || 0;
-      const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+      const impH = calcImplicitH(a.element, used, charge);
       const isTerminalCarbon = a.element === "C" && used <= 1;
       const isSelected = molState.selectedAtomIds.indexOf(a.id) !== -1;
 
@@ -1725,7 +1725,7 @@ function exportStructurePng(transparentArg) {
     molState.atoms.forEach(function(a) {
       const used = bondOrderSum[a.id] || 0;
       const charge = a.charge || 0;
-      const impH = Math.max(0, (VALENCES[a.element] || 4) - used + charge);
+      const impH = calcImplicitH(a.element, used, charge);
       const isTerminalCarbon = a.element === "C" && used <= 1;
 
       let labelSpec = null;
@@ -2017,8 +2017,11 @@ function exportStructurePng(transparentArg) {
   function calcImplicitH(element, usedOrder, charge) {
     const baseVal = VALENCES[element] || 4;
     const chg = charge || 0;
-    // Carbocations (C+/Si+) and B- lose/fill valence differently than N+/O+/O-/C-
+    // C+/Si+/B+ lose valence electrons; B- (e.g. BH4-) gains a bonding site
     if ((element === "C" || element === "Si" || element === "B") && chg > 0) {
+      return Math.max(0, baseVal - usedOrder - chg);
+    }
+    if (element === "B" && chg < 0) {
       return Math.max(0, baseVal - usedOrder - chg);
     }
     return Math.max(0, baseVal - usedOrder + chg);
@@ -2444,7 +2447,7 @@ function exportStructurePng(transparentArg) {
       "C1(*C1[*C1],*S[*C1])":       { shift: 7.32, assign: "Ar−H (α-thiophene)" },
       "C1(*C1[*C1],*C1[*S])":       { shift: 7.10, assign: "Ar−H (β-thiophene)" },
       // Caffeine (exact CDCl3 assignments)
-      "C1(*N[*C],*N[*C,C3])":       { shift: 7.51, assign: "C8−H (caffeine/imidazole)" },
+      "C1(*N[*C,C3],*N[*C])":       { shift: 7.51, assign: "C8−H (caffeine/imidazole)" },
       "C3(N[*C,*C1])":              { shift: 3.99, assign: "N7−CH₃ (caffeine)" },
       "C3(N[C[=O,C],C[=O,N]])":     { shift: 3.40, assign: "N1−CH₃ (caffeine)" },
       "C3(N[C[*C,*N],C[=O,N]])":    { shift: 3.58, assign: "N3−CH₃ (caffeine)" }
@@ -2489,7 +2492,7 @@ function exportStructurePng(transparentArg) {
       "C1(*C1[*C1],*S[*C1])":            { shift: 125.1, assign: "Ar CH (α-thiophene)" },
       "C1(*C1[*C1],*C1[*S])":            { shift: 126.9, assign: "Ar CH (β-thiophene)" },
       // Caffeine (all 8 carbons, exact CDCl3 values)
-      "C1(*N[*C],*N[*C,C3])":            { shift: 141.5, assign: "C8 (caffeine)" },
+      "C1(*N[*C,C3],*N[*C])":            { shift: 141.5, assign: "C8 (caffeine)" },
       "C3(N[*C,*C1])":                   { shift: 33.6,  assign: "N7−CH₃ (caffeine)" },
       "C3(N[C[=O,C],C[=O,N]])":          { shift: 28.0,  assign: "N1−CH₃ (caffeine)" },
       "C3(N[C[*C,*N],C[=O,N]])":         { shift: 29.8,  assign: "N3−CH₃ (caffeine)" },
@@ -2893,7 +2896,6 @@ function exportStructurePng(transparentArg) {
     }
     function isRingAtom(id) {
       // Detect if atom participates in any cycle (excluding bridges)
-      const vis = new Set([id]);
       const nbs = adj[id];
       for (let i = 0; i < nbs.length; i++) {
         for (let j = i + 1; j < nbs.length; j++) {
@@ -2907,11 +2909,48 @@ function exportStructurePng(transparentArg) {
           }
         }
       }
-      return vis.size < 0;
+      return false;
     }
+    const msAromIds = new Set();
+    (function detectMsAromaticAtoms() {
+      const seenCyc = new Set();
+      function eKey(u, v) { return u < v ? (u + "_" + v) : (v + "_" + u); }
+      const bOrd = {};
+      bonds.forEach(function(b) { bOrd[eKey(b.a, b.b)] = typeof b.order === "number" ? b.order : 1; });
+      atoms.forEach(function(start) {
+        const sId = start.id;
+        function dfs(currId, path, visited) {
+          if (path.length >= 6) return;
+          adj[currId].forEach(function(e) {
+            const nxt = e.to;
+            if (nxt === sId && (path.length === 5 || path.length === 6)) {
+              const key = path.slice().sort(function(x, y) { return x - y; }).join(",");
+              if (seenCyc.has(key)) return;
+              seenCyc.add(key);
+              const len = path.length;
+              let doubles = 0, okElems = true, hasLP = false;
+              for (let i = 0; i < len; i++) {
+                const u = path[i], v = path[(i + 1) % len], el = atomMap[u].element;
+                if (len === 6 && el !== "C" && el !== "N") okElems = false;
+                if (len === 5 && el !== "C" && el !== "N" && el !== "O" && el !== "S") okElems = false;
+                if ((bOrd[eKey(u, v)] || 1) === 2) doubles++;
+                if (len === 5 && (el === "N" || el === "O" || el === "S")) {
+                  if (!adj[u].some(function(e2) { return e2.order === 2 && path.indexOf(e2.to) !== -1; })) hasLP = true;
+                }
+              }
+              if ((len === 6 && okElems && doubles === 3) || (len === 5 && okElems && doubles === 2 && hasLP)) {
+                path.forEach(function(id) { msAromIds.add(id); });
+              }
+            } else if (!visited.has(nxt) && nxt > sId) {
+              visited.add(nxt); path.push(nxt); dfs(nxt, path, visited); path.pop(); visited.delete(nxt);
+            }
+          });
+        }
+        dfs(sId, [sId], new Set([sId]));
+      });
+    })();
     function isAromaticCarbon(id) {
-      return atomMap[id].element === "C" && isRingAtom(id) &&
-        adj[id].some(function(e) { return atomMap[e.to].element === "C" && e.order === 2; });
+      return atomMap[id].element === "C" && msAromIds.has(id);
     }
 
     const hasAromatic = atoms.some(function(a) { return isAromaticCarbon(a.id); });
@@ -3256,7 +3295,8 @@ function exportStructurePng(transparentArg) {
         const n = Math.min(7, p.nSplit || 0), coeffs = pascalRow(n), sumC = coeffs.reduce(function(s, v) { return s + v; }, 0);
         const jPpm = (p.jHz || 7.0) / freqMHz;
         coeffs.forEach(function(c, idx) {
-          subLines.push({ ppm: p.shift + (idx - n / 2) * jPpm, amp: p.integration * (c / sumC), w: p.broad ? 0.055 : sharpW });
+          const w = p.broad ? 0.055 : sharpW;
+          subLines.push({ ppm: p.shift + (idx - n / 2) * jPpm, amp: (p.integration * (c / sumC)) / (Math.PI * w), w: w });
         });
       });
 
@@ -3615,7 +3655,7 @@ function exportStructurePng(transparentArg) {
     // Add explicit hydrogens with VSEPR initial directions
     for (let idx = 0; idx < atoms.length; idx++) {
       const n = nodes[idx];
-      const impH = Math.max(0, (VALENCES[n.el] || 4) - bondOrderSum[idx] + n.charge);
+      const impH = calcImplicitH(n.el, bondOrderSum[idx], n.charge);
       const bl = idealBondLength3d(n.el, "H", 1);
       for (let k = 0; k < impH; k++) {
         const ang = (2 * Math.PI * k) / Math.max(1, impH) + idx * 0.7;
@@ -4204,7 +4244,7 @@ function exportStructurePng(transparentArg) {
     molState.atoms.forEach(function(a) {
       counts[a.element] = (counts[a.element] || 0) + 1;
       const charge = a.charge || 0;
-      const impH = Math.max(0, (VALENCES[a.element] || 4) - bondOrderSum[a.id] + charge);
+      const impH = calcImplicitH(a.element, bondOrderSum[a.id], charge);
       totalH += impH;
       if (a.element === "O" || a.element === "N") {
         hAcceptors++;
