@@ -592,7 +592,7 @@
       '<text id="burRefillBadge" x="62" y="18" font-size="7.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#d97706" style="display:none;"></text>' +
       '<rect x="42" y="172" width="16" height="8" rx="2.5" fill="' + (ptState.darkMode ? "rgba(30,41,59,0.7)" : "rgba(241,245,249,0.85)") + '" stroke="' + strokeCol + '" stroke-width="1.3"/>' +
       '<g id="buretteStopcockHit" style="cursor:pointer;">' +
-        '<rect x="31" y="165" width="38" height="22" fill="transparent"/>' +
+        '<rect x="24" y="158" width="52" height="36" fill="transparent"/>' +
         '<rect id="burStopcockHandle" x="37" y="173" width="26" height="6" rx="2.2" fill="#7b1113"/>' +
         '<circle cx="50" cy="176" r="2.4" fill="#ffffff" opacity="0.88"/>' +
         '<text id="burStopcockText" x="67" y="178.5" font-size="7.5" font-weight="800" fill="#7b1113">OFF</text>' +
