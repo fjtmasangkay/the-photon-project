@@ -170,6 +170,7 @@
   function resizeLabCanvas() {
     const canvas = document.getElementById("labCanvas");
     if (!canvas) return;
+    syncVlabCanvasLayoutClass();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const parent = canvas.parentElement;
     const cs = parent ? getComputedStyle(parent) : null;
@@ -914,6 +915,56 @@
     }
 
     ctx.restore();
+  }
+
+  function syncVlabCanvasLayoutClass() {
+    const box = document.querySelector("#view-labs .lab-canvas-box");
+    if (!box) return;
+    const act = vlabState.active;
+    let needsTall = false;
+    if (act === "electrochem") {
+      needsTall = true;
+    } else if (act === "emerging") {
+      needsTall = true;
+    } else if (act === "biomolecules") {
+      needsTall = (vlabState.mode === "viz" && (vlabState.bioSub === "carbs" || vlabState.bioSub === "nucleic")) ||
+                  (vlabState.mode !== "viz" && vlabState.bioSub === "enzymes");
+    } else if (act === "chrom") {
+      needsTall = vlabState.chromSub === "tlc_hplc" || vlabState.chromSub === "sec" ||
+                  (vlabState.mode === "viz" && vlabState.chromSub === "affinity");
+    } else if (act === "beer" && vlabState.specSub === "ftir_raman") {
+      needsTall = (document.getElementById("vrDisplayMode")?.value || "dual") === "dual";
+    } else if (act === "envchem" && vlabState.mode === "viz" && vlabState.envSub === "watershed") {
+      needsTall = (document.getElementById("envWsMode")?.value || "dosag") === "metal";
+    }
+    const wasTall = box.classList.contains("lab-canvas-box--tall");
+    if (wasTall !== needsTall) {
+      box.classList.toggle("lab-canvas-box--tall", needsTall);
+      resizeLabCanvas();
+    }
+  }
+
+  function drawLabTopLegend(ctx, x, y, maxW, items, fontStr) {
+    if (!items || !items.length) return 0;
+    ctx.save();
+    ctx.font = fontStr || "600 9.5px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    let cx = x, cy = y, lines = 1;
+    items.forEach(function(it, idx) {
+      if (!it || !it.text) return;
+      const w = ctx.measureText(it.text).width;
+      if (idx > 0 && cx + w > x + maxW) {
+        cx = x;
+        cy += 11;
+        lines += 1;
+      }
+      ctx.fillStyle = it.color;
+      ctx.fillText(it.text, cx, cy);
+      cx += w + 10;
+    });
+    ctx.restore();
+    return lines;
   }
 
   function drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, xTitle, yTitle, textColor) {
