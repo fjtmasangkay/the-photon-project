@@ -1098,7 +1098,7 @@
       return {
         type: "bunsen",
         title: "Bunsen Burner Operation",
-        hint: "Clear flammable solvents → close the air collar → ignite at the rim with gas on → slowly open the collar for a crisp blue inner cone.",
+        hint: "Clear flammables → close the air collar → ignite the visible yellow flame → open the collar gradually for a stable blue flame.",
         why: "Clearing flammables and closing the air collar prevent flash fires and dangerous strike-backs; the inner blue cone provides clean, complete combustion."
       };
     }
@@ -1454,87 +1454,112 @@
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff";
     const fg = dark ? "#e2e8f0" : "#1e293b";
+    const muted = dark ? "#94a3b8" : "#64748b";
     const clear = basicsState.cuvClearFacing;
     const wiped = basicsState.cuvWiped;
     const zeroed = basicsState.cuvZeroed;
-    const outAlpha = (clear && wiped) ? 0.92 : 0.25;
-    const sideFill = clear ? "rgba(56, 189, 248, 0.22)" : "rgba(148, 163, 184, 0.55)";
+    const ready = clear && wiped;
+    const beamOpacity = ready ? 0.92 : 0.24;
+    const status = zeroed ? "Reference blank measured — zero set" :
+      (!clear ? "Rotate: clear optical faces must align with the beam" :
+        (!wiped ? "Wipe the optical faces before blanking" : "Ready to measure the reference blank"));
+    const statusColor = zeroed ? "#16a34a" : (ready ? "#d97706" : "#dc2626");
+    const lcd = zeroed ? "0.000 AU" : (!clear ? "SCATTER" : (!wiped ? "DIRTY" : "READY"));
 
-    return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette orientation and blanking">' +
-      '<defs><pattern id="cuvFrostPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="2.2" opacity="0.55"/></pattern></defs>' +
+    return '<svg viewBox="0 0 440 240" class="basics-svg" role="img" aria-label="UV-Vis cuvette containing a matrix-matched blank, with optical faces aligned to the beam">' +
+      '<defs>' +
+        '<pattern id="cuvFrostPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="2.2" opacity="0.55"/></pattern>' +
+        '<linearGradient id="cuvBlankLiquid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd" stop-opacity="0.66"/><stop offset="1" stop-color="#0284c7" stop-opacity="0.32"/></linearGradient>' +
+      '</defs>' +
       '<rect x="0" y="0" width="440" height="240" fill="' + bg + '" rx="8"/>' +
-      '<line x1="28" y1="116" x2="176" y2="116" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>' +
-      '<polygon points="172,108 184,116 172,124" fill="#f59e0b"/>' +
-      '<text x="78" y="101" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">Beam (I₀)</text>' +
-      '<rect x="186" y="82" width="68" height="68" rx="4" fill="rgba(56, 189, 248, 0.14)" stroke="' + fg + '" stroke-width="2.4"/>' +
-      '<rect x="186" y="82" width="9" height="68" fill="' + (clear ? "rgba(56,189,248,0.22)" : "url(#cuvFrostPat)") + '"/>' +
-      '<rect x="245" y="82" width="9" height="68" fill="' + (clear ? "rgba(56,189,248,0.22)" : "url(#cuvFrostPat)") + '"/>' +
-      '<rect x="186" y="82" width="68" height="8" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.22)") + '"/>' +
-      '<rect x="186" y="142" width="68" height="8" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.22)") + '"/>' +
+      '<text x="28" y="48" font-size="8.5" font-weight="800" letter-spacing="0.5" fill="' + muted + '">INCIDENT BEAM</text>' +
+      '<line x1="28" y1="116" x2="178" y2="116" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>' +
+      '<polygon points="174,109 185,116 174,123" fill="#f59e0b"/>' +
+      '<text x="78" y="101" text-anchor="middle" font-size="11" font-weight="800" fill="' + fg + '">I₀</text>' +
+      '<rect x="190" y="106" width="60" height="38" fill="url(#cuvBlankLiquid)"/>' +
+      '<path d="M190,106 Q220,103 250,106" fill="none" stroke="#0284c7" stroke-width="1.4" opacity="0.9"/>' +
+      '<rect x="186" y="82" width="68" height="68" rx="3" fill="rgba(56,189,248,0.08)" stroke="' + fg + '" stroke-width="2.2"/>' +
+      '<rect x="186" y="82" width="8" height="68" fill="' + (clear ? "rgba(56,189,248,0.18)" : "url(#cuvFrostPat)") + '"/>' +
+      '<rect x="246" y="82" width="8" height="68" fill="' + (clear ? "rgba(56,189,248,0.18)" : "url(#cuvFrostPat)") + '"/>' +
+      '<rect x="194" y="82" width="52" height="7" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.18)") + '"/>' +
+      '<rect x="194" y="143" width="52" height="7" fill="' + (clear ? "url(#cuvFrostPat)" : "rgba(56,189,248,0.18)") + '"/>' +
       (!wiped ? '<g fill="none" stroke="#b45309" stroke-width="1.2" opacity="0.82"><ellipse cx="204" cy="108" rx="6" ry="4"/><ellipse cx="204" cy="108" rx="3" ry="1.8"/><ellipse cx="234" cy="124" rx="6.5" ry="4.2"/><ellipse cx="234" cy="124" rx="3.2" ry="2"/></g>' : "") +
-      '<line x1="186" y1="163" x2="254" y2="163" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
-      '<line x1="186" y1="159" x2="186" y2="167" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
-      '<line x1="254" y1="159" x2="254" y2="167" stroke="' + fg + '" stroke-width="1.2" opacity="0.65"/>' +
-      '<text x="220" y="175" text-anchor="middle" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.72">b = 1.0 cm</text>' +
-      '<line x1="256" y1="116" x2="358" y2="116" stroke="rgba(245,158,11,' + outAlpha + ')" stroke-width="6" stroke-linecap="round"/>' +
-      '<polygon points="353,108 365,116 353,124" fill="rgba(245,158,11,' + outAlpha + ')"/>' +
+      '<line x1="186" y1="163" x2="254" y2="163" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
+      '<line x1="186" y1="159" x2="186" y2="167" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
+      '<line x1="254" y1="159" x2="254" y2="167" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
+      '<text x="220" y="176" text-anchor="middle" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '">1.0 cm path</text>' +
+      '<text x="220" y="188" text-anchor="middle" font-size="7.2" font-weight="700" fill="' + muted + '">Blank: same solvent / matrix as sample</text>' +
+      '<line x1="256" y1="116" x2="358" y2="116" stroke="rgba(245,158,11,' + beamOpacity + ')" stroke-width="5" stroke-linecap="round"/>' +
+      '<polygon points="353,109 364,116 353,123" fill="rgba(245,158,11,' + beamOpacity + ')"/>' +
+      '<text x="307" y="101" text-anchor="middle" font-size="9" font-weight="800" fill="' + fg + '">TRANSMITTED</text>' +
       '<rect x="368" y="88" width="54" height="56" rx="6" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.8"/>' +
       '<rect x="374" y="100" width="42" height="32" rx="4" fill="#0b1120" stroke="#475569"/>' +
-      '<text x="395" y="119" text-anchor="middle" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (zeroed ? "#4ade80" : (!clear ? "#f87171" : "#fbbf24")) + '">' + (zeroed ? "0.000" : (!clear ? "SCAT" : "DET")) + "</text>" +
-      '<text x="220" y="198" text-anchor="middle" font-size="10.2" font-weight="700" fill="' + (clear ? "#16a34a" : "#dc2626") + '">' + (clear ? "Clear optical walls face beam" : "Frosted walls facing beam (scattering!)") + "</text>" +
-      '<text x="220" y="214" text-anchor="middle" font-size="9.2" font-weight="600" fill="' + fg + '" opacity="0.82">' + (wiped ? "Wiped clean" : "Fingerprints present") + " • " + (zeroed ? "Blank zeroed" : "Not zeroed yet") + "</text>" +
+      '<text x="395" y="119" text-anchor="middle" font-size="7.2" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (zeroed ? "#4ade80" : (ready ? "#fbbf24" : "#f87171")) + '">' + lcd + "</text>" +
+      '<text x="220" y="216" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + statusColor + '">' + status + "</text>" +
+      '<text x="220" y="230" text-anchor="middle" font-size="7.6" font-weight="600" fill="' + muted + '">' + (wiped ? "Optical faces clean" : "Fingerprints reduce transmission") + " • " + (zeroed ? "Blank zero set" : "Blank not yet measured") + "</text>" +
     "</svg>";
   }
 
   function buildBunsenSvg() {
     const dark = Boolean(ptState.darkMode);
-    const bg = dark ? "#0f172a" : "#f8fafc", fg = dark ? "#e2e8f0" : "#1e293b";
+    const bg = dark ? "#0f172a" : "#f8fafc";
+    const fg = dark ? "#e2e8f0" : "#1e293b";
+    const muted = dark ? "#94a3b8" : "#64748b";
     const cleared = basicsState.bunsenCleared;
     const closed = basicsState.bunsenCollarClosed;
     const lit = basicsState.bunsenLit;
     const blue = basicsState.bunsenBlueCone;
-    const flameSvg = !lit
-      ? ""
-      : (blue
-        ? '<path d="M220,124 Q194,80 220,30 Q246,80 220,124 Z" fill="rgba(59,130,246,0.44)"/>' +
-          '<path d="M220,124 Q207,98 220,66 Q233,98 220,124 Z" fill="#38bdf8" opacity="0.92"/>' +
-          '<line x1="226" y1="68" x2="262" y2="62" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2,2"/>' +
-          '<text x="266" y="65" font-size="7.5" font-weight="800" fill="#0284c7">Hottest tip</text>'
-        : '<path d="M220,124 Q188,78 220,28 Q252,78 220,124 Z" fill="#f97316" opacity="0.86"/>' +
-          '<path d="M220,124 Q202,92 220,58 Q238,92 220,124 Z" fill="#fde047"/>');
+    const flameSvg = !lit ? "" : (blue
+      ? '<path d="M220,124 C204,100 204,74 220,26 C236,74 236,100 220,124 Z" fill="rgba(37,99,235,0.26)" stroke="#60a5fa" stroke-width="1"/>' +
+        '<path d="M220,124 C213,104 213,89 220,66 C227,89 227,104 220,124 Z" fill="#38bdf8" opacity="0.95"/>' +
+        '<path d="M220,124 C217,111 218,101 220,92 C222,101 223,111 220,124 Z" fill="#e0f2fe" opacity="0.92"/>'
+      : '<path d="M220,124 C198,99 197,72 220,24 C243,72 242,99 220,124 Z" fill="#f97316" opacity="0.9"/>' +
+        '<path d="M220,124 C210,104 211,86 220,58 C229,86 230,104 220,124 Z" fill="#fde047"/>');
     const solventSvg = !cleared
-      ? '<g><rect x="292" y="178" width="42" height="54" rx="5" fill="rgba(250,204,21,0.58)" stroke="#a16207" stroke-width="1.6"/>' +
-        '<rect x="303" y="170" width="20" height="8" rx="2" fill="#dc2626"/>' +
-        '<text x="313" y="209" text-anchor="middle" font-size="8.2" font-weight="800" fill="#0f172a">HEX</text>' +
-        '<text x="313" y="164" text-anchor="middle" font-size="7.2" font-weight="800" fill="#dc2626">FLAMMABLE</text></g>'
-      : '<text x="330" y="208" text-anchor="middle" font-size="9" font-weight="700" fill="#16a34a">Flammables cleared</text>';
+      ? '<g aria-label="Flammable solvent bottle too close to burner">' +
+          '<ellipse cx="312" cy="232" rx="20" ry="2.8" fill="rgba(0,0,0,0.16)"/>' +
+          '<path d="M296,184 Q296,180 301,178 L301,171 L315,171 L315,178 Q320,180 320,184 L320,226 Q320,231 316,231 L300,231 Q296,231 296,226 Z" fill="rgba(245,158,11,0.52)" stroke="#92400e" stroke-width="1.4"/>' +
+          '<rect x="300" y="198" width="16" height="17" rx="1" fill="#fff7ed" stroke="#b45309" stroke-width="0.7"/>' +
+          '<text x="308" y="209" text-anchor="middle" font-size="6.3" font-weight="800" fill="#7c2d12">HEX</text>' +
+          '<rect x="300" y="168" width="16" height="5" rx="1.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.8"/>' +
+          '<text x="308" y="160" text-anchor="middle" font-size="7" font-weight="800" fill="#dc2626">FLAMMABLE</text>' +
+        "</g>"
+      : '<text x="330" y="210" text-anchor="middle" font-size="8.5" font-weight="700" fill="#16a34a">Flammables removed</text>';
     const statusTxt = !lit
-      ? (closed ? "Air collar closed • Ready to ignite" : "Air collar open (close before lighting)")
-      : (blue ? "Non-luminous blue inner cone" : "Luminous yellow safety flame — open collar");
-    const statusCol = (cleared && lit && blue) ? "#16a34a" : (!cleared ? "#dc2626" : "#d97706");
-    return (basicsState.bunsenWarnMsg ? '<div class="basics-splash-warn" style="margin-bottom:6px;">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.bunsenWarnMsg.replace(/^⚠\s*/, "")) + "</div>" : "") +
-      '<svg viewBox="0 0 440 260" class="basics-svg" role="img" aria-label="Bunsen burner setup and flame control">' +
-        '<rect x="0" y="0" width="440" height="260" fill="' + bg + '" rx="8"/>' +
-        '<rect x="0" y="232" width="440" height="28" fill="' + (dark ? "#334155" : "#cbd5e1") + '"/>' +
-        // Benchtop gas tap & braided rubber hose
-        '<rect x="34" y="204" width="24" height="28" rx="3" fill="#b45309" stroke="' + fg + '" stroke-width="1.2"/>' +
-        '<rect x="' + (lit ? "42" : "28") + '" y="' + (lit ? "188" : "196") + '" width="' + (lit ? "8" : "36") + '" height="' + (lit ? "18" : "7") + '" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="1"/>' +
-        '<path d="M58,218 C108,220 132,232 184,218" fill="none" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>' +
-        '<rect x="176" y="213" width="12" height="9" rx="1.5" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
+      ? (closed ? "Air ports closed • ready to ignite" : "Close air ports before ignition")
+      : (closed ? "Luminous yellow safety flame • ports closed" : (blue ? "Stable non-luminous blue flame • ports open" : "Open air ports gradually"));
+    const statusCol = (cleared && lit && blue && !closed) ? "#16a34a" : (!cleared ? "#dc2626" : "#d97706");
+    const portFill = closed ? (dark ? "#0f172a" : "#334155") : "#bae6fd";
+
+    return (basicsState.bunsenWarnMsg
+      ? '<div class="basics-splash-warn" style="margin-bottom:6px;">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.bunsenWarnMsg.replace(/^⚠\s*/, "")) + "</div>"
+      : "") +
+      '<svg viewBox="0 0 440 264" class="basics-svg" role="img" aria-label="Bunsen burner with air collar, gas hose, and adjustable flame">' +
+        '<defs><linearGradient id="burnerBarrel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#64748b"/><stop offset="0.45" stop-color="#e2e8f0"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs>' +
+        '<rect x="0" y="0" width="440" height="264" fill="' + bg + '" rx="8"/>' +
+        '<rect x="0" y="232" width="440" height="32" fill="' + (dark ? "#1e293b" : "#cbd5e1") + '"/>' +
+        '<line x1="0" y1="232" x2="440" y2="232" stroke="' + muted + '" stroke-width="1.2"/>' +
         flameSvg +
-        // Steel chimney + rim + rotating air collar
-        '<rect x="206" y="124" width="28" height="86" rx="1.5" fill="#94a3b8" stroke="' + fg + '" stroke-width="1.6"/>' +
-        '<rect x="203" y="121" width="34" height="6" rx="2" fill="#64748b" stroke="' + fg + '" stroke-width="1.2"/>' +
-        '<line x1="212" y1="130" x2="212" y2="188" stroke="#ffffff" stroke-width="2.2" opacity="0.26" stroke-linecap="round"/>' +
-        '<rect x="202" y="189" width="36" height="21" rx="2.5" fill="#64748b" stroke="' + fg + '" stroke-width="1.4"/>' +
-        (!closed || blue
-          ? '<rect x="210" y="194" width="20" height="11" rx="4.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="0.9"/>'
-          : '<line x1="205" y1="199.5" x2="235" y2="199.5" stroke="#334155" stroke-width="1.6"/>') +
-        // Weighted stepped base
-        '<path d="M170,232 L184,213 L256,213 L270,232 Z" fill="#475569" stroke="' + fg + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<rect x="166" y="229" width="108" height="4" rx="1.5" fill="#334155"/>' +
+        '<rect x="36" y="202" width="24" height="30" rx="3" fill="#b45309" stroke="' + fg + '" stroke-width="1.2"/>' +
+        '<circle cx="48" cy="198" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="1.1"/>' +
+        '<path d="M60,218 C102,218 132,236 174,218" fill="none" stroke="#b91c1c" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M60,218 C102,218 132,236 174,218" fill="none" stroke="#fecaca" stroke-width="1" opacity="0.7" stroke-linecap="round"/>' +
+        '<rect x="172" y="213" width="14" height="10" rx="2" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
+        '<rect x="207" y="126" width="26" height="72" fill="url(#burnerBarrel)" stroke="' + fg + '" stroke-width="1.4"/>' +
+        '<ellipse cx="220" cy="126" rx="13" ry="3.2" fill="#64748b" stroke="' + fg + '" stroke-width="1.1"/>' +
+        '<ellipse cx="220" cy="126" rx="8.5" ry="1.8" fill="#0f172a" stroke="#cbd5e1" stroke-width="0.6"/>' +
+        '<line x1="212" y1="134" x2="212" y2="188" stroke="#ffffff" stroke-width="2" opacity="0.35" stroke-linecap="round"/>' +
+        '<rect x="202" y="188" width="36" height="20" rx="3" fill="#64748b" stroke="' + fg + '" stroke-width="1.3"/>' +
+        '<rect x="208" y="194" width="24" height="9" rx="4.5" fill="' + portFill + '" stroke="#cbd5e1" stroke-width="0.9"/>' +
+        '<line x1="205" y1="185" x2="235" y2="185" stroke="' + (closed ? "#d97706" : "#16a34a") + '" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<text x="220" y="178" text-anchor="middle" font-size="7" font-weight="800" fill="' + muted + '">AIR ' + (closed ? "CLOSED" : "OPEN") + "</text>" +
+        '<ellipse cx="220" cy="235" rx="55" ry="4" fill="rgba(0,0,0,0.18)"/>' +
+        '<path d="M178,232 L190,211 L250,211 L262,232 Z" fill="#475569" stroke="' + fg + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<rect x="171" y="229" width="98" height="4" rx="2" fill="#334155"/>' +
         solventSvg +
-        '<text x="220" y="249" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + statusCol + '">' + statusTxt + "</text>" +
+        // Status strip positioned safely on bench lip below the flame
+        '<circle cx="26" cy="249" r="3.8" fill="' + statusCol + '"/>' +
+        '<text x="36" y="252" font-size="9" font-weight="800" fill="' + statusCol + '">' + statusTxt + "</text>" +
       "</svg>";
     }
 
@@ -1971,10 +1996,11 @@
         const colB = document.getElementById("basicsBunsenCollarBtn");
         const ignB = document.getElementById("basicsBunsenIgniteBtn");
         const flmB = document.getElementById("basicsBunsenFlameBtn");
-        if (clrB) clrB.textContent = basicsState.bunsenCleared ? "1. Cleared ✓" : "1. Clear Flammables";
-        if (colB) colB.textContent = basicsState.bunsenCollarClosed ? "2. Collar Closed ✓" : "2. Close Air Collar";
+        if (clrB) clrB.textContent = basicsState.bunsenCleared ? "1. Flammables Cleared ✓" : "1. Clear Flammables";
+        if (colB) colB.textContent = basicsState.bunsenCollarClosed ? "2. Collar Closed ✓" : (basicsState.bunsenLit ? "4. Collar Open ✓" : "2. Close Air Collar");
         if (ignB) ignB.textContent = basicsState.bunsenLit ? "3. Ignited ✓" : "3. Spark & Open Gas";
-        if (flmB) flmB.textContent = basicsState.bunsenBlueCone ? "4. Blue Cone ✓" : "4. Blue Cone";
+        if (flmB) flmB.textContent = basicsState.bunsenBlueCone ? "4. Blue Cone ✓" : (basicsState.bunsenLit ? "4. Open Collar for Blue Cone" : "4. Blue Cone");
+
         stage.innerHTML = buildBunsenSvg();
       } else {
         if (promptEl) promptEl.innerHTML = "<strong>" + escapeHtml(t.title) + ":</strong> Prepare the blank cuvette and align it properly with the light beam before zeroing.";
@@ -2122,17 +2148,20 @@
         const dec = countDecimalPlaces(raw.replace(/\s*g$/i, ""));
         if (!raw || !Number.isFinite(num) || dec === null) { showPhotonToast("Type the stabilized mass from the LCD display (4 decimals)", true); return; }
 
-        const netDisplay = getBalanceNetMass();
-        const grossMass = +(basicsState.balBoatMass + basicsState.balSampleMass).toFixed(4);
-        if (!basicsState.balTared && Math.abs(num - grossMass) <= 0.003) {
-          awardBasicsAttempt("equip", false, "Forgot TARE", "warn", "You entered the gross mass (boat + sample = " + grossMass.toFixed(4) + " g). Press <strong>TARE</strong> on the empty boat or subtract the boat mass (" + basicsState.balBoatMass.toFixed(4) + " g).", true);
+        if (basicsState.balSettling) {
+          awardBasicsAttempt("equip", false, "Still Settling", "warn", "Wait a moment for the balance reading to stabilize (<strong>STABLE</strong>) before recording.", true);
           return;
         }
-        if (basicsState.balTared && Math.abs(netDisplay) < 0.0005 && basicsState.balSampleMass > 0) {
+        const netDisplay = getBalanceNetMass();
+        if (!basicsState.balTared) {
+          awardBasicsAttempt("equip", false, "Forgot TARE", "warn", "Press <strong>TARE</strong> on the empty boat before adding the sample; the display currently includes the boat mass.", true);
+          return;
+        }
+        if (Math.abs(netDisplay) < 0.0005 && basicsState.balSampleMass > 0) {
           awardBasicsAttempt("equip", false, "Tared With Sample", "warn", "You pressed TARE after adding sample, zeroing out your reagent! Click <strong>Empty</strong>, tare at 0.0000 g, then add sample.", true);
           return;
         }
-        if (Math.abs(basicsState.balSampleMass - t.target) > 0.006) {
+        if (Math.abs(basicsState.balSampleMass - t.target) > 0.005) {
           awardBasicsAttempt("equip", false, "Off Target Mass", "warn", "Current sample mass is " + basicsState.balSampleMass.toFixed(4) + " g — aim within ±0.005 g of " + t.target.toFixed(4) + " g.", true);
           return;
         }
@@ -2140,14 +2169,9 @@
           awardBasicsAttempt("equip", false, "Wrong Precision", "warn", "Analytical balances read to ±0.0001 g — record exactly <strong>4 decimal places</strong> (e.g., " + basicsState.balSampleMass.toFixed(4) + ").", true);
           return;
         }
-        const matchesDisplay = Math.abs(num - netDisplay) <= 0.0004;
-        const matchesTrueNet = Math.abs(num - basicsState.balSampleMass) <= 0.0004;
-        if (matchesDisplay || matchesTrueNet) {
+        if (Math.abs(num - netDisplay) <= 0.0004) {
           const inp = document.getElementById("basicsBalReadInput"); if (inp) inp.disabled = true;
-          const note = basicsState.balTared
-            ? "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with closed draft shield!"
-            : "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample by difference (tip: pressing TARE on the empty boat saves subtraction!).";
-          awardBasicsAttempt("equip", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", note, false);
+          awardBasicsAttempt("equip", true, basicsState.usedHint ? "Weighed (Assisted)" : "Stable & Exact ✓", "ok", "Recorded <strong>" + basicsState.balSampleMass.toFixed(4) + " g</strong> net sample with the empty boat tared and draft shield closed!", false);
         } else {
           awardBasicsAttempt("equip", false, "Check LCD", "warn", "Read the stabilized net display: <strong>" + netDisplay.toFixed(4) + " g</strong>.", true);
         }
@@ -2170,14 +2194,15 @@
         if (ok) awardBasicsAttempt("equip", true, basicsState.usedHint ? "Calibrated (Assisted)" : "Meter Calibrated ✓", "ok", t.why, false);
         else awardBasicsAttempt("equip", false, "Check Order", "bad", "One or more calibration steps are out of order (red slots). Tap to pull out and reorder.", true);
       } else if (t.type === "bunsen") {
-        if (basicsState.bunsenCleared && basicsState.bunsenCollarClosed && basicsState.bunsenLit && basicsState.bunsenBlueCone) {
+        if (basicsState.bunsenCleared && !basicsState.bunsenCollarClosed && basicsState.bunsenLit && basicsState.bunsenBlueCone) {
           awardBasicsAttempt("equip", true, basicsState.usedHint ? "Adjusted (Assisted)" : "Blue Cone Ready ✓", "ok", t.why, false);
         } else {
           const left = [];
           if (!basicsState.bunsenCleared) left.push("clear flammables");
-          if (!basicsState.bunsenCollarClosed) left.push("close air collar");
+          if (!basicsState.bunsenLit && !basicsState.bunsenCollarClosed) left.push("close the air collar before ignition");
           if (!basicsState.bunsenLit) left.push("spark & open gas");
-          if (!basicsState.bunsenBlueCone) left.push("adjust to blue inner cone");
+          if (basicsState.bunsenLit && basicsState.bunsenCollarClosed) left.push("open the air collar gradually");
+          if (basicsState.bunsenLit && !basicsState.bunsenBlueCone) left.push("adjust to a stable blue inner cone");
           awardBasicsAttempt("equip", false, "Not Ready", "warn", "Still needed: <strong>" + left.join(", ") + "</strong>.", true);
         }
       } else {
@@ -2249,6 +2274,17 @@
     });
     onEl("basicsBalDoorBtn", "click", function() {
       basicsState.balDoorClosed = !basicsState.balDoorClosed;
+      stopBasicsEquipTimer();
+      if (basicsState.balDoorClosed) {
+        basicsState.balSettling = true;
+        basicsState.balSettleTimer = setTimeout(function() {
+          basicsState.balSettling = false;
+          basicsState.balSettleTimer = null;
+          if (vlabState.active === "basics" && basicsState.equipTask && basicsState.equipTask.type === "balance") {
+            renderBasicsLab();
+          }
+        }, 1200);
+      }
       renderBasicsLab();
     });
     document.querySelectorAll("[data-scoop]").forEach(function(btn) {
@@ -2299,7 +2335,12 @@
       renderBasicsLab();
     });
     onEl("basicsBunsenCollarBtn", "click", function() {
-      basicsState.bunsenCollarClosed = true;
+      if (!basicsState.bunsenLit) {
+        basicsState.bunsenCollarClosed = !basicsState.bunsenCollarClosed;
+      } else {
+        basicsState.bunsenCollarClosed = !basicsState.bunsenCollarClosed;
+        basicsState.bunsenBlueCone = !basicsState.bunsenCollarClosed;
+      }
       basicsState.bunsenWarnMsg = "";
       renderBasicsLab();
     });
@@ -2322,11 +2363,12 @@
     });
     onEl("basicsBunsenFlameBtn", "click", function() {
       if (!basicsState.bunsenLit) {
-        basicsState.bunsenWarnMsg = "⚠ Light the burner with a closed air collar before opening it for a blue cone.";
+        basicsState.bunsenWarnMsg = "⚠ Ignite with the air collar closed, then open it gradually to establish the blue cone.";
         showPhotonToast("Ignite the burner first!", true);
         renderBasicsLab();
         return;
       }
+      basicsState.bunsenCollarClosed = false;
       basicsState.bunsenBlueCone = true;
       basicsState.bunsenWarnMsg = "";
       renderBasicsLab();
