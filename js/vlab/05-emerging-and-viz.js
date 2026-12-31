@@ -2621,7 +2621,7 @@ const emSimState = {
         let bestIdx = -1, bestZ = -Infinity;
         for (let i = 0; i < atoms.length; i++) {
           const d = Math.hypot(px - proj[i].sx, py - proj[i].sy);
-          if (d < 20 && proj[i].zc > bestZ) { bestZ = proj[i].zc; bestIdx = i; }
+          if (d < 24 && proj[i].zc > bestZ) { bestZ = proj[i].zc; bestIdx = i; }
         }
         if (bestIdx >= 0) {
           emSimState.ccDragIdx = bestIdx;
@@ -2656,15 +2656,16 @@ const emSimState = {
     };
       vlabState.clickSolver = function(px, py) {
       if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return;
-      if (sel.length > 0 && px >= measPill.x && px <= measPill.x + measPill.w && py >= measPill.y && py <= measPill.y + measPill.h) {
+      if (sel.length > 0 && px >= measPill.x - 8 && px <= measPill.x + Math.max(44, measPill.w) + 8 && py >= measPill.y - 12 && py <= measPill.y + measPill.h + 10) {
         emSimState.ccMeasSel = [];
+        vlabState.hoverPt = null;
         renderActiveVLab();
         return;
       }
       let bestIdx = -1, bestZ = -Infinity;
       for (let i = 0; i < atoms.length; i++) {
         const d = Math.hypot(px - proj[i].sx, py - proj[i].sy);
-        if (d < 20 && proj[i].zc > bestZ) { bestZ = proj[i].zc; bestIdx = i; }
+        if (d < 24 && proj[i].zc > bestZ) { bestZ = proj[i].zc; bestIdx = i; }
       }
       if (bestIdx >= 0) {
         const cur = emSimState.ccMeasSel || [];
@@ -3844,12 +3845,13 @@ const emSimState = {
       renderActiveVLab();
     }
     vlabState.clickSolver = function(px, py) {
-      if (px >= barSc.x - 10 && px <= barSc.x + barSc.w + 10 && py >= barSc.y - 16 && py <= barSc.y + barSc.h + 16) {
+      if (px >= barSc.x - 14 && px <= barSc.x + barSc.w + 14 && py >= barSc.y - 20 && py <= barSc.y + barSc.h + 20) {
+        vlabState.hoverPt = null;
         updateNaTempFromPx(px);
       }
     };
     vlabState.dragSolver = function(px, py, isStart) {
-      if (isStart && !(px >= barSc.x - 10 && px <= barSc.x + barSc.w + 10 && py >= barSc.y - 16 && py <= barSc.y + barSc.h + 16)) {
+      if (isStart && !(px >= barSc.x - 14 && px <= barSc.x + barSc.w + 14 && py >= barSc.y - 20 && py <= barSc.y + barSc.h + 20)) {
         return false;
       }
       updateNaTempFromPx(px);
@@ -5435,7 +5437,7 @@ const emSimState = {
     }
 
     function isOnSmogAutoBtn(px, py) {
-      return px >= autoBtnX && px <= autoBtnX + autoBtnW && py >= autoBtnY - 3 && py <= autoBtnY + autoBtnH + 3;
+      return px >= autoBtnX - 6 && px <= autoBtnX + autoBtnW + 8 && py >= autoBtnY - 12 && py <= autoBtnY + autoBtnH + 12;
     }
 
     vlabState.hoverSolver = function(px, py) {
@@ -5472,6 +5474,7 @@ const emSimState = {
     }
     vlabState.clickSolver = function(px, py) {
       if (isOnSmogAutoBtn(px, py)) {
+        vlabState.hoverPt = null;
         if (isAutoRunning) {
           envSoilVizState.smogAutoCycle = false;
         } else {
@@ -5483,15 +5486,18 @@ const emSimState = {
         renderActiveVLab();
         return;
       }
-      const onSlider = py >= sliderY - 12 && py <= sliderY + 18 && px >= sliderX - 10 && px <= sliderX + sliderW + 10;
+      const onSlider = py >= sliderY - 18 && py <= sliderY + 22 && px >= sliderX - 14 && px <= sliderX + sliderW + 14;
       const onSky = px >= bx && px <= bx + bw && py >= by && py <= by + bh;
-      if (onSlider || onSky) updateSmogHourFromPointer(px, py);
+      if (onSlider || onSky) {
+        vlabState.hoverPt = null;
+        updateSmogHourFromPointer(px, py);
+      }
     };
-    vlabState.dragSolver = function(px, py, isStart) {
+    vlabState.dragSolver = function(px, py, isStart, isTouch) {
       if (isStart) {
         if (isOnSmogAutoBtn(px, py)) return false;
-        const onSlider = py >= sliderY - 12 && py <= sliderY + 18 && px >= sliderX - 10 && px <= sliderX + sliderW + 10;
-        const onSky = px >= bx && px <= bx + bw && py >= by && py <= by + bh;
+        const onSlider = py >= sliderY - 18 && py <= sliderY + 22 && px >= sliderX - 14 && px <= sliderX + sliderW + 14;
+        const onSky = !isTouch && px >= bx && px <= bx + bw && py >= by && py <= by + bh;
         if (!onSlider && !onSky) return false;
         envSoilVizState.smogDragFromSlider = onSlider;
       }
@@ -5793,7 +5799,8 @@ const emSimState = {
 
     vlabState.clickSolver = function(px, py) {
       pillBoxes.forEach(function(pb) {
-        if (px >= pb.x && px <= pb.x + pb.w && py >= pb.y - 3 && py <= pb.y + pb.h + 3) {
+        if (px >= pb.x - 2 && px <= pb.x + pb.w + 2 && py >= pb.y - 8 && py <= pb.y + pb.h + 12) {
+          vlabState.hoverPt = null;
           if (pb.spec.st < 0) {
             affVizState.autoCycle = !affVizState.autoCycle;
             if (affVizState.autoCycle) {
@@ -6154,7 +6161,8 @@ const emSimState = {
     ], textColor);
 
     vlabState.clickSolver = function(px, py) {
-      if (px >= pillBox.x && px <= pillBox.x + pillBox.w && py >= pillBox.y - 4 && py <= pillBox.y + pillBox.h + 4) {
+      if (px >= pillBox.x - 8 && px <= pillBox.x + pillBox.w + 8 && py >= pillBox.y - 10 && py <= pillBox.y + pillBox.h + 12) {
+        vlabState.hoverPt = null;
         initSecViz(sc);
         renderActiveVLab();
       }
