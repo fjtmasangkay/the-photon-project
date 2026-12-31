@@ -163,7 +163,7 @@
       '<div class="res-grid" style="grid-template-columns:1fr;">' +
         '<div class="res-metric"><div class="res-metric-label">TLC R<sub>f</sub> (' + (isGrad ? cd.gradStart + "%" : cd.solvPol + "%") + ')</div><div class="res-metric-val">' +
           computed.map(function(c) { return c.rf.toFixed(2); }).join(" / ") + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Plates (N) / Min Res. (R<sub>s</sub>)</div><div class="res-metric-val">' +
+        '<div class="res-metric"><div class="res-metric-label">N / Min R<sub>s</sub></div><div class="res-metric-val">' +
           platesN.toLocaleString() + " / " + rs.toFixed(2) + "</div></div>" +
       "</div>" +
       '<div class="res-note">Retention (t<sub>r</sub>): ' +
@@ -412,8 +412,8 @@
         '<span class="res-metric-label" style="margin:0;">Kinetics Regime (' + (catOn ? "Catalyzed" : "Uncatalyzed") + ")</span>" + speedBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Effective Rate k(T)</div><div class="res-metric-val">' + formatLabNumberHtml(kEff, 3) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Half-Life (t<sub>1/2</sub>)</div><div class="res-metric-val">' + halfLife.toFixed(2) + " s</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Rate k(T)</div><div class="res-metric-val">' + formatLabNumberHtml(kEff, 3) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Half-Life</sub></div><div class="res-metric-val">' + halfLife.toFixed(2) + " s</div></div>" +
       "</div>";
 
     const eqStr = order === 0
@@ -758,8 +758,8 @@
         '<span class="res-metric-label" style="margin:0;">Spin &amp; Pairing</span>' + cftBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Splitting (Δ) &amp; Config</div><div class="res-metric-val">' + Math.round(deltaCm).toLocaleString() + " cm⁻¹</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">CFSE &amp; Magnetism</div><div class="res-metric-val">' + cfseDelta.toFixed(2) + " Δ</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Splitting Δ</div><div class="res-metric-val">' + Math.round(deltaCm).toLocaleString() + " cm⁻¹</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">CFSE</div><div class="res-metric-val">' + cfseDelta.toFixed(2) + " Δ</div></div>" +
       "</div>";
 
     const muSo = Math.sqrt(unpaired * (unpaired + 2));
@@ -961,7 +961,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">E<sub>cell</sub></div><div class="res-metric-val">' + (d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(3) + " V</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">ΔG &amp; K<sub>eq</sub></div><div class="res-metric-val">' + d.dGkJ.toFixed(1) + " kJ</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">ΔG</div><div class="res-metric-val">' + d.dGkJ.toFixed(1) + " kJ</div></div>" +
       "</div>" +
       '<div class="res-note mono" style="font-size:0.72rem;">' + anSym + " | " + d.an.ion + "(" + d.anConc + " M) || " + d.cat.ion + "(" + d.catConc + " M) | " + catSym + "</div>";
 
@@ -1178,7 +1178,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Conditions</div><div class="res-metric-val">' + T.toFixed(1) + " °C</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">' + (P < sub.pt ? "T<sub>sub</sub>" : "T<sub>b</sub>") + " at " + P.toFixed(2) + ' atm</div><div class="res-metric-val">' + (P > sub.pc ? "&gt; T<sub>c</sub>" : tTransition.toFixed(1) + " °C") + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">' + (P < sub.pt ? "T<sub>sub</sub>" : "T<sub>b</sub>") + '</div><div class="res-metric-val">' + (P > sub.pc ? "&gt; T<sub>c</sub>" : tTransition.toFixed(1) + " °C") + "</div></div>" +
       "</div>";
 
     setLabDynamicEq(
@@ -1366,8 +1366,8 @@
         '<span class="res-metric-label" style="margin:0;">Partitioning</span>' + spBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Neutral / log D</div><div class="res-metric-val">' + (cur.fNeutral * 100).toFixed(1) + "% / " + cur.logD.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Extracted (' + nWash + '×)</div><div class="res-metric-val">' + pctExt.toFixed(1) + "%</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Neut. / log D</div><div class="res-metric-val">' + (cur.fNeutral * 100).toFixed(1) + "% / " + cur.logD.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Extracted</div><div class="res-metric-val">' + pctExt.toFixed(1) + "%</div></div>" +
       "</div>";
 
     const eqStr = type === "base"
@@ -1592,8 +1592,8 @@ const GC_MIXTURES = {
         '<span class="res-metric-label" style="margin:0;">GC Separation</span>' + rsBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Min. Resolution (R<sub>s</sub>)</div><div class="res-metric-val">' + gc.minRs.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Last Peak (t<sub>r</sub>)</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + " min</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Min. R<sub>s</sub></div><div class="res-metric-val">' + gc.minRs.toFixed(2) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Last Peak</div><div class="res-metric-val">' + gc.peaks[gc.peaks.length - 1].tr.toFixed(2) + " min</div></div>" +
       "</div>" +
       '<div class="res-note" style="display:flex;flex-wrap:wrap;gap:4px 10px;">' + gc.peaks.map(function(p) {
         return '<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:' + p.col + ';flex-shrink:0;"></span><strong>' + p.name + "</strong> " + p.tr.toFixed(2) + "m</span>";
@@ -1792,8 +1792,8 @@ const GC_MIXTURES = {
         '<span class="res-metric-label" style="margin:0;">Purification</span>' + badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Elution Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Recovery Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Purity</div><div class="res-metric-val">' + af.purityPct.toFixed(1) + "%</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Yield</div><div class="res-metric-val">' + af.yieldPct.toFixed(1) + "%</div></div>" +
       "</div>";
 
     setLabDynamicEq(
@@ -1996,8 +1996,8 @@ const SEC_RESINS = {
         '<span class="res-metric-label" style="margin:0;">Unknown (' + oligoStr + ")</span>" + secBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub> &amp; K<sub>av</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Void V₀ / Total Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Elution V<sub>e</sub></div><div class="res-metric-val">' + sc.unkPeak.ve.toFixed(2) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">V₀ / Vₜ</div><div class="res-metric-val">' + sc.v0.toFixed(1) + " / " + sc.vt.toFixed(0) + " mL</div></div>" +
       "</div>";
     
     setLabDynamicEq(
