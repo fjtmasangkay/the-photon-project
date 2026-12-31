@@ -419,6 +419,9 @@ function onEl(id, event, fn) {
     }
     
     if (viewId === "organic") {
+      if (typeof window.ensureOcl === "function") {
+        window.ensureOcl().catch(function() {});
+      }
       setTimeout(function() {
         resizeMolCanvas();
         centerMolViewport();
