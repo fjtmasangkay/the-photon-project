@@ -435,8 +435,8 @@
         '<span class="res-metric-label" style="margin:0;">Calibration Quality</span>' + beerBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Computed Conc.</div><div class="res-metric-val">' + (hasUnk ? (belowBlank ? "&lt; 0 " + unit : unkConcOrig.toFixed(2) + " " + unit) : "—") + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">R² / LOD &amp; LOQ</div><div class="res-metric-val">' + r2.toFixed(5) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Conc.</div><div class="res-metric-val">' + (hasUnk ? (belowBlank ? "&lt; 0 " + unit : unkConcOrig.toFixed(2) + " " + unit) : "—") + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">R²</div><div class="res-metric-val">' + r2.toFixed(5) + "</div></div>" +
       "</div>";
         
     setLabDynamicEq(
