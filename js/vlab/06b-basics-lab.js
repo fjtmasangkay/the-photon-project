@@ -2052,6 +2052,7 @@
           (basicsState.lastResult ? ('<div class="res-note">' + basicsState.lastResult.detail + "</div>") : "");
       }
     }
+    if (typeof syncVlabMobileShell === "function") syncVlabMobileShell();
   }
 
   function handleBasicsSubmit() {
