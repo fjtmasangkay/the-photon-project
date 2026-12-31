@@ -2010,6 +2010,16 @@ function exportStructurePng(transparentArg) {
     }
   }
 
+  function calcImplicitH(element, usedOrder, charge) {
+    const baseVal = VALENCES[element] || 4;
+    const chg = charge || 0;
+    // Carbocations (C+/Si+) and B- lose/fill valence differently than N+/O+/O-/C-
+    if ((element === "C" || element === "Si" || element === "B") && chg > 0) {
+      return Math.max(0, baseVal - usedOrder - chg);
+    }
+    return Math.max(0, baseVal - usedOrder + chg);
+  }
+
     let lastSimulatedSpec = { ir: [], hnmr: [], cnmr: [], ms: { nominalM: 0, exactM: 0, peaks: [] } };
 
   function predictSpectraFromGraph() {
@@ -2017,7 +2027,8 @@ function exportStructurePng(transparentArg) {
     const bonds = molState.bonds;
     if (!atoms || atoms.length === 0) return { ir: [], hnmr: [], cnmr: [] };
 
-    const atomMap = {}, adj = {}, bondOrderSum = {};
+    const atomMap = {}, adj = {}, bondOrderSum = {}, bondOrderByKey = {};
+    function edgeKey(u, v) { return u < v ? (u + "_" + v) : (v + "_" + u); }
     atoms.forEach(function(a) { atomMap[a.id] = a; adj[a.id] = []; bondOrderSum[a.id] = 0; });
     bonds.forEach(function(b) {
       const ord = typeof b.order === "number" ? b.order : 1;
@@ -2026,32 +2037,154 @@ function exportStructurePng(transparentArg) {
         adj[b.b].push({ to: b.a, order: ord });
         bondOrderSum[b.a] += ord;
         bondOrderSum[b.b] += ord;
+        bondOrderByKey[edgeKey(b.a, b.b)] = ord;
       }
     });
 
+    // Shared implicit-H fix (carbocations C+/Si+ and B- do not gain extra H)
     const impHMap = {};
     atoms.forEach(function(a) {
-      impHMap[a.id] = Math.max(0, (VALENCES[a.element] || 4) - bondOrderSum[a.id] + (a.charge || 0));
+      impHMap[a.id] = calcImplicitH(a.element, bondOrderSum[a.id], a.charge || 0);
     });
 
-    const aromaticIds = new Set();
-    if (atoms.length >= 6) {
-      atoms.forEach(function(a) {
-        if (a.element !== "C") return;
-        const cEdges = adj[a.id].filter(function(e) { return atomMap[e.to].element === "C"; });
-        if (cEdges.length >= 2 && cEdges.some(function(e) { return e.order === 2; }) && cEdges.some(function(e) { return e.order === 1; })) {
-          aromaticIds.add(a.id);
+    // 0. True 5- and 6-membered cycle aromaticity detector
+    function findSmallCycles(maxLen) {
+      const cycles = [], seen = new Set();
+      atoms.forEach(function(startAtom) {
+        const sId = startAtom.id;
+        function dfs(currId, path, visited) {
+          if (path.length >= maxLen) return;
+          const edges = adj[currId];
+          for (let i = 0; i < edges.length; i++) {
+            const nxt = edges[i].to;
+            if (nxt === sId && path.length >= 3) {
+              const key = path.slice().sort(function(x, y) { return x - y; }).join(",");
+              if (!seen.has(key)) { seen.add(key); cycles.push(path.slice()); }
+            } else if (!visited.has(nxt) && nxt > sId) {
+              visited.add(nxt);
+              path.push(nxt);
+              dfs(nxt, path, visited);
+              path.pop();
+              visited.delete(nxt);
+            }
+          }
         }
+        dfs(sId, [sId], new Set([sId]));
       });
-      if (aromaticIds.size < 6) aromaticIds.clear();
+      return cycles;
     }
+
+    const smallCycles = findSmallCycles(6);
+    const aromaticIds = new Set();
+    const aromaticBonds = new Set();
+    const benzeneRings = []; // 6-membered aromatic rings for o/m/p substituent tables
+    const ringSizeByAtom = {};
+
+    smallCycles.forEach(function(cyc) {
+      const len = cyc.length;
+      cyc.forEach(function(id) {
+        if (!ringSizeByAtom[id] || len < ringSizeByAtom[id]) ringSizeByAtom[id] = len;
+      });
+      if (len !== 5 && len !== 6) return;
+      let ringDoubles = 0, allAromElems = true, hasHeteroLP = false;
+      for (let i = 0; i < len; i++) {
+        const u = cyc[i], v = cyc[(i + 1) % len];
+        const el = atomMap[u].element;
+        if (len === 6 && el !== "C" && el !== "N") allAromElems = false;
+        if (len === 5 && el !== "C" && el !== "N" && el !== "O" && el !== "S") allAromElems = false;
+        if ((bondOrderByKey[edgeKey(u, v)] || 1) === 2) ringDoubles++;
+        if (len === 5 && (el === "N" || el === "O" || el === "S")) {
+          const hasRingDouble = adj[u].some(function(e) { return e.order === 2 && cyc.indexOf(e.to) !== -1; });
+          if (!hasRingDouble) hasHeteroLP = true;
+        }
+      }
+      const isArom6 = len === 6 && allAromElems && ringDoubles === 3;
+      const isArom5 = len === 5 && allAromElems && ringDoubles === 2 && hasHeteroLP;
+      if (isArom6 || isArom5) {
+        for (let i = 0; i < len; i++) {
+          const u = cyc[i], v = cyc[(i + 1) % len];
+          aromaticIds.add(u);
+          aromaticBonds.add(edgeKey(u, v));
+        }
+        if (isArom6) benzeneRings.push(cyc);
+      }
+    });
 
     function isConjugated(cId) {
       return adj[cId].some(function(e) {
         const nb = atomMap[e.to];
-        return nb.element === "C" && (aromaticIds.has(nb.id) || adj[nb.id].some(function(e2) { return e2.to !== cId && e2.order >= 2 && atomMap[e2.to].element === "C"; }));
+        return nb.element === "C" && (aromaticIds.has(nb.id) || adj[nb.id].some(function(e2) {
+          return e2.to !== cId && e2.order >= 2 && atomMap[e2.to].element === "C";
+        }));
       });
     }
+
+    function classifyRingSubstituent(ringId, subId) {
+      const sub = atomMap[subId];
+      const subEdges = adj[subId].filter(function(e) { return e.to !== ringId; });
+      if (sub.element === "O") {
+        if (subEdges.length === 0) return "OH";
+        const isEsterO = subEdges.some(function(e) {
+          return atomMap[e.to].element === "C" && adj[e.to].some(function(e2) {
+            return atomMap[e2.to].element === "O" && e2.order === 2;
+          });
+        });
+        return isEsterO ? "OCOR" : "OR";
+      }
+      if (sub.element === "N") {
+        if (subEdges.filter(function(e) { return atomMap[e.to].element === "O"; }).length >= 2) return "NO2";
+        const isAmideN = subEdges.some(function(e) {
+          return atomMap[e.to].element === "C" && adj[e.to].some(function(e2) {
+            return atomMap[e2.to].element === "O" && e2.order === 2;
+          });
+        });
+        return isAmideN ? "NHCOR" : "NR2";
+      }
+      if (sub.element === "F" || sub.element === "Cl" || sub.element === "Br" || sub.element === "I") return sub.element;
+      if (sub.element === "S") {
+        return subEdges.filter(function(e) { return atomMap[e.to].element === "O"; }).length >= 2 ? "SO3H" : "SH";
+      }
+      if (sub.element === "C") {
+        const hasDoubleO = subEdges.some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+        const hasSingleO = subEdges.some(function(e) { return atomMap[e.to].element === "O" && e.order === 1; });
+        const hasTripleN = subEdges.some(function(e) { return atomMap[e.to].element === "N" && e.order === 3; });
+        const fCnt = subEdges.filter(function(e) { return atomMap[e.to].element === "F"; }).length;
+        if (hasDoubleO && hasSingleO) return "COOR";
+        if (hasDoubleO) return subEdges.some(function(e) { return atomMap[e.to].element === "C"; }) ? "COR" : "CHO";
+        if (hasTripleN) return "CN";
+        if (fCnt >= 3) return "CF3";
+        return "R";
+      }
+      return null;
+    }
+
+    // Precompute ring-substituent positions on each 6-membered aromatic ring
+    const aromSubInfoByAtom = {}; // atomId -> [{ type, dist: 0|1|2|3 }]
+    const aromSubstPatterns = []; // substitution pattern per benzene ring for IR oop bends
+    benzeneRings.forEach(function(ring) {
+      const ringSet = new Set(ring);
+      const subIdxs = [];
+      ring.forEach(function(rId, rIdx) {
+        adj[rId].forEach(function(e) {
+          if (ringSet.has(e.to)) return;
+          const subType = classifyRingSubstituent(rId, e.to);
+          if (!subType) return;
+          subIdxs.push(rIdx);
+          for (let j = 0; j < 6; j++) {
+            const targetId = ring[j];
+            const dist = Math.min((j - rIdx + 6) % 6, (rIdx - j + 6) % 6);
+            aromSubInfoByAtom[targetId] = aromSubInfoByAtom[targetId] || [];
+            aromSubInfoByAtom[targetId].push({ type: subType, dist: dist });
+          }
+        });
+      });
+      const uniqPos = Array.from(new Set(subIdxs));
+      if (uniqPos.length === 1) aromSubstPatterns.push("mono");
+      else if (uniqPos.length === 2) {
+        const d = Math.min((uniqPos[1] - uniqPos[0] + 6) % 6, (uniqPos[0] - uniqPos[1] + 6) % 6);
+        aromSubstPatterns.push(d === 1 ? "ortho" : (d === 2 ? "meta" : "para"));
+      }
+    });
 
     // 1. IR Band Prediction
     const irMap = {};
@@ -2067,32 +2200,55 @@ function exportStructurePng(transparentArg) {
         const singleO = edges.filter(function(e) { return atomMap[e.to].element === "O" && e.order === 1; });
         const singleN = edges.some(function(e) { return atomMap[e.to].element === "N" && e.order === 1; });
         const tripleN = edges.some(function(e) { return atomMap[e.to].element === "N" && e.order === 3; });
+        const halCl = edges.some(function(e) { return atomMap[e.to].element === "Cl"; });
         const fCount = edges.filter(function(e) { return atomMap[e.to].element === "F"; }).length;
         const cNeighbors = edges.filter(function(e) { return atomMap[e.to].element === "C"; }).length;
         const maxOrder = edges.reduce(function(m, e) { return Math.max(m, e.order); }, 1);
         const conjShift = isConjugated(a.id) ? 22 : 0;
+        const rSz = ringSizeByAtom[a.id];
+        const strainShift = rSz === 4 ? 65 : (rSz === 5 ? 30 : 0);
 
         if (doubleO && singleO.length > 0) {
-          const isAcid = singleO.some(function(e) { return adj[e.to].length === 1; });
-          if (isAcid) {
+          const isCarboxylate = singleO.some(function(e) {
+            return adj[e.to].length === 1 && (atomMap[e.to].charge || 0) < 0;
+          });
+          const isAcid = singleO.some(function(e) {
+            return adj[e.to].length === 1 && (atomMap[e.to].charge || 0) === 0;
+          });
+          const isAnhydride = singleO.some(function(e) {
+            return adj[e.to].some(function(e2) {
+              return e2.to !== a.id && atomMap[e2.to].element === "C" &&
+                adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; });
+            });
+          });
+          if (isCarboxylate) {
+            addIrBand(1570, 0.88, 26, "COO⁻ asym. stretch (carboxylate)");
+            addIrBand(1400, 0.68, 26, "COO⁻ sym. stretch (carboxylate)");
+          } else if (isAnhydride) {
+            addIrBand(1820 - conjShift, 0.88, 20, "C=O asym. stretch (anhydride)");
+            addIrBand(1760 - conjShift, 0.82, 20, "C=O sym. stretch (anhydride)");
+          } else if (isAcid) {
             addIrBand(3000, 0.72, 220, "O–H stretch (broad, carboxylic acid)");
             addIrBand(1710 - conjShift, 0.92, 22, "C=O stretch (carboxylic acid)");
             addIrBand(1260, 0.65, 30, "C–O stretch (acid)");
           } else {
-            addIrBand(1740 - conjShift, 0.92, 20, "C=O stretch (ester)");
+            addIrBand(1740 - conjShift + strainShift, 0.92, 20, "C=O stretch (ester/lactone)");
             addIrBand(1200, 0.72, 28, "C–O–C asymmetric stretch");
           }
+        } else if (doubleO && halCl) {
+          addIrBand(1800 - conjShift, 0.92, 20, "C=O stretch (acid chloride)");
         } else if (doubleO && singleN) {
-          addIrBand(1665, 0.90, 22, "C=O stretch (Amide I)");
+          addIrBand(1665 + strainShift, 0.90, 22, "C=O stretch (Amide I)");
           if (edges.some(function(e) { return atomMap[e.to].element === "N" && impHMap[e.to] > 0; })) {
             addIrBand(1550, 0.50, 22, "N–H bend / C–N (Amide II)");
           }
         } else if (doubleO) {
           if (cNeighbors <= 1) {
             addIrBand(1725 - conjShift, 0.90, 20, "C=O stretch (aldehyde)");
-            addIrBand(2740, 0.42, 22, "C–H aldehydic Fermi doublet");
+            addIrBand(2820, 0.42, 20, "C–H aldehydic Fermi doublet");
+            addIrBand(2740, 0.44, 20, "C–H aldehydic Fermi doublet");
           } else {
-            addIrBand(1715 - conjShift, 0.90, 20, "C=O stretch (ketone)");
+            addIrBand(1715 - conjShift + strainShift, 0.90, 20, "C=O stretch (ketone)");
           }
         }
 
@@ -2106,27 +2262,35 @@ function exportStructurePng(transparentArg) {
 
         if (hCount > 0) {
           if (maxOrder === 3) addIrBand(3300, 0.75, 18, "≡C–H stretch (sp alkyne, sharp)");
-          else if (maxOrder === 2 || aromaticIds.has(a.id)) addIrBand(3050, 0.48, 22, "=C–H stretch (sp²)");
-          else {
+          else if ((maxOrder === 2 && !doubleO) || aromaticIds.has(a.id)) addIrBand(3050, 0.48, 22, "=C–H stretch (sp²)");
+          else if (!doubleO) {
             addIrBand(2940, 0.78, 38, "C–H stretch (sp³ alkane)");
             addIrBand(1455, 0.45, 22, "CH₂ / CH₃ bend");
+            if (hCount === 3) addIrBand(1375, 0.42, 18, "CH₃ umbrella bend");
           }
         }
       } else if (a.element === "O" && hCount > 0) {
         const parent = edges[0] ? atomMap[edges[0].to] : null;
-        const parentIsAcid = parent && adj[parent.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
-        if (!parentIsAcid) {
+        const parentIsAcid = parent && parent.element === "C" &&
+          adj[parent.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+        const parentIsSulfonic = parent && parent.element === "S" &&
+          adj[parent.id].filter(function(e) { return atomMap[e.to].element === "O"; }).length >= 2;
+        if (parentIsSulfonic) {
+          addIrBand(3000, 0.75, 220, "O–H stretch (broad, sulfonic acid)");
+        } else if (!parentIsAcid) {
           const isPhenol = parent && aromaticIds.has(parent.id);
+          const pCCnt = parent ? adj[parent.id].filter(function(e) { return atomMap[e.to].element === "C"; }).length : 0;
+          const coWn = isPhenol ? 1230 : (pCCnt >= 3 ? 1150 : (pCCnt === 2 ? 1100 : 1050));
           addIrBand(3360, 0.82, 120, isPhenol ? "O–H stretch (broad, phenol)" : "O–H stretch (broad, alcohol)");
-          addIrBand(isPhenol ? 1230 : 1060, 0.65, 28, "C–O stretch");
+          addIrBand(coWn, 0.65, 28, isPhenol ? "C–O stretch (phenol)" : "C–O stretch (alcohol)");
         }
       } else if (a.element === "O" && edges.length === 2) {
         addIrBand(1120, 0.68, 28, "C–O–C stretch (ether)");
       } else if (a.element === "N") {
         const oCnt = edges.filter(function(e) { return atomMap[e.to].element === "O"; }).length;
         if (oCnt >= 2) {
-          addIrBand(1530, 0.85, 22, "N=O asym. stretch (nitro)");
-          addIrBand(1350, 0.78, 22, "N=O sym. stretch (nitro)");
+          addIrBand(1530, 0.85, 22, "N–O asym. stretch (nitro)");
+          addIrBand(1350, 0.78, 22, "N–O sym. stretch (nitro)");
         } else if (hCount === 2) {
           addIrBand(3420, 0.58, 24, "N–H asym. stretch (1° −NH₂)");
           addIrBand(3340, 0.55, 24, "N–H sym. stretch (1° −NH₂)");
@@ -2147,11 +2311,26 @@ function exportStructurePng(transparentArg) {
       else if (a.element === "I") addIrBand(530, 0.60, 24, "C–I stretch");
     });
 
-    if (aromaticIds.size >= 6) {
+    if (aromaticIds.size >= 5) {
       addIrBand(1600, 0.58, 18, "C=C aromatic ring stretch");
       addIrBand(1495, 0.55, 18, "C=C aromatic skeletal band");
-      addIrBand(750, 0.62, 22, "Ar–H out-of-plane bend");
-    } else if (bonds.some(function(b) { return b.order === 2 && atomMap[b.a].element === "C" && atomMap[b.b].element === "C"; })) {
+      if (aromSubstPatterns.indexOf("mono") !== -1) {
+        addIrBand(750, 0.65, 20, "Ar–H oop bend (mono-subst.)");
+        addIrBand(690, 0.62, 20, "Ar–H oop bend (mono-subst.)");
+      } else if (aromSubstPatterns.indexOf("para") !== -1) {
+        addIrBand(820, 0.68, 22, "Ar–H oop bend (para-disubst.)");
+      } else if (aromSubstPatterns.indexOf("ortho") !== -1) {
+        addIrBand(750, 0.66, 22, "Ar–H oop bend (ortho-disubst.)");
+      } else if (aromSubstPatterns.indexOf("meta") !== -1) {
+        addIrBand(780, 0.62, 20, "Ar–H oop bend (meta-disubst.)");
+        addIrBand(690, 0.58, 20, "Ar–H oop bend (meta-disubst.)");
+      } else {
+        addIrBand(750, 0.60, 22, "Ar–H out-of-plane bend");
+      }
+    }
+    if (bonds.some(function(b) {
+      return b.order === 2 && atomMap[b.a].element === "C" && atomMap[b.b].element === "C" && !aromaticBonds.has(edgeKey(b.a, b.b));
+    })) {
       addIrBand(1645, 0.52, 18, "C=C stretch (alkene)");
     }
     if (bonds.some(function(b) { return b.order === 3 && atomMap[b.a].element === "C" && atomMap[b.b].element === "C"; })) {
@@ -2159,28 +2338,63 @@ function exportStructurePng(transparentArg) {
     }
     const irPeaks = Object.values(irMap).sort(function(a, b) { return b.wn - a.wn; });
 
-    // 2. 2-Hop Graph Symmetry Signature
-    const sigMap = {};
+    // 2. Bond-order-invariant 1-WL iterative symmetry coloring (fixes Kekule & long chains)
+    const wl = {};
     atoms.forEach(function(a) {
-      const deg1 = adj[a.id].map(function(e) {
-        const nb = atomMap[e.to];
-        const nbNeighbors = adj[nb.id].map(function(e2) { return atomMap[e2.to].element + e2.order; }).sort().join(",");
-        return nb.element + e.order + "H" + impHMap[nb.id] + "[" + nbNeighbors + "]";
-      }).sort().join("|");
-      sigMap[a.id] = a.element + "_H" + impHMap[a.id] + "_ar" + (aromaticIds.has(a.id) ? 1 : 0) + "_" + deg1;
+      wl[a.id] = a.element + "_H" + impHMap[a.id] + "_ar" + (aromaticIds.has(a.id) ? 1 : 0) + "_q" + (a.charge || 0) + "_d" + adj[a.id].length;
     });
+    for (let iter = 0; iter < 5; iter++) {
+      const nextWl = {};
+      atoms.forEach(function(a) {
+        const nbDesc = adj[a.id].map(function(e) {
+          const effOrd = aromaticBonds.has(edgeKey(a.id, e.to)) ? 1.5 : e.order;
+          return effOrd + ":" + wl[e.to];
+        }).sort().join("|");
+        nextWl[a.id] = wl[a.id] + "(" + nbDesc + ")";
+      });
+      const uniq = Array.from(new Set(Object.values(nextWl))).sort();
+      const idOf = {};
+      uniq.forEach(function(s, idx) { idOf[s] = String(idx); });
+      atoms.forEach(function(a) { wl[a.id] = idOf[nextWl[a.id]]; });
+    }
+    const sigMap = wl;
+
+    // Pretsch/Silverstein additive ring substituent tables (benzene base H: 7.26, C: 128.5)
+    const H_AROM_INC = {
+      OH:   { o: -0.56, m: -0.12, p: -0.45 }, OR:    { o: -0.48, m: -0.09, p: -0.44 },
+      OCOR: { o: -0.25, m:  0.03, p: -0.13 }, NR2:   { o: -0.75, m: -0.25, p: -0.65 },
+      NHCOR:{ o:  0.25, m: -0.03, p: -0.25 }, R:     { o: -0.20, m: -0.12, p: -0.22 },
+      F:    { o: -0.29, m: -0.02, p: -0.23 }, Cl:    { o:  0.03, m: -0.02, p: -0.09 },
+      Br:   { o:  0.18, m: -0.08, p: -0.04 }, I:     { o:  0.39, m: -0.21, p:  0.00 },
+      NO2:  { o:  0.95, m:  0.26, p:  0.38 }, CN:    { o:  0.36, m:  0.18, p:  0.28 },
+      CHO:  { o:  0.56, m:  0.22, p:  0.29 }, COR:   { o:  0.62, m:  0.14, p:  0.21 },
+      COOR: { o:  0.71, m:  0.11, p:  0.21 }, CF3:   { o:  0.32, m:  0.14, p:  0.20 },
+      SO3H: { o:  0.44, m:  0.18, p:  0.22 }, SH:    { o: -0.08, m: -0.16, p: -0.22 }
+    };
+    const C_AROM_INC = {
+      OH:   { i:  26.9, o: -12.7, m: 1.4, p: -7.3 }, OR:    { i:  31.4, o: -14.4, m: 1.0, p: -7.7 },
+      OCOR: { i:  22.4, o:  -7.1, m: 0.4, p: -3.2 }, NR2:   { i:  18.0, o: -13.3, m: 0.9, p: -9.8 },
+      NHCOR:{ i:  11.1, o:  -9.9, m: 0.2, p: -5.6 }, R:     { i:   9.2, o:   0.7, m:-0.1, p: -3.0 },
+      F:    { i:  34.8, o: -12.9, m: 1.4, p: -4.5 }, Cl:    { i:   6.2, o:   0.4, m: 1.3, p: -1.9 },
+      Br:   { i:  -5.5, o:   3.4, m: 1.7, p: -1.6 }, I:     { i: -32.2, o:   9.9, m: 2.6, p: -0.4 },
+      NO2:  { i:  20.0, o:  -4.8, m: 0.9, p:  5.8 }, CN:    { i: -15.4, o:   3.6, m: 0.6, p:  3.9 },
+      CHO:  { i:   8.6, o:   1.3, m: 0.6, p:  5.5 }, COR:   { i:   9.1, o:   0.1, m: 0.0, p:  4.2 },
+      COOR: { i:   2.1, o:   1.5, m: 0.0, p:  5.1 }, CF3:   { i:   2.6, o:  -3.3, m: 0.4, p:  3.2 },
+      SO3H: { i:  15.0, o:  -2.2, m: 1.3, p:  3.8 }, SH:    { i:   2.3, o:   1.1, m: 1.1, p: -3.1 }
+    };
 
     // 3. 1H NMR Shift & Equivalence-Aware Multiplicity
     const hGroups = {};
     atoms.forEach(function(a) {
       const hCnt = impHMap[a.id];
       if (hCnt <= 0) return;
-      let shift = 1.1, assign = a.element + "H", vicinalH = 0, isBroad = false;
+      let shift = 1.1, assign = a.element + "H", vicinalH = 0, isBroad = false, jHz = 7.0;
 
       if (a.element === "O") {
         isBroad = true;
         const parent = adj[a.id][0] ? atomMap[adj[a.id][0].to] : null;
-        const isAcid = parent && adj[parent.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+        const isAcid = parent && parent.element === "C" &&
+          adj[parent.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
         const isPhenol = parent && aromaticIds.has(parent.id);
         if (isAcid) { shift = 11.4; assign = "−COOH"; }
         else if (isPhenol) { shift = 5.5; assign = "Ar−OH"; }
@@ -2188,59 +2402,134 @@ function exportStructurePng(transparentArg) {
       } else if (a.element === "N") {
         isBroad = true;
         const isAmide = adj[a.id].some(function(e) {
-          return atomMap[e.to].element === "C" && adj[e.to].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; });
+          return atomMap[e.to].element === "C" && adj[e.to].some(function(e2) {
+            return atomMap[e2.to].element === "O" && e2.order === 2;
+          });
         });
-        shift = isAmide ? 7.8 : 1.8;
-        assign = isAmide ? "−CONH (amide)" : ("−NH" + (hCnt > 1 ? "₂" : "") + " (amine)");
+        const isArAmine = adj[a.id].some(function(e) { return aromaticIds.has(e.to); });
+        shift = isAmide ? 7.8 : (isArAmine ? 3.8 : 1.8);
+        assign = isAmide ? "−CONH (amide)" : (isArAmine ? "Ar−NH" + (hCnt > 1 ? "₂" : "") : "−NH" + (hCnt > 1 ? "₂" : "") + " (amine)");
       } else if (a.element === "S") {
         shift = 1.6; assign = "−SH (thiol)";
       } else if (a.element === "C") {
-        const maxOrder = adj[a.id].reduce(function(m, e) { return Math.max(m, e.order); }, 1);
-        const doubleO = adj[a.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
-        const singleN = adj[a.id].some(function(e) { return atomMap[e.to].element === "N" && e.order === 1; });
+        const edges = adj[a.id];
+        const maxOrder = edges.reduce(function(m, e) { return Math.max(m, e.order); }, 1);
+        const doubleO = edges.some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+        const singleO = edges.some(function(e) { return atomMap[e.to].element === "O" && e.order === 1; });
+        const singleN = edges.some(function(e) { return atomMap[e.to].element === "N" && e.order === 1; });
 
-        if (doubleO && singleN) {
-          shift = 8.10; assign = "H−C(=O)N (formamide)";
+        if (doubleO && singleO) {
+          shift = 8.05; assign = "H−C(=O)O (formic/formate)"; jHz = 2.0;
+        } else if (doubleO && singleN) {
+          shift = 8.10; assign = "H−C(=O)N (formamide)"; jHz = 2.0;
         } else if (doubleO) {
-          shift = 9.75; assign = "−CHO (aldehyde)";
+          shift = 9.75; assign = "−CHO (aldehyde)"; jHz = 2.8;
         } else if (aromaticIds.has(a.id)) {
           shift = 7.26;
-          adj[a.id].forEach(function(e) {
-            const nb = atomMap[e.to];
-            if (nb.element === "O") shift -= 0.35;
-            if (nb.element === "N") shift -= 0.45;
-            if (nb.element === "C" && adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; })) shift += 0.55;
+          const subs = aromSubInfoByAtom[a.id] || [];
+          subs.forEach(function(s) {
+            const tab = H_AROM_INC[s.type];
+            if (!tab) return;
+            if (s.dist === 1) shift += tab.o;
+            else if (s.dist === 2) shift += tab.m;
+            else if (s.dist === 3) shift += tab.p;
           });
           assign = "Ar−H";
         } else if (maxOrder === 3) {
-          shift = 2.45; assign = "≡C−H";
+          shift = 2.45; assign = "≡C−H"; jHz = 2.5;
         } else if (maxOrder === 2) {
-          shift = 5.35; assign = "=C−H";
+          const isConjCO = edges.some(function(e) {
+            const nb = atomMap[e.to];
+            return e.order === 1 && nb.element === "C" &&
+              adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; });
+          });
+          const isBetaCO = edges.some(function(e) {
+            return e.order === 2 && atomMap[e.to].element === "C" &&
+              adj[e.to].some(function(e2) {
+                return e2.to !== a.id && atomMap[e2.to].element === "C" &&
+                  adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; });
+              });
+          });
+          shift = isBetaCO ? 6.85 : (isConjCO ? 5.95 : (hCnt >= 2 ? 4.95 : 5.40));
+          assign = hCnt >= 2 ? "=CH₂" : "=C−H";
         } else {
           shift = hCnt === 3 ? 0.90 : (hCnt === 2 ? 1.25 : 1.55);
           assign = hCnt === 3 ? "−CH₃" : (hCnt === 2 ? "−CH₂−" : ">CH−");
-          adj[a.id].forEach(function(e) {
+          let hetCount = 0, shoolerySum = 0, fAlphaCount = 0;
+
+          edges.forEach(function(e) {
             const nb = atomMap[e.to];
             if (nb.element === "O") {
-              const isEsterO = adj[nb.id].some(function(e2) { return e2.to !== a.id && atomMap[e2.to].element === "C" && adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; }); });
-              shift += isEsterO ? 2.95 : 2.45; assign += isEsterO ? " (ester O)" : " (α-O)";
+              const isEsterO = adj[nb.id].some(function(e2) {
+                return e2.to !== a.id && atomMap[e2.to].element === "C" &&
+                  adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; });
+              });
+              shift += isEsterO ? 2.95 : 2.45;
+              shoolerySum += isEsterO ? 2.95 : 2.36;
+              hetCount++;
+              assign += isEsterO ? " (ester O)" : " (α-O)";
             } else if (nb.element === "N") {
-              const isAmideN = adj[nb.id].some(function(e2) { return e2.to !== a.id && atomMap[e2.to].element === "C" && adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; }); });
-              shift += isAmideN ? 2.05 : 1.65; assign += isAmideN ? " (amide N)" : " (α-N)";
-            } else if (nb.element === "F") { shift += 3.50; assign += " (α-F)"; }
-            else if (nb.element === "Cl") { shift += 2.55; assign += " (α-Cl)"; }
-            else if (nb.element === "Br") { shift += 2.35; assign += " (α-Br)"; }
-            else if (nb.element === "I") { shift += 2.05; assign += " (α-I)"; }
-            else if (nb.element === "S") { shift += 1.60; assign += " (α-S)"; }
-            else if (nb.element === "C") {
-              if (aromaticIds.has(nb.id)) { shift += 1.35; assign += " (benzylic)"; }
-              else if (adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; })) { shift += 1.20; assign += " (α-C=O)"; }
-              else if (adj[nb.id].some(function(e2) { return e2.order >= 2; })) { shift += 0.85; assign += " (allylic)"; }
+              const nbO = adj[nb.id].filter(function(e2) { return atomMap[e2.to].element === "O"; }).length;
+              const isAmideN = adj[nb.id].some(function(e2) {
+                return e2.to !== a.id && atomMap[e2.to].element === "C" &&
+                  adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; });
+              });
+              if (nbO >= 2) {
+                shift += 3.43; shoolerySum += 3.43; assign += " (α-NO₂)";
+              } else if (isAmideN) {
+                shift += 2.05; shoolerySum += 2.05; assign += " (amide N)";
+              } else {
+                shift += 1.65; shoolerySum += 1.57; assign += " (α-N)";
+              }
+              hetCount++;
+            } else if (nb.element === "F") {
+              shift += 3.50; shoolerySum += 3.00; hetCount++; fAlphaCount++; assign += " (α-F)";
+            } else if (nb.element === "Cl") {
+              shift += 2.55; shoolerySum += 2.53; hetCount++; assign += " (α-Cl)";
+            } else if (nb.element === "Br") {
+              shift += 2.35; shoolerySum += 2.33; hetCount++; assign += " (α-Br)";
+            } else if (nb.element === "I") {
+              shift += 2.05; shoolerySum += 2.19; hetCount++; assign += " (α-I)";
+            } else if (nb.element === "S") {
+              const sO = adj[nb.id].filter(function(e2) { return atomMap[e2.to].element === "O"; }).length;
+              const inc = sO >= 2 ? 2.15 : 1.60;
+              shift += inc; shoolerySum += inc; hetCount++; assign += sO >= 2 ? " (α-SO₂)" : " (α-S)";
+            } else if (nb.element === "C") {
+              const hasTripleN = adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "N" && e2.order === 3; });
+              const fOnNb = adj[nb.id].filter(function(e2) { return atomMap[e2.to].element === "F"; }).length;
+              if (aromaticIds.has(nb.id)) {
+                shift += 1.35; shoolerySum += 1.85; assign += " (benzylic)";
+              } else if (hasTripleN) {
+                shift += 1.15; shoolerySum += 1.70; assign += " (α-CN)";
+              } else if (adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; })) {
+                shift += 1.20; shoolerySum += 1.55; assign += " (α-C=O)";
+              } else if (fOnNb >= 2) {
+                shift += 1.15; shoolerySum += 1.15; assign += " (β-CF₂/₃)";
+              } else if (adj[nb.id].some(function(e2) { return e2.order >= 2 && e2.to !== a.id; })) {
+                shift += 0.85; shoolerySum += 1.32; assign += " (allylic)";
+              } else {
+                // Small beta inductive shifts (e.g. ethanol CH3 ~1.15, butanone C4 ~1.05)
+                if (adj[nb.id].some(function(e2) { return e2.to !== a.id && (atomMap[e2.to].element === "O" || atomMap[e2.to].element === "Cl" || atomMap[e2.to].element === "Br"); })) {
+                  shift += 0.25;
+                } else if (adj[nb.id].some(function(e2) {
+                  return e2.to !== a.id && atomMap[e2.to].element === "C" &&
+                    adj[e2.to].some(function(e3) { return atomMap[e3.to].element === "O" && e3.order === 2; });
+                })) {
+                  shift += 0.15;
+                }
+              }
             }
           });
+
+          // Damped Shoolery rule for geminal di-/tri-substituted carbons (fixes CH2Cl2, CHCl3, CHF3)
+          if (hetCount >= 2) {
+            const damp = fAlphaCount >= 3 ? 0.66 : (fAlphaCount >= 2 ? 0.90 : (hetCount >= 3 ? 0.92 : 1.0));
+            shift = 0.23 + shoolerySum * damp;
+          }
         }
 
-        adj[a.id].forEach(function(e) {
+        // Vicinal 3-bond H-H coupling (suppress standard 7 Hz splitting on alkynes)
+        edges.forEach(function(e) {
           const nb = atomMap[e.to];
           if (nb.element === "C" && sigMap[nb.id] !== sigMap[a.id]) vicinalH += impHMap[nb.id];
         });
@@ -2250,7 +2539,7 @@ function exportStructurePng(transparentArg) {
       if (!hGroups[sig]) {
         const multNames = ["s", "d", "t", "q", "quint", "sext", "sept", "m"];
         const mult = (isBroad || vicinalH === 0) ? "s" : (multNames[Math.min(7, vicinalH)] || "m");
-        hGroups[sig] = { shift: +shift.toFixed(2), integration: hCnt, mult: mult, nSplit: isBroad ? 0 : vicinalH, broad: isBroad, assign: assign };
+        hGroups[sig] = { shift: +shift.toFixed(2), integration: hCnt, mult: mult, nSplit: isBroad ? 0 : vicinalH, broad: isBroad, jHz: jHz, assign: assign };
       } else {
         hGroups[sig].integration += hCnt;
       }
@@ -2272,37 +2561,63 @@ function exportStructurePng(transparentArg) {
       const conj = isConjugated(a.id);
 
       let shift = 20.0, assign = "sp³ Carbon";
-      if (doubleO && singleO) { shift = conj ? 168.5 : 174.0; assign = "C=O (Acid / Ester)"; }
-      else if (doubleO && singleN) { shift = 168.0; assign = "C=O (Amide)"; }
-      else if (doubleO) { shift = (cNeighbors <= 1 ? 201.0 : 207.0) - (conj ? 10 : 0); assign = cNeighbors <= 1 ? "C=O (Aldehyde)" : "C=O (Ketone)"; }
-      else if (tripleN) { shift = 118.5; assign = "−C≡N (Nitrile)"; }
-      else if (aromaticIds.has(a.id)) {
-        shift = 128.5; assign = "Aromatic C";
-        edges.forEach(function(e) {
-          const nb = atomMap[e.to];
-          if (nb.element === "O") { shift += 26.5; assign = "Ar C−O"; }
-          else if (nb.element === "N") { shift += 18.0; assign = "Ar C−N"; }
-          else if (nb.element === "Cl") { shift += 6.0; assign = "Ar C−Cl"; }
-          else if (nb.element === "F") { shift += 34.0; assign = "Ar C−F"; }
-          else if (nb.element === "C" && !aromaticIds.has(nb.id)) { shift += 9.5; assign = "Ar C−R"; }
+      if (doubleO && singleO) {
+        const isAcid = edges.some(function(e) {
+          return atomMap[e.to].element === "O" && e.order === 1 && adj[e.to].length === 1;
         });
-      } else if (maxOrder === 3) { shift = 76.0; assign = "sp C≡C"; }
-      else if (maxOrder === 2) { shift = 126.0 + (2 - hCnt) * 8.5; assign = "sp² C=C"; }
-      else {
+        shift = (isAcid ? 177.0 : 171.5) - (conj ? 5.5 : 0);
+        assign = isAcid ? "C=O (Carboxylic Acid)" : "C=O (Ester)";
+      } else if (doubleO && singleN) {
+        shift = 170.0 - (conj ? 3.5 : 0); assign = "C=O (Amide)";
+      } else if (doubleO) {
+        shift = (cNeighbors <= 1 ? 201.0 : 207.0) - (conj ? 10 : 0);
+        assign = cNeighbors <= 1 ? "C=O (Aldehyde)" : "C=O (Ketone)";
+      } else if (tripleN) {
+        shift = 118.5; assign = "−C≡N (Nitrile)";
+      } else if (aromaticIds.has(a.id)) {
+        shift = 128.5;
+        assign = hCnt > 0 ? "Aromatic CH" : "Aromatic Cq";
+        const subs = aromSubInfoByAtom[a.id] || [];
+        subs.forEach(function(s) {
+          const tab = C_AROM_INC[s.type];
+          if (!tab) return;
+          if (s.dist === 0) { shift += tab.i; assign = "Ar C−" + s.type; }
+          else if (s.dist === 1) shift += tab.o;
+          else if (s.dist === 2) shift += tab.m;
+          else if (s.dist === 3) shift += tab.p;
+        });
+      } else if (maxOrder === 3) {
+        shift = hCnt >= 1 ? 68.5 : 80.0; assign = hCnt >= 1 ? "sp ≡CH" : "sp −C≡";
+      } else if (maxOrder === 2) {
+        shift = hCnt >= 2 ? 113.0 : (hCnt === 1 ? 128.5 : 138.0);
+        assign = "sp² C=C";
+      } else {
         shift = 8.0 + cNeighbors * 9.5;
         assign = dept + " (sp³)";
+        let hetShift = 0, hetCnt = 0;
         edges.forEach(function(e) {
           const nb = atomMap[e.to];
-          if (nb.element === "O") { shift += 42.0; assign += " [C−O]"; }
-          else if (nb.element === "N") { shift += 28.0; assign += " [C−N]"; }
-          else if (nb.element === "F") { shift += 40.0; assign += " [C−F]"; }
-          else if (nb.element === "Cl") { shift += 31.0; assign += " [C−Cl]"; }
-          else if (nb.element === "Br") { shift += 20.0; assign += " [C−Br]"; }
-          else if (nb.element === "S") { shift += 20.0; assign += " [C−S]"; }
-          else if (nb.element === "C" && adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; })) {
-            shift += 14.0; assign += " [α-C=O]";
+          if (nb.element === "O") { hetShift += 42.0; hetCnt++; assign += " [C−O]"; }
+          else if (nb.element === "N") {
+            const isNo2 = adj[nb.id].filter(function(e2) { return atomMap[e2.to].element === "O"; }).length >= 2;
+            hetShift += isNo2 ? 62.0 : 28.0; hetCnt++; assign += isNo2 ? " [C−NO₂]" : " [C−N]";
+          } else if (nb.element === "F") { hetShift += 42.0; hetCnt++; assign += " [C−F]"; }
+          else if (nb.element === "Cl") { hetShift += 29.0; hetCnt++; assign += " [C−Cl]"; }
+          else if (nb.element === "Br") { hetShift += 12.0; hetCnt++; assign += " [C−Br]"; }
+          else if (nb.element === "I") { hetShift -= 6.0; hetCnt++; assign += " [C−I]"; }
+          else if (nb.element === "S") { hetShift += 18.0; hetCnt++; assign += " [C−S]"; }
+          else if (nb.element === "C") {
+            if (aromaticIds.has(nb.id)) { shift += 9.5; assign += " [benzylic]"; }
+            else if (adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "N" && e2.order === 3; })) {
+              shift += 3.0; assign += " [α-CN]";
+            } else if (adj[nb.id].some(function(e2) { return atomMap[e2.to].element === "O" && e2.order === 2; })) {
+              shift += 14.0; assign += " [α-C=O]";
+            } else if (adj[nb.id].some(function(e2) { return e2.order >= 2 && e2.to !== a.id; })) {
+              shift += 5.5; assign += " [allylic]";
+            }
           }
         });
+        shift += hetCnt >= 2 ? hetShift * 0.85 : hetShift;
       }
 
       const sig = sigMap[a.id];
@@ -2314,11 +2629,17 @@ function exportStructurePng(transparentArg) {
   }
 
   const MONOISOTOPIC_MASS = {
-    H: 1.007825, C: 12.0, N: 14.003074, O: 15.994915,
-    F: 18.998403, P: 30.973762, S: 31.972071,
-    Cl: 34.968853, Br: 78.918338, I: 126.904473
+    H: 1.007825, B: 11.009305, C: 12.0, N: 14.003074, O: 15.994915,
+    F: 18.998403, Si: 27.976927, P: 30.973762, S: 31.972071,
+    Cl: 34.968853, Fe: 55.934939, Cu: 62.929599, Zn: 63.929145,
+    Br: 78.918338, Se: 79.916521, Pd: 105.903478, I: 126.904473,
+    Li: 7.016004, Na: 22.989769, Mg: 23.985042, K: 38.963707
   };
-  const NOMINAL_MASS = { H: 1, C: 12, N: 14, O: 16, F: 19, P: 31, S: 32, Cl: 35, Br: 79, I: 127 };
+  const NOMINAL_MASS = {
+    H: 1, B: 11, C: 12, N: 14, O: 16, F: 19, Si: 28, P: 31, S: 32,
+    Cl: 35, Fe: 56, Cu: 63, Zn: 64, Br: 79, Se: 80, Pd: 106, I: 127,
+    Li: 7, Na: 23, Mg: 24, K: 39
+  };
 
   function predictMsPeaksFromGraph() {
     const atoms = molState.atoms, bonds = molState.bonds;
@@ -2339,7 +2660,7 @@ function exportStructurePng(transparentArg) {
     let totalH = 0, exactM = 0, nominalM = 0;
     atoms.forEach(function(a) {
       counts[a.element] = (counts[a.element] || 0) + 1;
-      const impH = Math.max(0, (VALENCES[a.element] || 4) - bondOrderSum[a.id] + (a.charge || 0));
+      const impH = calcImplicitH(a.element, bondOrderSum[a.id], a.charge || 0);
       impHMap[a.id] = impH; totalH += impH;
     });
     if (totalH > 0) counts.H = totalH;
@@ -2350,47 +2671,118 @@ function exportStructurePng(transparentArg) {
     const M = Math.round(nominalM);
 
     const peaks = [];
-    function addPeak(mz, intensity, ion, assignment) {
+    function addPeak(mz, intensity, ion, assignment, kind) {
       const cleanMz = Math.max(1, Math.round(Number(mz)));
-      const cleanInt = Math.max(3, Math.min(100, Math.round(Number(intensity))));
+      const cleanInt = Math.max(2, Math.min(100, Math.round(Number(intensity))));
+      const pkKind = kind || "fragment";
       const existing = peaks.find(function(p) { return p.mz === cleanMz; });
       if (existing) {
-        if (cleanInt > existing.intensity) { existing.intensity = cleanInt; existing.ion = ion; existing.assignment = assignment; }
-        else if (existing.assignment.indexOf(assignment) === -1) existing.assignment += " / " + assignment;
+        if (cleanInt > existing.intensity) {
+          existing.intensity = cleanInt; existing.ion = ion; existing.assignment = assignment; existing.kind = pkKind;
+        } else if (existing.assignment.indexOf(assignment) === -1) {
+          existing.assignment += " / " + assignment;
+        }
         return;
       }
-      peaks.push({ mz: cleanMz, intensity: cleanInt, ion: ion, assignment: assignment });
+      peaks.push({ mz: cleanMz, intensity: cleanInt, ion: ion, assignment: assignment, kind: pkKind });
     }
 
-    // 1. Molecular ion + 13C M+1 + Halogen binomial M+2/M+4 clusters
-    const mBaseInt = 65;
-    addPeak(M, mBaseInt, "[M]⁺•", "Molecular ion" + ((counts.N || 0) % 2 === 1 ? " (odd N)" : ""));
-    if ((counts.C || 0) >= 2) {
-      addPeak(M + 1, Math.max(3, Math.round(mBaseInt * counts.C * 0.011)), "[M+1]⁺•", "¹³C isotope peak");
-    }
-    const nCl = counts.Cl || 0, nBr = counts.Br || 0;
-    if (nCl > 0 || nBr > 0) {
-      let dist = { 0: 1.0 };
-      function convolve(p0, p2) {
-        const next = {};
-        Object.keys(dist).forEach(function(k) {
-          const off = parseInt(k, 10);
-          next[off] = (next[off] || 0) + dist[k] * p0;
-          next[off + 2] = (next[off + 2] || 0) + dist[k] * p2;
+    function convolveIsotopes(dist, offsetsProbs) {
+      const next = {};
+      Object.keys(dist).forEach(function(k) {
+        const base = parseInt(k, 10);
+        offsetsProbs.forEach(function(op) {
+          const off = base + op[0];
+          next[off] = (next[off] || 0) + dist[k] * op[1];
         });
-        dist = next;
-      }
-      for (let i = 0; i < nCl; i++) convolve(0.758, 0.242);
-      for (let i = 0; i < nBr; i++) convolve(0.507, 0.493);
+      });
+      return next;
+    }
+
+    function addIsotopeCluster(baseMz, baseInt, cObj, labelPrefix) {
+      const nCl = cObj.Cl || 0, nBr = cObj.Br || 0, nS = cObj.S || 0, nSi = cObj.Si || 0;
+      if (!(nCl || nBr || nS || nSi)) return;
+      let dist = { 0: 1.0 };
+      for (let i = 0; i < nCl; i++) dist = convolveIsotopes(dist, [[0, 0.7576], [2, 0.2424]]);
+      for (let i = 0; i < nBr; i++) dist = convolveIsotopes(dist, [[0, 0.5069], [2, 0.4931]]);
+      for (let i = 0; i < nS; i++) dist = convolveIsotopes(dist, [[0, 0.9499], [1, 0.0075], [2, 0.0425]]);
+      for (let i = 0; i < nSi; i++) dist = convolveIsotopes(dist, [[0, 0.9222], [1, 0.0469], [2, 0.0309]]);
       const p0 = dist[0] || 1;
       Object.keys(dist).forEach(function(offStr) {
         const off = parseInt(offStr, 10);
-        if (off > 0) addPeak(M + off, Math.round(mBaseInt * (dist[off] / p0)), "[M+" + off + "]⁺•", "Halogen isotope cluster");
+        if (off > 0) {
+          const relInt = Math.round(baseInt * (dist[off] / p0));
+          if (relInt >= 2) addPeak(baseMz + off, relInt, labelPrefix + off + "]⁺", "Isotope peak", "isotope");
+        }
       });
     }
 
-    // 2. Real 1-Bond Graph Cleavages (non-ring single bonds)
-    function formatFragFormula(fAtoms) {
+    function hasCarbonyl(id) {
+      return atomMap[id].element === "C" && adj[id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+    }
+    function isRingAtom(id) {
+      // Detect if atom participates in any cycle (excluding bridges)
+      const vis = new Set([id]);
+      const nbs = adj[id];
+      for (let i = 0; i < nbs.length; i++) {
+        for (let j = i + 1; j < nbs.length; j++) {
+          const q = [nbs[i].to], seen = new Set([id, nbs[i].to]);
+          while (q.length) {
+            const c = q.shift();
+            if (c === nbs[j].to) return true;
+            adj[c].forEach(function(e) {
+              if (!seen.has(e.to)) { seen.add(e.to); q.push(e.to); }
+            });
+          }
+        }
+      }
+      return vis.size < 0;
+    }
+    function isAromaticCarbon(id) {
+      return atomMap[id].element === "C" && isRingAtom(id) &&
+        adj[id].some(function(e) { return atomMap[e.to].element === "C" && e.order === 2; });
+    }
+
+    const hasAromatic = atoms.some(function(a) { return isAromaticCarbon(a.id); });
+    const hasAliphAlcohol = atoms.some(function(a) {
+      return a.element === "O" && impHMap[a.id] > 0 && adj[a.id].length === 1 &&
+        !isAromaticCarbon(adj[a.id][0].to) && !hasCarbonyl(adj[a.id][0].to);
+    });
+    const hasPhenol = atoms.some(function(a) {
+      return a.element === "O" && impHMap[a.id] > 0 && adj[a.id].length === 1 && isAromaticCarbon(adj[a.id][0].to);
+    });
+    const hasAldehyde = atoms.some(function(a) {
+      return hasCarbonyl(a.id) && impHMap[a.id] > 0;
+    });
+    const hasCooh = atoms.some(function(a) {
+      return hasCarbonyl(a.id) && adj[a.id].some(function(e) {
+        return atomMap[e.to].element === "O" && e.order === 1 && impHMap[e.to] > 0;
+      });
+    });
+
+    // 1. Class-aware molecular ion + M+1 / M+2 / M+4 clusters
+    const mBaseInt = hasAromatic ? 95 : (hasAliphAlcohol ? 20 : 48);
+    addPeak(M, mBaseInt, "[M]⁺•", "Molecular ion" + ((counts.N || 0) % 2 === 1 ? " (odd N)" : ""), "molecular");
+    if ((counts.C || 0) >= 2) {
+      const m1 = Math.max(2, Math.round(mBaseInt * counts.C * 0.011));
+      addPeak(M + 1, m1, "[M+1]⁺•", "¹³C isotope peak", "isotope");
+    }
+    addIsotopeCluster(M, mBaseInt, counts, "[M+");
+
+    // 2. Real 1-Bond Graph Cleavages (normalize wedge/dash -> 1!)
+    function collectSide(startId, blockedA, blockedB) {
+      const vis = new Set([startId]), q = [startId];
+      while (q.length) {
+        const c = q.shift();
+        adj[c].forEach(function(e) {
+          if ((c === blockedA && e.to === blockedB) || (c === blockedB && e.to === blockedA)) return;
+          if (!vis.has(e.to)) { vis.add(e.to); q.push(e.to); }
+        });
+      }
+      return Array.from(vis);
+    }
+
+    function formatFragInfo(fAtoms) {
       const fC = {};
       let fH = 0;
       fAtoms.forEach(function(id) {
@@ -2405,57 +2797,121 @@ function exportStructurePng(transparentArg) {
       });
       let mass = 0;
       Object.keys(fC).forEach(function(sym) { if (NOMINAL_MASS[sym]) mass += fC[sym] * NOMINAL_MASS[sym]; });
-      return { formula: str, mass: Math.round(mass) };
+      return { formula: str, mass: Math.round(mass), counts: fC };
     }
 
-    function collectSide(startId, blockedA, blockedB) {
-      const vis = new Set([startId]), q = [startId];
-      while (q.length) {
-        const c = q.shift();
-        adj[c].forEach(function(e) {
-          if ((c === blockedA && e.to === blockedB) || (c === blockedB && e.to === blockedA)) return;
-          if (!vis.has(e.to)) { vis.add(e.to); q.push(e.to); }
-        });
+    // Stevenson's rule cation stability weighting on the cleavage site atom
+    function cationStability(siteId, otherId) {
+      const at = atomMap[siteId];
+      const otherNbs = adj[siteId].filter(function(e) { return e.to !== otherId; });
+      if (at.element === "O" || at.element === "F" || at.element === "Cl" || at.element === "Br" || at.element === "I") return 0.08;
+      if (hasCarbonyl(siteId)) return 1.0; // acylium R-C≡O+
+      if (at.element === "C" && otherNbs.some(function(e) { return atomMap[e.to].element === "N" || atomMap[e.to].element === "O" || atomMap[e.to].element === "S"; })) {
+        return 1.0; // iminium / oxonium / sulfonium resonance stabilized
       }
-      return Array.from(vis);
-    }
-
-    function isAromaticOrMult(id) {
-      return adj[id].some(function(e) { return e.order >= 2; });
-    }
-    function hasCarbonyl(id) {
-      return atomMap[id].element === "C" && adj[id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; });
+      if (at.element === "C" && otherNbs.some(function(e) { return isAromaticCarbon(e.to); })) return 0.98; // benzylic / tropylium
+      if (at.element === "C" && otherNbs.some(function(e) {
+        return atomMap[e.to].element === "C" && adj[e.to].some(function(e2) { return e2.order >= 2 && atomMap[e2.to].element === "C"; });
+      })) return 0.85; // allylic
+      if (at.element === "C") {
+        const cDeg = otherNbs.filter(function(e) { return atomMap[e.to].element === "C"; }).length;
+        if (cDeg >= 3) return 0.72; // 3°
+        if (cDeg === 2) return 0.52; // 2°
+        if (cDeg === 1) return 0.30; // 1°
+        return 0.12; // methyl
+      }
+      return 0.25;
     }
 
     bonds.forEach(function(b) {
-      if (b.order !== 1) return;
+      const ord = typeof b.order === "number" ? b.order : 1;
+      if (ord !== 1) return;
       const sideA = collectSide(b.a, b.a, b.b);
       if (sideA.indexOf(b.b) !== -1) return; // inside a ring
       const sideB = collectSide(b.b, b.a, b.b);
-      const fragA = formatFragFormula(sideA), fragB = formatFragFormula(sideB);
+      const fragA = formatFragInfo(sideA), fragB = formatFragInfo(sideB);
 
-      const aIsAlpha = hasCarbonyl(b.a) || atomMap[b.a].element === "O" || atomMap[b.a].element === "N";
-      const bIsAlpha = hasCarbonyl(b.b) || atomMap[b.b].element === "O" || atomMap[b.b].element === "N";
-      const aIsBenz = atomMap[b.a].element === "C" && adj[b.a].some(function(e) { return e.to !== b.b && isAromaticOrMult(e.to); });
-      const bIsBenz = atomMap[b.b].element === "C" && adj[b.b].some(function(e) { return e.to !== b.a && isAromaticOrMult(e.to); });
+      const aIsHeteroBonded = atomMap[b.a].element === "C" && adj[b.a].some(function(e) {
+        return e.to !== b.b && (atomMap[e.to].element === "O" || atomMap[e.to].element === "N" || atomMap[e.to].element === "S");
+      });
+      const bIsHeteroBonded = atomMap[b.b].element === "C" && adj[b.b].some(function(e) {
+        return e.to !== b.a && (atomMap[e.to].element === "O" || atomMap[e.to].element === "N" || atomMap[e.to].element === "S");
+      });
+      const aIsAlpha = hasCarbonyl(b.a) || hasCarbonyl(b.b) || aIsHeteroBonded || bIsHeteroBonded;
+      const aIsBenz = atomMap[b.a].element === "C" && adj[b.a].some(function(e) {
+        return e.to !== b.b && (isAromaticCarbon(e.to) || (atomMap[e.to].element === "C" && adj[e.to].some(function(e2) { return e2.order >= 2 && atomMap[e2.to].element === "C"; })));
+      });
+      const bIsBenz = atomMap[b.b].element === "C" && adj[b.b].some(function(e) {
+        return e.to !== b.a && (isAromaticCarbon(e.to) || (atomMap[e.to].element === "C" && adj[e.to].some(function(e2) { return e2.order >= 2 && atomMap[e2.to].element === "C"; })));
+      });
 
-      let score = 36, desc = "σ-Bond cleavage";
-      if (aIsAlpha || bIsAlpha) { score = 84; desc = "α-Cleavage"; }
-      else if (aIsBenz || bIsBenz) { score = 92; desc = "Benzylic / allylic cleavage"; }
+      let baseScore = 38, desc = "σ-Bond cleavage";
+      if (aIsBenz || bIsBenz) { baseScore = 96; desc = "Benzylic / allylic cleavage"; }
+      else if (aIsAlpha) { baseScore = 92; desc = "α-Cleavage"; }
+      else if (atomMap[b.a].element === "Cl" || atomMap[b.a].element === "Br" || atomMap[b.a].element === "I" ||
+               atomMap[b.b].element === "Cl" || atomMap[b.b].element === "Br" || atomMap[b.b].element === "I") {
+        baseScore = 76; desc = "C–X cleavage";
+      }
 
-      if (fragA.mass >= 15 && fragA.mass < M) addPeak(fragA.mass, score, "[" + fragA.formula + "]⁺", desc + " (−" + fragB.formula + ")");
-      if (fragB.mass >= 15 && fragB.mass < M) addPeak(fragB.mass, Math.round(score * 0.8), "[" + fragB.formula + "]⁺", desc + " (−" + fragA.formula + ")");
+      const stabA = cationStability(b.a, b.b);
+      const stabB = cationStability(b.b, b.a);
+      // Slight preference for losing larger alkyl radical on equal-stability acylium/oxonium cleavages
+      const sizeBonusA = stabA >= 0.9 ? Math.min(0.15, fragB.mass / 250) : 0;
+      const sizeBonusB = stabB >= 0.9 ? Math.min(0.15, fragA.mass / 250) : 0;
+
+      if (fragA.mass >= 15 && fragA.mass < M) {
+        const iA = Math.round(baseScore * Math.min(1.0, stabA + sizeBonusA));
+        if (iA >= 4) {
+          addPeak(fragA.mass, iA, "[" + fragA.formula + "]⁺", desc + " (−" + fragB.formula + ")", "fragment");
+          addIsotopeCluster(fragA.mass, iA, fragA.counts, "[" + fragA.formula + "+");
+        }
+      }
+      if (fragB.mass >= 15 && fragB.mass < M) {
+        const iB = Math.round(baseScore * Math.min(1.0, stabB + sizeBonusB));
+        if (iB >= 4) {
+          addPeak(fragB.mass, iB, "[" + fragB.formula + "]⁺", desc + " (−" + fragA.formula + ")", "fragment");
+          addIsotopeCluster(fragB.mass, iB, fragB.counts, "[" + fragB.formula + "+");
+        }
+      }
     });
 
-    // 3. Common neutral losses (H2O from alcohol/acid, CO2 from acid)
-    const hasOh = atoms.some(function(a) { return a.element === "O" && impHMap[a.id] > 0; });
-    const hasCooh = atoms.some(function(a) {
-      return a.element === "C" &&
-        adj[a.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 2; }) &&
-        adj[a.id].some(function(e) { return atomMap[e.to].element === "O" && e.order === 1 && impHMap[e.to] > 0; });
+    // 3. Common rearrangements & neutral losses
+    if (hasAliphAlcohol && M - 18 > 14) addPeak(M - 18, 28, "[M − H₂O]⁺•", "Dehydration (−18 Da)", "loss");
+    if (hasPhenol && M - 28 > 14) addPeak(M - 28, 42, "[M − CO]⁺•", "Loss of CO (−28 Da)", "loss");
+    if (hasAldehyde && M - 1 > 14) addPeak(M - 1, 68, "[M − H]⁺", "Aldehydic H-loss (−1 Da)", "loss");
+    if (hasCooh && M - 44 > 14) addPeak(M - 44, 48, "[M − CO₂]⁺•", "Decarboxylation (−44 Da)", "loss");
+    if ((counts.Cl || 0) > 0 && M - 36 > 14) addPeak(M - 36, 44, "[M − HCl]⁺•", "Dehydrohalogenation (−36 Da)", "loss");
+    if ((counts.Br || 0) > 0 && M - 80 > 14) addPeak(M - 80, 44, "[M − HBr]⁺•", "Dehydrohalogenation (−80 Da)", "loss");
+    if ((counts.I || 0) > 0 && M - 128 > 14) addPeak(M - 128, 40, "[M − HI]⁺•", "Dehydrohalogenation (−128 Da)", "loss");
+    const hasNitro = atoms.some(function(a) {
+      return a.element === "N" && adj[a.id].filter(function(e) { return atomMap[e.to].element === "O"; }).length >= 2;
     });
-    if (hasOh && M - 18 > 14) addPeak(M - 18, 52, "[M − H₂O]⁺•", "Dehydration (−18 Da)");
-    if (hasCooh && M - 44 > 14) addPeak(M - 44, 48, "[M − CO₂]⁺•", "Decarboxylation (−44 Da)");
+    if (hasNitro && M - 46 > 14) addPeak(M - 46, 56, "[M − NO₂]⁺", "Loss of NO₂• (−46 Da)", "loss");
+    if (hasNitro && M - 30 > 14) addPeak(M - 30, 32, "[M − NO]⁺", "Nitro rearrangement (−30 Da)", "loss");
+    if (peaks.some(function(p) { return p.mz === 91; })) addPeak(65, 24, "[C₅H₅]⁺", "Tropylium − C₂H₂ (−26 Da)", "fragment");
+
+    // McLafferty rearrangement (C=O with Cα-Cβ-Cγ chain where Cγ has >= 1 H)
+    atoms.forEach(function(co) {
+      if (!hasCarbonyl(co.id)) return;
+      adj[co.id].forEach(function(eAlpha) {
+        const ca = eAlpha.to;
+        if (atomMap[ca].element !== "C") return;
+        adj[ca].forEach(function(eBeta) {
+          const cb = eBeta.to;
+          if (cb === co.id || atomMap[cb].element !== "C") return;
+          adj[cb].forEach(function(eGamma) {
+            const cg = eGamma.to;
+            if (cg === ca || atomMap[cg].element !== "C" || impHMap[cg] < 1) return;
+            const coSide = collectSide(co.id, ca, cb);
+            const info = formatFragInfo(coSide);
+            const mclMz = info.mass + 1;
+            if (mclMz > 15 && mclMz < M) {
+              addPeak(mclMz, 78, "[M − alkene]⁺•", "McLafferty rearrangement (γ-H transfer)", "loss");
+            }
+          });
+        });
+      });
+    });
 
     const maxInt = peaks.reduce(function(m, p) { return Math.max(m, p.intensity); }, 1);
     peaks.forEach(function(p) { p.intensity = Math.round((p.intensity / maxInt) * 100); });
@@ -2550,12 +3006,13 @@ function exportStructurePng(transparentArg) {
       const subLines = [];
       function pascalRow(n) { const r = [1]; for (let k = 1; k <= n; k++) r.push(r[k - 1] * (n - k + 1) / k); return r; }
       spec.hnmr.forEach(function(p) {
-        const n = Math.min(4, p.nSplit || 0), coeffs = pascalRow(n), sumC = coeffs.reduce(function(s, v) { return s + v; }, 0);
+        const n = Math.min(7, p.nSplit || 0), coeffs = pascalRow(n), sumC = coeffs.reduce(function(s, v) { return s + v; }, 0);
+        const jPpm = (p.jHz || 7.0) / 400.0; // Realistic spacing at 400 MHz (7 Hz = 0.0175 ppm)
         coeffs.forEach(function(c, idx) {
-          subLines.push({ ppm: p.shift + (idx - n / 2) * 0.045, amp: p.integration * (c / sumC), w: p.broad ? 0.055 : 0.020 });
+          subLines.push({ ppm: p.shift + (idx - n / 2) * jPpm, amp: p.integration * (c / sumC), w: p.broad ? 0.055 : 0.0085 });
         });
       });
-
+      
       const rawVals = [];
       let maxVal = 0.1;
       for (let px = 0; px <= plotW; px++) {
@@ -2594,7 +3051,9 @@ function exportStructurePng(transparentArg) {
       ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
       spec.cnmr.forEach(function(p) {
-        const x = padL + ((220 - p.shift) / 220) * plotW, barH = (p.count / maxCnt) * (plotH * 0.85);
+        const relaxFactor = p.dept === "Cq" ? 0.45 : 1.0; // Quaternary / C=O lack NOE and relax slowly
+        const x = padL + ((220 - p.shift) / 220) * plotW;
+        const barH = (p.count / maxCnt) * relaxFactor * (plotH * 0.85);
         ctx.beginPath(); ctx.moveTo(x, padT + plotH); ctx.lineTo(x, padT + plotH - barH); ctx.stroke();
       });
       if (molState.specHighlightVal !== null && spec.cnmr.some(function(p) { return p.shift === molState.specHighlightVal; })) {
@@ -2652,25 +3111,29 @@ function exportStructurePng(transparentArg) {
       { min: 3260, max: 3330, shape: "sharp", title: "≡C–H Stretch (Terminal Alkyne)", detail: "3260–3330 cm⁻¹, strong & sharp." },
       { min: 3000, max: 3100, shape: "sharp", title: "=C–H Stretch (Alkene / Aromatic)", detail: "3000–3100 cm⁻¹, sp² C–H." },
       { min: 2850, max: 2990, shape: "sharp", title: "C–H Stretch (Alkane sp³)", detail: "2850–2990 cm⁻¹." },
+      { min: 2700, max: 2840, shape: "sharp", title: "C–H Fermi Doublet (Aldehyde)", detail: "2720 & 2820 cm⁻¹; pair with ~1725 cm⁻¹ C=O." },
       { min: 2540, max: 2600, shape: "sharp", title: "S–H Stretch (Thiol)", detail: "2550–2600 cm⁻¹, weak." },
       { min: 2210, max: 2260, shape: "sharp", title: "C≡N Stretch (Nitrile)", detail: "2210–2260 cm⁻¹, sharp." },
       { min: 2100, max: 2260, shape: "sharp", title: "C≡C Stretch (Alkyne)", detail: "2100–2260 cm⁻¹." },
-      { min: 1735, max: 1755, shape: "sharp", title: "C=O Stretch (Ester)", detail: "1735–1750 cm⁻¹ + strong C–O (1050–1300)." },
+      { min: 1765, max: 1835, shape: "sharp", title: "C=O Stretch (Acid Chloride / Anhydride / Strained Ring)", detail: "Anhydride: 1820 & 1760; Acid Cl: ~1800; Cyclobutanone: ~1780 cm⁻¹." },
+      { min: 1735, max: 1755, shape: "sharp", title: "C=O Stretch (Ester / Cyclopentanone)", detail: "1735–1750 cm⁻¹ + strong C–O (1050–1300)." },
       { min: 1718, max: 1740, shape: "sharp", title: "C=O Stretch (Aldehyde)", detail: "1720–1740 cm⁻¹ + 2720/2820 cm⁻¹ C–H." },
       { min: 1700, max: 1725, shape: "sharp", title: "C=O Stretch (Ketone / Acid)", detail: "1705–1725 cm⁻¹." },
       { min: 1630, max: 1690, shape: "sharp", title: "Amide C=O / Conj. C=O / Alkene C=C", detail: "Amide: 1630–1680; Alkene: 1620–1680 cm⁻¹." },
-      { min: 1450, max: 1610, shape: "sharp", title: "Aromatic C=C / Nitro N=O", detail: "Aromatic ~1600 & 1495; Nitro ~1530 cm⁻¹." },
+      { min: 1450, max: 1610, shape: "sharp", title: "Aromatic C=C / Nitro N=O / COO⁻", detail: "Aromatic ~1600 & 1495; Nitro ~1530; Carboxylate ~1570 cm⁻¹." },
       { min: 1000, max: 1360, shape: "sharp", title: "C–O / C–F / S=O / NO₂ Stretch", detail: "C–O 1050–1300; C–F 1000–1350; S=O ~1350 & 1160 cm⁻¹." },
-      { min: 500, max: 850, shape: "sharp", title: "C–X Haloalkane / Ar–H oop", detail: "C–Cl 600–800; C–Br 500–650; Ar–H oop 690–850 cm⁻¹." }
+      { min: 500, max: 850, shape: "sharp", title: "C–X Haloalkane / Ar–H oop", detail: "Mono: 690/750; Para: ~820; C–Cl: 600–800; C–Br: 500–650 cm⁻¹." }
     ];
 
     const HNMR_DB = [
       { min: 10.5, max: 13.0, mults: ["s"], title: "Carboxylic Acid (R–COOH)", detail: "10.5–13.0 ppm, broad 1H." },
-      { min: 9.3, max: 10.2, mults: ["s", "d", "t"], title: "Aldehyde (R–CHO)", detail: "9.4–10.0 ppm." },
-      { min: 6.5, max: 8.5, mults: ["s", "d", "t", "m"], title: "Aromatic (Ar–H) / Amide NH", detail: "6.5–8.5 ppm." },
+      { min: 9.3, max: 10.2, mults: ["s", "d", "t", "q"], title: "Aldehyde (R–CHO)", detail: "9.4–10.0 ppm, small J (~2.8 Hz)." },
+      { min: 6.5, max: 8.5, mults: ["s", "d", "t", "m"], title: "Aromatic (Ar–H) / Amide NH / Formate", detail: "6.5–8.5 ppm." },
+      { min: 4.5, max: 7.0, mults: ["s"], title: "Phenol (Ar–OH) / Exchangeable NH", detail: "Variable broad singlet (D₂O-exchangeable)." },
       { min: 4.5, max: 6.5, mults: ["d", "t", "q", "m"], title: "Vinylic (C=C–H) / α-F", detail: "4.5–6.5 ppm." },
       { min: 3.3, max: 4.6, mults: ["s", "d", "t", "q", "m"], title: "α-O / α-Halogen (–CH₂–O / –CH–X)", detail: "3.3–4.5 ppm." },
       { min: 2.0, max: 2.8, mults: ["s", "d", "t", "q", "m"], title: "α-C=O / Benzylic / α-S / ≡CH", detail: "2.0–2.8 ppm." },
+      { min: 1.0, max: 5.0, mults: ["s"], title: "Alcohol (R–OH) / Amine (R–NH₂)", detail: "1.0–5.0 ppm, concentration-dependent broad singlet." },
       { min: 1.2, max: 1.9, mults: ["d", "t", "q", "m"], title: "Aliphatic –CH₂– / >CH–", detail: "1.2–1.9 ppm." },
       { min: 0.7, max: 1.2, mults: ["s", "d", "t"], title: "Aliphatic –CH₃", detail: "0.7–1.2 ppm." }
     ];
@@ -2679,6 +3142,7 @@ function exportStructurePng(transparentArg) {
       { min: 190, max: 220, title: "Ketone / Aldehyde C=O", detail: "190–220 ppm." },
       { min: 160, max: 185, title: "Acid / Ester / Amide C=O", detail: "160–185 ppm." },
       { min: 115, max: 160, title: "Aromatic / Alkene sp² / C≡N", detail: "115–160 ppm." },
+      { min: 92, max: 115, title: "Acetal / Ketal / Terminal =CH₂ / Enol C", detail: "92–115 ppm." },
       { min: 65, max: 90, title: "Alkyne sp C≡C", detail: "65–90 ppm." },
       { min: 50, max: 80, title: "sp³ C–O / C–N", detail: "50–80 ppm." },
       { min: 5, max: 48, title: "Aliphatic sp³ Carbons", detail: "5–48 ppm." }
@@ -2687,19 +3151,31 @@ function exportStructurePng(transparentArg) {
     const MS_DB = [
       { mz: 15, kind: "fragment", title: "m/z 15 — [CH₃]⁺", detail: "Methyl cation." },
       { mz: 18, kind: "fragment", title: "m/z 18 — [H₂O]⁺• / [NH₄]⁺", detail: "Water or ammonium ion." },
+      { mz: 28, kind: "fragment", title: "m/z 28 — [CO]⁺• / [C₂H₄]⁺• / [N₂]⁺•", detail: "Carbonyl/alkene loss or background N₂." },
       { mz: 29, kind: "fragment", title: "m/z 29 — [C₂H₅]⁺ / [CHO]⁺", detail: "Ethyl or formyl cation." },
       { mz: 30, kind: "fragment", title: "m/z 30 — [CH₂=NH₂]⁺", detail: "1° amine α-cleavage base peak." },
       { mz: 31, kind: "fragment", title: "m/z 31 — [CH₂=OH]⁺", detail: "1° alcohol α-cleavage oxonium." },
+      { mz: 39, kind: "fragment", title: "m/z 39 — [C₃H₃]⁺", detail: "Propargyl / aromatic ring fragment." },
       { mz: 41, kind: "fragment", title: "m/z 41 — [C₃H₅]⁺", detail: "Allyl cation." },
       { mz: 43, kind: "fragment", title: "m/z 43 — [CH₃CO]⁺ / [C₃H₇]⁺", detail: "Acylium or propyl cation." },
+      { mz: 44, kind: "fragment", title: "m/z 44 — [CO₂]⁺• / [CH₂=CHOH]⁺•", detail: "CO₂ or aldehyde McLafferty ion." },
       { mz: 45, kind: "fragment", title: "m/z 45 — [CH₃CH=OH]⁺ / [COOH]⁺", detail: "2° alcohol / ethoxy / carboxyl." },
+      { mz: 51, kind: "fragment", title: "m/z 51 — [C₄H₃]⁺", detail: "Phenyl confirmation (−C₂H₂ from 77)." },
       { mz: 55, kind: "fragment", title: "m/z 55 — [C₄H₇]⁺", detail: "Butenyl / cyclohexyl fragment." },
       { mz: 57, kind: "fragment", title: "m/z 57 — [C₄H₉]⁺ / [C₂H₅CO]⁺", detail: "Butyl or propionyl cation." },
       { mz: 58, kind: "fragment", title: "m/z 58 — [CH₂=C(OH)CH₃]⁺•", detail: "Methyl ketone McLafferty ion." },
       { mz: 60, kind: "fragment", title: "m/z 60 — [CH₂=C(OH)₂]⁺•", detail: "Carboxylic acid McLafferty ion." },
+      { mz: 65, kind: "fragment", title: "m/z 65 — [C₅H₅]⁺", detail: "Cyclopentadienyl (−C₂H₂ from tropylium 91)." },
+      { mz: 69, kind: "fragment", title: "m/z 69 — [CF₃]⁺ / [C₅H₉]⁺", detail: "Trifluoromethyl or pentenyl cation." },
+      { mz: 71, kind: "fragment", title: "m/z 71 — [C₅H₁₁]⁺ / [C₃H₇CO]⁺", detail: "Pentyl or butyryl cation." },
       { mz: 77, kind: "fragment", title: "m/z 77 — [C₆H₅]⁺", detail: "Phenyl cation." },
+      { mz: 79, kind: "fragment", title: "m/z 79 — [⁷⁹Br]⁺", detail: "Bromine atom ion (pair with m/z 81)." },
+      { mz: 81, kind: "isotope",  title: "m/z 81 — [⁸¹Br]⁺", detail: "Bromine isotope ion (1:1 with m/z 79)." },
       { mz: 91, kind: "fragment", title: "m/z 91 — [C₇H₇]⁺", detail: "Tropylium / benzyl cation." },
-      { mz: 105, kind: "fragment", title: "m/z 105 — [C₆H₅CO]⁺", detail: "Benzoyl cation." }
+      { mz: 105, kind: "fragment", title: "m/z 105 — [C₆H₅CO]⁺", detail: "Benzoyl cation." },
+      { mz: 127, kind: "fragment", title: "m/z 127 — [I]⁺", detail: "Iodine atom ion." },
+      { mz: 128, kind: "fragment", title: "m/z 128 — [HI]⁺• / [C₁₀H₈]⁺•", detail: "HI or naphthalene molecular ion." },
+      { mz: 149, kind: "fragment", title: "m/z 149 — [C₈H₅O₃]⁺", detail: "Common phthalate plasticizer contaminant." }
     ];
 
     const curMs = predictMsPeaksFromGraph();
@@ -2719,8 +3195,12 @@ function exportStructurePng(transparentArg) {
         matches = CNMR_DB.filter(function(item) { return val >= item.min - 5 && val <= item.max + 5; });
         canvasMatch = curSpec.cnmr.some(function(p) { return Math.abs(p.shift - val) <= 6; });
       } else if (method === "ms") {
-        const dyn = (curMs.peaks || []).map(function(p) { return { mz: p.mz, kind: "fragment", title: "m/z " + p.mz + " — " + p.ion, detail: p.assignment + " (on canvas)" }; });
-        matches = dyn.concat(MS_DB).filter(function(item) { return Math.abs(item.mz - val) <= 0.6; });
+        const dyn = (curMs.peaks || []).map(function(p) {
+          return { mz: p.mz, kind: p.kind || "fragment", title: "m/z " + p.mz + " — " + p.ion, detail: p.assignment + " (on canvas)" };
+        });
+        matches = dyn.concat(MS_DB).filter(function(item) {
+          return Math.abs(item.mz - val) <= 0.6 && (trait === "any" || item.kind === trait);
+        });
         canvasMatch = curMs.peaks.some(function(p) { return Math.abs(p.mz - val) <= 0.6; });
       }
       if (canvasMatch) canvasHits++;
