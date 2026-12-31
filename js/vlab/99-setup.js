@@ -1662,8 +1662,19 @@
       if (typeof syncVlabMobileShell === "function") syncVlabMobileShell();
     }
     syncLabConceptPlacement();
-    window.addEventListener("resize", syncLabConceptPlacement);
-
+    let vlabResizeRaf = null;
+    window.addEventListener("resize", function() {
+      syncLabConceptPlacement();
+      if (vlabResizeRaf) return;
+      vlabResizeRaf = requestAnimationFrame(function() {
+        vlabResizeRaf = null;
+        if (document.getElementById("view-labs")?.classList.contains("active")) {
+          resizeLabCanvas();
+          renderActiveVLab();
+        }
+      });
+    });
+    
     const labSidebar = document.querySelector("#view-labs aside.org-sidebar");
     if (labSidebar && typeof MutationObserver === "function") {
       let readoutSyncQueued = false;
