@@ -2,14 +2,24 @@
 
 /* =====================================================================
    OPENCHEMLIB (v9.x) LAZY-LOADED CHEMINFORMATICS BRIDGE
-   Loaded on demand when entering Structure Builder or running an OCL op.
+   Phase 1-2: SMILES, Clean 2D, Isomeric SMILES, TPSA/cLogP/H-bonds
+   Phase 3:   Local 3D Conformers + MMFF94s+ Energy Minimization
+   Phase 4:   Diastereotopic NMR Symmetry + (R)/(S) & (E)/(Z) CIP Labels
 ===================================================================== */
 (function() {
-  const OCL_CDN_URL = "https://cdn.jsdelivr.net/npm/openchemlib@9.26.0/+esm";
+  const OCL_VERSION = "9.26.0";
+  const OCL_CDN_URL = "https://cdn.jsdelivr.net/npm/openchemlib@" + OCL_VERSION + "/+esm";
+  const OCL_RESOURCE_URLS = [
+    "https://cdn.jsdelivr.net/npm/openchemlib@" + OCL_VERSION + "/dist/resources.json",
+    "https://cdn.jsdelivr.net/npm/openchemlib@" + OCL_VERSION + "/lib/resources.json",
+    "https://unpkg.com/openchemlib@" + OCL_VERSION + "/dist/resources.json"
+  ];
+
   let oclPromise = null;
+  let oclResourcesPromise = null;
+  let oclResourcesReady = false;
   window.OCL = window.OCL || null;
 
-  // Track last OCL analysis keyed by exact V2000 molfile snapshot to prevent stale reads
   const oclCache = {
     lastMolfile: "",
     lastResult: null,
@@ -33,18 +43,46 @@
           return window.OCL;
         })
         .catch(function(err) {
-          oclPromise = null; // allow retry on reconnect
+          oclPromise = null;
           throw err;
         });
     }
     return oclPromise;
   }
 
+  // Only needed by Phase 3 (ConformerGenerator / ForceFieldMMFF94)
+  function ensureOclResources() {
+    if (oclResourcesReady && window.OCL) return Promise.resolve(window.OCL);
+    if (!oclResourcesPromise) {
+      oclResourcesPromise = ensureOcl().then(async function(OCL) {
+        if (!OCL.Resources || typeof OCL.Resources.registerFromUrl !== "function") {
+          oclResourcesReady = true;
+          return OCL;
+        }
+        let lastErr = null;
+        for (let i = 0; i < OCL_RESOURCE_URLS.length; i++) {
+          try {
+            await OCL.Resources.registerFromUrl(OCL_RESOURCE_URLS[i]);
+            oclResourcesReady = true;
+            return OCL;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        oclResourcesPromise = null;
+        throw lastErr || new Error("OpenChemLib resources.json unavailable");
+      }).catch(function(err) {
+        oclResourcesPromise = null;
+        throw err;
+      });
+    }
+    return oclResourcesPromise;
+  }
+
   function isOclReady() {
     return Boolean(window.OCL);
   }
 
-  // Convert a SMILES string to a V2000 molfile with invented 2D coordinates
   async function oclSmilesToMolfile(smiles) {
     const clean = String(smiles || "").trim();
     if (!clean) return "";
@@ -55,7 +93,6 @@
     return mol.toMolfile();
   }
 
-  // Synchronously build clean 2D coordinates when OCL is already loaded (no flicker)
   function oclSmilesToMolfileSync(smiles) {
     if (!window.OCL) return null;
     const clean = String(smiles || "").trim();
@@ -70,7 +107,6 @@
     }
   }
 
-  // Parse V2000 coordinates returned by mol.toMolfile()
   function parseV2000Coords(molfile) {
     const lines = String(molfile || "").replace(/\r\n/g, "\n").split("\n");
     let cIdx = lines.findIndex(function(l) { return /V2000/i.test(l); });
@@ -83,19 +119,17 @@
       const x = parseFloat(ln.slice(0, 10));
       const y = parseFloat(ln.slice(10, 20));
       if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
-      coords.push({ x: x, y: -y }); // flip Y to match canvas coordinates
+      coords.push({ x: x, y: -y });
     }
     return coords;
   }
 
-  // Clean 2D layout in-place (preserves arrows, text labels, lone pairs, atom IDs, selection)
   async function oclClean2dCurrentCanvas() {
     if (!molState.atoms || molState.atoms.length < 2) return false;
     const snapshot = buildMolV2000Text();
     if (!snapshot) return false;
 
     const OCL = await ensureOcl();
-    // Bail if canvas changed while OCL was downloading
     if (buildMolV2000Text() !== snapshot) return false;
 
     const mol = OCL.Molecule.fromMolfile(snapshot);
@@ -103,7 +137,6 @@
     mol.inventCoordinates();
     const cleanedCoords = parseV2000Coords(mol.toMolfile());
 
-    // Fast path: update existing atoms in-place so annotations & lone pairs stay intact
     if (cleanedCoords.length === molState.atoms.length) {
       let avgLen = 0, cnt = 0;
       const idxMap = {};
@@ -136,7 +169,6 @@
       return true;
     }
 
-    // Fallback if atom count changed unexpectedly
     const savedAnnos = molState.annotations.slice();
     const ok = importMolText(mol.toMolfile());
     if (ok && savedAnnos.length) {
@@ -146,8 +178,60 @@
     return ok;
   }
 
-  // Compute canonical isomeric SMILES + core descriptors (no optional LogS/RotBonds/Stereo fields)
-  async function oclAnalyzeMolfile(molfile) {
+  function extractCipLabels(OCL, mol, atomsSnapshot) {
+    const atomLabels = {}; // canvasAtomId -> "R" | "S" | "r" | "s"
+    const bondLabels = {}; // "idA_idB" (sorted) -> "E" | "Z"
+    const M = OCL.Molecule;
+    mol.ensureHelperArrays(M.cHelperCIP);
+
+    const nAtoms = mol.getAllAtoms();
+    if (nAtoms === atomsSnapshot.length) {
+      for (let i = 0; i < nAtoms; i++) {
+        const p = mol.getAtomCIPParity(i);
+        let lbl = "";
+        if (p === M.cAtomCIPParityRorM) lbl = "R";
+        else if (p === M.cAtomCIPParitySorP) lbl = "S";
+        if (lbl) {
+          const isPseudo = typeof mol.isAtomParityPseudo === "function"
+            ? mol.isAtomParityPseudo(i)
+            : Boolean(mol.getAtomParity && M.cAtomParityIsPseudo && (mol.getAtomParity(i) & M.cAtomParityIsPseudo));
+          atomLabels[atomsSnapshot[i].id] = isPseudo ? lbl.toLowerCase() : lbl;
+        }
+      }
+
+      const nBonds = mol.getAllBonds();
+      for (let b = 0; b < nBonds; b++) {
+        if (mol.getBondOrder(b) !== 2) continue; // E/Z on double bonds only
+        const bp = mol.getBondCIPParity(b);
+        let blbl = "";
+        if (bp === M.cBondCIPParityEorP) blbl = "E";
+        else if (bp === M.cBondCIPParityZorM) blbl = "Z";
+        if (blbl) {
+          const u = mol.getBondAtom(0, b), v = mol.getBondAtom(1, b);
+          if (atomsSnapshot[u] && atomsSnapshot[v]) {
+            const idA = atomsSnapshot[u].id, idB = atomsSnapshot[v].id;
+            const key = idA < idB ? (idA + "_" + idB) : (idB + "_" + idA);
+            bondLabels[key] = blbl;
+          }
+        }
+      }
+    }
+    return { atoms: atomLabels, bonds: bondLabels };
+  }
+
+  function extractDiaIdMap(mol, atomsSnapshot) {
+    const map = {};
+    if (typeof mol.getDiastereotopicAtomIDs !== "function") return null;
+    const diaIds = mol.getDiastereotopicAtomIDs();
+    if (!Array.isArray(diaIds) || diaIds.length !== atomsSnapshot.length) return null;
+    for (let i = 0; i < diaIds.length; i++) {
+      map[atomsSnapshot[i].id] = diaIds[i];
+    }
+    return map;
+  }
+
+  // Phase 2 + Phase 4 analysis (excludes optional LogS / RotBonds / StereoCenters UI fields)
+  async function oclAnalyzeMolfile(molfile, atomsSnapshot) {
     if (!molfile) return null;
     if (oclCache.propsByMolfile.has(molfile)) {
       const hit = oclCache.propsByMolfile.get(molfile);
@@ -161,12 +245,16 @@
     if (!mol || mol.getAllAtoms() === 0) return null;
     mol.ensureHelperArrays(OCL.Molecule.cHelperCIP);
     const props = new OCL.MoleculeProperties(mol);
+    const snap = Array.isArray(atomsSnapshot) ? atomsSnapshot : molState.atoms;
     const result = {
+      molfile: molfile,
       isomericSmiles: mol.toIsomericSmiles(),
       logP: props.logP,
       tpsa: props.polarSurfaceArea,
       donors: props.donorCount,
-      acceptors: props.acceptorCount
+      acceptors: props.acceptorCount,
+      diastereotopicById: extractDiaIdMap(mol, snap),
+      cipLabels: extractCipLabels(OCL, mol, snap)
     };
     setBoundedOclCache(molfile, result);
     oclCache.lastMolfile = molfile;
@@ -174,15 +262,20 @@
     return result;
   }
 
-  // Return cached canonical isomeric SMILES if it matches the exact current canvas
-  function oclGetCachedSmilesForCurrentCanvas() {
-    if (!molState.atoms.length) return "";
+  function oclGetCachedAnalysisForCurrentCanvas() {
+    if (!molState.atoms.length) return null;
     const cur = buildMolV2000Text();
-    if (cur && cur === oclCache.lastMolfile && oclCache.lastResult && oclCache.lastResult.isomericSmiles) {
-      return oclCache.lastResult.isomericSmiles;
-    }
-    if (window.OCL && cur) {
+    if (cur && cur === oclCache.lastMolfile && oclCache.lastResult) return oclCache.lastResult;
+    if (cur && oclCache.propsByMolfile.has(cur)) return oclCache.propsByMolfile.get(cur);
+    return null;
+  }
+
+  function oclGetCachedSmilesForCurrentCanvas() {
+    const cached = oclGetCachedAnalysisForCurrentCanvas();
+    if (cached && cached.isomericSmiles) return cached.isomericSmiles;
+    if (window.OCL && molState.atoms.length) {
       try {
+        const cur = buildMolV2000Text();
         const mol = window.OCL.Molecule.fromMolfile(cur);
         if (mol && mol.getAllAtoms() > 0) {
           mol.ensureHelperArrays(window.OCL.Molecule.cHelperCIP);
@@ -193,12 +286,48 @@
     return "";
   }
 
-  // Expose minimal global API for 01-core-and-home.js & 04-organic.js
+  // Phase 3: Local stereo-preserving 3D conformer + MMFF94s+ energy minimization
+  async function oclGenerate3dSdf(molfile) {
+    if (!molfile) return null;
+    const OCL = await ensureOclResources();
+    const mol = OCL.Molecule.fromMolfile(molfile);
+    if (!mol || mol.getAllAtoms() === 0 || mol.getAllAtoms() > 80) return null;
+
+    if (typeof mol.addImplicitHydrogens === "function") mol.addImplicitHydrogens();
+    let conf = null;
+    if (OCL.ConformerGenerator) {
+      const gen = new OCL.ConformerGenerator(1);
+      if (typeof gen.getOneConformerAsMolecule === "function") {
+        conf = gen.getOneConformerAsMolecule(mol);
+      } else if (typeof gen.initializeConformers === "function" && typeof gen.getNextConformerAsMolecule === "function") {
+        gen.initializeConformers(mol);
+        conf = gen.getNextConformerAsMolecule(null);
+      }
+    }
+    if (!conf) conf = mol;
+
+    let energy = null;
+    if (OCL.ForceFieldMMFF94) {
+      const ff = new OCL.ForceFieldMMFF94(conf, OCL.ForceFieldMMFF94.MMFF94SPLUS);
+      ff.minimise();
+      const e = ff.getTotalEnergy();
+      if (Number.isFinite(e)) energy = +e.toFixed(2);
+    }
+
+    return {
+      sdf: conf.toMolfile(),
+      energy: energy
+    };
+  }
+
   window.ensureOcl = ensureOcl;
+  window.ensureOclResources = ensureOclResources;
   window.isOclReady = isOclReady;
   window.oclSmilesToMolfile = oclSmilesToMolfile;
   window.oclSmilesToMolfileSync = oclSmilesToMolfileSync;
   window.oclClean2dCurrentCanvas = oclClean2dCurrentCanvas;
   window.oclAnalyzeMolfile = oclAnalyzeMolfile;
+  window.oclGetCachedAnalysisForCurrentCanvas = oclGetCachedAnalysisForCurrentCanvas;
   window.oclGetCachedSmilesForCurrentCanvas = oclGetCachedSmilesForCurrentCanvas;
+  window.oclGenerate3dSdf = oclGenerate3dSdf;
 })();
