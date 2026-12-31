@@ -1180,10 +1180,10 @@ const emSimState = {
 
       ctx.fillStyle = textColor;
       ctx.font = "700 10px Inter, sans-serif";
-      ctx.fillText(mat.name + " Cuvette (" + exciteNm + " nm)", s1.x, s1.y - 8);
-      ctx.fillText("Bandgap (Eg = " + eg.toFixed(2) + " eV)", s2.x, s2.y - 8);
+      ctx.fillText(isNarrow ? (mat.name + " (" + exciteNm + "nm)") : (mat.name + " Cuvette (" + exciteNm + " nm)"), s1.x, s1.y - 8);
+      ctx.fillText(isNarrow ? ("Eg = " + eg.toFixed(2) + " eV") : ("Bandgap (Eg = " + eg.toFixed(2) + " eV)"), s2.x, s2.y - 8);
       ctx.fillText("PL Emission Spectrum", s3.x, s3.y - 8);
-
+        
       // Panel 1: Illuminated Colloidal Cuvette
       const glowAlpha = !isExcited ? 0.04 : (shell === "zns" ? 0.26 : 0.09);
       ctx.fillStyle = emCol.replace(/\d+%\)$/, "54%, " + glowAlpha + ")").replace("hsl(", "hsla(");
@@ -2319,12 +2319,12 @@ const emSimState = {
     );
 
     const panelH = H - 38;
-    const boxSize = isNarrow ? Math.min(W - 40, H * 0.50) : Math.min(W * 0.48, panelH);
+    const boxSize = isNarrow ? Math.min(W - 40, Math.round(H * 0.52)) : Math.min(W * 0.48, panelH);
     const box = isNarrow
       ? { x: (W - boxSize) / 2, y: 24, w: boxSize, h: boxSize }
       : { x: 20, y: 26, w: boxSize, h: panelH };
     const gauge = isNarrow
-      ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: H - (box.y + box.h + 36) }
+      ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: Math.max(104, H - (box.y + box.h + 32)) }
       : { x: box.x + box.w + 20, y: 26, w: W - (box.x + box.w + 38), h: panelH };
       
     ctx.fillStyle = epsR >= 20 ? "rgba(56, 189, 248, 0.08)" : (epsR >= 4 ? "rgba(168, 85, 247, 0.06)" : "rgba(148, 163, 184, 0.05)");
@@ -2541,20 +2541,22 @@ const emSimState = {
     ];
 
     const barGap = isNarrow ? 27 : 33;
+    const compactGauge = isNarrow && gauge.h < 132;
+    const barGapEff = compactGauge ? 24 : barGap;
     bars.forEach(function(b, idx) {
-      const by = gauge.y + 13 + idx * barGap;
+      const by = gauge.y + 12 + idx * barGapEff;
       const bw = gauge.w - 24;
       ctx.fillStyle = textColor;
       ctx.font = "600 9.5px Inter, sans-serif";
       ctx.fillText(b.label + ": " + b.text, gauge.x + 12, by);
       ctx.fillStyle = gridColor;
-      ctx.fillRect(gauge.x + 12, by + 5, bw, 7);
+      ctx.fillRect(gauge.x + 12, by + 4, bw, 6);
       ctx.fillStyle = b.col;
-      ctx.fillRect(gauge.x + 12, by + 5, Math.max(4, bw * b.val), 7);
+      ctx.fillRect(gauge.x + 12, by + 4, Math.max(4, bw * b.val), 6);
     });
 
-    const spX = gauge.x + 12, spY = gauge.y + 14 + bars.length * barGap + 6;
-    const spW = gauge.w - 24, spH = Math.max(36, gauge.y + gauge.h - spY - 16);
+    const spX = gauge.x + 12, spY = gauge.y + 12 + bars.length * barGapEff + 4;
+    const spW = gauge.w - 24, spH = Math.max(32, gauge.y + gauge.h - spY - 16);
     ctx.strokeStyle = gridColor;
     ctx.strokeRect(spX, spY, spW, spH);
     const hist = emSimState.ccHistory;
@@ -3695,8 +3697,8 @@ const emSimState = {
     conceptText.innerHTML =
       "AT-rich interior segments unzip first into local melting bubbles before triple-bonded G≡C clamps separate; click the thermal bar below the helix to hold any temperature.";
 
-    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.60 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
-    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.34 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
+    const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 64) * 0.58 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
+    const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 64) * 0.42 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
 
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
@@ -5363,8 +5365,9 @@ const emSimState = {
     ], textColor);
 
     // Subtle interactive time-slider bar + Auto-cycle pill along bottom edge of canvas
-    const sliderX = bx + 36, sliderW = Math.max(70, bw - 122), sliderY = by + bh + 18;
-    const autoBtnW = 46, autoBtnH = 16, autoBtnX = bx + bw - autoBtnW, autoBtnY = sliderY - 8;
+    const eqReserve = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 26 : 0;
+    const sliderX = bx + 36, sliderW = Math.max(68, bw - 122 - eqReserve), sliderY = by + bh + 18;
+    const autoBtnW = 46, autoBtnH = 16, autoBtnX = bx + bw - autoBtnW - eqReserve, autoBtnY = sliderY - 8;
     const isAutoRunning = Boolean(envSoilVizState.smogAutoCycle && vlabState.animPlaying);
     const hrFrac = Math.max(0, Math.min(1, hr / 24));
 
