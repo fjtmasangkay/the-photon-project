@@ -6808,6 +6808,11 @@
       padding: 6px;
     }
 
+    .basics-nb-sheet.nb-paper .basics-nb-line {
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+
     .basics-nb-sheet.nb-paper {
       padding: 10px 10px 10px 28px;
       background-image:
