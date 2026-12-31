@@ -117,6 +117,22 @@
         closeAllVlabMenus();
         vExpMenu.classList.toggle("open", willOpen);
         vExpMenuBtn.setAttribute("aria-expanded", String(willOpen));
+        if (willOpen && vExpWrap && window.matchMedia("(max-width: 640px)").matches) {
+          const rect = vExpWrap.getBoundingClientRect();
+          const menuW = Math.min(window.innerWidth - 24, vExpMenu.offsetWidth || 120);
+          const left = Math.max(12, Math.min(rect.right - menuW, window.innerWidth - menuW - 12));
+          vExpMenu.style.position = "fixed";
+          vExpMenu.style.top = Math.round(rect.bottom + 6) + "px";
+          vExpMenu.style.left = Math.round(left) + "px";
+          vExpMenu.style.right = "auto";
+          vExpMenu.style.zIndex = "90";
+        } else {
+          vExpMenu.style.position = "";
+          vExpMenu.style.top = "";
+          vExpMenu.style.left = "auto";
+          vExpMenu.style.right = "0";
+          vExpMenu.style.zIndex = "";
+        }
       });
       vExpMenu.addEventListener("click", function(e) {
         const item = e.target.closest("[data-vlab-export]");
@@ -131,6 +147,9 @@
       document.addEventListener("keydown", function(e) {
         if (e.key === "Escape") closeVlabExportMenu();
       });
+      const zoomCtrlEl = document.querySelector("#view-labs .lab-zoom-controls");
+      if (zoomCtrlEl) zoomCtrlEl.addEventListener("scroll", closeVlabExportMenu, { passive: true });
+      window.addEventListener("resize", closeVlabExportMenu);
     }
     onEl("vlabExportBtn", "click", function() {
       const fmt = vlabState.exportFormat || "png";
