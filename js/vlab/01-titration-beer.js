@@ -73,7 +73,10 @@
       ? { curve: "#f87171", deriv: "#60a5fa", eq: "#fbbf24", cur: "#4ade80", secEq: "#cbd5e1" }
       : { curve: "#7b1113", deriv: "#2563eb", eq: "#d97706", cur: "#1b5e20", secEq: "#64748b" };
 
-    const padL = 52, padR = cfg.showDeriv ? 50 : 24, padT = 28, padB = 38;
+    const isNarrow = W < 400;
+    const padL = isNarrow ? 44 : 52;
+    const padR = cfg.showDeriv ? (isNarrow ? 44 : 50) : (isNarrow ? 16 : 24);
+    const padT = 30, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const minY = cfg.minY, maxY = cfg.maxY, maxV = cfg.maxV;
     const toX = function(v) { return padL + (v / maxV) * plotW; };
@@ -157,24 +160,15 @@
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
 
     // Dynamic measured legend (zero overlap across all labels/widths)
-    let legX = padL + 4;
-    ctx.font = "600 10px Inter, sans-serif";
-    const sTxt = "— " + cfg.seriesLabel;
-    ctx.fillStyle = pal.curve;
-    ctx.fillText(sTxt, legX, 14);
-    legX += ctx.measureText(sTxt).width + 12;
+    const titLeg = [{ color: pal.curve, text: "— " + cfg.seriesLabel }];
     if (cfg.showDeriv) {
-      const dTxt = "— " + (cfg.derivLabel || "ΔY/ΔV");
-      ctx.fillStyle = pal.deriv;
-      ctx.fillText(dTxt, legX, 14);
-      legX += ctx.measureText(dTxt).width + 12;
-      ctx.fillStyle = pal.eq;
-      ctx.fillText("● Vₑq", legX, 14);
+      titLeg.push({ color: pal.deriv, text: "— " + (cfg.derivLabel || "ΔY/ΔV") });
+      titLeg.push({ color: pal.eq, text: "● Veq" });
     } else if (cfg.legendNote) {
-      ctx.fillStyle = textColor;
-      ctx.fillText(cfg.legendNote, legX, 14);
+      titLeg.push({ color: textColor, text: cfg.legendNote });
     }
-
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, titLeg);
+    
     // O(1) hover interpolation directly from cached array
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -464,7 +458,7 @@
     document.getElementById("labConceptText").innerHTML =
       "Ordinary least squares fits y = mx + b across your standards; avoid the shaded stray-light area (A &gt; 1.5) by diluting samples or shortening path length b.";
 
-    const padL = 56, padR = 24, padT = 28, padB = 40;
+    const padL = W < 400 ? 48 : 56, padR = W < 400 ? 16 : 24, padT = 28, padB = 40;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxC = Math.max(maxStdC * 1.15, hasUnk && unkConcRaw > 0 ? unkConcRaw * 1.15 : 0, 1e-6);
     const maxA = Math.max(maxStdA * 1.15, hasUnk ? unkAbs * 1.15 : 0, 0.05);
@@ -532,9 +526,9 @@
       ctx.beginPath(); ctx.arc(ux, uy, 6.5, 0, Math.PI * 2); ctx.fill();
     }
 
-    ctx.font = "600 10px Inter, sans-serif";
-    ctx.fillStyle = "#2563eb"; ctx.fillText("— OLS Fit (R²=" + r2.toFixed(4) + ")", padL + 4, 14);
-    if (maxA > 1.5) { ctx.fillStyle = "#dc2626"; ctx.fillText("Stray Light (A>1.5)", padL + 146, 14); }
+    const beerLeg = [{ color: "#2563eb", text: "— OLS Fit (R²=" + r2.toFixed(4) + ")" }];
+    if (maxA > 1.5) beerLeg.push({ color: "#dc2626", text: "Stray Light (A>1.5)" });
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, beerLeg);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -830,7 +824,8 @@ const VR_PRESETS = {
     document.getElementById("labConceptText").textContent =
       "IR detects dipole changes down to the ~400 cm⁻¹ KBr cutoff; Raman detects polarizable symmetric/heavy-atom modes down to 100 cm⁻¹ and is unaffected by H₂O. Hover any band to inspect its vibrational mode and depolarization ratio ρ.";
 
-    const padL = 46, padR = 36, padT = 26, padB = 38;
+    const isNarrow = W < 420;
+    const padL = isNarrow ? 32 : 46, padR = isNarrow ? 16 : 36, padT = 28, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const irCol = ptState.darkMode ? "#4ade80" : "#15803d";
     const ramCol = ptState.darkMode ? "#f87171" : "#dc2626";
@@ -843,14 +838,15 @@ const VR_PRESETS = {
 
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
       ctx.textAlign = "center";
-      for (let w = -1200; w <= 1200; w += 400) {
+      const asStep = isNarrow ? 600 : 400;
+      for (let w = -1200; w <= 1200; w += asStep) {
         const x = toX(w);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(String(w), x, padT + plotH + 15);
       }
       ctx.textAlign = "left";
-      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Raman Shift (cm⁻¹) — Anti-Stokes (−) | Rayleigh (0) | Stokes (+)", "Scattering", textColor);
-
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, isNarrow ? "Raman Shift (cm⁻¹) — AS (−) | 0 | S (+)" : "Raman Shift (cm⁻¹) — Anti-Stokes (−) | Rayleigh (0) | Stokes (+)", "Scattering", textColor);
+      
       drawLabGhostCurve(ctx, toX, toY);
       const pts = [];
       ctx.strokeStyle = ramCol; ctx.lineWidth = 2.1; ctx.beginPath();
@@ -864,9 +860,9 @@ const VR_PRESETS = {
       vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: pts };
 
       ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Rayleigh (0)", toX(0), padT + 11);
-      ctx.fillText("Anti-Stokes (T=" + d.tempK + "K)", toX(-650), padT + 11);
-      ctx.fillText("Stokes (+)", toX(650), padT + 11);
+      ctx.fillText(isNarrow ? "Rayleigh" : "Rayleigh (0)", toX(0), padT + 11);
+      ctx.fillText(isNarrow ? ("AS (" + d.tempK + "K)") : ("Anti-Stokes (T=" + d.tempK + "K)"), toX(-650), padT + 11);
+      ctx.fillText(isNarrow ? "Stokes (+)" : "Stokes (+)", toX(650), padT + 11);
       ctx.textAlign = "left";
 
       vlabState.hoverSolver = function(px, py) {
@@ -891,17 +887,18 @@ const VR_PRESETS = {
     ctx.fillRect(toX(1500), padT, toX(100) - toX(1500), plotH);
 
     ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
-    [4000, 3500, 3000, 2500, 2000, 1500, 1000, 400, 100].forEach(function(w) {
+    const wnTicks = isNarrow ? [4000, 3000, 2000, 1500, 1000, 400] : [4000, 3500, 3000, 2500, 2000, 1500, 1000, 400, 100];
+    wnTicks.forEach(function(w) {
       const x = toX(w);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       if (w === 4000) ctx.textAlign = "left";
-      else if (w === 100) ctx.textAlign = "right";
+      else if (w === 100 || (isNarrow && w === 400)) ctx.textAlign = "right";
       else ctx.textAlign = "center";
       ctx.fillText(String(w), x, padT + plotH + 15);
     });
     ctx.textAlign = "left";
-    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Wavenumber / Raman Shift (cm⁻¹)", vm === "dual" ? "IR / Raman" : (vm === "ftir" ? (d.irYMode === "T" ? "% Transmittance" : "Absorbance") : "Raman Intensity"), textColor);
-
+    drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, isNarrow ? "Wavenumber / Shift (cm⁻¹)" : "Wavenumber / Raman Shift (cm⁻¹)", vm === "dual" ? "IR / Raman" : (vm === "ftir" ? (d.irYMode === "T" ? "% Transmittance" : "Absorbance") : "Raman Intensity"), textColor);
+    
     const irTop = padT, irH = vm === "dual" ? (plotH * 0.46) : plotH;
     const ramTop = vm === "dual" ? (padT + plotH * 0.54) : padT;
     const ramH = vm === "dual" ? (plotH * 0.46) : plotH;
@@ -984,8 +981,6 @@ const VR_PRESETS = {
       ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(148,163,184,0.65)";
       ctx.beginPath(); ctx.moveTo(x400, irTop); ctx.lineTo(x400, irTop + irH); ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = irCol; ctx.font = "700 9.5px Inter, sans-serif";
-      ctx.fillText("IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")", padL + 4, 14);
     }
 
     // Plot Raman curve (4000 -> 100 cm-1)
@@ -1002,16 +997,17 @@ const VR_PRESETS = {
       }
       ctx.stroke();
       if (vm === "raman") vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: ramPts };
-
-      ctx.fillStyle = ramCol; ctx.font = "700 9.5px Inter, sans-serif";
-      if (vm === "dual") ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 68, 14);
-      else ctx.fillText("Raman (" + d.laserNm + " nm)", padL + 4, 14);
     }
 
+    const vrLeg = [];
+    if (vm === "dual" || vm === "ftir") vrLeg.push({ color: irCol, text: "— IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")" });
+    if (vm === "dual" || vm === "raman") vrLeg.push({ color: ramCol, text: "— Raman (" + d.laserNm + " nm)" });
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - (isNarrow ? 4 : 110), vrLeg, "700 9.5px Inter, sans-serif");
+
     ctx.fillStyle = "rgba(100,116,139,0.85)"; ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
-    ctx.fillText("Fingerprint (<1500)", toX(100), 14);
+    ctx.fillText(isNarrow ? "FP <1500" : "Fingerprint (<1500)", toX(100) - (isNarrow ? 3 : 0), isNarrow ? (padT + 11) : 14);
     ctx.textAlign = "left";
-      
+    
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
       const hw = Math.max(minW, Math.min(maxW, maxW - ((px - padL) / plotW) * (maxW - minW)));
