@@ -1659,6 +1659,27 @@
       const isStacked = window.matchMedia("(max-width: 1080px)").matches;
       if (isStacked && box.parentElement !== grid) grid.appendChild(box);
       else if (!isStacked && box.parentElement !== card) card.appendChild(box);
+      if (typeof syncVlabMobileShell === "function") syncVlabMobileShell();
+    }
+    syncLabConceptPlacement();
+    window.addEventListener("resize", syncLabConceptPlacement);
+
+    const labSidebar = document.querySelector("#view-labs aside.org-sidebar");
+    if (labSidebar && typeof MutationObserver === "function") {
+      let readoutSyncQueued = false;
+      const readoutObs = new MutationObserver(function(muts) {
+        const hit = muts.some(function(m) {
+          const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          return el && el.closest(".result-banner");
+        });
+        if (!hit || readoutSyncQueued) return;
+        readoutSyncQueued = true;
+        requestAnimationFrame(function() {
+          readoutSyncQueued = false;
+          if (typeof syncVlabMobileReadout === "function") syncVlabMobileReadout();
+        });
+      });
+      readoutObs.observe(labSidebar, { childList: true, subtree: true, characterData: true });
     }
     syncLabConceptPlacement();
     window.addEventListener("resize", syncLabConceptPlacement);
