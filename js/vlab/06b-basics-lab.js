@@ -701,7 +701,7 @@
           markRing(228, 162, 34, "solvent_flame") +
         "</g>"
       : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Capped ethanol bottle" style="cursor:pointer;">' +
-          hitPad(218, 146, 36, 54) +
+          hitPad(212, 134, 48, 74) +
           '<ellipse cx="236" cy="198" rx="13" ry="2.4" fill="rgba(0,0,0,0.18)"/>' +
           '<path d="M225,163 Q225,157 231,155 L231,150 L241,150 L241,155 Q247,157 247,163 L247,196 Q247,198 245,198 L227,198 Q225,198 225,196 Z" fill="rgba(56,189,248,0.28)" stroke="' + fg + '" stroke-width="1.15"/>' +
           '<rect x="226" y="174" width="20" height="23" fill="rgba(56,189,248,0.34)"/>' +
@@ -713,7 +713,7 @@
     // Griffin Beaker (x: 272..314, base at y=198)
     const beaker = active.has("unlabeled")
       ? '<g class="basics-hit" data-haz="unlabeled" tabindex="0" role="button" aria-label="Unlabeled beaker" style="cursor:pointer;">' +
-          hitPad(270, 150, 46, 50) +
+          hitPad(268, 130, 50, 78) +
           '<ellipse cx="293" cy="198" rx="16" ry="2.5" fill="rgba(0,0,0,0.18)"/>' +
           '<path d="M275,160 L279,163 L279,195 Q279,198 282,198 L304,198 Q307,198 307,195 L307,163 L309,160 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2" stroke-linejoin="round"/>' +
           '<path d="M280,174 Q293,176 306,174 L306,195 Q306,197 303,197 L283,197 Q280,197 280,195 Z" fill="rgba(250,204,21,0.48)"/>' +
@@ -726,7 +726,7 @@
           markRing(293, 178, 22, "unlabeled") +
         "</g>"
       : '<g class="basics-hit" data-haz="safe" tabindex="0" role="button" aria-label="Labeled DI water beaker" style="cursor:pointer;">' +
-          hitPad(270, 150, 46, 50) +
+          hitPad(268, 130, 50, 78) +
           '<ellipse cx="293" cy="198" rx="16" ry="2.5" fill="rgba(0,0,0,0.18)"/>' +
           '<path d="M275,160 L279,163 L279,195 Q279,198 282,198 L304,198 Q307,198 307,195 L307,163 L309,160 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2"/>' +
           '<path d="M280,174 Q293,176 306,174 L306,195 Q306,197 303,197 L283,197 Q280,197 280,195 Z" fill="rgba(56,189,248,0.34)"/>' +
@@ -737,7 +737,7 @@
     // Erlenmeyer Flask (x: 320..366, base at y=198)
     const flask = active.has("cracked_flask")
       ? '<g class="basics-hit" data-haz="cracked_flask" tabindex="0" role="button" aria-label="Cracked Erlenmeyer flask" style="cursor:pointer;">' +
-          hitPad(319, 146, 48, 54) +
+          hitPad(319, 130, 50, 78) +
           '<ellipse cx="343" cy="198" rx="18" ry="2.6" fill="rgba(0,0,0,0.20)"/>' +
           '<path d="M336,151 L350,151 L348.5,163 L361,192 Q363,198 355,198 L331,198 Q323,198 325,192 L337.5,163 Z" fill="url(#hbGlassShade)" stroke="' + fg + '" stroke-width="1.2" stroke-linejoin="round"/>' +
           '<ellipse cx="343" cy="151" rx="7.5" ry="1.8" fill="none" stroke="' + fg + '" stroke-width="1.2"/>' +
@@ -753,7 +753,7 @@
     // Amber Acid Bottle (x: 372..416, sits cleanly on counter y=198!)
     const acid = active.has("open_acid")
       ? '<g class="basics-hit" data-haz="open_acid" tabindex="0" role="button" aria-label="Uncapped fuming acid bottle" style="cursor:pointer;">' +
-          hitPad(370, 140, 49, 60) +
+          hitPad(370, 124, 50, 84) +
           // Spilled acid puddle on counter
           '<ellipse cx="404" cy="199" rx="14" ry="3.2" fill="rgba(220,38,38,0.42)"/>' +
           '<ellipse cx="388" cy="198" rx="13" ry="2.4" fill="rgba(0,0,0,0.20)"/>' +
@@ -774,7 +774,7 @@
     // Takeout Coffee Cup (x: 422..462, sits cleanly on counter y=198!)
     const cup = active.has("food_drink")
       ? '<g class="basics-hit" data-haz="food_drink" tabindex="0" role="button" aria-label="Coffee cup on lab bench" style="cursor:pointer;">' +
-          hitPad(422, 146, 40, 54) +
+          hitPad(421, 128, 51, 80) +
           '<ellipse cx="442" cy="198" rx="12" ry="2.2" fill="rgba(0,0,0,0.20)"/>' +
           // Tapered paper cup body + cardboard sleeve + domed lid
           '<path d="M430,164 L454,164 L450,197 Q450,198 448,198 L436,198 Q434,198 434,197 Z" fill="#f8fafc" stroke="#475569" stroke-width="1.1"/>' +
@@ -1291,8 +1291,8 @@
     const ringsSvg = ts.rings.map(function(ry) {
       return '<line x1="56" y1="' + ry + '" x2="72" y2="' + ry + '" stroke="' + fg + '" stroke-width="0.7" opacity="0.35"/>';
     }).join("");
-    let html = '<div id="bPipWrap" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '" style="display:grid;grid-template-columns:144px 1fr;gap:12px;align-items:center;">' +
-      '<svg viewBox="0 0 132 262" style="width:100%;max-height:252px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Realistic ' + p.name + ' micropipette">' +
+    let html = '<div id="bPipWrap" class="basics-split-pip" data-seq="' + basicsState.equipSeq + '" data-graded="' + (basicsState.graded ? 1 : 0) + '" data-dark="' + (dark ? 1 : 0) + '">' +
+      '<svg class="basics-split-svg" viewBox="0 0 132 262" style="width:100%;max-height:252px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Realistic ' + p.name + ' micropipette">' +
         '<g id="bPipPlungerGrp" transform="translate(0,' + mot.plungerY + ')">' +
           '<rect x="57" y="21" width="14" height="17" fill="#94a3b8" stroke="' + fg + '" stroke-width="1"/>' +
           '<rect id="bPipCap" x="49" y="10" width="30" height="13" rx="5" fill="' + ts.cap + '" stroke="' + ts.capStroke + '" stroke-width="1.3"/>' +
@@ -1412,7 +1412,7 @@
     const beakerFill = (hasSlope && lastPhStep === "buf4") ? "rgba(244,114,182,0.52)" : ((has7 && lastPhStep === "buf7") ? "rgba(250,204,21,0.50)" : "rgba(56,189,248,0.38)");
     const beakerLbl = (hasSlope && lastPhStep === "buf4") ? "pH 4" : ((has7 && lastPhStep === "buf7") ? "pH 7" : "DI");
     const meterSvg =
-      '<svg viewBox="0 0 156 218" style="width:100%;max-height:220px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Benchtop pH meter and glass electrode">' +
+      '<svg class="basics-split-svg" viewBox="0 0 156 218" style="width:100%;max-height:220px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Benchtop pH meter and glass electrode">' +
         // Meter console + LCD
         '<rect x="12" y="114" width="76" height="82" rx="7" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.5"/>' +
         '<rect x="20" y="124" width="60" height="30" rx="4" fill="#0b1120" stroke="#475569"/>' +
@@ -1433,7 +1433,7 @@
         '<text x="45" y="54" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">BUFFERS</text>' +
         '<rect x="12" y="196" width="134" height="10" rx="2" fill="' + (dark ? "#475569" : "#cbd5e1") + '"/>' +
       "</svg>";
-    let html = '<div style="display:grid;grid-template-columns:156px 1fr;gap:12px;align-items:start;">' + meterSvg + '<div>';
+    let html = '<div class="basics-split-ph">' + meterSvg + '<div>';
     if (basicsState.phWarnMsg) html += '<div class="basics-splash-warn">' + bIcon("alertTriangle") + " " + escapeHtml(basicsState.phWarnMsg.replace(/^⚠\s*/, "")) + "</div>";
     html += '<div class="basics-sub-label">Calibration Order (tap to remove):</div><div class="basics-seq-slots">';
     for (let i = 0; i < BASICS_PH_CAL_STEPS.length; i++) {
@@ -1883,11 +1883,11 @@
         }
         stage.innerHTML =
           '<div class="basics-svg-wrap">' + (isFill ? buildFlaskFillSvg(task) : buildScaleSvg(task)) + "</div>" +
-          '<div class="basics-eye-bar" style="display:flex;align-items:center;gap:8px;margin-top:8px;">' +
-            '<span style="font-size:0.74rem;font-weight:700;white-space:nowrap;">Eye Level</span>' +
-            '<input type="range" id="basicsEyeInline" min="-0.9" max="0.9" step="0.02" value="' + basicsState.eyeOffset + '" aria-label="Adjust eye level to remove parallax" style="flex:1;">' +
-            '<button type="button" id="basicsSnapEyeBtn" class="btn-small" style="padding:3px 8px;font-size:0.7rem;white-space:nowrap;" title="Snap sightline to eye level">Snap Level</button>' +
-            '<span id="basicsEyeInlineStatus" class="mono" style="font-size:0.72rem;font-weight:700;min-width:86px;text-align:right;"></span>' +
+          '<div class="basics-eye-bar">' +
+            '<span class="basics-eye-label">Eye Level</span>' +
+            '<input type="range" id="basicsEyeInline" min="-0.9" max="0.9" step="0.02" value="' + basicsState.eyeOffset + '" aria-label="Adjust eye level to remove parallax">' +
+            '<button type="button" id="basicsSnapEyeBtn" class="btn-small basics-eye-snap" title="Snap sightline to eye level">Snap Level</button>' +
+            '<span id="basicsEyeInlineStatus" class="mono basics-eye-status"></span>' +
           "</div>";
         const inlineEye = document.getElementById("basicsEyeInline");
         if (inlineEye) {
