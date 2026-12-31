@@ -4657,6 +4657,9 @@
     .lab-canvas-box {
       height: clamp(260px, 52vw, 340px);
     }
+    .lab-canvas-box.lab-canvas-box--tall {
+      height: clamp(390px, 102vw, 470px);
+    }
     .burette-box {
       width: 100%;
       flex-direction: row;
