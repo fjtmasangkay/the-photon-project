@@ -1832,6 +1832,7 @@
       if (ctrl) ctrl.style.display = "none";
       if (soon) soon.style.display = "none";
       renderExamStage(stage, promptEl, conceptT, conceptB);
+      if (typeof syncVlabMobileShell === "function") syncVlabMobileShell();
       return;
     }
 
