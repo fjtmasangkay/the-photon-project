@@ -3107,6 +3107,11 @@
     overflow-y: auto;
   }
 
+  #vlabTabs #vlabHubMenu-basics {
+    min-width: 0;
+    width: max-content;
+  }
+
   .subtab-dropdown-item {
     background: transparent;
     border: none;
@@ -5491,8 +5496,20 @@
 
     .lab-zoom-controls {
       width: 100%;
+      flex-wrap: nowrap;
       justify-content: flex-start;
       gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .lab-zoom-controls::-webkit-scrollbar {
+      display: none;
+    }
+
+    #vlabZoomReadout,
+    #vlabExportLabel {
+      display: none;
     }
 
     .lab-zoom-controls .org-tool-group,
@@ -6026,7 +6043,7 @@
     }
 
     .vlab-mobile-readout-bar .lab-status-pill {
-      align-self: flex-start;
+      align-self: center;
     }
 
     .vlab-mobile-readout-metrics {
