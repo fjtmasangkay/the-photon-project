@@ -454,13 +454,13 @@
 
     if (isNarrow) {
       const pL = 52, pR = 16, pW = W - pL - pR;
-      const h1 = (H - 86) / 2;
-      const t1 = 24, t2 = t1 + h1 + 42;
+      const h1 = (H - 104) / 2;
+      const t1 = 22, t2 = t1 + h1 + 42;
       const toX1 = function(t) { return pL + (t / maxT) * pW; };
       const toY1 = function(c) { return t1 + h1 - (c / a0) * h1; };
 
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
-      ctx.fillText("[A] vs. Time (t=" + animT.toFixed(1) + "s, " + ((curA / a0) * 100).toFixed(0) + "% left)", pL, 13);
+      ctx.fillText("[A] vs. Time (t=" + animT.toFixed(1) + "s, " + ((curA / a0) * 100).toFixed(0) + "% left)", pL, 12);
       ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
       for (let i = 0; i <= 3; i++) {
         const y = t1 + (h1 / 3) * i;
@@ -501,10 +501,22 @@
       ctx.textAlign = "center";
       for (let k = 0; k <= 4; k++) {
         ctx.fillStyle = textColor;
-        ctx.fillText(((maxT / 4) * k).toFixed(0), pL + (k / 4) * pW, t2 + h1 + 14);
+        ctx.fillText(((maxT / 4) * k).toFixed(0), pL + (k / 4) * pW, t2 + h1 + 13);
       }
+      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText("Time (s)", pL + pW / 2, t2 + h1 + 27);
+      ctx.textBaseline = "middle";
+      ctx.save();
+      ctx.translate(12, t1 + h1 / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText("[A] (M)", 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(12, t2 + h1 / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText(order === 0 ? "[A] (M)" : (order === 1 ? "ln[A]" : "1/[A]"), 0, 0);
+      ctx.restore();
+      ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left";
-      drawLabAxesTitles(ctx, W, H, pL, pR, t1, H - (t2 + h1), "Time (s)", "", textColor);
+      
       vlabState.hoverSolver = function(px, py) {
         if (px < pL || px > pL + pW) return null;
         const ht = Math.max(0, Math.min(maxT, ((px - pL) / pW) * maxT));
@@ -990,8 +1002,8 @@
     const isNarrow = W < 480;
     const splitX = isNarrow ? W : Math.round(W * 0.52);
     const bW = Math.min(96, (splitX - 64) / 2);
-    const bH = isNarrow ? Math.min(72, Math.max(54, H * 0.18)) : 108;
-    const bY = isNarrow ? 66 : 128;
+    const bH = isNarrow ? Math.min(68, Math.max(52, H * 0.17)) : 108;
+    const bY = isNarrow ? 78 : 128;
     const ax = 24;
     const cx = splitX - 24 - bW;
 
@@ -1034,13 +1046,13 @@
     ctx.moveTo(sbL, bY + (isNarrow ? 24 : 34)); ctx.lineTo(sbL, bY - 6); ctx.lineTo(sbR, bY - 6); ctx.lineTo(sbR, bY + (isNarrow ? 24 : 34));
     ctx.stroke();
     ctx.textAlign = "center"; ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
-    ctx.fillText("Salt Bridge", (sbL + sbR) / 2, bY - (isNarrow ? 13 : 17));
+    ctx.fillText("Salt Bridge", (sbL + sbR) / 2, isNarrow ? (bY + 12) : (bY - 17));
 
     const wL = ax + bW * 0.28 + 6.5;
     const wR = cx + bW * 0.58 + 6.5;
     const vmX = (wL + wR) / 2;
-    const vmY = isNarrow ? 30 : 46;
-    const vmR = isNarrow ? 20 : 27;
+    const vmY = isNarrow ? 34 : 46;
+    const vmR = isNarrow ? 22 : 27;
 
     ctx.strokeStyle = textColor; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(wL, bY - (isNarrow ? 16 : 22)); ctx.lineTo(wL, vmY); ctx.lineTo(wR, vmY); ctx.lineTo(wR, bY - (isNarrow ? 16 : 22)); ctx.stroke();
@@ -1050,11 +1062,11 @@
 
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = spont ? "#16a34a" : "#dc2626";
-    ctx.font = isNarrow ? "800 9.5px JetBrains Mono, monospace" : "800 10.5px JetBrains Mono, monospace";
-    ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + " V", vmX, vmY + 0.5);
+    ctx.font = isNarrow ? "800 8.5px JetBrains Mono, monospace" : "800 10.5px JetBrains Mono, monospace";
+    ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + (isNarrow ? "V" : " V"), vmX, vmY + 0.5);
 
     ctx.fillStyle = "#2563eb"; ctx.font = isNarrow ? "700 10px Inter, sans-serif" : "700 11px Inter, sans-serif";
-    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - (isNarrow ? 6 : 9));
+    ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - (isNarrow ? 5 : 9));
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
     const pL = isNarrow ? 50 : splitX + 44, pR = 20, pW = W - pL - pR;
