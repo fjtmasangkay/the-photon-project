@@ -153,7 +153,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Current pM</div><div class="res-metric-val">' + curPM.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Equiv. Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
       "</div>"
     );
 
@@ -367,7 +367,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Current pAg</div><div class="res-metric-val">' + curPAg.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Equiv. Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
       "</div>"
     );
 
@@ -676,8 +676,8 @@
         '<span class="res-metric-label" style="margin:0;">Redox Potential</span>' + eqBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Cell Potential E</div><div class="res-metric-val">' + (curEFinal >= 0 ? "+" : "") + curEFinal.toFixed(3) + " V</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">' + (starch === "early" && mode === "iodo" ? "True / App. Vₑq" : "Equivalence Vol.") + '</div><div class="res-metric-val">' + (starch === "early" && mode === "iodo" ? (vEq.toFixed(1) + " / " + vEqApp.toFixed(1)) : vEq.toFixed(1)) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Potential E</div><div class="res-metric-val">' + (curEFinal >= 0 ? "+" : "") + curEFinal.toFixed(3) + " V</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">' + (starch === "early" && mode === "iodo" ? "True / App. Vₑq" : "Equiv. Vol.") + '</div><div class="res-metric-val">' + (starch === "early" && mode === "iodo" ? (vEq.toFixed(1) + " / " + vEqApp.toFixed(1)) : vEq.toFixed(1)) + " mL</div></div>" +
       "</div>"
     );
 
