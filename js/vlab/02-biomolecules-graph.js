@@ -74,8 +74,8 @@
             '<span class="res-metric-label" style="margin:0;">Mutarotation</span>' + catBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">k<sub>obs</sub> &amp; t<sub>1/2</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Arrhenius E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Rate k<sub>obs</sub></div><div class="res-metric-val">' + p.kCur.toFixed(4) + " min⁻¹</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
 
         setLabDynamicEq(
@@ -98,8 +98,8 @@
             '<span class="res-metric-label" style="margin:0;">DNS Baseline</span>' + baseBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub>(0)</div><div class="res-metric-val">' + a0.toFixed(3) + "</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">Extracted E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Baseline A<sub>540</sub></div><div class="res-metric-val">' + a0.toFixed(3) + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">E<sub>a</sub></div><div class="res-metric-val">' + p.eaKj.toFixed(1) + " kJ/mol</div></div>" +
           "</div>";
 
         setLabDynamicEq(
@@ -343,8 +343,8 @@
           '<span class="res-metric-label" style="margin:0;">Membrane Phase</span>' + lipBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Phase at ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">At ' + tCur.toFixed(0) + ' °C</div><div class="res-metric-val" style="font-size:0.84rem;">' + stateHtml + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
@@ -489,8 +489,8 @@
           '<span class="res-metric-label" style="margin:0;">Enzyme Mode</span>' + enzBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Apparent V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + " µM/min</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Apparent K<sub>m</sub> (K<sub>0.5</sub>)</div><div class="res-metric-val">' + kmApp.toFixed(2) + " mM</div></div>"
+          '<div class="res-metric"><div class="res-metric-label">App. V<sub>max</sub></div><div class="res-metric-val">' + vmaxApp.toFixed(1) + " µM/min</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">App. K<sub>m</sub></div><div class="res-metric-val">' + kmApp.toFixed(2) + " mM</div></div>"
         "</div>";
 
       const effApp = vmaxApp / kmApp;
@@ -727,8 +727,8 @@
         '<span class="res-metric-label" style="margin:0;">Sample Purity</span>' + naBadge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Melting Temp. T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">[dsDNA] &amp; A<sub>260</sub>/A<sub>280</sub></div><div class="res-metric-val">' + dnaConc.toFixed(0) + " µg/mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">T<sub>m</sub></div><div class="res-metric-val">' + tm.toFixed(1) + " °C</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">[dsDNA]</div><div class="res-metric-val">' + dnaConc.toFixed(0) + " µg/mL</div></div>" +
       "</div>";
 
     setLabDynamicEq(
