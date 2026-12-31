@@ -48,6 +48,7 @@
   const iupacLookupCache = {};
   let iupacLookupDebounce = null;
   let iupacLookupSeq = 0;
+  let oclAnalyzeSeq = 0;
 
   function pushMolHistory() {
     molState.undoStack.push(JSON.stringify({
@@ -104,6 +105,25 @@
   }
 
   function autoAlignStructure() {
+    if (molState.atoms.length < 2) return;
+    if (typeof window.oclClean2dCurrentCanvas === "function") {
+      window.oclClean2dCurrentCanvas()
+        .then(function(ok) {
+          if (ok) {
+            showPhotonToast("2D layout cleaned (OpenChemLib)");
+          } else {
+            autoAlignStructureLegacy();
+          }
+        })
+        .catch(function() {
+          autoAlignStructureLegacy();
+        });
+      return;
+    }
+    autoAlignStructureLegacy();
+  }
+
+  function autoAlignStructureLegacy() {
     if (molState.atoms.length < 2) return;
     pushMolHistory();
     const BOND_LEN = 50;
@@ -830,6 +850,31 @@
       analyzeMolecule();
       return;
     }
+
+    // 1b. Prefer OpenChemLib for SMILES parsing & 2D coordinate invention (stereo/rings/fused)
+    if (typeof window.oclSmilesToMolfileSync === "function" && window.isOclReady && window.isOclReady()) {
+      const syncMolfile = window.oclSmilesToMolfileSync(text);
+      if (syncMolfile && importMolText(syncMolfile)) return;
+    } else if (typeof window.oclSmilesToMolfile === "function") {
+      window.oclSmilesToMolfile(text)
+        .then(function(molfile) {
+          if (molfile && importMolText(molfile)) return;
+          importSmilesOrFormulaFallback(text);
+        })
+        .catch(function() {
+          importSmilesOrFormulaFallback(text);
+        });
+      return;
+    }
+    importSmilesOrFormulaFallback(text);
+  }
+
+  function importSmilesOrFormulaFallback(text) {
+    const cx = MOL_STAGE_W / 2, cy = MOL_STAGE_H / 2, L = 48;
+    molState.atoms = [];
+    molState.bonds = [];
+    molState.annotations = [];
+    molState.selectedAtomIds = [];
 
     // 2. Full SMILES Parser (rings, branches, aromatic atoms, brackets, disconnected fragments)
     const parsedAtoms = [];
@@ -1864,6 +1909,10 @@ function exportStructurePng(transparentArg) {
 
   function buildFullCanvasSmiles() {
     if (!molState.atoms.length) return "";
+    if (typeof window.oclGetCachedSmilesForCurrentCanvas === "function") {
+      const oclSmi = window.oclGetCachedSmilesForCurrentCanvas();
+      if (oclSmi) return oclSmi;
+    }
     const adj = {}, atomMap = {};
     molState.atoms.forEach(function(a) { atomMap[a.id] = a; adj[a.id] = []; });
     molState.bonds.forEach(function(b) {
@@ -4556,6 +4605,29 @@ function exportStructurePng(transparentArg) {
     iupacLookupDebounce = setTimeout(function() {
       resolveAuthoritativeIupacName(smiles, localName, seqId);
     }, 280);
+    // Progressive OpenChemLib upgrade: exact isomeric SMILES, H-bond counts, TPSA & cLogP
+    if (typeof window.oclAnalyzeMolfile === "function") {
+      const molfileSnap = buildMolV2000Text();
+      const myOclSeq = ++oclAnalyzeSeq;
+      if (molfileSnap) {
+        window.oclAnalyzeMolfile(molfileSnap)
+          .then(function(res) {
+            if (!res || myOclSeq !== oclAnalyzeSeq) return;
+            if (hbondOut) hbondOut.textContent = res.donors + " / " + res.acceptors;
+            if (logpOut) logpOut.textContent = res.tpsa.toFixed(1) + " Å² / " + res.logP.toFixed(2);
+            if (smiOut && res.isomericSmiles) smiOut.textContent = res.isomericSmiles;
+            // Re-run PubChem IUPAC lookup if OCL produced a different canonical/isomeric SMILES
+            if (res.isomericSmiles && res.isomericSmiles !== smiles) {
+              const upgradedSeq = ++iupacLookupSeq;
+              if (iupacLookupDebounce) clearTimeout(iupacLookupDebounce);
+              iupacLookupDebounce = setTimeout(function() {
+                resolveAuthoritativeIupacName(res.isomericSmiles, localName, upgradedSeq);
+              }, 120);
+            }
+          })
+          .catch(function() {}); // silently keep fast pure-JS estimates offline
+      }
+    }
   }
 
   function generateIupacName(atoms, bonds, adj) {
