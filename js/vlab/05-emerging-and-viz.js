@@ -1312,7 +1312,8 @@ const emSimState = {
       }
       ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
       ctx.textAlign = "left"; ctx.fillText("380", s3.x + spPadL, baseLineY + 18);
-      ctx.textAlign = "right"; ctx.fillText("760 nm", s3.x + s3.w - spPadR, baseLineY + 18);
+      const qdEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 24 : 0;
+      ctx.textAlign = "right"; ctx.fillText("760 nm", s3.x + s3.w - spPadR - qdEqPad, baseLineY + 18);
       ctx.textAlign = "left";
 
       vlabState.hoverSolver = function(px, py) {
@@ -1464,7 +1465,8 @@ const emSimState = {
     ctx.fillText("λₘₐₓ ≈ " + lsprNm.toFixed(0) + " nm", Math.max(s2.x + 52, Math.min(s2.x + s2.w - 52, pkX)), s2.y + 13);
     ctx.font = "600 8.5px JetBrains Mono, monospace";
     ctx.textAlign = "left"; ctx.fillText("360", s2.x + spPadL, baseY + 19);
-    ctx.textAlign = "right"; ctx.fillText("780 nm", s2.x + s2.w - spPadR, baseY + 19);
+    const lsprEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 22 : 0;
+    ctx.textAlign = "right"; ctx.fillText("780 nm", s2.x + s2.w - spPadR - lsprEqPad, baseY + 19);
     ctx.textAlign = "left";
 
     vlabState.hoverSolver = function(px, py) {
