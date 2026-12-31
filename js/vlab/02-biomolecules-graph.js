@@ -432,10 +432,11 @@
       ctx.restore();
       ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
       ctx.beginPath(); ctx.arc(curX, toY(fCur), 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.fillStyle = "#2563eb"; ctx.fillText("— Fluid %", padL + 4, 14);
-      ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— DSC Cₚ", padL + 74, 14);
-      ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", padL + 144, 14);
+      drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+        { color: "#2563eb", text: "— Fluid %" },
+        { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— DSC Cₚ" },
+        { color: "#d97706", text: "Tₘ = " + tm.toFixed(1) + "°C" }
+      ]);
 
       vlabState.hoverSolver = function(px, py) {
         if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
@@ -619,22 +620,40 @@
       };
 
       if (isNarrow) {
-        const h1 = (H - 96) / 2;
-        drawMM(50, 26, W - 68, h1);
-        const lbMeta = drawLBPanel(50, 26 + h1 + 44, W - 68, h1);
-        drawLabAxesTitles(ctx, W, H, 50, 18, 26, 22, "Substrate [S] (mM)  |  1/[S] (mM⁻¹)", "v₀ (µM/min)", textColor);
+        const pL = 52, pR = 16, pW = W - pL - pR;
+        const h1 = (H - 110) / 2;
+        const top1 = 24, top2 = top1 + h1 + 52;
+        drawMM(pL, top1, pW, h1);
+        const lbMeta = drawLBPanel(pL, top2, pW, h1);
+        ctx.save();
+        ctx.fillStyle = textColor;
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Substrate [S] (mM)", pL + pW / 2, top1 + h1 + 26);
+        ctx.fillText("1 / [S] (mM⁻¹)", pL + pW / 2, top2 + h1 + 26);
+        ctx.textBaseline = "middle";
+        ctx.save();
+        ctx.translate(12, top1 + h1 / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("v₀ (µM/min)", 0, 0);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(12, top2 + h1 / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("1 / v₀", 0, 0);
+        ctx.restore();
+        ctx.restore();
         vlabState.hoverSolver = function(px, py) {
-          if (px < 50 || px > W - 18) return null;
-          if (py >= 26 && py <= 26 + h1) {
-            const hs = Math.max(0, Math.min(maxS, ((px - 50) / (W - 68)) * maxS));
+          if (px < pL || px > W - pR) return null;
+          if (py >= top1 && py <= top1 + h1) {
+            const hs = Math.max(0, Math.min(maxS, ((px - pL) / pW) * maxS));
             const hv = vel(hs, alpha, alphaP);
-            return { x: 50 + (hs / maxS) * (W - 68), y: 26 + h1 - (hv / (vmax * 1.1)) * h1, dotColor: "#7b1113", padL: 50, padR: 18, padT: 26, padB: H - (26 + h1), lines: ["[S] = " + hs.toFixed(2) + " mM", "v₀ = " + hv.toFixed(1) + " µM/min (uninh. " + vel(hs, 1, 1).toFixed(1) + ")"] };
+            return { x: pL + (hs / maxS) * pW, y: top1 + h1 - (hv / (vmax * 1.1)) * h1, dotColor: "#7b1113", padL: pL, padR: pR, padT: top1, padB: H - (top1 + h1), lines: ["[S] = " + hs.toFixed(2) + " mM", "v₀ = " + hv.toFixed(1) + " µM/min (uninh. " + vel(hs, 1, 1).toFixed(1) + ")"] };
           }
-          const top2 = 26 + h1 + 44;
           if (py >= top2 && py <= top2 + h1) {
-            const hInvS = lbMeta.minInvS + ((px - 50) / (W - 68)) * (lbMeta.maxInvS - lbMeta.minInvS);
+            const hInvS = lbMeta.minInvS + ((px - pL) / pW) * (lbMeta.maxInvS - lbMeta.minInvS);
             const hInvV = hInvS >= 0 ? (alphaP / vmax) + (alpha * Math.pow(km, nH) / vmax) * Math.pow(hInvS, nH) : (alphaP / vmax) + (alpha * km / vmax) * hInvS;
-            return { x: px, y: Math.max(top2, Math.min(top2 + h1, lbMeta.toY2(hInvV))), dotColor: "#2563eb", padL: 50, padR: 18, padT: top2, padB: H - (top2 + h1), lines: ["1/[S] = " + hInvS.toFixed(2) + " mM⁻¹", "1/v₀ = " + hInvV.toFixed(4)] };
+            return { x: px, y: Math.max(top2, Math.min(top2 + h1, lbMeta.toY2(hInvV))), dotColor: "#2563eb", padL: pL, padR: pR, padT: top2, padB: H - (top2 + h1), lines: ["1/[S] = " + hInvS.toFixed(2) + " mM⁻¹", "1/v₀ = " + hInvV.toFixed(4)] };
           }
           return null;
         };
@@ -790,10 +809,10 @@
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#d97706";
     ctx.beginPath(); ctx.moveTo(tmX, padT); ctx.lineTo(tmX, padT + plotH); ctx.stroke();
     ctx.restore();
-    ctx.font = "600 10px Inter, sans-serif";
-    ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.fillText("— Rel. A₂₆₀", padL + 4, 14);
-    if (showDeriv) { ctx.fillStyle = "#2563eb"; ctx.fillText("— dA₂₆₀/dT", padL + 74, 14); }
-    ctx.fillStyle = "#d97706"; ctx.fillText("Tₘ = " + tm.toFixed(1) + "°C", padL + (showDeriv ? 148 : 74), 14);
+    const naLeg = [{ color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— Rel. A₂₆₀" }];
+    if (showDeriv) naLeg.push({ color: "#2563eb", text: "— dA₂₆₀/dT" });
+    naLeg.push({ color: "#d97706", text: "Tₘ = " + tm.toFixed(1) + "°C" });
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, naLeg);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
