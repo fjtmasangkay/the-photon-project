@@ -3696,7 +3696,12 @@
     border-left: 1px solid var(--border-color);
     border-radius: 0 6px 6px 0;
     margin-left: 2px;
-    padding: 0 6px;
+    padding: 0 7px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    line-height: 1;
   }
 
   .org-tool-group .tool-chip.mol-cip-toggle.active {
@@ -3704,11 +3709,6 @@
     border-color: var(--brand-maroon);
     border-radius: 6px;
     color: #ffffff;
-  }
-
-  .org-tool-group .tool-chip.mol-cip-toggle svg {
-    width: 20px;
-    height: 15px;
   }
 
   .tool-chip.script-active {
