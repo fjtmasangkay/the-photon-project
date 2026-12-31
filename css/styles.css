@@ -3112,6 +3112,15 @@
     width: max-content;
   }
 
+  #vlabExportMenu {
+    min-width: 0;
+    width: max-content;
+  }
+
+  #vlabExportMenu .subtab-dropdown-item {
+    white-space: nowrap;
+  }
+
   .subtab-dropdown-item {
     background: transparent;
     border: none;
