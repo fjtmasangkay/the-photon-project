@@ -350,7 +350,10 @@
       ctx.fillStyle = passed ? "#dcfce7" : "#fef3c7";
       ctx.strokeStyle = passed ? "#16a34a" : "#d97706";
       ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.roundRect(220, 304, 290, 56, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(220, 304, 290, 56, 12);
+      else ctx.rect(220, 304, 290, 56);
+      ctx.fill(); ctx.stroke();
       ctx.fillStyle = passed ? "#15803d" : "#b45309";
       ctx.font = "800 22px JetBrains Mono, monospace";
       ctx.fillText(right + "/" + total + " (" + pct + "%) — " + (passed ? "CLEARED" : "REVIEW"), 240, 340);
