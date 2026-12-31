@@ -218,6 +218,9 @@
     clampVLabPan();
     const zEl = document.getElementById("vlabZoomReadout");
     if (zEl) zEl.textContent = Math.round(vlabState.zoom * 100) + "%";
+    if (window.matchMedia("(max-width: 640px)").matches && typeof showPhotonToast === "function") {
+      showPhotonToast("Zoom: " + Math.round(vlabState.zoom * 100) + "%");
+    }
     const lc = document.getElementById("labCanvas");
     if (lc) lc.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
     renderActiveVLab();
@@ -1043,9 +1046,13 @@
     const modeGrp = document.getElementById("vlabModeToggleGroup");
     if (modeGrp) {
       modeGrp.style.display = supportsViz ? "inline-flex" : "none";
-      modeGrp.querySelectorAll("[data-vlab-mode]").forEach(function(b) {
-        b.classList.toggle("active", b.dataset.vlabMode === vlabState.mode);
-      });
+      const modeBtn = document.getElementById("vlabModeToggleBtn");
+      if (modeBtn) {
+        const isViz = vlabState.mode === "viz";
+        modeBtn.textContent = isViz ? "Graph" : "Visualize";
+        modeBtn.title = isViz ? "Switch to Quantitative Graph" : "Switch to Interactive Visualization";
+        modeBtn.setAttribute("aria-pressed", String(isViz));
+      }
     }
 
     const vizPlayWrap = document.getElementById("vlabVizPlayWrap");
