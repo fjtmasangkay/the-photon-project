@@ -3289,59 +3289,6 @@ function exportStructurePng(transparentArg) {
     const tbody = document.getElementById("specTableBody");
     if (!canvas || !thead || !tbody) return;
 
-    // Lazily inject compact NMR controls right above the spectrum canvas wrapper
-    let nmrCtrlBar = document.getElementById("photonNmrCtrlBar");
-    if (!nmrCtrlBar && canvas.parentElement && canvas.parentElement.parentElement) {
-      nmrCtrlBar = document.createElement("div");
-      nmrCtrlBar.id = "photonNmrCtrlBar";
-      nmrCtrlBar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:0.7rem;margin-bottom:6px;color:var(--text-secondary);";
-      nmrCtrlBar.innerHTML =
-        '<select id="nmrFreqSel" style="font-size:0.7rem;padding:2px 5px;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;background:var(--bg-surface,transparent);color:var(--text-primary);">' +
-          '<option value="300">300 MHz</option><option value="400" selected>400 MHz</option><option value="500">500 MHz</option><option value="600">600 MHz</option>' +
-        "</select>" +
-        '<select id="nmrSolvSel" style="font-size:0.7rem;padding:2px 5px;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;background:var(--bg-surface,transparent);color:var(--text-primary);">' +
-          '<option value="none">No Solvent / TMS</option>' +
-          '<option value="cdcl3">CDCl₃ + TMS</option>' +
-          '<option value="dmso">DMSO-d₆ + TMS</option>' +
-          '<option value="d2o">D₂O</option>' +
-          '<option value="cd3od">CD₃OD + TMS</option>' +
-        "</select>" +
-        '<label id="nmrIntWrap" style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;">' +
-          '<input type="checkbox" id="nmrIntChk" checked> Integrals' +
-        "</label>" +
-        '<label id="nmrDeptWrap" style="display:none;align-items:center;gap:3px;cursor:pointer;">' +
-          '<input type="checkbox" id="nmrDeptChk"> DEPT-135' +
-        "</label>";
-      canvas.parentElement.parentElement.insertBefore(nmrCtrlBar, canvas.parentElement);
-
-      document.getElementById("nmrFreqSel").addEventListener("change", function(e) {
-        molState.nmrFreqMHz = parseInt(e.target.value, 10) || 400;
-        renderSpectroscopyPanel();
-      });
-      document.getElementById("nmrSolvSel").addEventListener("change", function(e) {
-        molState.nmrSolvent = e.target.value;
-        renderSpectroscopyPanel();
-      });
-      document.getElementById("nmrIntChk").addEventListener("change", function(e) {
-        molState.hnmrShowIntegral = e.target.checked;
-        renderSpectroscopyPanel();
-      });
-      document.getElementById("nmrDeptChk").addEventListener("change", function(e) {
-        molState.cnmrDept135 = e.target.checked;
-        renderSpectroscopyPanel();
-      });
-    }
-    if (nmrCtrlBar) {
-      const showNmrBar = molState.specType === "hnmr" || molState.specType === "cnmr";
-      nmrCtrlBar.style.display = showNmrBar ? "flex" : "none";
-      const freqSel = document.getElementById("nmrFreqSel");
-      const intWrap = document.getElementById("nmrIntWrap");
-      const deptWrap = document.getElementById("nmrDeptWrap");
-      if (freqSel) freqSel.style.display = molState.specType === "hnmr" ? "inline-block" : "none";
-      if (intWrap) intWrap.style.display = molState.specType === "hnmr" ? "inline-flex" : "none";
-      if (deptWrap) deptWrap.style.display = molState.specType === "cnmr" ? "inline-flex" : "none";
-    }
-
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.parentElement.getBoundingClientRect();
     const W = rect.width > 0 ? rect.width : (canvas.clientWidth || 330);
@@ -3373,53 +3320,60 @@ function exportStructurePng(transparentArg) {
       : { nominalM: ms.nominalM, exactM: ms.exactM, peaks: ms.peaks, isExp: false, label: "" };
     lastSimulatedSpec.ms = displayMs;
 
-    // Lazily inject source-badge & external experimental reference bar
-    let expBar = document.getElementById("photonExpRefBar");
-    if (!expBar && canvas.parentElement && canvas.parentElement.parentElement) {
-      expBar = document.createElement("div");
-      expBar.id = "photonExpRefBar";
-      expBar.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;font-size:0.68rem;margin-bottom:5px;color:var(--text-secondary);";
-      canvas.parentElement.parentElement.insertBefore(expBar, canvas.parentElement);
-    }
-    if (expBar) {
-      let badgeHtml = "";
+    // Sync Source, References & Controls inside the #specGearMenu popover
+    const specGearBtnEl = document.getElementById("specGearBtn");
+    if (specGearBtnEl) specGearBtnEl.classList.toggle("has-exp", usingExpMs);
+
+    const srcBadge = document.getElementById("specSourceBadge");
+    if (srcBadge) {
       if (usingExpMs) {
-        badgeHtml = '<span style="background:rgba(22,163,74,0.16);color:#16a34a;border:1px solid rgba(22,163,74,0.35);border-radius:999px;padding:1px 7px;font-weight:700;">Experimental • MoNA (' + expRef.monaLabel + ")</span>";
+        srcBadge.className = "spec-source-pill exp";
+        srcBadge.textContent = "Experimental • MoNA (" + expRef.monaLabel + ")";
       } else if (molState.specType === "hnmr" || molState.specType === "cnmr") {
         const hasHose = (molState.specType === "hnmr" ? spec.hnmr : spec.cnmr).some(function(p) { return p.source === "HOSE"; });
-        const lbl = hasHose ? "Predicted • HOSE + Rules" : "Predicted • Rule-Based";
-        badgeHtml = '<span style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.32);border-radius:999px;padding:1px 7px;font-weight:600;">' + lbl + "</span>";
+        srcBadge.className = "spec-source-pill pred";
+        srcBadge.textContent = hasHose ? "Predicted • HOSE + Rules" : "Predicted • Rule-Based";
       } else {
-        badgeHtml = '<span style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.32);border-radius:999px;padding:1px 7px;font-weight:600;">Predicted • Rule-Based</span>';
-      }
-
-      const toggleHtml = (molState.specType === "ms" && hasExpMs)
-        ? '<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="msUseExpChk"' + (molState.msUseExp ? " checked" : "") + "> Use Exp. MS</label>"
-        : "";
-
-      const links = [];
-      const linkStyle = "color:var(--text-primary);text-decoration:none;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;padding:1px 5px;font-weight:600;";
-      if (expRef && expRef.status === "loading") {
-        links.push('<span style="opacity:0.65;">Checking refs…</span>');
-      } else if (expRef) {
-        if (expRef.pubchemUrl) links.push('<a href="' + expRef.pubchemUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">PubChem ↗</a>');
-        if (expRef.nistUrl) links.push('<a href="' + expRef.nistUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">NIST ↗</a>');
-        if (molState.specType === "ms" && expRef.monaUrl) links.push('<a href="' + expRef.monaUrl + '" target="_blank" rel="noopener noreferrer" style="' + linkStyle + '">MoNA ↗</a>');
-      }
-
-      expBar.innerHTML =
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' + badgeHtml + toggleHtml + "</div>" +
-        '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' + links.join("") + "</div>";
-
-      const expChk = document.getElementById("msUseExpChk");
-      if (expChk) {
-        expChk.addEventListener("change", function(e) {
-          molState.msUseExp = e.target.checked;
-          molState.specHighlightVal = null;
-          renderSpectroscopyPanel();
-        });
+        srcBadge.className = "spec-source-pill pred";
+        srcBadge.textContent = "Predicted • Rule-Based";
       }
     }
+
+    const refLinks = document.getElementById("specRefLinks");
+    if (refLinks) {
+      const links = [];
+      if (expRef && expRef.status === "loading") {
+        links.push('<span style="font-size:0.68rem;color:var(--text-muted);">Checking refs…</span>');
+      } else if (expRef) {
+        if (expRef.pubchemUrl) links.push('<a class="spec-ref-link" href="' + expRef.pubchemUrl + '" target="_blank" rel="noopener noreferrer">PubChem ↗</a>');
+        if (expRef.nistUrl) links.push('<a class="spec-ref-link" href="' + expRef.nistUrl + '" target="_blank" rel="noopener noreferrer">NIST ↗</a>');
+        if (molState.specType === "ms" && expRef.monaUrl) links.push('<a class="spec-ref-link" href="' + expRef.monaUrl + '" target="_blank" rel="noopener noreferrer">MoNA ↗</a>');
+      }
+      refLinks.innerHTML = links.join("");
+    }
+
+    const msOptSec = document.getElementById("specMsOptSec");
+    if (msOptSec) msOptSec.style.display = (molState.specType === "ms" && hasExpMs) ? "flex" : "none";
+    const msUseExpChk = document.getElementById("msUseExpChk");
+    if (msUseExpChk) msUseExpChk.checked = Boolean(molState.msUseExp);
+
+    const nmrOptSec = document.getElementById("specNmrOptSec");
+    const isNmrView = molState.specType === "hnmr" || molState.specType === "cnmr";
+    if (nmrOptSec) nmrOptSec.style.display = isNmrView ? "flex" : "none";
+    const nmrFreqWrap = document.getElementById("nmrFreqWrap");
+    const nmrIntWrap = document.getElementById("nmrIntWrap");
+    const nmrDeptWrap = document.getElementById("nmrDeptWrap");
+    if (nmrFreqWrap) nmrFreqWrap.style.display = molState.specType === "hnmr" ? "flex" : "none";
+    if (nmrIntWrap) nmrIntWrap.style.display = molState.specType === "hnmr" ? "flex" : "none";
+    if (nmrDeptWrap) nmrDeptWrap.style.display = molState.specType === "cnmr" ? "flex" : "none";
+    const freqSelEl = document.getElementById("nmrFreqSel");
+    const solvSelEl = document.getElementById("nmrSolvSel");
+    const intChkEl = document.getElementById("nmrIntChk");
+    const deptChkEl = document.getElementById("nmrDeptChk");
+    if (freqSelEl) freqSelEl.value = String(molState.nmrFreqMHz || 400);
+    if (solvSelEl) solvSelEl.value = molState.nmrSolvent || "none";
+    if (intChkEl) intChkEl.checked = Boolean(molState.hnmrShowIntegral);
+    if (deptChkEl) deptChkEl.checked = Boolean(molState.cnmrDept135);
 
     const padL = 28, padR = 12, padT = 14, padB = 24;
     const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -4995,6 +4949,55 @@ function exportStructurePng(transparentArg) {
       a.download = "photon-" + molState.specType + "-" + getMolExportSlug() + ".png";
       a.href = out.toDataURL("image/png");
       a.click();
+    });
+
+    // Spectral Data Gear Popover (mirrors 3D Inspector gear UX)
+    const specGearBtn = document.getElementById("specGearBtn");
+    const specGearMenu = document.getElementById("specGearMenu");
+    if (specGearBtn && specGearMenu) {
+      specGearBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        const isOpen = specGearMenu.classList.toggle("open");
+        specGearBtn.classList.toggle("open", isOpen);
+        specGearBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+      specGearMenu.addEventListener("click", function(e) { e.stopPropagation(); });
+      document.addEventListener("click", function(e) {
+        if (!specGearMenu.contains(e.target) && e.target !== specGearBtn) {
+          specGearMenu.classList.remove("open");
+          specGearBtn.classList.remove("open");
+          specGearBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && specGearMenu.classList.contains("open")) {
+          specGearMenu.classList.remove("open");
+          specGearBtn.classList.remove("open");
+          specGearBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    onEl("nmrFreqSel", "change", function(e) {
+      molState.nmrFreqMHz = parseInt(e.target.value, 10) || 400;
+      renderSpectroscopyPanel();
+    });
+    onEl("nmrSolvSel", "change", function(e) {
+      molState.nmrSolvent = e.target.value;
+      renderSpectroscopyPanel();
+    });
+    onEl("nmrIntChk", "change", function(e) {
+      molState.hnmrShowIntegral = e.target.checked;
+      renderSpectroscopyPanel();
+    });
+    onEl("nmrDeptChk", "change", function(e) {
+      molState.cnmrDept135 = e.target.checked;
+      renderSpectroscopyPanel();
+    });
+    onEl("msUseExpChk", "change", function(e) {
+      molState.msUseExp = e.target.checked;
+      molState.specHighlightVal = null;
+      renderSpectroscopyPanel();
     });
 
     card.querySelectorAll("[data-drawer-target]").forEach(function(btn) {
