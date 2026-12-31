@@ -570,14 +570,19 @@
           vlabState.dragStart = { x: e.touches[0].clientX - vlabState.panX, y: e.touches[0].clientY - vlabState.panY, rawX: e.touches[0].clientX, rawY: e.touches[0].clientY };
           if (typeof vlabState.dragSolver === "function") {
             const pt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
-            if (vlabState.dragSolver(pt.x, pt.y, true)) vlabState.activeDragSlider = true;
+            if (vlabState.dragSolver(pt.x, pt.y, true, true)) {
+              vlabState.activeDragSlider = true;
+              vlabState.hoverPt = null;
+              labCanvas.style.touchAction = "none";
+              e.preventDefault();
+            }
           }
-          if (typeof vlabState.hoverSolver === "function") {
+          if (!vlabState.activeDragSlider && typeof vlabState.hoverSolver === "function") {
             vlabState.hoverPt = toUntransformedPlotPt(e.touches[0].clientX, e.touches[0].clientY);
             renderActiveVLab();
           }
         }
-      }, { passive: true });
+      }, { passive: false });
 
       labCanvas.addEventListener("touchmove", function(e) {
         if (e.touches.length === 2 && vlabState.pinchDist) {
@@ -610,8 +615,9 @@
         vlabState.dragStart = null;
         vlabState.pinchDist = null;
         vlabState.activeDragSlider = false;
+        labCanvas.style.touchAction = vlabState.zoom > 1.0 ? "none" : "pan-y";
         if (typeof emSimState !== "undefined") { emSimState.ccDragIdx = -1; emSimState.ccOrbiting = false; }
-        clearTouchHoverSoon(2200);
+        clearTouchHoverSoon(1500);
       }
       labCanvas.addEventListener("touchend", endLabTouchGesture);
       labCanvas.addEventListener("touchcancel", endLabTouchGesture);
