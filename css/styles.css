@@ -5468,13 +5468,15 @@
       padding: 8px 11px;
     }
 
-    #vlabTabs .subtab-dropdown-item > span:last-child {
-      font-size: 0.64rem !important;
-      max-width: 44%;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    #vlabTabs .subtab-dropdown-menu {
+      min-width: min(304px, calc(100vw - 24px));
     }
 
+    #vlabTabs .subtab-dropdown-item > span:last-child:not(:first-child) {
+      font-size: 0.67rem !important;
+      flex-shrink: 0;
+    }
+      
     .lab-graph-toolbar {
       flex-direction: column;
       align-items: stretch;
@@ -6012,10 +6014,9 @@
 
     .vlab-mobile-readout-bar.visible {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 10px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
       margin-top: 10px;
       padding: 8px 10px;
       background: var(--bg-primary);
@@ -6024,33 +6025,47 @@
       border-radius: var(--radius-sm);
     }
 
+    .vlab-mobile-readout-bar .lab-status-pill {
+      align-self: flex-start;
+    }
+
     .vlab-mobile-readout-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 12px;
-      flex: 1;
-      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
     }
 
     .vlab-mobile-metric-chip {
-      display: inline-flex;
+      display: flex;
       align-items: baseline;
-      gap: 5px;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
       font-size: 0.74rem;
+      min-width: 0;
     }
 
     .vlab-mobile-metric-chip .lbl {
       font-weight: 700;
       color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
     }
 
     .vlab-mobile-metric-chip .val {
       font-family: var(--font-mono);
       font-weight: 800;
       color: var(--brand-green);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-
+      
     [data-theme="dark"] .vlab-mobile-metric-chip .val {
       color: #4ade80;
     }
