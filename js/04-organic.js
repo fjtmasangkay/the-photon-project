@@ -3345,9 +3345,9 @@ function exportStructurePng(transparentArg) {
       if (expRef && expRef.status === "loading") {
         links.push('<span style="font-size:0.68rem;color:var(--text-muted);">Checking refs…</span>');
       } else if (expRef) {
-        if (expRef.pubchemUrl) links.push('<a class="spec-ref-link" href="' + expRef.pubchemUrl + '" target="_blank" rel="noopener noreferrer">PubChem ↗</a>');
-        if (expRef.nistUrl) links.push('<a class="spec-ref-link" href="' + expRef.nistUrl + '" target="_blank" rel="noopener noreferrer">NIST ↗</a>');
-        if (molState.specType === "ms" && expRef.monaUrl) links.push('<a class="spec-ref-link" href="' + expRef.monaUrl + '" target="_blank" rel="noopener noreferrer">MoNA ↗</a>');
+        if (expRef.pubchemUrl) links.push('<a class="news-link spec-ref-link" href="' + expRef.pubchemUrl + '" target="_blank" rel="noopener noreferrer">PubChem ' + UI_ICONS.arrowUpRight + "</a>");
+        if (expRef.nistUrl) links.push('<a class="news-link spec-ref-link" href="' + expRef.nistUrl + '" target="_blank" rel="noopener noreferrer">NIST ' + UI_ICONS.arrowUpRight + "</a>");
+        if (molState.specType === "ms" && expRef.monaUrl) links.push('<a class="news-link spec-ref-link" href="' + expRef.monaUrl + '" target="_blank" rel="noopener noreferrer">MoNA ' + UI_ICONS.arrowUpRight + "</a>");
       }
       refLinks.innerHTML = links.join("");
     }
@@ -3493,12 +3493,53 @@ function exportStructurePng(transparentArg) {
           if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
         });
         ctx.stroke();
+        const labelHalo = ptState.darkMode ? "#0b1120" : "#f8fafc";
         ctx.fillStyle = ptState.darkMode ? "#6ee7b7" : "#15803d";
+        ctx.strokeStyle = labelHalo;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
         ctx.font = "700 8px Inter, sans-serif";
+        ctx.textAlign = "center";
+
+        const placedBoxes = [];
+        const offsets = [13, 0, -13, 22, -22, 32, -32];
         spec.hnmr.forEach(function(p) {
+          const lbl = p.integration + "H";
+          const lblW = ctx.measureText(lbl).width;
+          const halfW = lblW / 2;
           const pxIdx = Math.max(0, Math.min(cum.length - 1, Math.round(((13 - p.shift) / 13) * plotW)));
-          const iy = padT + plotH - (cum[pxIdx] / totalArea) * (plotH * 0.72) - 10;
-          ctx.fillText(p.integration + "H", Math.max(padL + 2, padL + pxIdx - 6), Math.max(padT + 14, iy));
+          const refIdx = Math.min(cum.length - 1, pxIdx + 4);
+          const baseIy = Math.max(padT + 11, Math.min(padT + plotH - 6, padT + plotH - (cum[refIdx] / totalArea) * (plotH * 0.72) - 6));
+
+          let bestX = null, bestY = baseIy;
+          for (let oi = 0; oi < offsets.length; oi++) {
+            const cx = Math.max(padL + halfW + 2, Math.min(padL + plotW - halfW - 2, padL + pxIdx + offsets[oi]));
+            const x0 = Math.max(0, Math.floor(cx - padL - halfW - 2));
+            const x1 = Math.min(rawVals.length - 1, Math.ceil(cx - padL + halfW + 2));
+            let localMax = 0;
+            for (let k = x0; k <= x1; k++) {
+              if (rawVals[k] > localMax) localMax = rawVals[k];
+            }
+            const peakTopY = padT + plotH - (localMax / maxVal) * (plotH * 0.88);
+            const hitsPeak = peakTopY <= baseIy + 2;
+            const hitsLbl = placedBoxes.some(function(b) {
+              return !(cx + halfW + 2 < b.x0 || cx - halfW - 2 > b.x1 || baseIy + 1 < b.y0 || baseIy - 9 > b.y1);
+            });
+            if (!hitsPeak && !hitsLbl) { bestX = cx; break; }
+          }
+
+          if (bestX === null) {
+            bestX = Math.max(padL + halfW + 2, Math.min(padL + plotW - halfW - 2, padL + pxIdx + 13));
+            while (bestY > padT + 11 && placedBoxes.some(function(b) {
+              return !(bestX + halfW + 2 < b.x0 || bestX - halfW - 2 > b.x1 || bestY + 1 < b.y0 || bestY - 9 > b.y1);
+            })) {
+              bestY -= 9;
+            }
+          }
+
+          placedBoxes.push({ x0: bestX - halfW - 2, x1: bestX + halfW + 2, y0: bestY - 9, y1: bestY + 1 });
+          ctx.strokeText(lbl, bestX, bestY);
+          ctx.fillText(lbl, bestX, bestY);
         });
         ctx.restore();
       }
