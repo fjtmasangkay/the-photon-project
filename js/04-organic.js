@@ -37,7 +37,11 @@
     sideTab: "props",   // "props" | "spec"
     specMode: "sim",    // "sim" | "id"
     specType: "ir",     // "ir" | "hnmr" | "cnmr" | "ms"
-    specHighlightVal: null
+    specHighlightVal: null,
+    nmrFreqMHz: 400,         // 300 | 400 | 500 | 600
+    nmrSolvent: "none",       // "none" | "cdcl3" | "dmso" | "d2o" | "cd3od"
+    hnmrShowIntegral: true,   // overlay cumulative integration staircase
+    cnmrDept135: false        // phase CH3/CH up, CH2 down, hide Cq
   };
 
   const iupacLookupCache = {};
@@ -599,24 +603,24 @@
     } else if (name === "caffeine") {
       const ox = cx - 240, oy = cy - 190;
       molState.atoms = [
-        { id: 1, element: "N", x: ox + 180, y: oy + 170, charge: 0, lonePairs: 1 },
-        { id: 2, element: "C", x: ox + 220, y: oy + 147, charge: 0, lonePairs: 0 },
-        { id: 3, element: "N", x: ox + 260, y: oy + 170, charge: 0, lonePairs: 1 },
-        { id: 4, element: "C", x: ox + 260, y: oy + 216, charge: 0, lonePairs: 0 },
-        { id: 5, element: "C", x: ox + 220, y: oy + 239, charge: 0, lonePairs: 0 },
-        { id: 6, element: "C", x: ox + 180, y: oy + 216, charge: 0, lonePairs: 0 },
-        { id: 7, element: "O", x: ox + 220, y: oy + 102, charge: 0, lonePairs: 2 },
-        { id: 8, element: "O", x: ox + 140, y: oy + 239, charge: 0, lonePairs: 2 },
-        { id: 9, element: "N", x: ox + 304, y: oy + 156, charge: 0, lonePairs: 1 },
-        { id: 10, element: "C", x: ox + 330, y: oy + 193, charge: 0, lonePairs: 0 },
-        { id: 11, element: "N", x: ox + 304, y: oy + 230, charge: 0, lonePairs: 1 },
-        { id: 12, element: "C", x: ox + 140, y: oy + 147, charge: 0, lonePairs: 0 },
-        { id: 13, element: "C", x: ox + 220, y: oy + 285, charge: 0, lonePairs: 0 },
-        { id: 14, element: "C", x: ox + 318, y: oy + 112, charge: 0, lonePairs: 0 }
+        { id: 1, element: "N", x: ox + 180, y: oy + 170, charge: 0, lonePairs: 1 },  // N1 (CH3)
+        { id: 2, element: "C", x: ox + 220, y: oy + 147, charge: 0, lonePairs: 0 },  // C6 (=O)
+        { id: 3, element: "C", x: ox + 260, y: oy + 170, charge: 0, lonePairs: 0 },  // C5 (fused)
+        { id: 4, element: "C", x: ox + 260, y: oy + 216, charge: 0, lonePairs: 0 },  // C4 (fused)
+        { id: 5, element: "N", x: ox + 220, y: oy + 239, charge: 0, lonePairs: 1 },  // N3 (CH3)
+        { id: 6, element: "C", x: ox + 180, y: oy + 216, charge: 0, lonePairs: 0 },  // C2 (=O)
+        { id: 7, element: "O", x: ox + 220, y: oy + 102, charge: 0, lonePairs: 2 },  // =O on C6
+        { id: 8, element: "O", x: ox + 140, y: oy + 239, charge: 0, lonePairs: 2 },  // =O on C2
+        { id: 9, element: "N", x: ox + 304, y: oy + 156, charge: 0, lonePairs: 1 },  // N7 (CH3)
+        { id: 10, element: "C", x: ox + 330, y: oy + 193, charge: 0, lonePairs: 0 }, // C8 (H)
+        { id: 11, element: "N", x: ox + 304, y: oy + 230, charge: 0, lonePairs: 1 }, // N9
+        { id: 12, element: "C", x: ox + 140, y: oy + 147, charge: 0, lonePairs: 0 }, // CH3 on N1
+        { id: 13, element: "C", x: ox + 220, y: oy + 285, charge: 0, lonePairs: 0 }, // CH3 on N3
+        { id: 14, element: "C", x: ox + 318, y: oy + 112, charge: 0, lonePairs: 0 }  // CH3 on N7
       ];
       molState.bonds = [
-        { a: 1, b: 2, order: 1 }, { a: 2, b: 3, order: 1 }, { a: 3, b: 4, order: 1 },
-        { a: 4, b: 5, order: 2 }, { a: 5, b: 6, order: 1 }, { a: 6, b: 1, order: 1 },
+        { a: 1, b: 2, order: 1 }, { a: 2, b: 3, order: 1 }, { a: 3, b: 4, order: 2 },
+        { a: 4, b: 5, order: 1 }, { a: 5, b: 6, order: 1 }, { a: 6, b: 1, order: 1 },
         { a: 2, b: 7, order: 2 }, { a: 6, b: 8, order: 2 }, { a: 3, b: 9, order: 1 },
         { a: 9, b: 10, order: 1 }, { a: 10, b: 11, order: 2 }, { a: 11, b: 4, order: 1 },
         { a: 1, b: 12, order: 1 }, { a: 5, b: 13, order: 1 }, { a: 9, b: 14, order: 1 }
@@ -2343,7 +2347,12 @@ function exportStructurePng(transparentArg) {
     atoms.forEach(function(a) {
       wl[a.id] = a.element + "_H" + impHMap[a.id] + "_ar" + (aromaticIds.has(a.id) ? 1 : 0) + "_q" + (a.charge || 0) + "_d" + adj[a.id].length;
     });
-    for (let iter = 0; iter < 5; iter++) {
+    // Include smallest ring size so e.g. cyclopentane vs cyclohexane stay distinguishable
+    atoms.forEach(function(a) {
+      wl[a.id] += "_r" + (ringSizeByAtom[a.id] || 0);
+    });
+    let prevClassCount = new Set(Object.values(wl)).size;
+    for (let iter = 0; iter < 12; iter++) {
       const nextWl = {};
       atoms.forEach(function(a) {
         const nbDesc = adj[a.id].map(function(e) {
@@ -2356,8 +2365,147 @@ function exportStructurePng(transparentArg) {
       const idOf = {};
       uniq.forEach(function(s, idx) { idOf[s] = String(idx); });
       atoms.forEach(function(a) { wl[a.id] = idOf[nextWl[a.id]]; });
+      if (uniq.length === prevClassCount) break; // converged exact 1-WL partition
+      prevClassCount = uniq.length;
     }
     const sigMap = wl;
+
+    // 2b. Canonical HOSE-Code Generator (spheres 1-3, aromatic-bond invariant)
+    function cmpHose(a, b) {
+      const ba = a.split("[")[0], bb = b.split("[")[0];
+      if (ba !== bb) return ba < bb ? -1 : 1;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    }
+    function hoseBondSym(u, v, ord) {
+      if (aromaticBonds.has(edgeKey(u, v))) return "*";
+      return ord === 3 ? "#" : (ord === 2 ? "=" : "");
+    }
+    function hoseNodeLabel(id) {
+      const h = impHMap[id];
+      return atomMap[id].element + (h > 0 ? String(h) : "");
+    }
+    function expandHoseSub(nodeId, parentId, depthLeft, visited) {
+      const base = hoseNodeLabel(nodeId);
+      if (depthLeft <= 0) return base;
+      const kids = [];
+      adj[nodeId].forEach(function(e) {
+        if (e.to === parentId || visited.has(e.to)) return;
+        const nextVis = new Set(visited);
+        nextVis.add(e.to);
+        kids.push(hoseBondSym(nodeId, e.to, e.order) + expandHoseSub(e.to, nodeId, depthLeft - 1, nextVis));
+      });
+      if (!kids.length) return base;
+      kids.sort(cmpHose);
+      return base + "[" + kids.join(",") + "]";
+    }
+    function buildHoseSig(atomId, maxDepth) {
+      const vis = new Set([atomId]);
+      const s1 = adj[atomId].map(function(e) {
+        const nextVis = new Set(vis);
+        nextVis.add(e.to);
+        return hoseBondSym(atomId, e.to, e.order) + expandHoseSub(e.to, atomId, maxDepth - 1, nextVis);
+      }).sort(cmpHose);
+      return hoseNodeLabel(atomId) + "(" + s1.join(",") + ")";
+    }
+
+    // Verified experimental reference shifts (CDCl3, ppm) keyed by exact HOSE-2 / HOSE-3 codes
+    const HOSE_HNMR_DB = {
+      // Aliphatic solvents, presets & small molecules
+      "C3(C2[O1])":                 { shift: 1.24, assign: "−CH₃ (ethanol)" },
+      "C2(C3,O1)":                  { shift: 3.72, assign: "−CH₂OH (ethanol)" },
+      "O1(C2[C3])":                 { shift: 1.85, assign: "−OH (ethanol)", broad: true },
+      "C3(C[=O,O1])":               { shift: 2.10, assign: "−CH₃ (acetic acid)" },
+      "C3(C[=O,C3])":               { shift: 2.17, assign: "−CH₃ (acetone)" },
+      "C3(C[=O,C2])":               { shift: 2.14, assign: "−CH₃ (methyl ketone)" },
+      "C2(C[=O,C3],C3)":            { shift: 2.45, assign: "−CH₂− (butanone)" },
+      "C3(C[=O,O])":                { shift: 2.05, assign: "−CH₃ (acetate ester)" },
+      "C2(C3,O[C])":                { shift: 4.12, assign: "−OCH₂CH₃ (ethyl ester)" },
+      "C2(C3,O[C2])":               { shift: 3.48, assign: "−OCH₂CH₃ (ethyl ether)" },
+      "C3(C[#N])":                  { shift: 2.00, assign: "−CH₃ (acetonitrile)" },
+      "C3(N[=O,O])":                { shift: 4.33, assign: "−CH₃ (nitromethane)" },
+      "C3(S[=O,C3])":               { shift: 2.62, assign: "−CH₃ (DMSO)" },
+      "C3(N[C1,C3])":               { shift: 2.88, assign: "−NCH₃ (DMF)" },
+      "C1(=O,N[C3,C3])":            { shift: 8.02, assign: "−CHO (DMF)" },
+      // Polyhalogenated methanes
+      "C1(Cl,Cl,Cl)":               { shift: 7.26, assign: "CHCl₃ (chloroform)" },
+      "C2(Cl,Cl)":                  { shift: 5.30, assign: "CH₂Cl₂ (DCM)" },
+      "C1(Br,Br,Br)":               { shift: 6.82, assign: "CHBr₃ (bromoform)" },
+      "C2(Br,Br)":                  { shift: 4.94, assign: "CH₂Br₂" },
+      "C1(F,F,F)":                  { shift: 6.18, assign: "CHF₃" },
+      // Aromatics & heteroaromatics
+      "C3(C[*C1,*C1])":             { shift: 2.36, assign: "Ar−CH₃ (benzylic)" },
+      "C1(*C[*C1,O1],*C1[*C1])":    { shift: 6.84, assign: "Ar−H (ortho-phenol)" },
+      "C1(*C1[*C1],*N[*C1])":       { shift: 8.62, assign: "Ar−H (α-pyridine)" },
+      "C1(*C1[*C1],*C1[*N])":       { shift: 7.29, assign: "Ar−H (β-pyridine)" },
+      "C1(*C1[*C1],*O[*C1])":       { shift: 7.42, assign: "Ar−H (α-furan)" },
+      "C1(*C1[*C1],*C1[*O])":       { shift: 6.38, assign: "Ar−H (β-furan)" },
+      "C1(*C1[*C1],*N1[*C1])":      { shift: 6.68, assign: "Ar−H (α-pyrrole)" },
+      "C1(*C1[*C1],*C1[*N1])":      { shift: 6.22, assign: "Ar−H (β-pyrrole)" },
+      "C1(*C1[*C1],*S[*C1])":       { shift: 7.32, assign: "Ar−H (α-thiophene)" },
+      "C1(*C1[*C1],*C1[*S])":       { shift: 7.10, assign: "Ar−H (β-thiophene)" },
+      // Caffeine (exact CDCl3 assignments)
+      "C1(*N[*C],*N[*C,C3])":       { shift: 7.51, assign: "C8−H (caffeine/imidazole)" },
+      "C3(N[*C,*C1])":              { shift: 3.99, assign: "N7−CH₃ (caffeine)" },
+      "C3(N[C[=O,C],C[=O,N]])":     { shift: 3.40, assign: "N1−CH₃ (caffeine)" },
+      "C3(N[C[*C,*N],C[=O,N]])":    { shift: 3.58, assign: "N3−CH₃ (caffeine)" }
+    };
+
+    const HOSE_CNMR_DB = {
+      // Aliphatic solvents, presets & small molecules
+      "C3(C2[O1])":                      { shift: 18.4,  assign: "CH₃ (ethanol)" },
+      "C2(C3,O1)":                       { shift: 58.2,  assign: "CH₂OH (ethanol)" },
+      "C3(C[=O,O1])":                    { shift: 20.8,  assign: "CH₃ (acetic acid)" },
+      "C(=O,C3,O1)":                     { shift: 177.2, assign: "C=O (acetic acid)" },
+      "C3(C[=O,C3])":                    { shift: 30.9,  assign: "CH₃ (acetone)" },
+      "C(=O,C3,C3)":                     { shift: 207.1, assign: "C=O (acetone)" },
+      "C3(C[=O,C2])":                    { shift: 29.8,  assign: "CH₃ (methyl ketone)" },
+      "C2(C[=O,C3],C3)":                 { shift: 36.8,  assign: "CH₂ (butanone)" },
+      "C3(C[=O,O])":                     { shift: 21.0,  assign: "CH₃ (acetate ester)" },
+      "C(=O,C3,O)":                      { shift: 171.2, assign: "C=O (acetate ester)" },
+      "C2(C3,O[C])":                     { shift: 60.4,  assign: "−OCH₂CH₃ (ethyl ester)" },
+      "C2(C3,O[C2])":                    { shift: 65.9,  assign: "−OCH₂CH₃ (ethyl ether)" },
+      "C3(C[#N])":                       { shift: 1.9,   assign: "CH₃ (acetonitrile)" },
+      "C(#N,C3)":                        { shift: 116.4, assign: "−C≡N (acetonitrile)" },
+      "C3(N[=O,O])":                     { shift: 62.5,  assign: "CH₃ (nitromethane)" },
+      "C3(S[=O,C3])":                    { shift: 40.9,  assign: "CH₃ (DMSO)" },
+      "C3(N[C1,C3])":                    { shift: 34.0,  assign: "−NCH₃ (DMF)" },
+      "C1(=O,N[C3,C3])":                 { shift: 162.5, assign: "C=O (DMF)" },
+      // Polyhalogenated methanes
+      "C1(Cl,Cl,Cl)":                    { shift: 77.2,  assign: "CHCl₃ (chloroform)" },
+      "C2(Cl,Cl)":                       { shift: 53.5,  assign: "CH₂Cl₂ (DCM)" },
+      "C1(Br,Br,Br)":                    { shift: 12.1,  assign: "CHBr₃ (bromoform)" },
+      "C2(Br,Br)":                       { shift: 21.4,  assign: "CH₂Br₂" },
+      "C1(F,F,F)":                       { shift: 116.7, assign: "CHF₃" },
+      // Aromatics & heteroaromatics
+      "C3(C[*C1,*C1])":                  { shift: 21.4,  assign: "Ar−CH₃ (toluene)" },
+      "C(*C1[*C1],*C1[*C1],O1)":         { shift: 155.6, assign: "Ar C−OH (phenol)" },
+      "C1(*C[*C1,O1],*C1[*C1])":         { shift: 115.3, assign: "Ar CH (ortho-phenol)" },
+      "C1(*C1[*C1],*N[*C1])":            { shift: 149.9, assign: "Ar CH (α-pyridine)" },
+      "C1(*C1[*C1],*C1[*N])":            { shift: 123.8, assign: "Ar CH (β-pyridine)" },
+      "C1(*C1[*C1],*O[*C1])":            { shift: 142.6, assign: "Ar CH (α-furan)" },
+      "C1(*C1[*C1],*C1[*O])":            { shift: 109.6, assign: "Ar CH (β-furan)" },
+      "C1(*C1[*C1],*N1[*C1])":           { shift: 117.3, assign: "Ar CH (α-pyrrole)" },
+      "C1(*C1[*C1],*C1[*N1])":           { shift: 107.2, assign: "Ar CH (β-pyrrole)" },
+      "C1(*C1[*C1],*S[*C1])":            { shift: 125.1, assign: "Ar CH (α-thiophene)" },
+      "C1(*C1[*C1],*C1[*S])":            { shift: 126.9, assign: "Ar CH (β-thiophene)" },
+      // Caffeine (all 8 carbons, exact CDCl3 values)
+      "C1(*N[*C],*N[*C,C3])":            { shift: 141.5, assign: "C8 (caffeine)" },
+      "C3(N[*C,*C1])":                   { shift: 33.6,  assign: "N7−CH₃ (caffeine)" },
+      "C3(N[C[=O,C],C[=O,N]])":          { shift: 28.0,  assign: "N1−CH₃ (caffeine)" },
+      "C3(N[C[*C,*N],C[=O,N]])":         { shift: 29.8,  assign: "N3−CH₃ (caffeine)" },
+      "C(=O,N[C,C3],N[C,C3])":           { shift: 151.7, assign: "C2=O (caffeine)" },
+      "C(=O,C[*C,*N],N[C,C3])":          { shift: 155.5, assign: "C6=O (caffeine)" },
+      "C(*C[*N,N],*N[*C1,C3],C[=O,N])":  { shift: 107.6, assign: "C5 (caffeine)" },
+      "C(*C[*N,C],*N[*C1],N[C,C3])":     { shift: 148.8, assign: "C4 (caffeine)" }
+    };
+
+    function lookupHose(atomId, db) {
+      const h3 = buildHoseSig(atomId, 3);
+      if (db[h3]) return db[h3];
+      const h2 = buildHoseSig(atomId, 2);
+      if (db[h2]) return db[h2];
+      return null;
+    }
 
     // Pretsch/Silverstein additive ring substituent tables (benzene base H: 7.26, C: 128.5)
     const H_AROM_INC = {
@@ -2535,11 +2683,26 @@ function exportStructurePng(transparentArg) {
         });
       }
 
-      const sig = sigMap[a.id];
+    const sig = sigMap[a.id];
       if (!hGroups[sig]) {
+        const hoseHit = lookupHose(a.id, HOSE_HNMR_DB);
+        if (hoseHit) {
+          shift = hoseHit.shift;
+          assign = hoseHit.assign;
+          if (hoseHit.broad) isBroad = true;
+        }
         const multNames = ["s", "d", "t", "q", "quint", "sext", "sept", "m"];
         const mult = (isBroad || vicinalH === 0) ? "s" : (multNames[Math.min(7, vicinalH)] || "m");
-        hGroups[sig] = { shift: +shift.toFixed(2), integration: hCnt, mult: mult, nSplit: isBroad ? 0 : vicinalH, broad: isBroad, jHz: jHz, assign: assign };
+        hGroups[sig] = {
+          shift: +shift.toFixed(2),
+          integration: hCnt,
+          mult: mult,
+          nSplit: isBroad ? 0 : vicinalH,
+          broad: isBroad,
+          jHz: jHz,
+          assign: assign,
+          source: hoseHit ? "HOSE" : "Rule"
+        };
       } else {
         hGroups[sig].integration += hCnt;
       }
@@ -2621,8 +2784,16 @@ function exportStructurePng(transparentArg) {
       }
 
       const sig = sigMap[a.id];
-      if (!cGroups[sig]) cGroups[sig] = { shift: +shift.toFixed(1), count: 1, dept: dept, assign: assign };
-      else cGroups[sig].count += 1;
+      if (!cGroups[sig]) {
+        const hoseHit = lookupHose(a.id, HOSE_CNMR_DB);
+        if (hoseHit) {
+          shift = hoseHit.shift;
+          assign = hoseHit.assign;
+        }
+        cGroups[sig] = { shift: +shift.toFixed(1), count: 1, dept: dept, assign: assign, source: hoseHit ? "HOSE" : "Rule" };
+      } else {
+        cGroups[sig].count += 1;
+      }
     });
     const cnmrPeaks = Object.values(cGroups).sort(function(a, b) { return b.shift - a.shift; });
     return { ir: irPeaks, hnmr: hnmrPeaks, cnmr: cnmrPeaks };
@@ -2926,6 +3097,59 @@ function exportStructurePng(transparentArg) {
     const tbody = document.getElementById("specTableBody");
     if (!canvas || !thead || !tbody) return;
 
+    // Lazily inject compact NMR controls right above the spectrum canvas wrapper
+    let nmrCtrlBar = document.getElementById("photonNmrCtrlBar");
+    if (!nmrCtrlBar && canvas.parentElement && canvas.parentElement.parentElement) {
+      nmrCtrlBar = document.createElement("div");
+      nmrCtrlBar.id = "photonNmrCtrlBar";
+      nmrCtrlBar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:0.7rem;margin-bottom:6px;color:var(--text-secondary);";
+      nmrCtrlBar.innerHTML =
+        '<select id="nmrFreqSel" style="font-size:0.7rem;padding:2px 5px;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;background:var(--bg-surface,transparent);color:var(--text-primary);">' +
+          '<option value="300">300 MHz</option><option value="400" selected>400 MHz</option><option value="500">500 MHz</option><option value="600">600 MHz</option>' +
+        "</select>" +
+        '<select id="nmrSolvSel" style="font-size:0.7rem;padding:2px 5px;border:1px solid var(--border-subtle,rgba(148,163,184,0.35));border-radius:4px;background:var(--bg-surface,transparent);color:var(--text-primary);">' +
+          '<option value="none">No Solvent / TMS</option>' +
+          '<option value="cdcl3">CDCl₃ + TMS</option>' +
+          '<option value="dmso">DMSO-d₆ + TMS</option>' +
+          '<option value="d2o">D₂O</option>' +
+          '<option value="cd3od">CD₃OD + TMS</option>' +
+        "</select>" +
+        '<label id="nmrIntWrap" style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;">' +
+          '<input type="checkbox" id="nmrIntChk" checked> Integrals' +
+        "</label>" +
+        '<label id="nmrDeptWrap" style="display:none;align-items:center;gap:3px;cursor:pointer;">' +
+          '<input type="checkbox" id="nmrDeptChk"> DEPT-135' +
+        "</label>";
+      canvas.parentElement.parentElement.insertBefore(nmrCtrlBar, canvas.parentElement);
+
+      document.getElementById("nmrFreqSel").addEventListener("change", function(e) {
+        molState.nmrFreqMHz = parseInt(e.target.value, 10) || 400;
+        renderSpectroscopyPanel();
+      });
+      document.getElementById("nmrSolvSel").addEventListener("change", function(e) {
+        molState.nmrSolvent = e.target.value;
+        renderSpectroscopyPanel();
+      });
+      document.getElementById("nmrIntChk").addEventListener("change", function(e) {
+        molState.hnmrShowIntegral = e.target.checked;
+        renderSpectroscopyPanel();
+      });
+      document.getElementById("nmrDeptChk").addEventListener("change", function(e) {
+        molState.cnmrDept135 = e.target.checked;
+        renderSpectroscopyPanel();
+      });
+    }
+    if (nmrCtrlBar) {
+      const showNmrBar = molState.specType === "hnmr" || molState.specType === "cnmr";
+      nmrCtrlBar.style.display = showNmrBar ? "flex" : "none";
+      const freqSel = document.getElementById("nmrFreqSel");
+      const intWrap = document.getElementById("nmrIntWrap");
+      const deptWrap = document.getElementById("nmrDeptWrap");
+      if (freqSel) freqSel.style.display = molState.specType === "hnmr" ? "inline-block" : "none";
+      if (intWrap) intWrap.style.display = molState.specType === "hnmr" ? "inline-flex" : "none";
+      if (deptWrap) deptWrap.style.display = molState.specType === "cnmr" ? "inline-flex" : "none";
+    }
+
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.parentElement.getBoundingClientRect();
     const W = rect.width > 0 ? rect.width : (canvas.clientWidth || 330);
@@ -2992,27 +3216,50 @@ function exportStructurePng(transparentArg) {
       if (!spec.hnmr.length) tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No protons detected.</td></tr>';
       else tbody.innerHTML = spec.hnmr.map(function(p) {
         const act = molState.specHighlightVal === p.shift ? ' style="background:rgba(245,158,11,0.16);"' : "";
-        return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.shift.toFixed(2) + "</strong></td><td class='mono'>" + p.integration + "H (" + p.mult + ")</td><td>" + p.assign + "</td></tr>";
+        const srcTag = p.source === "HOSE" ? ' <span class="fg-badge" style="font-size:0.58rem;padding:0 4px;">HOSE</span>' : "";
+        return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.shift.toFixed(2) + "</strong></td><td class='mono'>" + p.integration + "H (" + p.mult + ")</td><td>" + p.assign + srcTag + "</td></tr>";
       }).join("");
 
+      const freqMHz = molState.nmrFreqMHz || 400;
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
       for (let ppm = 12; ppm >= 0; ppm -= 2) {
         const x = padL + ((13 - ppm) / 13) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(String(ppm), x - 5, padT + plotH + 14);
       }
-      ctx.fillText("¹H", 8, padT + 8);
+      ctx.fillText("¹H (" + freqMHz + ")", 4, padT + 8);
+
+      // Optional solvent residual & TMS reference markers
+      const SOLV_H = {
+        cdcl3: [{ ppm: 7.26, lbl: "CDCl₃" }, { ppm: 0.0, lbl: "TMS" }],
+        dmso:  [{ ppm: 3.33, lbl: "H₂O" }, { ppm: 2.50, lbl: "DMSO" }, { ppm: 0.0, lbl: "TMS" }],
+        d2o:   [{ ppm: 4.79, lbl: "HOD" }],
+        cd3od: [{ ppm: 4.87, lbl: "H₂O" }, { ppm: 3.31, lbl: "CD₃OD" }, { ppm: 0.0, lbl: "TMS" }]
+      };
+      (SOLV_H[molState.nmrSolvent] || []).forEach(function(ref) {
+        const rx = padL + ((13 - ref.ppm) / 13) * plotW;
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = ptState.darkMode ? "rgba(148,163,184,0.55)" : "rgba(71,85,105,0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(rx, padT + plotH); ctx.lineTo(rx, padT + 14); ctx.stroke();
+        ctx.fillStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
+        ctx.font = "600 8px Inter, sans-serif";
+        ctx.fillText(ref.lbl, Math.min(padL + plotW - 24, Math.max(padL, rx - 10)), padT + 11);
+        ctx.restore();
+      });
 
       const subLines = [];
       function pascalRow(n) { const r = [1]; for (let k = 1; k <= n; k++) r.push(r[k - 1] * (n - k + 1) / k); return r; }
+      const sharpW = 0.0085 * (400 / freqMHz);
       spec.hnmr.forEach(function(p) {
         const n = Math.min(7, p.nSplit || 0), coeffs = pascalRow(n), sumC = coeffs.reduce(function(s, v) { return s + v; }, 0);
-        const jPpm = (p.jHz || 7.0) / 400.0; // Realistic spacing at 400 MHz (7 Hz = 0.0175 ppm)
+        const jPpm = (p.jHz || 7.0) / freqMHz;
         coeffs.forEach(function(c, idx) {
-          subLines.push({ ppm: p.shift + (idx - n / 2) * jPpm, amp: p.integration * (c / sumC), w: p.broad ? 0.055 : 0.0085 });
+          subLines.push({ ppm: p.shift + (idx - n / 2) * jPpm, amp: p.integration * (c / sumC), w: p.broad ? 0.055 : sharpW });
         });
       });
-      
+
       const rawVals = [];
       let maxVal = 0.1;
       for (let px = 0; px <= plotW; px++) {
@@ -3022,7 +3269,33 @@ function exportStructurePng(transparentArg) {
         rawVals.push(yVal);
         if (yVal > maxVal) maxVal = yVal;
       }
-      ctx.strokeStyle = ptState.darkMode ? "#38bdf8" : "#1d4ed8"; ctx.lineWidth = 1.9; ctx.beginPath();
+
+      // Optional cumulative integration staircase (left -> right: 13 ppm -> 0 ppm)
+      if (molState.hnmrShowIntegral && rawVals.length > 0 && spec.hnmr.length > 0) {
+        const cum = [];
+        let acc = 0;
+        for (let px = 0; px < rawVals.length; px++) { acc += rawVals[px]; cum.push(acc); }
+        const totalArea = acc || 1;
+        ctx.save();
+        ctx.strokeStyle = ptState.darkMode ? "rgba(52,211,153,0.7)" : "rgba(22,163,74,0.65)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        cum.forEach(function(v, px) {
+          const y = padT + plotH - (v / totalArea) * (plotH * 0.72) - 4;
+          if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = ptState.darkMode ? "#6ee7b7" : "#15803d";
+        ctx.font = "700 8px Inter, sans-serif";
+        spec.hnmr.forEach(function(p) {
+          const pxIdx = Math.max(0, Math.min(cum.length - 1, Math.round(((13 - p.shift) / 13) * plotW)));
+          const iy = padT + plotH - (cum[pxIdx] / totalArea) * (plotH * 0.72) - 10;
+          ctx.fillText(p.integration + "H", Math.max(padL + 2, padL + pxIdx - 6), Math.max(padT + 14, iy));
+        });
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = ptState.darkMode ? "#38bdf8" : "#1d4ed8"; ctx.lineWidth = 1.8; ctx.beginPath();
       rawVals.forEach(function(v, px) {
         const y = padT + plotH - (v / maxVal) * (plotH * 0.88);
         if (px === 0) ctx.moveTo(padL + px, y); else ctx.lineTo(padL + px, y);
@@ -3035,9 +3308,13 @@ function exportStructurePng(transparentArg) {
       thead.innerHTML = "<tr><th>δ (ppm)</th><th>DEPT</th><th>Assignment</th></tr>";
       if (!spec.cnmr.length) tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No carbons detected.</td></tr>';
       else tbody.innerHTML = spec.cnmr.map(function(p) {
-        const act = molState.specHighlightVal === p.shift ? ' style="background:rgba(245,158,11,0.16);"' : "";
+        const isSuppressed = molState.cnmrDept135 && p.dept === "Cq";
+        const act = molState.specHighlightVal === p.shift
+          ? ' style="background:rgba(245,158,11,0.16);' + (isSuppressed ? "opacity:0.45;" : "") + '"'
+          : (isSuppressed ? ' style="opacity:0.45;"' : "");
         const deptHtml = p.dept === "Cq" ? "C<sub>q</sub>" : p.dept;
-        return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + deptHtml + " (" + p.count + "C)</td><td>" + p.assign + "</td></tr>";
+        const srcTag = p.source === "HOSE" ? ' <span class="fg-badge" style="font-size:0.58rem;padding:0 4px;">HOSE</span>' : "";
+        return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + deptHtml + " (" + p.count + "C)</td><td>" + p.assign + srcTag + "</td></tr>";
       }).join("");
 
       ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
@@ -3046,15 +3323,47 @@ function exportStructurePng(transparentArg) {
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
         ctx.fillText(String(ppm), x - 8, padT + plotH + 14);
       });
-      ctx.fillText("¹³C", 6, padT + 8);
+      ctx.fillText(molState.cnmrDept135 ? "D135" : "¹³C", 3, padT + 8);
+
+      // Optional 13C solvent multiplet markers (ignored in DEPT-135 since deuterated = no H)
+      const SOLV_C = {
+        cdcl3: { ppm: 77.16, lbl: "CDCl₃ (t)", n: 3 },
+        dmso:  { ppm: 39.52, lbl: "DMSO (sept)", n: 7 },
+        cd3od: { ppm: 49.00, lbl: "CD₃OD (sept)", n: 7 }
+      };
+      const baseLineY = molState.cnmrDept135 ? (padT + plotH * 0.52) : (padT + plotH);
+      const maxBarH = molState.cnmrDept135 ? (plotH * 0.42) : (plotH * 0.85);
+
+      if (!molState.cnmrDept135 && SOLV_C[molState.nmrSolvent]) {
+        const sv = SOLV_C[molState.nmrSolvent];
+        ctx.save();
+        ctx.strokeStyle = ptState.darkMode ? "rgba(148,163,184,0.55)" : "rgba(100,116,139,0.55)";
+        ctx.lineWidth = 1.4;
+        for (let k = 0; k < sv.n; k++) {
+          const sx = padL + ((220 - (sv.ppm + (k - (sv.n - 1) / 2) * 0.35)) / 220) * plotW;
+          ctx.beginPath(); ctx.moveTo(sx, baseLineY); ctx.lineTo(sx, baseLineY - maxBarH * 0.25); ctx.stroke();
+        }
+        const cxS = padL + ((220 - sv.ppm) / 220) * plotW;
+        ctx.fillStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
+        ctx.font = "600 8px Inter, sans-serif";
+        ctx.fillText(sv.lbl, Math.max(padL, cxS - 18), baseLineY - maxBarH * 0.28 - 2);
+        ctx.restore();
+      }
+
       const maxCnt = Math.max(1, Math.max.apply(null, spec.cnmr.map(function(p) { return p.count; })));
       ctx.strokeStyle = ptState.darkMode ? "#4ade80" : "#1b5e20"; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, baseLineY); ctx.lineTo(padL + plotW, baseLineY); ctx.stroke();
+
       spec.cnmr.forEach(function(p) {
-        const relaxFactor = p.dept === "Cq" ? 0.45 : 1.0; // Quaternary / C=O lack NOE and relax slowly
+        if (molState.cnmrDept135 && p.dept === "Cq") return;
+        const relaxFactor = (!molState.cnmrDept135 && p.dept === "Cq") ? 0.45 : 1.0;
+        const dir = (molState.cnmrDept135 && p.dept === "CH2") ? 1 : -1; // UP for CH3/CH, DOWN for CH2
         const x = padL + ((220 - p.shift) / 220) * plotW;
-        const barH = (p.count / maxCnt) * relaxFactor * (plotH * 0.85);
-        ctx.beginPath(); ctx.moveTo(x, padT + plotH); ctx.lineTo(x, padT + plotH - barH); ctx.stroke();
+        const barH = (p.count / maxCnt) * relaxFactor * maxBarH;
+        ctx.strokeStyle = (molState.cnmrDept135 && p.dept === "CH2")
+          ? (ptState.darkMode ? "#f87171" : "#b91c1c")
+          : (ptState.darkMode ? "#4ade80" : "#1b5e20");
+        ctx.beginPath(); ctx.moveTo(x, baseLineY); ctx.lineTo(x, baseLineY + dir * barH); ctx.stroke();
       });
       if (molState.specHighlightVal !== null && spec.cnmr.some(function(p) { return p.shift === molState.specHighlightVal; })) {
         drawHighlightMarker(padL + ((220 - molState.specHighlightVal) / 220) * plotW, molState.specHighlightVal.toFixed(1) + " ppm");
