@@ -14,7 +14,7 @@
       if (!btn || !menu) return;
       if (window.matchMedia("(max-width: 640px)").matches) {
         const rect = btn.getBoundingClientRect();
-        const menuW = Math.min(window.innerWidth - 24, Math.max(282, menu.offsetWidth || 282));
+        const menuW = Math.min(window.innerWidth - 24, menu.offsetWidth || 240);
         const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12));
         menu.style.position = "fixed";
         menu.style.top = Math.round(rect.bottom + 6) + "px";
@@ -1485,10 +1485,8 @@
       });
     }
 
-    onEl("vlabModeToggleGroup", "click", function(e) {
-      const btn = e.target.closest("[data-vlab-mode]");
-      if (!btn) return;
-      vlabState.mode = btn.dataset.vlabMode;
+    onEl("vlabModeToggleBtn", "click", function() {
+      vlabState.mode = vlabState.mode === "viz" ? "graph" : "viz";
       vlabState.hoverPt = null;
       resetVLabViewport();
       syncVlabToolbarMode();
