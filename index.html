@@ -5265,7 +5265,7 @@
   <!-- ==================== 5. VIRTUAL LABS ==================== -->
   <section id="view-labs" class="view-section">
     <div class="container">
-      <div class="subtab-bar" id="vlabTabs">
+      <div class="subtab-bar scroll-fade-x" id="vlabTabs">
         <div class="subtab-dropdown-wrap" id="vlabHubWrap-basics">
           <button type="button" class="subtab-btn active" id="vlabHubBtn-basics" data-vlab-hub="basics" aria-haspopup="true" aria-expanded="false">
             <span id="vlabHubLabel-basics">Basics: Glassware &amp; Equipment</span> ▾
@@ -5482,6 +5482,7 @@
             </div>
           </div>
           <div id="basicsMasteryStrip" class="basics-badge-strip"></div>
+          <div id="vlabMobilePromptSlot" class="vlab-mobile-prompt-slot"></div>
           <div class="lab-visual-row">
             <div class="lab-canvas-box">
               <canvas id="labCanvas" style="display:none;"></canvas>
@@ -5509,6 +5510,7 @@
               <div class="mono" id="buretteFlaskPh" style="font-size:0.78rem;font-weight:700;text-align:center;white-space:nowrap;">pH 4.76</div>
             </div>
           </div>
+          <div id="vlabMobileReadoutBar" class="vlab-mobile-readout-bar" aria-live="polite"></div>
           <div class="concept-card" id="labConceptBox">
             <h4 id="labConceptTitle">Acid-Base Equivalence &amp; Half-Equivalence</h4>
             <p id="labConceptText">
@@ -5532,6 +5534,7 @@
             </div>
 
             <div id="basicsLiveControls">
+              <span id="basicsPromptHome" style="display:none;" aria-hidden="true"></span>
               <div id="basicsPromptText" class="basics-prompt"></div>
               <div id="basicsGlasswareControls">
 
