@@ -36,6 +36,8 @@
     balTareOffset: 0,
     balSampleMass: 0,
     balDoorClosed: false,
+    balSettling: false,
+    balSettleTimer: null,
     pipSelected: "p200",
     pipDialVal: 100,
     pipOrder: [],
@@ -356,8 +358,8 @@
       : '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↓</text>';
     const readCard =
       '<g opacity="0.96">' +
-        '<rect x="' + (tubeL - 10) + '" y="' + (menY - 26).toFixed(1) + '" width="' + (tubeW + 20) + '" height="56" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>' +
-        '<rect x="' + (tubeL - 8) + '" y="' + (menY + 4).toFixed(1) + '" width="' + (tubeW + 16) + '" height="16" fill="#0f172a" opacity="0.88"/>' +
+        '<rect x="' + (tubeL - 10) + '" y="' + (menY - 26).toFixed(1) + '" width="' + (tubeW + 20) + '" height="56" rx="4" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="' + (dark ? "#64748b" : "#94a3b8") + '" stroke-width="1.2"/>' +
+        '<rect x="' + (tubeL - 8) + '" y="' + (menY + 4).toFixed(1) + '" width="' + (tubeW + 16) + '" height="16" fill="' + (dark ? "#020617" : "#0f172a") + '" opacity="0.88"/>' +
       "</g>";
     const levelRail =
       '<line x1="352" y1="' + (menY - 66).toFixed(1) + '" x2="352" y2="' + (menY + 66).toFixed(1) + '" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.55"/>' +
@@ -412,8 +414,8 @@
     const W = 440, H = 290, neckL = 170, neckR = 230, midX = 200, lineY = 128;
     const neckCard =
       '<g opacity="0.95">' +
-        '<rect x="' + (neckL - 8) + '" y="' + (lineY - 24) + '" width="' + (neckR - neckL + 16) + '" height="48" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>' +
-        '<rect x="' + (neckL - 6) + '" y="' + (lineY + 4) + '" width="' + (neckR - neckL + 12) + '" height="14" fill="#0f172a" opacity="0.86"/>' +
+        '<rect x="' + (neckL - 8) + '" y="' + (lineY - 24) + '" width="' + (neckR - neckL + 16) + '" height="48" rx="4" fill="' + (dark ? "#1e293b" : "#f8fafc") + '" stroke="' + (dark ? "#64748b" : "#94a3b8") + '" stroke-width="1.2"/>' +
+        '<rect x="' + (neckL - 6) + '" y="' + (lineY + 4) + '" width="' + (neckR - neckL + 12) + '" height="14" fill="' + (dark ? "#020617" : "#0f172a") + '" opacity="0.86"/>' +
       "</g>";
     const levelRail =
       '<line x1="342" y1="' + (lineY - 62) + '" x2="342" y2="' + (lineY + 62) + '" stroke="' + muted + '" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.55"/>' +
@@ -479,8 +481,23 @@
       const ePath = document.getElementById("bFlaskEyePath");
       const ePup = document.getElementById("bFlaskEyePupil");
       const eTxt = document.getElementById("bFlaskEyeText");
-      if (body) body.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1) + " L280,280 L120,280 Z");
-      if (edge) edge.setAttribute("d", "M168," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + 5).toFixed(1) + " 232," + menRimY.toFixed(1));
+      const isTransfer = task.type === "transfer_pip_fill";
+      let halfW = isTransfer ? 20 : 29;
+      if (isTransfer) {
+        if (menBottomY > 162 && menBottomY < 248) {
+          const t = (menBottomY - 162) / 86;
+          halfW = 20 + Math.sin(t * Math.PI) * 25;
+        } else if (menBottomY >= 248) {
+          halfW = Math.max(10, 20 - ((menBottomY - 248) / 28) * 10);
+        }
+      } else if (menBottomY > 185) {
+        const t = Math.min(1, (menBottomY - 185) / 77);
+        halfW = 29 + Math.pow(t, 0.85) * 47;
+      }
+      const xL = midX - halfW, xR = midX + halfW;
+      const menSag = Math.max(3.5, Math.min(5.5, 5.2 - (halfW - 20) * 0.03));
+      if (body) body.setAttribute("d", "M" + xL.toFixed(1) + "," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + menSag).toFixed(1) + " " + xR.toFixed(1) + "," + menRimY.toFixed(1) + " L280,280 L120,280 Z");
+      if (edge) edge.setAttribute("d", "M" + xL.toFixed(1) + "," + menRimY.toFixed(1) + " Q" + midX + "," + (menBottomY + menSag).toFixed(1) + " " + xR.toFixed(1) + "," + menRimY.toFixed(1));
       if (sLine) { sLine.setAttribute("y1", eyeY.toFixed(1)); sLine.setAttribute("y2", projY.toFixed(1)); sLine.setAttribute("stroke", sightCol); }
       if (sDot) { sDot.setAttribute("cy", projY.toFixed(1)); sDot.setAttribute("fill", sightCol); }
       if (eGrp) eGrp.setAttribute("transform", "translate(" + eyeX + "," + eyeY.toFixed(1) + ")");
@@ -613,7 +630,7 @@
       '<rect x="18" y="20" width="160" height="24" rx="4" fill="' + (dark ? "#1e293b" : "#94a3b8") + '"/>' +
       // Digital face-velocity monitor
       '<rect x="122" y="25" width="48" height="14" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="0.8"/>' +
-      '<text x="146" y="34.5" text-anchor="middle" font-size="6.8" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (sashLow ? "#4ade80" : "#fbbf24") + '">' + (sashLow ? "100 fpm" : "LOW AIR") + "</text>" +
+      '<text x="146" y="34.5" text-anchor="middle" font-size="6.4" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (sashLow ? "#4ade80" : "#fbbf24") + '">' + (sashLow ? "SASH OK" : "SASH HIGH") + "</text>" +
       '<circle cx="112" cy="32" r="3" fill="' + (sashLow ? "#22c55e" : "#f59e0b") + '"/>' +
       '<text x="28" y="34.5" font-size="6.6" font-weight="800" letter-spacing="0.4" fill="#f8fafc" opacity="0.88">FUME HOOD</text>' +
       // Recessed interior chamber with baffle back panel
@@ -964,8 +981,25 @@
 
   function buildSdsReaderHtml(task) {
     const chem = BASICS_SDS_RECORDS.find(function(c) { return c.id === task.chemId; }) || BASICS_SDS_RECORDS[0];
-    let html = '<div class="basics-sds-header"><div><strong>SDS (formerly MSDS): ' + escapeHtml(chem.name) + '</strong></div><span class="mono" style="font-size:0.7rem;opacity:0.8;">CAS ' + escapeHtml(chem.cas) + " • " + escapeHtml(chem.formula) + "</span></div>";
-    html += '<div class="basics-sds-list">';
+    const picked = basicsState.sdsSelectedPics || [];
+    const labelSlots = picked.length
+      ? picked.map(function(pk) { return renderGhsDiamondSvg(pk); }).join("")
+      : '<span style="font-size:0.62rem;color:#64748b;align-self:center;text-align:center;">Select GHS diamonds →</span>';
+    const bottleLabel =
+      '<div class="basics-bottle-label" aria-label="Reagent bottle GHS label preview">' +
+        '<div style="font-size:0.56rem;font-weight:800;letter-spacing:0.06em;color:#7b1113;text-transform:uppercase;">Reagent Bottle Label</div>' +
+        '<div class="basics-bottle-label-title">' + escapeHtml(chem.name) + "</div>" +
+        '<div class="basics-bottle-label-meta">' + escapeHtml(chem.formula) + " • CAS " + escapeHtml(chem.cas) + "</div>" +
+        '<div class="basics-bottle-label-slots">' + labelSlots + "</div>" +
+        '<div style="font-size:0.58rem;color:#475569;text-align:center;">Check <strong>Sec. 2</strong> to verify pictograms</div>' +
+      "</div>";
+
+    let docHtml = '<div class="basics-sds-doc">' +
+      '<div class="basics-sds-doc-banner">' +
+        '<strong>Safety Data Sheet</strong>' +
+        '<span class="mono" style="font-size:0.64rem;color:var(--text-muted);">GHS Rev. 9 • ' + escapeHtml(chem.cas) + "</span>" +
+      "</div>" +
+      '<div class="basics-sds-list">';
     chem.sections.forEach(function(sec) {
       const open = Boolean(basicsState.sdsOpenSecs[sec.num]);
       let bodyHtml = escapeHtml(sec.body);
@@ -974,7 +1008,7 @@
           return '<div class="basics-sds-pic-item">' + renderGhsDiamondSvg(pk) + "<span>" + escapeHtml(GHS_PICTOGRAMS[pk].label) + "</span></div>";
         }).join("") + "</div>";
       }
-      html += '<div class="basics-sds-sec' + (open ? " open" : "") + '">' +
+      docHtml += '<div class="basics-sds-sec' + (open ? " open" : "") + '">' +
         '<button type="button" class="basics-sds-head" data-sds-sec="' + sec.num + '" aria-expanded="' + String(open) + '">' +
           '<span><strong class="mono">Sec. ' + sec.num + "</strong> — " + escapeHtml(sec.title) + "</span>" +
           "<span>" + bIcon(open ? "chevronDown" : "chevronRight") + "</span>" +
@@ -982,8 +1016,8 @@
         (open ? ('<div class="basics-sds-body">' + bodyHtml + "</div>") : "") +
       "</div>";
     });
-    html += "</div>";
-    return html;
+    docHtml += "</div></div>";
+    return '<div class="basics-sds-layout">' + bottleLabel + docHtml + "</div>";
   }
 
   /* ================= EQUIPMENT (BALANCE, PIPETTE, pH, CUVETTE, BUNSEN) ================= */
@@ -992,8 +1026,12 @@
       clearInterval(basicsState.balTimer);
       basicsState.balTimer = null;
     }
+    if (basicsState.balSettleTimer) {
+      clearTimeout(basicsState.balSettleTimer);
+      basicsState.balSettleTimer = null;
+    }
+    basicsState.balSettling = false;
   }
-
   function getBalanceNetMass() {
     const gross = (basicsState.balHasBoat ? basicsState.balBoatMass : 0) + basicsState.balSampleMass;
     return +(gross - (basicsState.balTareOffset || 0)).toFixed(4);
@@ -1117,11 +1155,16 @@
     const fg = dark ? "#e2e8f0" : "#1e293b", glassStroke = dark ? "#94a3b8" : "#64748b";
     const netMass = getBalanceNetMass();
     const displayStr = (Math.abs(netMass) < 0.00005 ? "0.0000" : netMass.toFixed(4)) + " g";
-    const stable = basicsState.balDoorClosed;
-    const doorFill = stable ? "rgba(56, 189, 248, 0.16)" : "rgba(56, 189, 248, 0.10)";
-    const doorStroke = stable ? "#0284c7" : "#d97706";
-    const leftDoorX = stable ? 129 : 84;
-    const rightDoorX = stable ? 221 : 266;
+    const doorClosed = basicsState.balDoorClosed;
+    const settling = doorClosed && basicsState.balSettling;
+    const stable = doorClosed && !settling;
+    const statusDotCol = stable ? "#22c55e" : "#f59e0b";
+    const statusTxtCol = stable ? "#4ade80" : "#fbbf24";
+    const statusLcdTxt = stable ? "STABLE" : (settling ? "SETTLING..." : "DRIFTING");
+    const doorFill = doorClosed ? "rgba(56, 189, 248, 0.16)" : "rgba(56, 189, 248, 0.10)";
+    const doorStroke = doorClosed ? "#0284c7" : "#d97706";
+    const leftDoorX = doorClosed ? 129 : 84;
+    const rightDoorX = doorClosed ? 221 : 266;
     const doorW = 90;
     const slidingDoors =
       '<g opacity="0.96">' +
@@ -1150,15 +1193,15 @@
       '<line x1="78" y1="42" x2="362" y2="42" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
       '<line x1="78" y1="173" x2="362" y2="173" stroke="' + glassStroke + '" stroke-width="3" stroke-linecap="round"/>' +
       panRimSvg + boatSvg + sampleSvg + slidingDoors +
-      '<text x="220" y="34" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (stable ? "DRAFT DOORS CLOSED ✓" : "DOORS SLID OPEN — AIR DRIFT ⚠") + "</text>" +
+      '<text x="220" y="34" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + (stable ? "#16a34a" : "#d97706") + '">' + (doorClosed ? (stable ? "DRAFT DOORS CLOSED" : "DOORS CLOSED — SETTLING") : "DOORS SLID OPEN — AIR DRIFT") + "</text>" +
       '<rect x="96" y="185" width="248" height="79" rx="9" fill="' + body + '" stroke="' + fg + '" stroke-width="1.8"/>' +
       '<circle cx="113" cy="218" r="9.5" fill="' + (dark ? "#0f172a" : "#f8fafc") + '" stroke="#64748b" stroke-width="1.4"/>' +
       '<circle cx="113" cy="218" r="4.6" fill="none" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,1.5"/>' +
       '<circle cx="113" cy="218" r="3.2" fill="#22c55e"/>' +
       '<text x="113" y="237" text-anchor="middle" font-size="6.4" font-weight="800" fill="' + fg + '" opacity="0.8">LVL</text>' +
       '<rect x="130" y="198" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
-      '<circle cx="144" cy="210" r="3.6" fill="' + (stable ? "#22c55e" : "#f59e0b") + '"/>' +
-      '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + (stable ? "#4ade80" : "#fbbf24") + '">' + (stable ? "STABLE" : "DRIFTING") + "</text>" +
+      '<circle cx="144" cy="210" r="3.6" fill="' + statusDotCol + '"/>' +
+      '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + statusTxtCol + '">' + statusLcdTxt + "</text>" +
       (basicsState.balTared ? '<text x="298" y="213" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
       '<text id="basicsBalDisplayText" x="298" y="233" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
       '<g class="basics-hit" data-bal-tare="1" tabindex="0" role="button" aria-label="Tare balance" style="cursor:' + (tareReady ? "pointer" : "default") + ';">' +
@@ -1189,7 +1232,9 @@
     const hasAsp = ord.indexOf("aspirate") >= 0;
     const hasDisp = ord.indexOf("dispense1") >= 0 || ord.indexOf("blowout") >= 0;
     const plungerY = last === "blowout" ? 9 : ((last === "stop1_pre" || last === "dispense1") ? 5 : 0);
-    return { plungerY: plungerY, showLiq: hasAsp && !hasDisp };
+    const p = BASICS_PIPETTES[basicsState.pipSelected] || BASICS_PIPETTES.p200;
+    const frac = Math.max(0.12, Math.min(1, (Number(basicsState.pipDialVal) || p.min) / p.max));
+    return { plungerY: plungerY, showLiq: hasAsp && !hasDisp, frac: frac };
   }
 
   function getPipetteRangeWarning(p, val) {
@@ -1238,7 +1283,7 @@
     const dark = Boolean(ptState.darkMode);
     const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
     const bodyFill = dark ? "#334155" : "#e2e8f0";
-    const unitHint = p.id === "p1000" ? "mL" : "µL";
+    const unitHint = p.id === "p1000" ? ("mL (" + Math.round(basicsState.pipDialVal) + " µL)") : "µL";
     const dividerX = p.id === "p20" ? 69 : (p.id === "p1000" ? 54 : -1);
     const ringsSvg = ts.rings.map(function(ry) {
       return '<line x1="56" y1="' + ry + '" x2="72" y2="' + ry + '" stroke="' + fg + '" stroke-width="0.7" opacity="0.35"/>';
@@ -1323,7 +1368,7 @@
       divEl.setAttribute("x2", String(dx));
       divEl.setAttribute("opacity", dx > 0 ? "0.7" : "0");
     }
-    if (unitEl) unitEl.textContent = p.id === "p1000" ? "mL" : "µL";
+    if (unitEl) unitEl.textContent = p.id === "p1000" ? ("mL (" + Math.round(basicsState.pipDialVal) + " µL)") : "µL";
     if (nameEl) nameEl.textContent = p.name;
     if (scaleEl) scaleEl.textContent = p.min + "–" + p.max + " µL";
     if (capEl) { capEl.setAttribute("fill", ts.cap); capEl.setAttribute("stroke", ts.capStroke); }
@@ -1335,7 +1380,13 @@
       }).join("");
     }
     if (liqEl) {
-      liqEl.setAttribute("d", ts.liq);
+      const tipTopY = p.id === "p20" ? 163 : (p.id === "p1000" ? 169 : 165);
+      const tipBotY = p.id === "p20" ? 199 : (p.id === "p1000" ? 248 : 222);
+      const topW = p.id === "p20" ? 4.8 : (p.id === "p1000" ? 9.5 : 6.6);
+      const botW = p.id === "p20" ? 1.2 : (p.id === "p1000" ? 2.8 : 1.8);
+      const liqTopY = tipBotY - (tipBotY - tipTopY) * mot.frac;
+      const hw = topW + (botW - topW) * ((liqTopY - tipTopY) / (tipBotY - tipTopY));
+      liqEl.setAttribute("d", "M" + (64 - hw).toFixed(1) + "," + liqTopY.toFixed(1) + " L" + (64 + hw).toFixed(1) + "," + liqTopY.toFixed(1) + " L" + (64 + botW).toFixed(1) + "," + tipBotY + " L" + (64 - botW).toFixed(1) + "," + tipBotY + " Z");
       liqEl.style.display = mot.showLiq ? "" : "none";
     }
     if (plgEl) plgEl.setAttribute("transform", "translate(0," + mot.plungerY + ")");
@@ -1346,15 +1397,14 @@
     }
   }
 
-  function buildPhCalHtml(task) {
-    const dark = Boolean(ptState.darkMode);
-    const bg = dark ? "#0f172a" : "#ffffff", fg = dark ? "#e2e8f0" : "#1e293b";
-    const ord = basicsState.phOrder || [];
+  const ord = basicsState.phOrder || [];
     const has7 = ord.indexOf("buf7") >= 0;
-    const hasSlope = ord.indexOf("rinse2") >= 0;
-    const lcdVal = hasSlope ? "4.00 pH" : (has7 ? "7.00 pH" : "--.-- pH");
-    const beakerFill = hasSlope ? "rgba(244,114,182,0.52)" : (has7 ? "rgba(250,204,21,0.50)" : "rgba(56,189,248,0.38)");
-    const beakerLbl = hasSlope ? "pH 4" : (has7 ? "pH 7" : "DI");
+    const hasSlope = ord.indexOf("buf4") >= 0;
+    const lastPhStep = ord.length ? ord[ord.length - 1] : "";
+    const isRinsing = lastPhStep === "rinse1" || lastPhStep === "rinse2" || lastPhStep === "blot1";
+    const lcdVal = (hasSlope && !isRinsing) ? "4.00 pH" : ((has7 && !isRinsing) ? "7.00 pH" : "--.-- pH");
+    const beakerFill = (hasSlope && lastPhStep === "buf4") ? "rgba(244,114,182,0.52)" : ((has7 && lastPhStep === "buf7") ? "rgba(250,204,21,0.50)" : "rgba(56,189,248,0.38)");
+    const beakerLbl = (hasSlope && lastPhStep === "buf4") ? "pH 4" : ((has7 && lastPhStep === "buf7") ? "pH 7" : "DI");
     const meterSvg =
       '<svg viewBox="0 0 156 218" style="width:100%;max-height:220px;background:' + bg + ';border:1px solid var(--border-color);border-radius:8px;" role="img" aria-label="Benchtop pH meter and glass electrode">' +
         // Meter console + LCD
@@ -1591,7 +1641,8 @@
         });
       } else if (t.type === "waste_sort") {
         stage.querySelectorAll("[data-waste-item]").forEach(function(btn) {
-          btn.addEventListener("click", function() {
+          btn.addEventListener("click", function(e) {
+            e.stopPropagation();
             if (basicsState.graded) return;
             const id = btn.dataset.wasteItem;
             basicsState.wasteSelectedId = basicsState.wasteSelectedId === id ? null : id;
