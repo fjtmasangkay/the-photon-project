@@ -27,7 +27,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Soil pH</div><div class="res-metric-val">' + soilPH.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Lime Req. (pH ' + targetPH.toFixed(1) + ')</div><div class="res-metric-val">' + reqLime.toFixed(2) + " t/ha</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Lime Req.</div><div class="res-metric-val">' + reqLime.toFixed(2) + " t/ha</div></div>" +
       "</div>";
 
     setLabDynamicEq(
@@ -426,8 +426,8 @@
             '<span class="res-metric-label" style="margin:0;">Stream Health</span>' + statusBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Critical Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + " mg/L</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub> &amp; Eff. BOD</div><div class="res-metric-val">' + d.doSat.toFixed(2) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Min. DO</div><div class="res-metric-val">' + d.minDo.toFixed(2) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">DO<sub>sat</sub></div><div class="res-metric-val">' + d.doSat.toFixed(2) + " mg/L</div></div>" +
           "</div>";
 
         setLabDynamicEq(
@@ -578,8 +578,8 @@
             '<span class="res-metric-label" style="margin:0;">Treatment Target (' + ion + "²⁺)</span>" + mBadge +
           "</div>" +
           '<div class="res-grid">' +
-            '<div class="res-metric"><div class="res-metric-label">Post-Precip. / Final</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</div></div>" +
-            '<div class="res-metric"><div class="res-metric-label">MCL / Carbon q<sub>e</sub></div><div class="res-metric-val">' + meta.mcl + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Final Conc.</div><div class="res-metric-val">' + (ce < 0.01 ? formatLabNumberHtml(ce, 2) : ce.toFixed(3)) + " mg/L</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">Target MCL</div><div class="res-metric-val">' + meta.mcl + " mg/L</div></div>" +
           "</div>";
 
         setLabDynamicEq(
@@ -752,8 +752,8 @@
           '<span class="res-metric-label" style="margin:0;">Watershed Status</span>' + arBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Buffered Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Granite Baseline</div><div class="res-metric-val">' + unbufPh.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Lake pH</div><div class="res-metric-val">' + curPh.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Unbuffered pH</div><div class="res-metric-val">' + unbufPh.toFixed(2) + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
@@ -881,8 +881,8 @@
           '<span class="res-metric-label" style="margin:0;">Calcifier Health</span>' + omegaBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Surface Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + "</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω<sub>arag</sub></div><div class="res-metric-val">' + st.omega.toFixed(2) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Ocean pH</div><div class="res-metric-val">' + st.ph.toFixed(3) + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Aragonite Ω</div><div class="res-metric-val">' + st.omega.toFixed(2) + "</div></div>" +
         "</div>";
 
       setLabDynamicEq(
@@ -1070,8 +1070,8 @@
           '<span class="res-metric-label" style="margin:0;">Contaminant Fate (' + metal + ")</span>" + riskBadge +
         "</div>" +
         '<div class="res-grid">' +
-          '<div class="res-metric"><div class="res-metric-label">Mobile / Leachable</div><div class="res-metric-val">' + mobPct.toFixed(1) + "%</div></div>" +
-          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr Phyto.</div><div class="res-metric-val">' + remPhyto.toFixed(1) + "% left</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">Mobile %</div><div class="res-metric-val">' + mobPct.toFixed(1) + "%</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">After ' + yrs + ' yr</div><div class="res-metric-val">' + remPhyto.toFixed(1) + "% left</div></div>" +
         "</div>";
 
       const soilEq = (metal === "Cr" || metal === "As")
@@ -1219,8 +1219,8 @@
         '<span class="res-metric-label" style="margin:0;">Air Quality (' + sm.regime + ")</span>" + o3Badge +
       "</div>" +
       '<div class="res-grid">' +
-        '<div class="res-metric"><div class="res-metric-label">Peak Afternoon O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + " ppb</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub> Ratio</div><div class="res-metric-val">' + sm.ratio.toFixed(1) + "</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Peak O<sub>3</sub></div><div class="res-metric-val">' + sm.peakO3.toFixed(0) + " ppb</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">VOC / NO<sub>x</sub></div><div class="res-metric-val">' + sm.ratio.toFixed(1) + "</div></div>" +
       "</div>";
 
     setLabDynamicEq(
