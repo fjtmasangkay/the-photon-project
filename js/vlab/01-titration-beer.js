@@ -255,7 +255,7 @@
       stageLabel = "Initial Analyte";
     } else if (vb < vEq) {
       if (acidType !== "strong" && Math.abs(vb - vEq / 2) <= Math.max(0.4, vEq * 0.05)) {
-        stageLabel = "Half-Equivalence (pH ≈ pKₐ)";
+        stageLabel = "Half-Equivalence";
         stageCls = "ok";
       } else if (acidType !== "strong") {
         stageLabel = "Buffer Region";
@@ -271,7 +271,7 @@
       "</div>" +
       '<div class="res-grid">' +
         '<div class="res-metric"><div class="res-metric-label">Current pH</div><div class="res-metric-val">' + curPH.toFixed(2) + "</div></div>" +
-        '<div class="res-metric"><div class="res-metric-label">Equivalence Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
+        '<div class="res-metric"><div class="res-metric-label">Equiv. Vol.</div><div class="res-metric-val">' + vEq.toFixed(1) + " mL</div></div>" +
       "</div>"
     );
 
