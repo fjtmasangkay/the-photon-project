@@ -731,6 +731,7 @@
         const yMcl = toY(meta.mcl);
         ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
         ctx.fillRect(padL, yMcl, plotW, padT + plotH - yMcl);
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
 
         ctx.textAlign = "right";
         for (let lv = minLog; lv <= maxLog; lv += 2) {
@@ -1044,6 +1045,7 @@
       ctx.fillRect(padL, y3, plotW, y1 - y3);
       ctx.fillStyle = "rgba(220, 38, 38, 0.09)";
       ctx.fillRect(padL, y1, plotW, padT + plotH - y1);
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
 
       ctx.textAlign = "right";
       for (let om = 0; om <= 6; om += 1) {
@@ -1362,6 +1364,7 @@
             ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
             ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
           }
+          ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
 
           ctx.textAlign = "right";
           for (let p = 0; p <= 100; p += 25) {
@@ -1451,6 +1454,7 @@
           ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
           ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
         }
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
 
         ctx.textAlign = "right";
         for (let p = 0; p <= 100; p += 25) {
@@ -1473,6 +1477,13 @@
         ctx.strokeStyle = "#16a34a";
         ctx.beginPath(); ctx.moveTo(xPnec, padT); ctx.lineTo(xPnec, padT + plotH); ctx.stroke();
         ctx.restore();
+        if (xPnec > padL + 46) {
+          ctx.save();
+          ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
+          ctx.font = "700 9.5px Inter, sans-serif";
+          ctx.fillText("Safe (RQ < 1)", padL + 6, padT + 14);
+          ctx.restore();
+        }
 
         drawLabGhostCurve(ctx, toX, toY);
         if (ec.tu2 > 0.01) {
@@ -1645,6 +1656,7 @@
       ctx.fillStyle = ec.tmf >= 1.05 ? "rgba(220, 38, 38, 0.06)" : "rgba(22, 163, 74, 0.06)";
       if (ec.tmf >= 1.05) ctx.fillRect(padL, padT, plotW, yTl1 - padT);
       else ctx.fillRect(padL, yTl1, plotW, padT + plotH - yTl1);
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
 
       ctx.textAlign = "right";
       for (let lv = Math.ceil(minY); lv <= Math.floor(maxY); lv += 2) {
