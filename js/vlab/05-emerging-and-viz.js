@@ -321,7 +321,7 @@ const emSimState = {
         if (p.x < 0.08) { p.x = 0.08; p.vx = Math.abs(p.vx); }
         if (p.x > 0.92) { p.x = 0.92; p.vx = -Math.abs(p.vx); }
         if (p.y < 0.14) { p.y = 0.14; p.vy = Math.abs(p.vy); }
-        if (p.y > 0.86) { p.y = 0.86; p.vy = -Math.abs(p.vy); }
+        if (p.y > 0.74) { p.y = 0.74; p.vy = -Math.abs(p.vy); }
       });
 
       emSimState.cbTargets.forEach(function(t) {
@@ -330,7 +330,7 @@ const emSimState = {
         if (t.x < 0.10) { t.x = 0.10; t.vx = Math.abs(t.vx); }
         if (t.x > 0.90) { t.x = 0.90; t.vx = -Math.abs(t.vx); }
         if (t.y < 0.16) { t.y = 0.16; t.vy = Math.abs(t.vy); }
-        if (t.y > 0.84) { t.y = 0.84; t.vy = -Math.abs(t.vy); }
+        if (t.y > 0.72) { t.y = 0.72; t.vy = -Math.abs(t.vy); }
 
         if (!t.labeled) {
           for (let j = 0; j < nActiveProbes; j++) {
@@ -1547,7 +1547,7 @@ const emSimState = {
       ctx.fillText("Stirred Batch (Hot-Spot • Sel. " + batchSel + "%)", s1.x, s1.y - 8);
       ctx.fillText("Microflow + Cat. Separator (Sel. " + flowSel + "%)", s2.x, s2.y - 8);
 
-      const tankX = s1.x + 12, tankY = s1.y + 18, tankW = s1.w * 0.58, tankH = s1.h - 44;
+      const tankX = s1.x + 12, tankY = s1.y + 14, tankW = s1.w * 0.58, tankH = s1.h - 44;
       const hotGrad = ctx.createRadialGradient(tankX + tankW / 2, tankY + tankH * 0.55, 4, tankX + tankW / 2, tankY + tankH * 0.55, tankW * 0.65);
       hotGrad.addColorStop(0, "rgba(239, 68, 68, 0.46)");
       hotGrad.addColorStop(1, solv === "dcm" ? "rgba(239, 68, 68, 0.14)" : "rgba(245, 158, 11, 0.10)");
@@ -1591,7 +1591,7 @@ const emSimState = {
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
       const chL = s2.x + 18, chR = s2.x + s2.w - 64;
-      const y1 = s2.y + s2.h * 0.22, y2 = s2.y + s2.h * 0.44, y3 = s2.y + s2.h * 0.66;
+      const y1 = s2.y + s2.h * 0.21, y2 = s2.y + s2.h * 0.42, y3 = s2.y + s2.h * 0.63;
 
       ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
       ctx.fillRect(chL - 6, y1 - 10, (chR - chL) + 12, (y3 - y1) + 20);
@@ -1968,8 +1968,8 @@ const emSimState = {
       // Panel 2: Live Conversion % Curve + Viability Bar
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-      const padL = 28, padR = 10, padT = 14, padB = 34;
-      const cw = s2.w - padL - padR, ch = Math.max(30, s2.h - padT - padB);
+      const padL = 30, padR = 10, padT = 12, padB = env === "livecell" ? 38 : 14;
+      const cw = s2.w - padL - padR, ch = Math.max(24, s2.h - padT - padB);
       const ox = s2.x + padL, oy = s2.y + padT;
 
       [0, 50, 100].forEach(function(pct) {
@@ -1994,9 +1994,9 @@ const emSimState = {
       }
 
       if (env === "livecell") {
-        const hpY = s2.y + s2.h - 20;
+        const hpY = s2.y + s2.h - 15;
         ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
-        ctx.fillText("Viability: " + Math.round(emSimState.cbHealth) + "%", s2.x + 10, hpY - 4);
+        ctx.fillText("Viability: " + Math.round(emSimState.cbHealth) + "%", s2.x + 10, hpY - 5);
         ctx.fillStyle = gridColor;
         ctx.fillRect(s2.x + 10, hpY, s2.w - 20, 7);
         ctx.fillStyle = emSimState.cbHealth > 70 ? "#16a34a" : (emSimState.cbHealth > 45 ? "#f59e0b" : "#ef4444");
@@ -2321,12 +2321,13 @@ const emSimState = {
     );
 
     const panelH = H - 38;
-    const boxSize = isNarrow ? Math.min(W - 40, Math.round(H * 0.52)) : Math.min(W * 0.48, panelH);
+    const boxSize = isNarrow ? Math.max(110, Math.min(W - 40, Math.round((H - 134) * 0.86))) : Math.min(W * 0.48, panelH);
     const box = isNarrow
       ? { x: (W - boxSize) / 2, y: 24, w: boxSize, h: boxSize }
       : { x: 20, y: 26, w: boxSize, h: panelH };
+    const gaugeY = box.y + box.h + 24;
     const gauge = isNarrow
-      ? { x: 20, y: box.y + box.h + 24, w: W - 40, h: Math.max(104, H - (box.y + box.h + 32)) }
+      ? { x: 20, y: gaugeY, w: W - 40, h: Math.max(78, H - gaugeY - 8) }
       : { x: box.x + box.w + 20, y: 26, w: W - (box.x + box.w + 38), h: panelH };
       
     ctx.fillStyle = epsR >= 20 ? "rgba(56, 189, 248, 0.08)" : (epsR >= 4 ? "rgba(168, 85, 247, 0.06)" : "rgba(148, 163, 184, 0.05)");
@@ -2542,23 +2543,39 @@ const emSimState = {
       { label: mode === "opt" ? "||F||" : "E_kin", val: mode === "opt" ? Math.min(1, emSimState.ccFrms / 800) : Math.min(1, emSimState.ccEkin / 120), text: mode === "opt" ? emSimState.ccFrms.toFixed(1) : (emSimState.ccEkin.toFixed(1) + " kJ"), col: mode === "opt" ? (converged ? "#16a34a" : "#ef4444") : "#16a34a" }
     ];
 
-    const barGap = isNarrow ? 27 : 33;
-    const compactGauge = isNarrow && gauge.h < 132;
-    const barGapEff = compactGauge ? 24 : barGap;
-    bars.forEach(function(b, idx) {
-      const by = gauge.y + 12 + idx * barGapEff;
-      const bw = gauge.w - 24;
-      ctx.fillStyle = textColor;
-      ctx.font = "600 9.5px Inter, sans-serif";
-      ctx.fillText(b.label + ": " + b.text, gauge.x + 12, by);
-      ctx.fillStyle = gridColor;
-      ctx.fillRect(gauge.x + 12, by + 4, bw, 6);
-      ctx.fillStyle = b.col;
-      ctx.fillRect(gauge.x + 12, by + 4, Math.max(4, bw * b.val), 6);
-    });
+    let spY;
+    if (isNarrow) {
+      const colW = (gauge.w - 34) / 2;
+      bars.forEach(function(b, idx) {
+        const bx = gauge.x + 12 + idx * (colW + 10);
+        const by = gauge.y + 13;
+        ctx.fillStyle = textColor;
+        ctx.font = "600 9px Inter, sans-serif";
+        ctx.fillText(b.label + ": " + b.text, bx, by);
+        ctx.fillStyle = gridColor;
+        ctx.fillRect(bx, by + 4, colW, 5);
+        ctx.fillStyle = b.col;
+        ctx.fillRect(bx, by + 4, Math.max(4, colW * b.val), 5);
+      });
+      spY = gauge.y + 28;
+    } else {
+      const barGapEff = 33;
+      bars.forEach(function(b, idx) {
+        const by = gauge.y + 12 + idx * barGapEff;
+        const bw = gauge.w - 24;
+        ctx.fillStyle = textColor;
+        ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.fillText(b.label + ": " + b.text, gauge.x + 12, by);
+        ctx.fillStyle = gridColor;
+        ctx.fillRect(gauge.x + 12, by + 4, bw, 6);
+        ctx.fillStyle = b.col;
+        ctx.fillRect(gauge.x + 12, by + 4, Math.max(4, bw * b.val), 6);
+      });
+      spY = gauge.y + 12 + bars.length * barGapEff + 4;
+    }
 
-    const spX = gauge.x + 12, spY = gauge.y + 12 + bars.length * barGapEff + 4;
-    const spW = gauge.w - 24, spH = Math.max(32, gauge.y + gauge.h - spY - 16);
+    const spX = gauge.x + 12;
+    const spW = gauge.w - 24, spH = Math.max(24, gauge.y + gauge.h - spY - 16);
     ctx.strokeStyle = gridColor;
     ctx.strokeRect(spX, spY, spW, spH);
     const hist = emSimState.ccHistory;
@@ -2599,7 +2616,7 @@ const emSimState = {
     }
     ctx.fillStyle = textColor;
     ctx.font = "600 8.5px Inter, sans-serif";
-    ctx.fillText(mode === "md" ? "E_pot (blue), E_kin (green), E_tot (amber)" : "E_pot convergence trace (kJ/mol)", spX + 2, spY + spH + 11);
+    ctx.fillText(mode === "md" ? (isNarrow ? "E_pot (blue), E_kin (grn), E_tot (amb)" : "E_pot (blue), E_kin (green), E_tot (amber)") : "E_pot convergence trace (kJ/mol)", spX + 2, spY + spH + 11);
 
     vlabState.hoverSolver = function(px, py) {
       if (px < box.x || px > box.x + box.w || py < box.y || py > box.y + box.h) return null;
