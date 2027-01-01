@@ -1,6 +1,6 @@
 "use strict";
 
-  function renderSoilLab(ctx, W, H, textColor, gridColor) {
+  function renderSoilLab(ctx, W, H, textColor, gridColor) { 
     const cec = parseFloat(document.getElementById("soilTexture").value) || 18;
     const crop = document.getElementById("soilCrop").value;
     const lime = parseFloat(document.getElementById("soilLimeNum").value) || 0;
@@ -1312,12 +1312,390 @@
         "</div>";
 
       setLabDynamicEq(eqStr);
-      conceptTitle.innerHTML = ec.mode === "dose_ssd" ? "Dose–Response, Species Sensitivity (SSD) &amp; Risk Quotient" : "Biotic Ligand Model (BLM) &amp; Food-Web Biomagnification";
-      conceptText.innerHTML = "Phase 1 mathematical model active — Phase 2 will render the quantitative ecotoxicology plots here.";
+      
+      const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
 
-      ctx.fillStyle = textColor; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Ecotoxicology Graph Renderer — Ready for Phase 2", W / 2, H / 2);
+      if (ec.mode === "dose_ssd") {
+        setLabChallenge(
+          "Set <strong>Cu²⁺</strong> at <strong>PEC = 10 µg/L</strong>, then raise <strong>Co-Toxicant Mix (TU₂)</strong> to <strong>0.60</strong> to observe how additive mixtures push combined toxicity past EC₅₀.",
+          "Load Mixture Toxicity (TU₂ = 0.6)",
+          function() {
+            document.getElementById("envEcoMode").value = "dose_ssd";
+            document.getElementById("envEcoDoseBox").style.display = "block";
+            document.getElementById("envEcoBlmBox").style.display = "none";
+            document.getElementById("envEcoView").value = "drc";
+            document.getElementById("envEcoChem").value = "cu";
+            document.getElementById("envEcoConc").value = "1.0";
+            document.getElementById("envEcoConcNum").value = "10.0";
+            document.getElementById("envEcoMixTu").value = "0.60";
+            document.getElementById("envEcoMixTuNum").value = "0.60";
+            renderActiveVLab();
+          }
+        );
+
+        const minLog = Math.floor(ec.chem.ssdMu - 2.2), maxLog = Math.ceil(ec.chem.ssdMu + 2.2);
+        const spanL = maxLog - minLog;
+        const toX = function(lc) { return padL + ((lc - minLog) / spanL) * plotW; };
+        const toY = function(pct) { return padT + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH; };
+
+        const fmtLogTick = function(lc) {
+          const v = Math.pow(10, lc);
+          return v >= 1000 ? (v / 1000) + "k" : (v >= 1 ? v.toFixed(0) : v.toFixed(Math.min(2, -lc)));
+        };
+
+        if (ec.view === "ssd") {
+          conceptTitle.innerHTML = "Species Sensitivity Distribution (SSD) &amp; HC₅ Threshold";
+          conceptText.innerHTML =
+            "Fitting multi-species EC₅₀ data to a log-normal distribution defines HC₅ (protecting 95% of taxa) and PNEC = HC₅/AF. Click the curve to test any exposure PEC.";
+
+          // Normal CDF approximation (Abramowitz & Stegun 7.1.26)
+          const normCdf = function(z) {
+            const sign = z < 0 ? -1 : 1, x = Math.abs(z) / Math.SQRT2;
+            const t = 1 / (1 + 0.3275911 * x);
+            const erf = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-x * x);
+            return 0.5 * (1 + sign * erf);
+          };
+
+          const xPnec = toX(Math.log10(ec.pnec));
+          if (xPnec > padL) {
+            ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
+            ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
+          }
+
+          ctx.textAlign = "right";
+          for (let p = 0; p <= 100; p += 25) {
+            const y = toY(p);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+            ctx.fillText(p + "%", padL - 7, y + 3.5);
+          }
+          ctx.textAlign = "center";
+          for (let lc = minLog; lc <= maxLog; lc += 1) {
+            const x = toX(lc);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+            ctx.fillText(fmtLogTick(lc), x, padT + plotH + 15);
+          }
+          ctx.textAlign = "left";
+          drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Concentration (" + ec.chem.unit + ", log)", "Species Affected (%)", textColor);
+
+          const xHc5 = toX(Math.log10(ec.hc5));
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
+          ctx.beginPath(); ctx.moveTo(xHc5, padT); ctx.lineTo(xHc5, padT + plotH); ctx.stroke();
+          ctx.strokeStyle = "#16a34a";
+          ctx.beginPath(); ctx.moveTo(xPnec, padT); ctx.lineTo(xPnec, padT + plotH); ctx.stroke();
+          ctx.restore();
+
+          drawLabGhostCurve(ctx, toX, toY);
+          const ssdPts = [];
+          ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const lc = minLog + (spanL / 60) * i;
+            const pct = normCdf((lc - ec.chem.ssdMu) / ec.chem.ssdSig) * 100;
+            ssdPts.push({ x: lc, y: pct });
+            if (i === 0) ctx.moveTo(toX(lc), toY(pct)); else ctx.lineTo(toX(lc), toY(pct));
+          }
+          ctx.stroke();
+          vlabState.ghostCandidate = { lab: "envchem", label: ec.chem.name + " SSD", points: ssdPts };
+
+          // Representative taxa points along the SSD curve
+          [
+            { z: -1.15, lbl: "Daphnia" }, { z: -0.45, lbl: "Algae" },
+            { z: 0.25, lbl: "Trout" }, { z: 0.95, lbl: "Midge" }
+          ].forEach(function(sp) {
+            const lc = ec.chem.ssdMu + sp.z * ec.chem.ssdSig;
+            const pct = normCdf(sp.z) * 100;
+            ctx.fillStyle = "#2563eb";
+            ctx.beginPath(); ctx.arc(toX(lc), toY(pct), 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+            ctx.fillText(sp.lbl, Math.min(padL + plotW - 42, toX(lc) + 6), toY(pct) + 3);
+          });
+
+          const curLc = Math.max(minLog, Math.min(maxLog, Math.log10(ec.pec)));
+          const curPct = normCdf((curLc - ec.chem.ssdMu) / ec.chem.ssdSig) * 100;
+          ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : "#16a34a";
+          ctx.beginPath(); ctx.arc(toX(curLc), toY(curPct), 6, 0, Math.PI * 2); ctx.fill();
+
+          drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+            { color: "#2563eb", text: "— SSD Curve" },
+            { color: "#d97706", text: "--- HC₅" },
+            { color: "#16a34a", text: "--- PNEC (Safe)" }
+          ]);
+
+          vlabState.hoverSolver = function(px, py) {
+            if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+            const hlc = minLog + ((px - padL) / plotW) * spanL;
+            const hc = Math.pow(10, hlc), hpct = normCdf((hlc - ec.chem.ssdMu) / ec.chem.ssdSig) * 100;
+            return {
+              x: toX(hlc), y: toY(hpct), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+              lines: ["C = " + (hc < 1 ? hc.toFixed(2) : hc.toFixed(1)) + " " + ec.chem.unit, hpct.toFixed(1) + "% taxa affected • RQ = " + (hc / ec.pnec).toFixed(2)]
+            };
+          };
+          vlabState.clickSolver = function(px, py) {
+            if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+            const hlc = Math.max(-1.3, Math.min(3.5, minLog + ((px - padL) / plotW) * spanL));
+            const hc = Math.pow(10, hlc);
+            document.getElementById("envEcoConc").value = hlc.toFixed(2);
+            document.getElementById("envEcoConcNum").value = hc < 1 ? hc.toFixed(2) : (hc < 20 ? hc.toFixed(1) : String(Math.round(hc)));
+            renderActiveVLab();
+          };
+          return;
+        }
+
+        // Dose-Response Curve + Mixture Concentration Addition
+        conceptTitle.innerHTML = "Log-Logistic Dose–Response &amp; Additive Mixture Toxicity";
+        conceptText.innerHTML =
+          "Acute toxicity follows a sigmoidal Hill curve centered at EC₅₀; adding a co-toxicant (TU₂ &gt; 0) shifts the mixture response leftward under Concentration Addition. Click anywhere to set exposure PEC.";
+
+        const xPnec = toX(Math.log10(ec.pnec));
+        if (xPnec > padL) {
+          ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
+          ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
+        }
+
+        ctx.textAlign = "right";
+        for (let p = 0; p <= 100; p += 25) {
+          const y = toY(p);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(p + "%", padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let lc = minLog; lc <= maxLog; lc += 1) {
+          const x = toX(lc);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(fmtLogTick(lc), x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Concentration (" + ec.chem.unit + ", log)", "Effect / Mortality (%)", textColor);
+
+        const xEc50 = toX(Math.log10(ec.chem.ec50));
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(xEc50, padT); ctx.lineTo(xEc50, padT + plotH); ctx.stroke();
+        ctx.strokeStyle = "#16a34a";
+        ctx.beginPath(); ctx.moveTo(xPnec, padT); ctx.lineTo(xPnec, padT + plotH); ctx.stroke();
+        ctx.restore();
+
+        drawLabGhostCurve(ctx, toX, toY);
+        if (ec.tu2 > 0.01) {
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.0; ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const lc = minLog + (spanL / 60) * i, pct = ec.effectAtConc(Math.pow(10, lc), 0);
+            if (i === 0) ctx.moveTo(toX(lc), toY(pct)); else ctx.lineTo(toX(lc), toY(pct));
+          }
+          ctx.stroke(); ctx.restore();
+        }
+
+        const drcPts = [];
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const lc = minLog + (spanL / 60) * i, pct = ec.effectAtConc(Math.pow(10, lc), ec.tu2);
+          drcPts.push({ x: lc, y: pct });
+          if (i === 0) ctx.moveTo(toX(lc), toY(pct)); else ctx.lineTo(toX(lc), toY(pct));
+        }
+        ctx.stroke();
+        vlabState.ghostCandidate = { lab: "envchem", label: ec.chem.name + " DRC", points: drcPts };
+
+        const curLc = Math.max(minLog, Math.min(maxLog, Math.log10(ec.pec)));
+        ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : "#16a34a";
+        ctx.beginPath(); ctx.arc(toX(curLc), toY(ec.mortPct), 6, 0, Math.PI * 2); ctx.fill();
+
+        const drcLeg = [{ color: ptState.darkMode ? "#f87171" : "#7b1113", text: ec.tu2 > 0.01 ? "— Mixture (CA)" : ("— " + ec.chem.name) }];
+        if (ec.tu2 > 0.01) drcLeg.push({ color: "#94a3b8", text: "--- Single Only" });
+        drcLeg.push({ color: "#d97706", text: "--- EC₅₀" });
+        drcLeg.push({ color: "#16a34a", text: "--- PNEC" });
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, drcLeg);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hlc = minLog + ((px - padL) / plotW) * spanL;
+          const hc = Math.pow(10, hlc), hm = ec.effectAtConc(hc, ec.tu2);
+          return {
+            x: toX(hlc), y: toY(hm), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["C = " + (hc < 1 ? hc.toFixed(2) : hc.toFixed(1)) + " " + ec.chem.unit + " • Effect = " + hm.toFixed(1) + "%", "ΣTU = " + (hc / ec.chem.ec50 + ec.tu2).toFixed(2) + " • RQ = " + (hc / ec.pnec).toFixed(2)]
+          };
+        };
+        vlabState.clickSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+          const hlc = Math.max(-1.3, Math.min(3.5, minLog + ((px - padL) / plotW) * spanL));
+          const hc = Math.pow(10, hlc);
+          document.getElementById("envEcoConc").value = hlc.toFixed(2);
+          document.getElementById("envEcoConcNum").value = hc < 1 ? hc.toFixed(2) : (hc < 20 ? hc.toFixed(1) : String(Math.round(hc)));
+          renderActiveVLab();
+        };
+        return;
+      }
+
+      if (ec.blmView === "blm") {
+        setLabChallenge(
+          "Pin <strong>Cu²⁺</strong> in soft low-DOC water (<strong>Hardness 20, DOC 0.5</strong>), then raise <strong>Hardness to 200 mg/L</strong> and <strong>DOC to 8.0 mg/L</strong> to observe how water chemistry multiplies acute LC₅₀.",
+          "Load Soft Low-DOC Water",
+          function() {
+            document.getElementById("envEcoMode").value = "blm_trophic";
+            document.getElementById("envEcoDoseBox").style.display = "none";
+            document.getElementById("envEcoBlmBox").style.display = "block";
+            document.getElementById("envEcoBlmView").value = "blm";
+            document.getElementById("envEcoBlmSub").style.display = "block";
+            document.getElementById("envEcoTrophicSub").style.display = "none";
+            document.getElementById("envEcoBlmMetal").value = "cu";
+            document.getElementById("envEcoBlmHard").value = "20";
+            document.getElementById("envEcoBlmHardNum").value = "20";
+            document.getElementById("envEcoBlmDoc").value = "0.5";
+            document.getElementById("envEcoBlmDocNum").value = "0.5";
+            renderActiveVLab();
+          }
+        );
+
+        conceptTitle.innerHTML = "Biotic Ligand Model (BLM): Bioavailability &amp; Gill Protection";
+        conceptText.innerHTML =
+          "Dissolved organic carbon (DOC) chelates free metal ions while Ca²⁺/Mg²⁺ compete at gill binding sites, shifting acute LC₅₀ higher than soft water. Click the plot to adjust water hardness.";
+
+        const maxLc = Math.max(40, Math.ceil((ec.blmLc50At(ec.blmPh, 300, ec.docMg) * 1.15) / 20) * 20);
+        const toX = function(h) { return padL + ((h - 10) / 290) * plotW; };
+        const toY = function(lc) { return padT + plotH - (Math.min(maxLc, lc) / maxLc) * plotH; };
+
+        ctx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const lv = (maxLc / 4) * i, y = toY(lv);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(lv.toFixed(0), padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        [10, 80, 150, 220, 300].forEach(function(hv) {
+          const x = toX(hv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(String(hv), x, padT + plotH + 15);
+        });
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Water Hardness (mg CaCO₃/L)", "Acute BLM LC₅₀ (µg/L)", textColor);
+
+        drawLabGhostCurve(ctx, toX, toY);
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.9; ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const hv = 10 + (290 / 40) * i, lv = ec.blmLc50At(ec.blmPh, hv, 0.5);
+          if (i === 0) ctx.moveTo(toX(hv), toY(lv)); else ctx.lineTo(toX(hv), toY(lv));
+        }
+        ctx.stroke(); ctx.restore();
+
+        const blmPts = [];
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const hv = 10 + (290 / 40) * i, lv = ec.blmLc50At(ec.blmPh, hv, ec.docMg);
+          blmPts.push({ x: hv, y: lv });
+          if (i === 0) ctx.moveTo(toX(hv), toY(lv)); else ctx.lineTo(toX(hv), toY(lv));
+        }
+        ctx.stroke();
+        vlabState.ghostCandidate = { lab: "envchem", label: ec.blmMeta.name + " BLM", points: blmPts };
+
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.beginPath(); ctx.arc(toX(ec.hardMg), toY(ec.blmLc50), 6, 0, Math.PI * 2); ctx.fill();
+
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+          { color: "#2563eb", text: "— LC₅₀ (DOC " + ec.docMg.toFixed(1) + ")" },
+          { color: "#94a3b8", text: "--- Low DOC (0.5)" }
+        ]);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hh = Math.max(10, Math.min(300, 10 + ((px - padL) / plotW) * 290));
+          const hlc = ec.blmLc50At(ec.blmPh, hh, ec.docMg);
+          return {
+            x: toX(hh), y: toY(hlc), dotColor: "#2563eb", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["Hardness = " + hh.toFixed(0) + " mg/L • pH " + ec.blmPh.toFixed(1), "BLM LC₅₀ = " + hlc.toFixed(1) + " µg/L (" + (hlc / ec.blmMeta.baseLc50).toFixed(1) + "× base)"]
+          };
+        };
+        vlabState.clickSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+          const hh = Math.round(Math.max(10, Math.min(300, 10 + ((px - padL) / plotW) * 290)) / 5) * 5;
+          document.getElementById("envEcoBlmHard").value = String(hh);
+          document.getElementById("envEcoBlmHardNum").value = String(hh);
+          renderActiveVLab();
+        };
+        return;
+      }
+
+      // Trophic Biomagnification (log10 Tissue Conc. vs Trophic Level)
+      setLabChallenge(
+        "Pin a persistent POP (<strong>log K<sub>ow</sub> 6.2, kₘ 0.02 d⁻¹</strong>), then switch clearance to <strong>Rapid Metabolism (kₘ 0.85 d⁻¹)</strong> to watch biomagnification flip into trophic biodilution!",
+        "Load Persistent POP (TMF > 1)",
+        function() {
+          document.getElementById("envEcoMode").value = "blm_trophic";
+          document.getElementById("envEcoDoseBox").style.display = "none";
+          document.getElementById("envEcoBlmBox").style.display = "block";
+          document.getElementById("envEcoBlmView").value = "trophic";
+          document.getElementById("envEcoBlmSub").style.display = "none";
+          document.getElementById("envEcoTrophicSub").style.display = "block";
+          document.getElementById("envEcoLogKow").value = "6.2";
+          document.getElementById("envEcoLogKowNum").value = "6.2";
+          document.getElementById("envEcoKmet").value = "0.02";
+          renderActiveVLab();
+        }
+      );
+
+      conceptTitle.innerHTML = "Food-Web Bioaccumulation &amp; Trophic Magnification Factor (TMF)";
+      conceptText.innerHTML =
+        "Hydrophobic, slowly metabolized contaminants amplify at each trophic step (TMF = 10^slope &gt; 1); rapid biotransformation yields TMF &lt; 1 (biodilution).";
+
+      const tlBaseLog = Math.log10(Math.max(1, ec.bcf));
+      const logAtTl = function(tl) { return tlBaseLog + ec.tmfSlope * (tl - 1); };
+      const minY = Math.min(-0.5, Math.floor(Math.min(logAtTl(1), logAtTl(4)) - 0.5));
+      const maxY = Math.max(7.5, Math.ceil(Math.max(logAtTl(1), logAtTl(4)) + 0.5));
+      const toX = function(tl) { return padL + ((tl - 1) / 3) * plotW; };
+      const toY = function(lv) { return padT + plotH - ((lv - minY) / (maxY - minY)) * plotH; };
+
+      const yTl1 = toY(tlBaseLog);
+      ctx.fillStyle = ec.tmf >= 1.05 ? "rgba(220, 38, 38, 0.06)" : "rgba(22, 163, 74, 0.06)";
+      if (ec.tmf >= 1.05) ctx.fillRect(padL, padT, plotW, yTl1 - padT);
+      else ctx.fillRect(padL, yTl1, plotW, padT + plotH - yTl1);
+
+      ctx.textAlign = "right";
+      for (let lv = Math.ceil(minY); lv <= Math.floor(maxY); lv += 2) {
+        const y = toY(lv);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillText(String(lv), padL - 7, y + 3.5);
+      }
+      const taxaNames = ["TL 1 Algae", "TL 2 Zoopl.", "TL 3 Fish", "TL 4 Predator"];
+      ctx.textAlign = "center";
+      [1, 2, 3, 4].forEach(function(tl, idx) {
+        const x = toX(tl);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        ctx.fillText(W < 420 ? ("TL " + tl) : taxaNames[idx], x, padT + plotH + 15);
+      });
       ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Trophic Level (δ¹⁵N Food Web)", "log₁₀([Tissue] / [Water])", textColor);
+
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(padL, yTl1); ctx.lineTo(padL + plotW, yTl1); ctx.stroke();
+      ctx.restore();
+
+      drawLabGhostCurve(ctx, toX, toY);
+      const tmfPts = [1, 2, 3, 4].map(function(tl) { return { x: tl, y: logAtTl(tl) }; });
+      vlabState.ghostCandidate = { lab: "envchem", label: "logKow " + ec.logKow.toFixed(1), points: tmfPts };
+
+      const lineCol = ec.tmf >= 1.1 ? (ptState.darkMode ? "#f87171" : "#7b1113") : (ptState.darkMode ? "#4ade80" : "#15803d");
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 2.6; ctx.beginPath();
+      tmfPts.forEach(function(pt, i) {
+        if (i === 0) ctx.moveTo(toX(pt.x), toY(pt.y)); else ctx.lineTo(toX(pt.x), toY(pt.y));
+      });
+      ctx.stroke();
+
+      tmfPts.forEach(function(pt, idx) {
+        ctx.fillStyle = lineCol;
+        ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.y), 4.5 + idx * 1.1, 0, Math.PI * 2); ctx.fill();
+      });
+
+      drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+        { color: lineCol, text: "— TMF = " + ec.tmf.toFixed(2) + "×" },
+        { color: "#94a3b8", text: "--- Equilibrium (TMF=1)" }
+      ]);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+        const htl = Math.max(1, Math.min(4, 1 + ((px - padL) / plotW) * 3));
+        const hlv = logAtTl(htl);
+        return {
+          x: toX(htl), y: toY(hlv), dotColor: lineCol, padL: padL, padR: padR, padT: padT, padB: padB,
+          lines: ["Trophic Level " + htl.toFixed(1) + " • TMF = " + ec.tmf.toFixed(2) + "×", "log₁₀([Tissue]/[Water]) = " + hlv.toFixed(2) + " (" + Math.pow(10, hlv).toExponential(1) + "×)"]
+        };
+      };
       return;
     }
 
