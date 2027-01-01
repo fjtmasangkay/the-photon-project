@@ -522,10 +522,24 @@ function onEl(id, event, fn) {
     const row = document.getElementById("homeQuickRow");
     if (!row) return;
     const shuffled = QUICK_SUGGESTIONS_POOL.slice().sort(function() { return Math.random() - 0.5; }).slice(0, 5);
-    row.innerHTML = '<span>Try:</span>' + shuffled.map(function(s, i) {
-      return '<button type="button" class="chip-btn" data-qs-idx="' + i + '"><span>' + s.label + "</span></button>";
-    }).join("") + '<button type="button" class="chip-btn" id="refreshQuickBtn" title="Shuffle suggestions" aria-label="Shuffle suggestions" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>';
+    row.innerHTML =
+      '<span class="quick-row-label">Try:</span>' +
+      '<div class="quick-chips-scroll scroll-fade-x" id="homeQuickChipsScroll">' +
+        shuffled.map(function(s, i) {
+          return '<button type="button" class="chip-btn" data-qs-idx="' + i + '"><span>' + s.label + "</span></button>";
+        }).join("") +
+      "</div>" +
+      '<button type="button" class="chip-btn quick-refresh-btn" id="refreshQuickBtn" title="Shuffle suggestions" aria-label="Shuffle suggestions" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>';
     onEl("refreshQuickBtn", "click", renderQuickSuggestions);
+    const scrollEl = document.getElementById("homeQuickChipsScroll");
+    if (scrollEl) {
+      scrollEl.addEventListener("scroll", function() {
+        if (typeof window.refreshAllScrollCues === "function") window.refreshAllScrollCues();
+      }, { passive: true });
+    }
+    if (typeof window.refreshAllScrollCues === "function") {
+      requestAnimationFrame(window.refreshAllScrollCues);
+    }
 
     row.querySelectorAll("[data-qs-idx]").forEach(function(btn) {
       btn.addEventListener("click", function() {
