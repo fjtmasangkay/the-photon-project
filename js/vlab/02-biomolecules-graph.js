@@ -799,12 +799,362 @@
         ? "<span><strong>Alberty Coupling:</strong> ΔG′ = ΔG′°(pH, pMg) + RT ln Q</span><span class='mono'>pH " + be.ph.toFixed(1) + " • pMg " + be.pmg.toFixed(1) + " • ΔG′<sub>ATP</sub> = " + be.dgAtp.toFixed(1) + " kJ/mol</span>"
         : "<span><strong>Mitchell PMF:</strong> Δp = Δψ + 59.2·ΔpH &nbsp;|&nbsp; ΔG<sub>H⁺</sub> = −FΔp</span><span class='mono'>ΔE′° = +" + be.dE.toFixed(2) + " V • ΔG<sub>H⁺</sub> = " + be.dgProtonKj.toFixed(1) + " kJ/mol • O₂ " + Math.round(be.o2Rate * 100) + "%</span>");
 
-      conceptTitle.innerHTML = be.mode === "coupled" ? "Bioenergetics: Alberty ΔG′° &amp; Coupled ATP Hydrolysis" : "Mitochondrial Electron Transport &amp; Proton Motive Force";
-      conceptText.innerHTML = "Phase 1 mathematical model active — Phase 2 will render the interactive ΔG′ / ETC staircase plot here.";
+      if (be.mode === "coupled") {
+        setLabChallenge(
+          "Pin <strong>Hexokinase (+ATP)</strong> at <strong>pH 7.0, pMg 3.0</strong>, then switch Plot Axis to <strong>Alberty ΔG′° vs. pH</strong> and raise <strong>pMg</strong> to <strong>5.0</strong> (low Mg²⁺) to see ATP stability shift.",
+          "Load Low-Mg²⁺ Alberty View",
+          function() {
+            document.getElementById("bioBeMode").value = "coupled";
+            document.getElementById("bioBeCoupledBox").style.display = "block";
+            document.getElementById("bioBeEtcBox").style.display = "none";
+            document.getElementById("bioBeCoupledView").value = "alberty";
+            document.getElementById("bioBePmg").value = "5.0";
+            document.getElementById("bioBePmgNum").value = "5.0";
+            vlabState.ghost = null;
+            syncVlabPinBtn();
+            renderActiveVLab();
+          }
+        );
 
-      ctx.fillStyle = textColor; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Bioenergetics Graph Renderer — Ready for Phase 2", W / 2, H / 2);
+        const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+
+        if (be.coupledView === "alberty") {
+          conceptTitle.innerHTML = "Alberty Thermodynamics: ΔG′°(pH, pMg) of ATP Hydrolysis";
+          conceptText.innerHTML =
+            "ATP⁴⁻ chelates Mg²⁺ ~8× more tightly than ADP³⁻; lowering [Mg²⁺] (higher pMg) or raising pH shifts ATP hydrolysis more negative. Click the curve to move intracellular pH.";
+
+          const minY = -44, maxY = -18;
+          const toX = function(p) { return padL + ((p - 5.5) / 3.0) * plotW; };
+          const toY = function(dg) { return padT + plotH - ((Math.max(minY, Math.min(maxY, dg)) - minY) / (maxY - minY)) * plotH; };
+
+          ctx.textAlign = "right";
+          for (let dg = -42; dg <= -18; dg += 6) {
+            const y = toY(dg);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+            ctx.fillText(String(dg), padL - 7, y + 3.5);
+          }
+          ctx.textAlign = "center";
+          for (let p = 5.5; p <= 8.51; p += 0.5) {
+            const x = toX(p);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+            ctx.fillText(p.toFixed(1), x, padT + plotH + 15);
+          }
+          ctx.textAlign = "left";
+          drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "Intracellular pH", "ATP ΔG′° (kJ/mol)", textColor);
+
+          drawLabGhostCurve(ctx, toX, toY);
+
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.6; ctx.beginPath();
+          for (let i = 0; i <= 30; i++) {
+            const pv = 5.5 + (3.0 / 30) * i, y = toY(computeBioAtpDg0(pv, 1.0));
+            if (i === 0) ctx.moveTo(toX(pv), y); else ctx.lineTo(toX(pv), y);
+          }
+          ctx.stroke(); ctx.restore();
+
+          ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.6; ctx.beginPath();
+          for (let i = 0; i <= 30; i++) {
+            const pv = 5.5 + (3.0 / 30) * i, y = toY(computeBioAtpDg0(pv, 5.0));
+            if (i === 0) ctx.moveTo(toX(pv), y); else ctx.lineTo(toX(pv), y);
+          }
+          ctx.stroke(); ctx.restore();
+
+          const albPts = [];
+          ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const pv = 5.5 + (3.0 / 40) * i, dg = computeBioAtpDg0(pv, be.pmg);
+            albPts.push({ x: pv, y: dg });
+            if (i === 0) ctx.moveTo(toX(pv), toY(dg)); else ctx.lineTo(toX(pv), toY(dg));
+          }
+          ctx.stroke();
+          vlabState.ghostCandidate = { lab: "biomolecules", label: "Alberty pMg " + be.pmg.toFixed(1), points: albPts };
+
+          ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+          ctx.beginPath(); ctx.arc(toX(be.ph), toY(be.dg0Atp), 6, 0, Math.PI * 2); ctx.fill();
+
+          drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, [
+            { color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— pMg " + be.pmg.toFixed(1) },
+            { color: "#2563eb", text: "--- pMg 1 (High Mg)" },
+            { color: "#d97706", text: "··· pMg 5 (Low Mg)" }
+          ]);
+
+          vlabState.hoverSolver = function(px, py) {
+            if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+            const hp = Math.max(5.5, Math.min(8.5, 5.5 + ((px - padL) / plotW) * 3.0));
+            const hdg = computeBioAtpDg0(hp, be.pmg);
+            return {
+              x: toX(hp), y: toY(hdg), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+              lines: ["pH = " + hp.toFixed(2) + " • pMg = " + be.pmg.toFixed(1), "ΔG′°(ATP) = " + hdg.toFixed(2) + " kJ/mol"]
+            };
+          };
+          vlabState.clickSolver = function(px, py) {
+            if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+            const hp = Math.max(5.5, Math.min(8.5, 5.5 + ((px - padL) / plotW) * 3.0));
+            document.getElementById("bioBePh").value = hp.toFixed(1);
+            document.getElementById("bioBePhNum").value = hp.toFixed(1);
+            renderActiveVLab();
+          };
+          return;
+        }
+
+        // Coupled Reaction ΔG′ vs. log10([ATP]/[ADP][Pi])
+        conceptTitle.innerHTML = "Coupled ATP Hydrolysis &amp; Cellular Phosphorylation Potential";
+        conceptText.innerHTML =
+          "Cells maintain [ATP]/([ADP][Pᵢ]) near 10²·⁵ M⁻¹, driving ΔG′<sub>ATP</sub> down to ~−45 kJ/mol so uphill biosynthesis becomes spontaneous (shaded green ΔG′ &lt; 0). Click the plot to shift the ratio.";
+
+        const RTln10 = 8.3144626e-3 * 298.15 * Math.LN10;
+        const minY = -75, maxY = 25;
+        const toX = function(r) { return padL + ((r + 2.0) / 6.0) * plotW; };
+        const toY = function(dg) { return padT + plotH - ((Math.max(minY, Math.min(maxY, dg)) - minY) / (maxY - minY)) * plotH; };
+        const netAtRatio = function(r) {
+          const dAtp = be.dg0Atp - RTln10 * r;
+          return be.rxnKey === "atp_only" ? dAtp : (be.isAtpSynth ? (be.dgUncoupled - dAtp) : (be.dgUncoupled + dAtp));
+        };
+
+        const yZero = toY(0);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
+        ctx.fillRect(padL, yZero, plotW, padT + plotH - yZero);
+
+        ctx.textAlign = "right";
+        for (let dg = -75; dg <= 25; dg += 25) {
+          const y = toY(dg);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(String(dg), padL - 7, y + 3.5);
+        }
+        ctx.textAlign = "center";
+        for (let r = -2; r <= 4; r += 1) {
+          const x = toX(r);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText((r >= 0 ? "+" : "") + r, x, padT + plotH + 15);
+        }
+        ctx.textAlign = "left";
+        drawLabAxesTitles(ctx, W, H, padL, padR, padT, padB, "log₁₀([ATP] / [ADP][Pᵢ])", "Actual ΔG′ (kJ/mol)", textColor);
+
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#16a34a";
+        ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(padL + plotW, yZero); ctx.stroke();
+        ctx.restore();
+
+        if (be.rxnKey !== "atp_only") {
+          const yUnc = toY(be.dgUncoupled);
+          ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(padL, yUnc); ctx.lineTo(padL + plotW, yUnc); ctx.stroke();
+          ctx.restore();
+
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.9; ctx.beginPath();
+          for (let i = 0; i <= 30; i++) {
+            const rv = -2.0 + (6.0 / 30) * i, y = toY(be.dg0Atp - RTln10 * rv);
+            if (i === 0) ctx.moveTo(toX(rv), y); else ctx.lineTo(toX(rv), y);
+          }
+          ctx.stroke(); ctx.restore();
+        }
+
+        drawLabGhostCurve(ctx, toX, toY);
+        const netPts = [];
+        ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113"; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const rv = -2.0 + (6.0 / 40) * i, dg = netAtRatio(rv);
+          netPts.push({ x: rv, y: dg });
+          if (i === 0) ctx.moveTo(toX(rv), toY(dg)); else ctx.lineTo(toX(rv), toY(dg));
+        }
+        ctx.stroke();
+        vlabState.ghostCandidate = { lab: "biomolecules", label: be.rxn.coupledName, points: netPts };
+
+        const curX = toX(be.ratioLog);
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(curX, padT); ctx.lineTo(curX, padT + plotH); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#1b5e20";
+        ctx.beginPath(); ctx.arc(curX, toY(be.dgNet), 6, 0, Math.PI * 2); ctx.fill();
+
+        const cLeg = [{ color: ptState.darkMode ? "#f87171" : "#7b1113", text: "— Net ΔG′" }];
+        if (be.rxnKey !== "atp_only") {
+          cLeg.push({ color: "#2563eb", text: "--- ΔG′(ATP)" });
+          cLeg.push({ color: "#94a3b8", text: "--- Uncoupled" });
+        }
+        drawLabTopLegend(ctx, padL + 4, 13, plotW - 4, cLeg);
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d"; ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.fillText("Spontaneous (ΔG′ < 0)", padL + 6, yZero + 12);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return null;
+          const hr = Math.max(-2.0, Math.min(4.0, -2.0 + ((px - padL) / plotW) * 6.0));
+          const hNet = netAtRatio(hr), hAtp = be.dg0Atp - RTln10 * hr;
+          return {
+            x: toX(hr), y: toY(hNet), dotColor: "#7b1113", padL: padL, padR: padR, padT: padT, padB: padB,
+            lines: ["Ratio 10^" + hr.toFixed(2) + " • ΔG′(ATP) = " + hAtp.toFixed(1) + " kJ", "Net ΔG′ = " + hNet.toFixed(1) + " kJ/mol (" + (hNet < 0 ? "Spont." : "Endergonic") + ")"]
+          };
+        };
+        vlabState.clickSolver = function(px, py) {
+          if (px < padL || px > padL + plotW || py < padT || py > padT + plotH) return;
+          const hr = Math.max(-2.0, Math.min(4.0, -2.0 + ((px - padL) / plotW) * 6.0));
+          document.getElementById("bioBeRatio").value = hr.toFixed(1);
+          document.getElementById("bioBeRatioNum").value = hr.toFixed(1);
+          renderActiveVLab();
+        };
+        return;
+      }
+
+      // Mode 2: ETC Redox Staircase + PMF Breakdown
+      setLabChallenge(
+        "Compare <strong>DNP / FCCP (Proton Uncoupler)</strong> against <strong>Cyanide (Complex IV)</strong> on NADH: both collapse ATP yield (P/O → 0), yet O₂ consumption surges to <strong>240%</strong> with DNP and arrests at <strong>8%</strong> with Cyanide.",
+        "Load DNP Uncoupler Test",
+        function() {
+          document.getElementById("bioBeMode").value = "etc";
+          document.getElementById("bioBeCoupledBox").style.display = "none";
+          document.getElementById("bioBeEtcBox").style.display = "block";
+          document.getElementById("bioBeDonor").value = "nadh";
+          document.getElementById("bioBeAgent").value = "dnp";
+          renderActiveVLab();
+        }
+      );
+
+      conceptTitle.innerHTML = "Mitochondrial ETC Free-Energy Waterfall &amp; Proton Motive Force";
+      conceptText.innerHTML =
+        "Exergonic electron drops across Complexes I, III, and IV pump H⁺ to build PMF (Δp = Δψ + 59.2·ΔpH). Uncouplers dissipate Δp as heat while speeding O₂ reduction; Complex blockers halt both e⁻ flow and H⁺ pumping.";
+
+      const isNarrow = W < 470;
+      const g1 = isNarrow
+        ? { pL: 50, pR: 16, pT: 28, pW: W - 66, pH: Math.max(96, (H - 150) * 0.62) }
+        : { pL: 52, pR: W * 0.36, pT: 28, pW: W * 0.64 - 66, pH: H - 68 };
+      const g2 = isNarrow
+        ? { x: 50, y: 28 + Math.max(96, (H - 150) * 0.62) + 46, w: W - 66, h: Math.max(76, H - (28 + Math.max(96, (H - 150) * 0.62) + 56)) }
+        : { x: g1.pL + g1.pW + 28, y: 28, w: W - (g1.pL + g1.pW + 46), h: H - 68 };
+
+      const eDonor = be.donor === "nadh" ? -0.320 : 0.020;
+      const stages = be.donor === "nadh"
+        ? [
+            { id: "donor", name: "NADH",  e0: -0.320, hPump: 0, blocked: false },
+            { id: "ci",    name: "CI",    e0: 0.045,  hPump: 4, blocked: be.agent === "rotenone" },
+            { id: "ciii",  name: "CIII",  e0: 0.254,  hPump: 4, blocked: be.agent === "antimycin" },
+            { id: "civ",   name: "CIV·O₂",e0: 0.815,  hPump: 2, blocked: be.agent === "cyanide" }
+          ]
+        : [
+            { id: "donor", name: "FADH₂", e0: 0.020,  hPump: 0, blocked: false },
+            { id: "cii",   name: "CII·Q", e0: 0.045,  hPump: 0, blocked: false },
+            { id: "ciii",  name: "CIII",  e0: 0.254,  hPump: 4, blocked: be.agent === "antimycin" },
+            { id: "civ",   name: "CIV·O₂",e0: 0.815,  hPump: 2, blocked: be.agent === "cyanide" }
+          ];
+
+      let stopAfter = stages.length;
+      stages.forEach(function(st, i) {
+        st.cumDg = -(2 * 96.485 * (st.e0 - eDonor)) / 1000;
+        if (st.blocked && stopAfter === stages.length) stopAfter = i;
+      });
+
+      const minDg = -240, maxDg = 20;
+      const toX = function(idx) { return g1.pL + (idx / (stages.length - 1)) * g1.pW; };
+      const toY = function(dg) { return g1.pT + g1.pH - ((dg - minDg) / (maxDg - minDg)) * g1.pH; };
+
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "right";
+      for (let dg = -240; dg <= 0; dg += 60) {
+        const y = toY(dg);
+        ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL + g1.pW, y); ctx.stroke();
+        ctx.fillText(String(dg), g1.pL - 6, y + 3.5);
+      }
+      ctx.textAlign = "center";
+      stages.forEach(function(st, idx) {
+        const x = toX(idx);
+        ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
+        ctx.fillText(st.name, x, g1.pT + g1.pH + 14);
+      });
       ctx.textAlign = "left";
+      drawLabAxesTitles(ctx, W, H, g1.pL, W - g1.pL - g1.pW, g1.pT, H - (g1.pT + g1.pH), isNarrow ? "" : "Mitochondrial Redox Carrier", "Cumul. ΔG′ (kJ/mol)", textColor);
+
+      drawLabGhostCurve(ctx, toX, toY);
+      const etcPts = [];
+      for (let i = 0; i < stages.length; i++) {
+        etcPts.push({ x: i, y: stages[i].cumDg });
+      }
+      vlabState.ghostCandidate = { lab: "biomolecules", label: be.donor.toUpperCase() + " Staircase", points: etcPts };
+
+      // Draw stepwise redox staircase
+      ctx.lineWidth = 2.6;
+      for (let i = 0; i < stages.length - 1; i++) {
+        const isCut = (i + 1) >= stopAfter;
+        ctx.save();
+        if (isCut) ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = isCut ? "#94a3b8" : (be.uncoupled ? "#d97706" : (ptState.darkMode ? "#f87171" : "#7b1113"));
+        ctx.beginPath();
+        ctx.moveTo(toX(i), toY(stages[i].cumDg));
+        ctx.lineTo(toX(i + 1), toY(stages[i].cumDg));
+        ctx.lineTo(toX(i + 1), toY(stages[i + 1].cumDg));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      stages.forEach(function(st, i) {
+        const sx = toX(i), sy = toY(st.cumDg);
+        ctx.fillStyle = st.blocked ? "#dc2626" : (i >= stopAfter ? "#94a3b8" : "#2563eb");
+        ctx.beginPath(); ctx.arc(sx, sy, st.blocked ? 6 : 4.8, 0, Math.PI * 2); ctx.fill();
+        if (st.blocked) {
+          ctx.fillStyle = "#dc2626"; ctx.font = "800 9px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("✕ BLOCKED", Math.max(g1.pL + 28, Math.min(g1.pL + g1.pW - 28, sx)), sy - 10);
+          ctx.textAlign = "left";
+        } else if (st.hPump > 0 && i < stopAfter) {
+          ctx.fillStyle = "#16a34a"; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+          ctx.fillText("+" + st.hPump + "H⁺", sx, Math.min(g1.pT + g1.pH - 6, sy + 14));
+          ctx.textAlign = "left";
+        }
+      });
+
+      drawLabTopLegend(ctx, g1.pL + 4, 13, g1.pW - 4, [
+        { color: be.uncoupled ? "#d97706" : (ptState.darkMode ? "#f87171" : "#7b1113"), text: "— " + be.donor.toUpperCase() + (be.uncoupled ? " (Heat!)" : " e⁻ Cascade") },
+        { color: "#16a34a", text: "+H⁺ Pumped (" + be.activeH + "H⁺)" }
+      ]);
+
+      // Panel 2: PMF Stacked Breakdown & P/O Gauge
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+      ctx.strokeRect(g2.x, g2.y, g2.w, g2.h);
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("PMF Δp = " + be.pmfMv.toFixed(0) + " mV (Min 180)", g2.x + 8, g2.y - 7);
+
+      const maxMv = 280;
+      const psiFrac = Math.min(1, be.effPsi / maxMv);
+      const dphMv = 59.16 * be.effDph;
+      const dphFrac = Math.min(1 - psiFrac, dphMv / maxMv);
+      const thrFrac = 180 / maxMv;
+
+      if (isNarrow) {
+        const bw = g2.w - 20, bh = 16, bx = g2.x + 10, by = g2.y + 12;
+        ctx.fillStyle = gridColor; ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = "#2563eb"; ctx.fillRect(bx, by, bw * psiFrac, bh);
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(bx + bw * psiFrac, by, bw * dphFrac, bh);
+        const tx = bx + bw * thrFrac;
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(tx, by - 3); ctx.lineTo(tx, by + bh + 3); ctx.stroke();
+
+        ctx.font = "600 8.5px JetBrains Mono, monospace";
+        ctx.fillStyle = "#2563eb"; ctx.fillText("Δψ " + be.effPsi.toFixed(0) + "mV", bx, by + bh + 12);
+        ctx.fillStyle = "#16a34a"; ctx.fillText("ΔpH " + dphMv.toFixed(0) + "mV", bx + 78, by + bh + 12);
+        ctx.fillStyle = textColor; ctx.fillText("O₂: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2), bx, by + bh + 26);
+      } else {
+        const barW = 28, barH = Math.max(48, g2.h - 72), bx = g2.x + (g2.w - barW) / 2, by = g2.y + 16;
+        ctx.fillStyle = gridColor; ctx.fillRect(bx, by, barW, barH);
+        const psiH = barH * psiFrac, dphH = barH * dphFrac;
+        ctx.fillStyle = "#2563eb"; ctx.fillRect(bx, by + barH - psiH, barW, psiH);
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(bx, by + barH - psiH - dphH, barW, dphH);
+        const ty = by + barH * (1 - thrFrac);
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(bx - 6, ty); ctx.lineTo(bx + barW + 6, ty); ctx.stroke();
+        ctx.font = "600 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillStyle = "#2563eb"; ctx.fillText("Δψ " + be.effPsi.toFixed(0) + "mV", g2.x + g2.w / 2, by + barH + 14);
+        ctx.fillStyle = "#16a34a"; ctx.fillText("ΔpH " + dphMv.toFixed(0) + "mV", g2.x + g2.w / 2, by + barH + 26);
+        ctx.fillStyle = textColor; ctx.fillText("O₂: " + Math.round(be.o2Rate * 100) + "% • P/O " + be.poRatio.toFixed(2), g2.x + g2.w / 2, by + barH + 39);
+        ctx.textAlign = "left";
+      }
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < g1.pL || px > g1.pL + g1.pW || py < g1.pT || py > g1.pT + g1.pH) return null;
+        let bestIdx = 0, minD = Infinity;
+        stages.forEach(function(st, i) { const d = Math.abs(px - toX(i)); if (d < minD) { minD = d; bestIdx = i; } });
+        const st = stages[bestIdx];
+        return {
+          x: toX(bestIdx), y: toY(st.cumDg), dotColor: st.blocked ? "#dc2626" : "#2563eb",
+          padL: g1.pL, padR: W - (g1.pL + g1.pW), padT: g1.pT, padB: H - (g1.pT + g1.pH),
+          lines: [st.name + " (E′° = " + (st.e0 >= 0 ? "+" : "") + st.e0.toFixed(3) + " V)", "Cumul. ΔG′ = " + st.cumDg.toFixed(1) + " kJ/mol" + (st.hPump ? (" • " + st.hPump + "H⁺") : "")]
+        };
+      };
       return;
     }
 
