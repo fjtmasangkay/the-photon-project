@@ -404,6 +404,23 @@
             rows.push("Donor,Agent,PMF_mV,PO_Ratio,O2_Rel_Pct");
             rows.push([be.donor, be.agent, be.pmfMv.toFixed(1), be.poRatio.toFixed(2), Math.round(be.o2Rate * 100)].join(","));
           }
+        } else if (vlabState.bioSub === "bioenergetics" && typeof computeBioenergeticsState === "function") {
+          const be = computeBioenergeticsState();
+          if (be.mode === "coupled" && be.coupledView === "alberty") {
+            rows.push("pH,pMg,dG0_ATP_kJmol");
+            for (let pv = 5.5; pv <= 8.51; pv += 0.25) rows.push([pv.toFixed(2), be.pmg.toFixed(1), computeBioAtpDg0(pv, be.pmg).toFixed(2)].join(","));
+          } else if (be.mode === "coupled") {
+            const RTln10 = 8.3144626e-3 * 298.15 * Math.LN10;
+            rows.push("log10_ATP_Ratio,dG_ATP_kJmol,dG_Net_kJmol");
+            for (let r = -2.0; r <= 4.01; r += 0.5) {
+              const dA = be.dg0Atp - RTln10 * r;
+              const dN = be.rxnKey === "atp_only" ? dA : (be.isAtpSynth ? (be.dgUncoupled - dA) : (be.dgUncoupled + dA));
+              rows.push([r.toFixed(1), dA.toFixed(2), dN.toFixed(2)].join(","));
+            }
+          } else {
+            rows.push("Donor,Agent,PMF_mV,PO_Ratio,O2_Rel_Pct");
+            rows.push([be.donor, be.agent, be.pmfMv.toFixed(1), be.poRatio.toFixed(2), Math.round(be.o2Rate * 100)].join(","));
+          }
         } else {
           const gc = parseFloat(document.getElementById("bioNaGcNum").value) || 52;
           const salt = parseFloat(document.getElementById("bioNaSalt").value) || 150;
@@ -475,10 +492,6 @@
             else { const f3 = 1 / (1 + Math.exp((eh - 120) / 65)); mp = Math.max(4, Math.min(96, (25 + (pv - 4.0) * 9 + f3 * 28) / Math.sqrt(sorp))); }
             rows.push(pv.toFixed(2) + "," + mp.toFixed(2));
           }
-        } else {
-          const sm = computeEnvSmogDiurnal();
-          rows.push("Hour,NO_ppb,NO2_ppb,O3_ppb");
-          sm.series.forEach(function(pt) { rows.push([pt.h.toFixed(1), pt.no.toFixed(2), pt.no2.toFixed(2), pt.o3.toFixed(2)].join(",")); });
         } else if (vlabState.envSub === "ecotox" && typeof computeEcotoxState === "function") {
           const ec = computeEcotoxState();
           if (ec.mode === "dose_ssd") {
