@@ -1632,8 +1632,9 @@
     const activeSub = vlabState.basicsSub || "equip";
     strip.innerHTML = BASICS_MODULES.map(function(m) {
       const p = basicsState.progress[m.key];
-      const cls = p.cleared ? "ok" : (m.live ? "warn" : "");
-      const actCls = activeSub === m.key ? " active" : "";
+      const isAct = activeSub === m.key;
+      const cls = isAct ? (p.cleared ? "ok" : "warn") : "";
+      const actCls = isAct ? " active" : "";
       const txt = p.cleared ? (m.label + " ✓") : (m.live ? (m.label + " " + p.streak + "/" + m.clearTarget) : m.label);
       return '<button type="button" class="lab-status-pill basics-badge-btn ' + cls + actCls + '" data-basics-jump="' + m.key + '" style="opacity:' + (m.live ? "1" : "0.48") + ';" title="Open ' + escapeHtml(m.title) + (m.live ? (" • Best streak: " + p.bestStreak) : "") + '"><span>' + txt + "</span></button>";
     }).join("");
