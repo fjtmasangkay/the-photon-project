@@ -4792,6 +4792,8 @@
       flex-direction: column;
     }
     .lab-canvas-box {
+      flex: none;
+      width: 100%;
       height: clamp(260px, 52vw, 340px);
     }
     .lab-canvas-box.lab-canvas-box--tall {
