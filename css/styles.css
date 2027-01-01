@@ -1108,7 +1108,7 @@
 
   .quick-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
@@ -1116,6 +1116,37 @@
     margin: 14px auto 0;
     font-size: 0.76rem;
     color: var(--text-muted);
+  }
+
+  .quick-row-label {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .quick-chips-scroll {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 1px 0;
+  }
+
+  .quick-chips-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quick-chips-scroll .chip-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .quick-refresh-btn {
+    flex-shrink: 0;
   }
 
   .chip-btn {
@@ -5588,6 +5619,24 @@
       margin-bottom: 8px;
     }
 
+    .lab-graph-toolbar.lab-graph-toolbar--inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lab-graph-toolbar.lab-graph-toolbar--inline #vlabPlotTitle {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lab-graph-toolbar.lab-graph-toolbar--inline .lab-zoom-controls {
+      width: auto;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
     #vlabPlotTitle {
       font-size: 0.84rem !important;
       line-height: 1.25;
@@ -6309,9 +6358,10 @@
     transform: translateY(-1px);
   }
 
-  .basics-badge-btn.active {
-    outline: 2px solid var(--brand-maroon);
-    outline-offset: 1px;
+  .basics-badge-btn:not(.ok):not(.warn) {
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    border-color: var(--border-color);
   }
 
   .basics-prompt {
