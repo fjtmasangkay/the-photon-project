@@ -4531,6 +4531,96 @@
     gap: 5px;
   }
 
+  #vlabModeToggleBtn {
+    color: var(--brand-maroon);
+  }
+
+  [data-theme="dark"] #vlabModeToggleBtn {
+    color: #fca5a5;
+  }
+
+  #vlabModeToggleBtn:hover:not(:disabled),
+  #vlabPinBtn:not(.pin-active):hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  body.vlab-expanded-open {
+    overflow: hidden;
+  }
+
+  .vlab-expand-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 84;
+    background: rgba(11, 17, 32, 0.52);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .vlab-expand-backdrop.open {
+    display: block;
+  }
+
+  .lab-canvas-box.vlab-expanded {
+    position: fixed;
+    z-index: 85;
+    min-width: 300px;
+    min-height: 260px;
+    max-width: 96vw;
+    max-height: 92vh;
+    resize: both;
+    overflow: hidden;
+    background: var(--bg-primary);
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 24px 56px rgba(15, 23, 42, 0.35);
+    padding: 10px 10px 12px;
+  }
+
+  .lab-canvas-box.vlab-expanded:has(#basicsStage[style*="display: flex"]),
+  .lab-canvas-box.vlab-expanded:has(#basicsStage[style*="display:flex"]) {
+    overflow-y: auto;
+    max-height: 92vh;
+  }
+
+  .vlab-expand-close {
+    display: none;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 22;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .lab-canvas-box.vlab-expanded > .vlab-expand-close {
+    display: inline-flex;
+  }
+
+  .vlab-expand-close:hover {
+    background: var(--brand-maroon);
+    border-color: var(--brand-maroon);
+    color: #ffffff;
+  }
+
+  .vlab-expand-close .ui-icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.3;
+  }
+
   .lab-visual-row {
     display: flex;
     gap: 14px;
@@ -5841,7 +5931,10 @@
       right: 8px;
       max-width: none;
     }
-    .lab-zoom-hide-viz {
+    .lab-zoom-hide-viz #vlabZoomResetBtn,
+    .lab-zoom-hide-viz #vlabZoomOutBtn,
+    .lab-zoom-hide-viz #vlabZoomInBtn,
+    .lab-zoom-hide-viz #vlabZoomReadout {
       display: none !important;
     }
   }
