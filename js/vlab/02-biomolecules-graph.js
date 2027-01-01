@@ -44,6 +44,82 @@
     };
   }
 
+  const BIO_COUPLED_RXNS = {
+    hk:       { name: "Glucose + Pᵢ → G6P", dg0: 13.8,  coupledName: "Hexokinase (+ATP)" },
+    pep:      { name: "PEP → Pyruvate + Pᵢ", dg0: -61.9, coupledName: "Pyruvate Kinase (ATP Synth.)" },
+    gln:      { name: "Glu + NH₄⁺ → Gln",   dg0: 14.2,  coupledName: "Glutamine Synthetase" },
+    atp_only: { name: "ATP + H₂O → ADP + Pᵢ", dg0: 0.0, coupledName: "ATP Hydrolysis Only" }
+  };
+
+  function computeBioAtpDg0(ph, pmg) {
+    const RkJ = 8.3144626e-3, T = 298.15;
+    function poly(pk, kMg, kMgH) {
+      return 1 + Math.pow(10, pk - ph) + Math.pow(10, kMg - pmg) + Math.pow(10, pk - ph + kMgH - pmg);
+    }
+    function term(p, pm) {
+      return Math.log(poly(6.38, 3.17, 1.56) * poly(6.75, 1.65, 0.0) / poly(6.48, 4.06, 2.13));
+    }
+    const lnRatio = Math.log(poly(6.38, 3.17, 1.56) * poly(6.75, 1.65, 0.0) / poly(6.48, 4.06, 2.13));
+    const lnRef = Math.log(
+      (1 + Math.pow(10, 6.38 - 7) + Math.pow(10, 3.17 - 3) + Math.pow(10, 6.38 - 7 + 1.56 - 3)) *
+      (1 + Math.pow(10, 6.75 - 7) + Math.pow(10, 1.65 - 3) + Math.pow(10, 6.75 - 7 - 3)) /
+      (1 + Math.pow(10, 6.48 - 7) + Math.pow(10, 4.06 - 3) + Math.pow(10, 6.48 - 7 + 2.13 - 3))
+    );
+    return -30.50 - RkJ * T * (lnRatio - lnRef) - RkJ * T * Math.LN10 * (ph - 7.0);
+  }
+
+  function computeBioenergeticsState() {
+    const mode = document.getElementById("bioBeMode")?.value || "coupled";
+    const ph = Math.max(5.5, Math.min(8.5, parseFloat(document.getElementById("bioBePhNum")?.value) || 7.0));
+    const pmg = Math.max(1.0, Math.min(5.0, parseFloat(document.getElementById("bioBePmgNum")?.value) || 3.0));
+    const ratioLog = Math.max(-2.0, Math.min(4.0, parseFloat(document.getElementById("bioBeRatioNum")?.value) || 2.5));
+    const rxnKey = document.getElementById("bioBeReaction")?.value || "hk";
+    const coupledView = document.getElementById("bioBeCoupledView")?.value || "q";
+    const rxn = BIO_COUPLED_RXNS[rxnKey] || BIO_COUPLED_RXNS.hk;
+
+    const dg0Atp = computeBioAtpDg0(ph, pmg);
+    const RTln10 = 8.3144626e-3 * 298.15 * Math.LN10;
+    const dgAtp = dg0Atp - RTln10 * ratioLog;
+    // PEP makes ATP (+30.5 reversal), uphill reactions consume ATP (-30.5)
+    const isAtpSynth = rxnKey === "pep";
+    const dgUncoupled = rxn.dg0;
+    const dgNet = rxnKey === "atp_only" ? dgAtp : (isAtpSynth ? (dgUncoupled - dgAtp) : (dgUncoupled + dgAtp));
+
+    const donor = document.getElementById("bioBeDonor")?.value || "nadh";
+    const agent = document.getElementById("bioBeAgent")?.value || "none";
+    const dPsiRaw = Math.max(0, Math.min(220, parseFloat(document.getElementById("bioBeDpsiNum")?.value) || 160));
+    const dPhRaw = Math.max(0, Math.min(1.5, parseFloat(document.getElementById("bioBeDphNum")?.value) || 0.8));
+
+    const blockedCI = agent === "rotenone";
+    const blockedCIII = agent === "antimycin";
+    const blockedCIV = agent === "cyanide";
+    const uncoupled = agent === "dnp";
+    const oligomycin = agent === "oligomycin";
+    const etcBlocked = (donor === "nadh" && blockedCI) || blockedCIII || blockedCIV;
+
+    const effPsi = uncoupled ? dPsiRaw * 0.18 : (etcBlocked ? dPsiRaw * 0.35 : dPsiRaw);
+    const effDph = uncoupled ? dPhRaw * 0.10 : (etcBlocked ? dPhRaw * 0.25 : dPhRaw);
+    const pmfMv = effPsi + 59.16 * effDph;
+    const dgProtonKj = -(96.485 * pmfMv) / 1000;
+
+    const baseH = donor === "nadh" ? 10 : 6;
+    const activeH = blockedCIV ? 0 : (blockedCIII ? (donor === "nadh" ? 4 : 0) : (blockedCI && donor === "nadh" ? 0 : baseH));
+    const poRatio = (uncoupled || oligomycin || etcBlocked) ? 0 : (activeH / 4.0) * Math.min(1.1, pmfMv / 180);
+    const o2Rate = (etcBlocked || oligomycin) ? 0.08 : (uncoupled ? 2.4 : 1.0);
+
+    const eDonor = donor === "nadh" ? -0.320 : 0.020;
+    const dE = 0.815 - eDonor;
+    const dgRedox = -(2 * 96.485 * dE) / 1000;
+
+    return {
+      mode: mode, ph: ph, pmg: pmg, ratioLog: ratioLog, rxnKey: rxnKey, rxn: rxn, coupledView: coupledView,
+      dg0Atp: dg0Atp, dgAtp: dgAtp, dgUncoupled: dgUncoupled, dgNet: dgNet, isAtpSynth: isAtpSynth,
+      donor: donor, agent: agent, effPsi: effPsi, effDph: effDph, pmfMv: pmfMv, dgProtonKj: dgProtonKj,
+      activeH: activeH, poRatio: poRatio, o2Rate: o2Rate, dE: dE, dgRedox: dgRedox,
+      etcBlocked: etcBlocked, uncoupled: uncoupled, oligomycin: oligomycin
+    };
+  }
+
   function renderBiomoleculesLab(ctx, W, H, textColor, gridColor) {
     const sub = vlabState.bioSub || "carbs";
     const out = document.getElementById("bioReadout");
@@ -689,6 +765,46 @@
           return null;
         };
       }
+      return;
+    }
+
+    if (sub === "bioenergetics") {
+      const be = computeBioenergeticsState();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = be.mode === "etc" ? "Electrochemistry (Nernst)" : "Buffer Prep";
+      }
+      const beBadge = be.mode === "coupled"
+        ? (be.dgNet < 0 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Spontaneous (ΔG′ &lt; 0)</span>" : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Endergonic (ΔG′ &gt; 0)</span>")
+        : (be.uncoupled ? '<span class="lab-status-pill warn">Uncoupled (Heat ↑, ATP 0)</span>' : (be.etcBlocked || be.oligomycin ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " OXPHOS Blocked</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Coupled OXPHOS</span>"));
+
+      out.innerHTML = be.mode === "coupled"
+        ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Thermodynamics</span>' + beBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">Net ΔG′</div><div class="res-metric-val">' + be.dgNet.toFixed(1) + " kJ/mol</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">ATP ΔG′°</div><div class="res-metric-val">' + be.dg0Atp.toFixed(1) + " kJ/mol</div></div>" +
+          "</div>"
+        : '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Chemiosmosis</span>' + beBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">PMF Δp</div><div class="res-metric-val">' + be.pmfMv.toFixed(0) + " mV</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">P / O Ratio</div><div class="res-metric-val">' + be.poRatio.toFixed(2) + "</div></div>" +
+          "</div>";
+
+      setLabDynamicEq(be.mode === "coupled"
+        ? "<span><strong>Alberty Coupling:</strong> ΔG′ = ΔG′°(pH, pMg) + RT ln Q</span><span class='mono'>pH " + be.ph.toFixed(1) + " • pMg " + be.pmg.toFixed(1) + " • ΔG′<sub>ATP</sub> = " + be.dgAtp.toFixed(1) + " kJ/mol</span>"
+        : "<span><strong>Mitchell PMF:</strong> Δp = Δψ + 59.2·ΔpH &nbsp;|&nbsp; ΔG<sub>H⁺</sub> = −FΔp</span><span class='mono'>ΔE′° = +" + be.dE.toFixed(2) + " V • ΔG<sub>H⁺</sub> = " + be.dgProtonKj.toFixed(1) + " kJ/mol • O₂ " + Math.round(be.o2Rate * 100) + "%</span>");
+
+      conceptTitle.innerHTML = be.mode === "coupled" ? "Bioenergetics: Alberty ΔG′° &amp; Coupled ATP Hydrolysis" : "Mitochondrial Electron Transport &amp; Proton Motive Force";
+      conceptText.innerHTML = "Phase 1 mathematical model active — Phase 2 will render the interactive ΔG′ / ETC staircase plot here.";
+
+      ctx.fillStyle = textColor; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Bioenergetics Graph Renderer — Ready for Phase 2", W / 2, H / 2);
+      ctx.textAlign = "left";
       return;
     }
 
