@@ -87,6 +87,34 @@
     onEl("vlabZoomInBtn", "click", function() { setVLabZoom(vlabState.zoom + 0.05); });
     onEl("vlabZoomOutBtn", "click", function() { setVLabZoom(vlabState.zoom - 0.05); });
     onEl("vlabZoomResetBtn", "click", function() { resetVLabViewport(); renderActiveVLab(); });
+    onEl("vlabExpandBtn", "click", function() {
+      const box = document.querySelector("#view-labs .lab-canvas-box");
+      if (typeof setVlabExpanded === "function") setVlabExpanded(!(box && box.classList.contains("vlab-expanded")));
+    });
+    onEl("vlabExpandCloseBtn", "click", function() {
+      if (typeof setVlabExpanded === "function") setVlabExpanded(false);
+    });
+    onEl("vlabExpandBackdrop", "click", function() {
+      if (typeof setVlabExpanded === "function") setVlabExpanded(false);
+    });
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && document.querySelector(".lab-canvas-box.vlab-expanded")) {
+        if (typeof setVlabExpanded === "function") setVlabExpanded(false);
+      }
+    });
+    const expandBoxEl = document.querySelector("#view-labs .lab-canvas-box");
+    if (expandBoxEl && typeof ResizeObserver === "function") {
+      let boxResizeRaf = null;
+      const boxObs = new ResizeObserver(function() {
+        if (!expandBoxEl.classList.contains("vlab-expanded") || boxResizeRaf) return;
+        boxResizeRaf = requestAnimationFrame(function() {
+          boxResizeRaf = null;
+          resizeLabCanvas();
+          renderActiveVLab();
+        });
+      });
+      boxObs.observe(expandBoxEl);
+    }
     onEl("vlabPinBtn", "click", function() {
       if (vlabState.ghost) {
         vlabState.ghost = null;
