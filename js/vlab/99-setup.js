@@ -975,6 +975,29 @@
     ["bioNaSalt", "bioNaLen", "bioNaForm", "bioNaA260", "bioNaA280"].forEach(function(id) { onEl(id, "input", renderActiveVLab); });
     onEl("bioNaShowDeriv", "change", renderActiveVLab);
 
+    onEl("bioBeMode", "change", function() {
+      const isEtc = document.getElementById("bioBeMode").value === "etc";
+      document.getElementById("bioBeCoupledBox").style.display = isEtc ? "none" : "block";
+      document.getElementById("bioBeEtcBox").style.display = isEtc ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    bindRangeAndNumber("bioBePh", "bioBePhNum", renderActiveVLab);
+    bindRangeAndNumber("bioBePmg", "bioBePmgNum", renderActiveVLab);
+    bindRangeAndNumber("bioBeRatio", "bioBeRatioNum", renderActiveVLab);
+    bindRangeAndNumber("bioBeDpsi", "bioBeDpsiNum", renderActiveVLab);
+    bindRangeAndNumber("bioBeDph", "bioBeDphNum", renderActiveVLab);
+    ["bioBeReaction", "bioBeCoupledView", "bioBeDonor", "bioBeAgent"].forEach(function(id) {
+      onEl(id, "change", function() {
+        if (id === "bioBeCoupledView" || id === "bioBeDonor") {
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+        }
+        renderActiveVLab();
+      });
+    });
+
     onEl("bioContextLinkerBtn", "click", function() {
       if (vlabState.bioSub === "carbs") {
         const p = getBioCarbParams();
@@ -999,6 +1022,15 @@
       } else if (vlabState.bioSub === "enzymes") {
         switchView("labassist");
         activateLabSubtab("buffer");
+      } else if (vlabState.bioSub === "bioenergetics") {
+        const beMode = document.getElementById("bioBeMode")?.value || "coupled";
+        if (beMode === "etc") {
+          activateVLab("electrochem");
+        } else {
+          document.getElementById("bufPh").value = document.getElementById("bioBePhNum")?.value || "7.0";
+          switchView("labassist");
+          activateLabSubtab("buffer");
+        }
       } else {
         switchView("labassist");
         activateLabSubtab("dilution");
@@ -1049,6 +1081,68 @@
         renderActiveVLab();
       });
     });
+
+    onEl("envEcoMode", "change", function() {
+      const isBlm = document.getElementById("envEcoMode").value === "blm_trophic";
+      document.getElementById("envEcoDoseBox").style.display = isBlm ? "none" : "block";
+      document.getElementById("envEcoBlmBox").style.display = isBlm ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    onEl("envEcoBlmView", "change", function() {
+      const isTr = document.getElementById("envEcoBlmView").value === "trophic";
+      document.getElementById("envEcoBlmSub").style.display = isTr ? "none" : "block";
+      document.getElementById("envEcoTrophicSub").style.display = isTr ? "block" : "none";
+      vlabState.ghost = null;
+      syncVlabPinBtn();
+      renderActiveVLab();
+    });
+    (function bindEcotoxLogConc() {
+      const r = document.getElementById("envEcoConc");
+      const n = document.getElementById("envEcoConcNum");
+      if (!r || !n) return;
+      r.addEventListener("input", function() {
+        const val = Math.pow(10, parseFloat(r.value));
+        n.value = val < 1 ? val.toFixed(2) : (val < 20 ? val.toFixed(1) : Math.round(val));
+        renderActiveVLab();
+      });
+      n.addEventListener("input", function() {
+        const val = parseFloat(n.value);
+        if (val > 0) {
+          r.value = Math.max(-1.3, Math.min(3.5, Math.log10(val))).toFixed(2);
+          renderActiveVLab();
+        }
+      });
+    })();
+    bindRangeAndNumber("envEcoMixTu", "envEcoMixTuNum", renderActiveVLab);
+    bindRangeAndNumber("envEcoBlmPh", "envEcoBlmPhNum", renderActiveVLab);
+    bindRangeAndNumber("envEcoBlmHard", "envEcoBlmHardNum", renderActiveVLab);
+    bindRangeAndNumber("envEcoBlmDoc", "envEcoBlmDocNum", renderActiveVLab);
+    bindRangeAndNumber("envEcoLogKow", "envEcoLogKowNum", renderActiveVLab);
+    ["envEcoChem", "envEcoView", "envEcoAf", "envEcoBlmMetal", "envEcoKmet"].forEach(function(id) {
+      onEl(id, "change", function() {
+        if (id === "envEcoChem" || id === "envEcoView") {
+          vlabState.ghost = null;
+          syncVlabPinBtn();
+        }
+        renderActiveVLab();
+      });
+    });
+    onEl("envEcoHill", "input", renderActiveVLab);
+    onEl("envEcoImportLogPBtn", "click", function() {
+      const logpEl = document.getElementById("molLogpOut");
+      const m = logpEl ? String(logpEl.textContent || "").match(/\/\s*(-?\d+(?:\.\d+)?)/) : null;
+      if (molState.atoms.length && m) {
+        const lp = Math.max(1.0, Math.min(8.5, parseFloat(m[1])));
+        document.getElementById("envEcoLogKow").value = lp.toFixed(1);
+        document.getElementById("envEcoLogKowNum").value = lp.toFixed(1);
+        showPhotonToast("Imported cLogP = " + lp.toFixed(1) + " from Structure Builder");
+        renderActiveVLab();
+      } else {
+        showPhotonToast("Draw a molecule in Structure Builder first", true);
+      }
+    });
     
     onEl("envContextLinkerBtn", "click", function() {
       if (vlabState.envSub === "watershed") {
@@ -1059,6 +1153,14 @@
       } else if (vlabState.envSub === "leaching") {
         switchView("labassist");
         activateLabSubtab("technical", "soil");
+      } else if (vlabState.envSub === "ecotox") {
+        const isTr = document.getElementById("envEcoMode")?.value === "blm_trophic" &&
+                     document.getElementById("envEcoBlmView")?.value === "trophic";
+        if (isTr) activateVLab("speciation");
+        else {
+          switchView("labassist");
+          activateLabSubtab("technical", "water");
+        }
       } else {
         switchView("labassist");
         activateLabSubtab("othercalc", "kinetics");
