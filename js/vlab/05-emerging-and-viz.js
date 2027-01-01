@@ -3135,7 +3135,7 @@ const emSimState = {
           if (m.y < 0.16) { m.y = 0.16; m.vy = Math.abs(m.vy); }
           if (m.y > 0.74) { m.y = 0.74; m.vy = -Math.abs(m.vy); }
           if (m.flash > 0) m.flash = Math.max(0, m.flash - dt * 1.4);
-          if (canReact && Math.hypot(m.x - 0.5, m.y - 0.46) < 0.095) {
+          if (canReact && Math.hypot(m.x - 0.5, m.y - 0.46) < 0.115) {
             if (!m.reacted) { m.reacted = true; m.flash = 1.0; }
           } else if (m.x < 0.15 || m.x > 0.85 || !canReact) {
             m.reacted = false;
@@ -3144,24 +3144,26 @@ const emSimState = {
         return;
       }
 
-      const stopFrac = be.agent === "rotenone" && be.donor === "nadh" ? 0.18
-        : (be.agent === "antimycin" ? 0.58 : (be.agent === "cyanide" ? 0.84 : 1.0));
-      const eSpd = be.etcBlocked ? 0.04 : (be.oligomycin ? 0.05 : 0.22 * be.o2Rate);
+      const stopStage = (be.donor === "nadh" && be.agent === "rotenone") ? 0
+        : (be.agent === "antimycin" ? 1 : (be.agent === "cyanide" ? 2 : 3));
+      const stopFrac = stopStage === 0 ? 0.10 : (stopStage === 1 ? 0.54 : (stopStage === 2 ? 0.94 : 1.0));
+      const startFrac = be.donor === "nadh" ? 0.02 : 0.28;
+      const eSpd = be.etcBlocked ? 0.04 : (be.oligomycin ? 0.05 : 0.22 * Math.min(1.6, be.o2Rate));
       bioVizState.beElectrons.forEach(function(el) {
         el.s += eSpd * dt;
-        if (el.s > stopFrac) el.s = be.donor === "nadh" ? 0.06 : 0.34;
-        if (be.donor === "fadh2" && el.s < 0.34) el.s = 0.34;
+        if (el.s > stopFrac) el.s = startFrac;
+        if (el.s < startFrac) el.s = startFrac;
       });
-      if (!be.uncoupled && !be.oligomycin && !be.etcBlocked) {
+      if (!be.uncoupled && !be.oligomycin && !be.etcBlocked && be.pmfMv > 60) {
         bioVizState.beRotorAng = (bioVizState.beRotorAng + dt * (1.2 + be.pmfMv * 0.014)) % (Math.PI * 2);
       }
-      const pSpd = be.uncoupled ? 0.72 : (be.etcBlocked ? 0.05 : 0.36);
+      const pSpd = be.uncoupled ? 0.72 : (be.etcBlocked ? 0.06 : 0.38);
       bioVizState.beProtons.forEach(function(pr) {
         pr.life = (pr.life + dt * pSpd) % 1;
       });
       return;
     }
-
+      
     if (bioVizState.naAutoSweep) {
       const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
       const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
@@ -3814,27 +3816,35 @@ const emSimState = {
       if (be.mode === "coupled") {
         conceptTitle.innerHTML = "Mg²⁺–ATP Chelation &amp; Coupled Reaction Engine";
         conceptText.innerHTML =
-          "Mg²⁺ coordinates ATP⁴⁻ to stabilize phosphoanhydride cleavage inside kinases. Exergonic ATP hydrolysis pulls uphill phosphorylations (ΔG′_net &lt; 0) forward.";
+          "Mg²⁺ bridges ATP⁴⁻ β/γ-phosphates inside the active site to lower the kinetic barrier; exergonic ATP hydrolysis pulls uphill phosphorylations (ΔG′_net &lt; 0) forward.";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.63, y: 30, w: W * 0.33, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.56, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.61, y: 30, w: W * 0.35, h: H - 56 };
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
         ctx.fillText(be.rxn.coupledName + " (pMg " + be.pmg.toFixed(1) + ")", s1.x, s1.y - 8);
-        ctx.fillText("Free-Energy Coupling (kJ/mol)", s2.x, s2.y - 8);
+        ctx.fillText("Free-Energy Waterfall (kJ/mol)", s2.x, s2.y - 8);
 
+        ctx.fillStyle = be.dgNet < 0 ? "rgba(22, 163, 74, 0.04)" : "rgba(220, 38, 38, 0.05)";
+        ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
         ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-        // Active kinase / coupling hub at center of s1
         const kx = s1.x + s1.w * 0.5, ky = s1.y + s1.h * 0.46;
-        ctx.fillStyle = be.dgNet < 0 ? "rgba(22, 163, 74, 0.14)" : "rgba(220, 38, 38, 0.14)";
+        const kRad = isNarrow ? 22 : 28;
+        const kGrad = ctx.createRadialGradient(kx - 6, ky - 6, 4, kx, ky, kRad);
+        kGrad.addColorStop(0, be.dgNet < 0 ? "rgba(34, 197, 94, 0.28)" : "rgba(239, 68, 68, 0.26)");
+        kGrad.addColorStop(1, be.dgNet < 0 ? "rgba(22, 163, 74, 0.08)" : "rgba(220, 38, 38, 0.08)");
+        ctx.fillStyle = kGrad;
         ctx.strokeStyle = be.dgNet < 0 ? "#16a34a" : "#dc2626";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(kx, ky, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(be.rxnKey === "pep" ? "PK" : (be.rxnKey === "gln" ? "GS" : (be.rxnKey === "hk" ? "HK" : "ATPase")), kx, ky + 3);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(kx, ky, kRad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.font = "800 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(be.rxnKey === "pep" ? "PK" : (be.rxnKey === "gln" ? "GS" : (be.rxnKey === "hk" ? "HK" : "ATPase")), kx, ky + 3.5);
+        ctx.font = "600 8.5px Inter, sans-serif";
+        ctx.fillStyle = be.dgNet < 0 ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fca5a5" : "#b91c1c");
+        ctx.fillText(be.dgNet < 0 ? "Active Coupling" : "Endergonic Stall", kx, ky + kRad + 13);
         ctx.textAlign = "left";
 
         const mgFrac = 1 / (1 + Math.pow(10, be.pmg - 3.5));
@@ -3843,13 +3853,28 @@ const emSimState = {
           const hasMg = (idx / bioVizState.beMols.length) < mgFrac;
           if (m.flash > 0) {
             ctx.fillStyle = "rgba(34, 197, 94, " + (0.45 * m.flash).toFixed(2) + ")";
-            ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.fillStyle = m.reacted ? "#16a34a" : "#f59e0b";
-          ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2); ctx.fill();
-          if (hasMg) {
-            ctx.fillStyle = "#0ea5e9";
-            ctx.beginPath(); ctx.arc(px + 6.5, py - 4, 3.2, 0, Math.PI * 2); ctx.fill();
+          if (m.reacted) {
+            ctx.fillStyle = "#16a34a";
+            ctx.beginPath(); ctx.arc(px, py, 6.8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(px + 6, py - 5, 3.0, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(px - 7, py); ctx.lineTo(px + 7, py); ctx.stroke();
+            ctx.fillStyle = "#d97706";
+            ctx.beginPath(); ctx.arc(px - 8, py, 4.4, 0, Math.PI * 2); ctx.fill();
+            [0, 5.5].forEach(function(off) {
+              ctx.fillStyle = "#fbbf24";
+              ctx.beginPath(); ctx.arc(px + off, py, 3.0, 0, Math.PI * 2); ctx.fill();
+            });
+            if (hasMg) {
+              ctx.fillStyle = "#0ea5e9";
+              ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.arc(px + 2.8, py - 5.2, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
           }
         });
 
@@ -3859,7 +3884,6 @@ const emSimState = {
           { color: "#16a34a", label: "Product" }
         ], textColor);
 
-        // Panel 2: ΔG Waterfall Bars (Uncoupled, ATP, Net)
         const wfRows = be.rxnKey === "atp_only"
           ? [{ lbl: "ATP ΔG′°", val: be.dg0Atp, col: "#2563eb" }, { lbl: "Actual ΔG′", val: be.dgAtp, col: "#16a34a" }]
           : [
@@ -3867,20 +3891,36 @@ const emSimState = {
               { lbl: be.isAtpSynth ? "ATP Synth." : "ATP Hydro.", val: be.isAtpSynth ? -be.dgAtp : be.dgAtp, col: "#2563eb" },
               { lbl: "Net ΔG′", val: be.dgNet, col: be.dgNet < 0 ? "#15803d" : "#b91c1c" }
             ];
-        const midX2 = s2.x + s2.w * 0.50;
+        const padX2 = 14, innerW2 = s2.w - padX2 * 2;
         const maxAbsG = 72;
-        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(midX2, s2.y + 8); ctx.lineTo(midX2, s2.y + s2.h - 10); ctx.stroke();
+        const midX2 = s2.x + padX2 + innerW2 * 0.56;
+        const toBarX = function(v) { return midX2 + (Math.max(-maxAbsG, Math.min(maxAbsG * 0.78, v)) / maxAbsG) * (innerW2 * 0.56); };
 
-        const rowGap = (s2.h - 24) / wfRows.length;
+        [-60, -30, 0, 30].forEach(function(tickG) {
+          const tx = toBarX(tickG);
+          ctx.strokeStyle = tickG === 0 ? textColor : gridColor;
+          ctx.lineWidth = tickG === 0 ? 1.4 : 1.0;
+          ctx.beginPath(); ctx.moveTo(tx, s2.y + 10); ctx.lineTo(tx, s2.y + s2.h - 22); ctx.stroke();
+          ctx.fillStyle = textColor; ctx.font = "600 9px JetBrains Mono, monospace"; ctx.textAlign = "center";
+          ctx.fillText(String(tickG), tx, s2.y + s2.h - 9);
+        });
+        ctx.textAlign = "left";
+
+        const availH2 = s2.h - 36;
+        const rowGap = availH2 / wfRows.length;
+        const barH2 = Math.min(24, Math.max(12, rowGap * 0.44));
         wfRows.forEach(function(rw, rIdx) {
-          const ry = s2.y + 14 + rIdx * rowGap;
-          const barLen = Math.min(s2.w * 0.42, (Math.abs(rw.val) / maxAbsG) * (s2.w * 0.42));
-          const bx = rw.val < 0 ? (midX2 - barLen) : midX2;
+          const ry = s2.y + 12 + rIdx * rowGap;
+          const xEnd = toBarX(rw.val);
+          const bx = Math.min(midX2, xEnd);
+          const bw = Math.max(4, Math.abs(xEnd - midX2));
+          ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+          ctx.fillText(rw.lbl + ": " + rw.val.toFixed(1) + " kJ/mol", s2.x + padX2, ry + 10);
           ctx.fillStyle = rw.col;
-          ctx.fillRect(bx, ry + 11, Math.max(3, barLen), 10);
-          ctx.fillStyle = textColor; ctx.font = "700 9px Inter, sans-serif";
-          ctx.fillText(rw.lbl + ": " + rw.val.toFixed(1) + " kJ", s2.x + 10, ry + 8);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, ry + 14, bw, barH2, 4);
+          else ctx.rect(bx, ry + 14, bw, barH2);
+          ctx.fill();
         });
 
         vlabState.hoverSolver = function(px, py) {
@@ -3893,16 +3933,23 @@ const emSimState = {
       // Mode 2: Animated Inner Mitochondrial Membrane (ETC + PMF + ATP Synthase + DNP)
       conceptTitle.innerHTML = "Inner Mitochondrial Membrane: ETC, H⁺ Gradient &amp; F₀F₁ ATP Synthase";
       conceptText.innerHTML =
-        "Complexes I, III, and IV pump H⁺ into the intermembrane space to drive ATP Synthase rotation; DNP/FCCP protonophores short-circuit H⁺ back across the bilayer as heat.";
+        "Complexes I, III, and IV pump H⁺ into the intermembrane space to drive F₀F₁ ATP Synthase rotation; upstream inhibitors arrest downstream pumping, while DNP/FCCP protonophores short-circuit Δp as heat.";
 
       const bx = 18, by = 28, bw = W - 36, bh = H - 52;
       const imsBot = by + bh * 0.30, matTop = by + bh * 0.62;
+      const memH = matTop - imsBot;
+      const memMidY = (imsBot + matTop) / 2;
       const imsAlpha = Math.min(0.28, 0.04 + (be.pmfMv / 220) * 0.22);
+
+      const activeCI = be.donor === "nadh" && be.agent !== "rotenone";
+      const activeCIII = !(be.donor === "nadh" && be.agent === "rotenone") && be.agent !== "antimycin";
+      const activeCIV = activeCIII && be.agent !== "cyanide";
+      const activeSyn = !be.uncoupled && !be.oligomycin && !be.etcBlocked && be.pmfMv > 60;
 
       ctx.fillStyle = "rgba(34, 197, 94, " + imsAlpha.toFixed(2) + ")";
       ctx.fillRect(bx, by, bw, imsBot - by);
-      ctx.fillStyle = ptState.darkMode ? "rgba(217, 119, 6, 0.22)" : "rgba(245, 158, 11, 0.16)";
-      ctx.fillRect(bx, imsBot, bw, matTop - imsBot);
+      ctx.fillStyle = ptState.darkMode ? "rgba(217, 119, 6, 0.18)" : "rgba(251, 191, 36, 0.18)";
+      ctx.fillRect(bx, imsBot, bw, memH);
       ctx.fillStyle = "rgba(59, 130, 246, 0.06)";
       ctx.fillRect(bx, matTop, bw, by + bh - matTop);
 
@@ -3912,107 +3959,151 @@ const emSimState = {
       ctx.moveTo(bx, matTop); ctx.lineTo(bx + bw, matTop);
       ctx.stroke();
 
-      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
-      ctx.fillText("Intermembrane Space (+ H⁺, Δp=" + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 13);
-      ctx.fillText("Mitochondrial Matrix (O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2) + ")", bx + 8, matTop + 14);
-
-      const memMidY = (imsBot + matTop) / 2;
       const compSpecs = [
-        { x: 0.16, w: 0.09, lbl: "CI",   col: "#2563eb", blocked: be.agent === "rotenone", dim: be.donor === "fadh2" },
-        { x: 0.30, w: 0.05, lbl: "Q",    col: "#eab308", blocked: false, dim: false, small: true },
-        { x: 0.44, w: 0.09, lbl: "CIII", col: "#7c3aed", blocked: be.agent === "antimycin", dim: false },
-        { x: 0.59, w: 0.05, lbl: "c",    col: "#ec4899", blocked: false, dim: false, small: true },
-        { x: 0.71, w: 0.09, lbl: "CIV",  col: "#dc2626", blocked: be.agent === "cyanide", dim: false }
+        { x: 0.15, w: 0.095, lbl: "CI",   cTop: "#3b82f6", cBot: "#1d4ed8", blocked: be.agent === "rotenone", dim: be.donor === "fadh2" },
+        { x: 0.29, w: 0.052, lbl: "Q",    cTop: "#facc15", cBot: "#ca8a04", blocked: false, dim: false, small: true },
+        { x: 0.43, w: 0.095, lbl: "CIII", cTop: "#8b5cf6", cBot: "#6d28d9", blocked: be.agent === "antimycin", dim: !activeCIII && be.agent !== "antimycin" },
+        { x: 0.57, w: 0.050, lbl: "c",    cTop: "#f472b6", cBot: "#db2777", blocked: false, dim: !activeCIII, small: true },
+        { x: 0.69, w: 0.095, lbl: "CIV",  cTop: "#ef4444", cBot: "#b91c1c", blocked: be.agent === "cyanide", dim: !activeCIV && be.agent !== "cyanide" }
       ];
+      const ax = bx + 0.89 * bw, aw = Math.max(24, bw * 0.085);
+
+      ctx.fillStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.52)" : "rgba(217, 119, 6, 0.55)";
+      for (let lx = bx + 8; lx <= bx + bw - 8; lx += 10) {
+        const hitProt = compSpecs.some(function(cp) { return !cp.small && Math.abs(lx - (bx + cp.x * bw)) < (cp.w * bw) * 0.55; })
+          || Math.abs(lx - ax) < aw * 0.52;
+        if (hitProt) continue;
+        ctx.beginPath(); ctx.arc(lx, imsBot, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(lx, matTop, 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText("Intermembrane Space (+H⁺ • Δp = " + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 15);
+      ctx.fillText("Mitochondrial Matrix (O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2) + ")", bx + 8, matTop + 16);
 
       compSpecs.forEach(function(cp) {
         const cx = bx + cp.x * bw, cw = cp.w * bw;
-        const ch = cp.small ? (matTop - imsBot) * 0.44 : (matTop - imsBot) + 12;
-        const cy = cp.small ? (cp.lbl === "c" ? imsBot - 10 : memMidY - ch / 2) : imsBot - 6;
+        const ch = cp.small ? memH * 0.44 : memH + 14;
+        const cy = cp.small ? (cp.lbl === "c" ? imsBot - 11 : memMidY - ch / 2) : imsBot - 7;
         ctx.save();
-        if (cp.dim) ctx.globalAlpha = 0.35;
-        ctx.fillStyle = cp.col;
+        if (cp.dim) ctx.globalAlpha = 0.42;
+        const grad = ctx.createLinearGradient(0, cy, 0, cy + ch);
+        grad.addColorStop(0, cp.cTop);
+        grad.addColorStop(1, cp.cBot);
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy, cw, ch, 6); else ctx.rect(cx - cw / 2, cy, cw, ch);
+        if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy, cw, ch, 7); else ctx.rect(cx - cw / 2, cy, cw, ch);
         ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(cp.lbl, cx, cy + ch / 2 + 3);
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.fillStyle = cp.lbl === "Q" ? "#0f172a" : "#ffffff";
+        ctx.font = "800 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(cp.lbl, cx, cy + ch / 2 + 3.5);
         if (cp.blocked) {
-          ctx.fillStyle = "#ef4444"; ctx.font = "900 13px Inter, sans-serif";
-          ctx.fillText("✕", cx, cy - 5);
+          ctx.fillStyle = "#ef4444"; ctx.font = "900 14px Inter, sans-serif";
+          ctx.fillText("✕", cx, cy - 6);
         }
         ctx.restore();
       });
 
-      // DNP Uncoupler Proton Shuttles
+      ctx.save();
+      ctx.font = "700 8.5px JetBrains Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = activeCI ? "#2563eb" : "#64748b";
+      if (be.donor === "nadh") ctx.fillText("NADH → NAD⁺", bx + 0.15 * bw, matTop + 32);
+      else ctx.fillText("FADH₂ → FAD", bx + 0.29 * bw, matTop + 32);
+      ctx.fillStyle = activeCIV ? "#dc2626" : "#64748b";
+      ctx.fillText(activeCIV ? "½O₂ → H₂O" : "O₂ Blocked", bx + 0.69 * bw, matTop + 32);
+      ctx.restore();
+
       if (be.uncoupled) {
-        const ux = bx + 0.81 * bw;
+        const ux = bx + 0.80 * bw;
         ctx.save();
         ctx.setLineDash([3, 3]); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(ux, imsBot - 8); ctx.lineTo(ux, matTop + 8); ctx.stroke();
-        ctx.fillStyle = "#f97316"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#f97316"; ctx.font = "800 9px Inter, sans-serif"; ctx.textAlign = "center";
         ctx.fillText("DNP", ux, memMidY + 3);
-        ctx.fillText("HEAT", ux, matTop + 26);
+        ctx.fillText("HEAT", ux, matTop + 32);
         ctx.restore();
       }
 
-      // F0F1 ATP Synthase
-      const ax = bx + 0.90 * bw, aw = Math.max(20, bw * 0.08);
-      ctx.fillStyle = "#d97706";
-      ctx.fillRect(ax - aw * 0.35, imsBot - 4, aw * 0.7, matTop - imsBot + 10);
+      const f0Grad = ctx.createLinearGradient(0, imsBot - 4, 0, matTop + 4);
+      f0Grad.addColorStop(0, "#f59e0b");
+      f0Grad.addColorStop(1, "#b45309");
+      ctx.fillStyle = f0Grad;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8, 5);
+      else ctx.rect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("F₀", ax, memMidY + 3);
+
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(ax - 3.5, matTop + 4, 7, 13);
+
       ctx.save();
-      ctx.translate(ax, matTop + 16);
+      ctx.translate(ax, matTop + 21);
       ctx.rotate(bioVizState.beRotorAng);
       ctx.fillStyle = be.oligomycin ? "#64748b" : "#f59e0b";
-      ctx.beginPath();
+      ctx.strokeStyle = "#b45309"; ctx.lineWidth = 1;
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3;
-        ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 6.5, Math.sin(a) * 6.5, 4.6, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
       }
-      ctx.fill();
       ctx.restore();
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("F₁", ax, matTop + 24);
+
       if (be.oligomycin) {
-        ctx.fillStyle = "#ef4444"; ctx.font = "900 13px Inter, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("✕", ax, imsBot - 8);
-      } else if (!be.uncoupled && !be.etcBlocked && be.pmfMv > 60) {
-        ctx.fillStyle = "#16a34a"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("ATP", ax, matTop + 36);
+        ctx.fillStyle = "#ef4444"; ctx.font = "900 14px Inter, sans-serif";
+        ctx.fillText("✕", ax, imsBot - 9);
+      } else if (activeSyn) {
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
+        ctx.font = "800 9px JetBrains Mono, monospace";
+        ctx.fillText("ADP→ATP", ax, matTop + 41);
+      } else {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "700 8.5px Inter, sans-serif";
+        ctx.fillText("Idle", ax, matTop + 41);
       }
       ctx.textAlign = "left";
 
-      // Animated e- flow
       bioVizState.beElectrons.forEach(function(el) {
-        const ex = bx + (0.12 + el.s * 0.62) * bw;
+        const ex = bx + (0.12 + el.s * 0.60) * bw;
         const ey = memMidY + Math.sin(el.s * 24) * 5;
         ctx.fillStyle = "#38bdf8";
-        ctx.beginPath(); ctx.arc(ex, ey, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex, ey, 3.4, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Animated H+ pumping & return
-      const laneXs = [0.16, 0.44, 0.71, be.uncoupled ? 0.81 : 0.90];
+      const laneXs = [0.15, 0.43, 0.69, be.uncoupled ? 0.80 : 0.89];
       bioVizState.beProtons.forEach(function(pr) {
-        if (pr.lane === 0 && (be.donor === "fadh2" || be.agent === "rotenone")) return;
-        if (pr.lane === 1 && be.agent === "antimycin") return;
-        if (pr.lane === 2 && be.agent === "cyanide") return;
-        if (pr.lane === 3 && be.oligomycin && !be.uncoupled) return;
+        if (pr.lane === 0 && !activeCI) return;
+        if (pr.lane === 1 && !activeCIII) return;
+        if (pr.lane === 2 && !activeCIV) return;
+        if (pr.lane === 3 && !be.uncoupled && !activeSyn) return;
         const isDown = pr.lane === 3;
         const px = bx + (laneXs[pr.lane] + pr.xOff) * bw;
         const py = isDown
-          ? (imsBot - 12 + pr.life * (matTop - imsBot + 24))
-          : (matTop + 10 - pr.life * (matTop - imsBot + 24));
+          ? (imsBot - 12 + pr.life * (memH + 24))
+          : (matTop + 10 - pr.life * (memH + 24));
         ctx.fillStyle = isDown && be.uncoupled ? "#f97316" : "#22c55e";
-        ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, 3.0, 0, Math.PI * 2); ctx.fill();
       });
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
       ctx.fillText("Inner Mitochondrial Membrane (" + be.donor.toUpperCase() + ")", bx, by - 8);
 
-      drawLegendPill(ctx, bx, by + bh, bw - 34, [
+      const etcLeg = [
         { color: "#38bdf8", label: "e⁻" },
         { color: "#22c55e", label: "H⁺" },
-        { color: "#f59e0b", label: "ATP Syn." }
-      ], textColor);
+        { color: "#f59e0b", label: "F₀F₁ Syn." }
+      ];
+      if (be.uncoupled) etcLeg.push({ color: "#f97316", label: "DNP (Heat)" });
+      else if (be.etcBlocked || be.oligomycin) etcLeg.push({ color: "#ef4444", label: "Blocked" });
+      drawLegendPill(ctx, bx, by + bh, bw - 34, etcLeg, textColor);
 
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
@@ -5566,66 +5657,137 @@ const emSimState = {
       if (ec.mode === "dose_ssd") {
         conceptTitle.innerHTML = "Aquatic Bioassay Mesocosm &amp; Ecological Risk Quotient (RQ)";
         conceptText.innerHTML =
-          "Elevated PEC and additive co-toxicant mixtures (TU₂) reduce algal fluorescence and fish vigor; Risk Quotient RQ = PEC / PNEC flags ecological hazard when RQ ≥ 1.";
+          "Elevated PEC and additive co-toxicant mixtures (TU₂) reduce algal vigor and fish survival; Risk Quotient RQ = PEC / PNEC flags ecological hazard whenever RQ ≥ 1.";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.58 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.42 } : { x: W * 0.65, y: 30, w: W * 0.31, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.62, y: 30, w: W * 0.34, h: H - 56 };
 
-        ctx.fillStyle = ec.rq >= 1 ? "rgba(220, 38, 38, 0.10)" : "rgba(14, 165, 233, 0.12)";
-        ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+        const surfY = s1.y + s1.h * 0.12;
+        const sedY = s1.y + s1.h * 0.85;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+        ctx.fillRect(s1.x, s1.y, s1.w, surfY - s1.y);
+        const waterGrad = ctx.createLinearGradient(0, surfY, 0, sedY);
+        if (ec.rq >= 1) {
+          waterGrad.addColorStop(0, "rgba(239, 68, 68, 0.14)");
+          waterGrad.addColorStop(1, "rgba(185, 28, 28, 0.07)");
+        } else {
+          waterGrad.addColorStop(0, "rgba(56, 189, 248, 0.18)");
+          waterGrad.addColorStop(1, "rgba(37, 99, 235, 0.09)");
+        }
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(s1.x, surfY, s1.w, sedY - surfY);
+        ctx.fillStyle = ptState.darkMode ? "rgba(120, 113, 108, 0.36)" : "rgba(180, 166, 148, 0.34)";
+        ctx.fillRect(s1.x, sedY, s1.w, s1.y + s1.h - sedY);
+
+        ctx.strokeStyle = ec.rq >= 1 ? "rgba(248, 113, 113, 0.65)" : "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let px = 0; px <= s1.w; px += 8) {
+          const wy = surfY + Math.sin(px * 0.08 + emSimState.t * 2.4) * 2.4;
+          if (px === 0) ctx.moveTo(s1.x + px, wy); else ctx.lineTo(s1.x + px, wy);
+        }
+        ctx.stroke();
+
+        [0.14, 0.44, 0.78].forEach(function(mxFrac, mIdx) {
+          const mx = s1.x + s1.w * mxFrac;
+          ctx.strokeStyle = ec.mortPct > 65 ? "#84cc16" : "#15803d";
+          ctx.lineWidth = 2.4; ctx.lineCap = "round";
+          [-6, 0, 6].forEach(function(off, bIdx) {
+            const sway = Math.sin(emSimState.t * 1.4 + mIdx + bIdx) * 3;
+            ctx.beginPath();
+            ctx.moveTo(mx + off * 0.5, sedY + 3);
+            ctx.quadraticCurveTo(mx + off + sway, sedY - 18, mx + off * 1.4 + sway, sedY - (26 + (bIdx % 2) * 8));
+            ctx.stroke();
+          });
+        });
+
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
         ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
-        ctx.fillText(ec.chem.name + " Bioassay (Effect " + ec.mortPct.toFixed(0) + "%)", s1.x, s1.y - 8);
-        ctx.fillText("Risk Quotient (RQ = PEC/PNEC)", s2.x, s2.y - 8);
+        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillText(ec.chem.name + " Bioassay Mesocosm (Effect " + ec.mortPct.toFixed(0) + "%)", s1.x, s1.y - 8);
+        ctx.fillText("Risk Quotient & Exposure Summary", s2.x, s2.y - 8);
 
         const nDots = Math.min(20, Math.max(2, Math.round((Math.log10(ec.pec) + 1.5) * 4)));
         for (let i = 0; i < nDots; i++) {
           const d = envSoilVizState.ecoToxDots[i];
-          ctx.fillStyle = (ec.tu2 > 0.2 && i % 3 === 0) ? "#a855f7" : "#ef4444";
-          ctx.beginPath(); ctx.arc(s1.x + d.x * s1.w, s1.y + d.y * s1.h, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = (ec.tu2 > 0.05 && i % 3 === 0) ? "#a855f7" : "#ef4444";
+          ctx.beginPath(); ctx.arc(s1.x + d.x * s1.w, surfY + 12 + d.y * (sedY - surfY - 20), 3.1, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Algal vigor dots + Swimming fish
         for (let a = 0; a < 7; a++) {
-          const ax = s1.x + 18 + a * ((s1.w - 36) / 6);
-          const ay = s1.y + s1.h * 0.20 + Math.sin(emSimState.t * 1.5 + a) * 3;
-          ctx.fillStyle = ec.mortPct > 60 ? "#a3a3a3" : "#16a34a";
-          ctx.beginPath(); ctx.arc(ax, ay, 4.0, 0, Math.PI * 2); ctx.fill();
+          const ax = s1.x + 22 + a * ((s1.w - 44) / 6);
+          const ay = surfY + 18 + Math.sin(emSimState.t * 1.5 + a) * 3;
+          ctx.fillStyle = ec.mortPct > 60 ? "rgba(163, 163, 163, 0.75)" : "rgba(22, 163, 74, 0.85)";
+          ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ax + 5, ay + 3, 2.8, 0, Math.PI * 2); ctx.fill();
         }
         envSoilVizState.ecoFish.forEach(function(f, idx) {
           const dead = (idx / envSoilVizState.ecoFish.length) < (ec.mortPct / 100);
-          drawFishIcon(ctx, s1.x + f.x * s1.w, s1.y + f.y * s1.h, f.dir, dead ? "#94a3b8" : "#f59e0b", dead ? 0.42 : 0);
+          const fy = surfY + 34 + (f.y - 0.25) * (sedY - surfY - 46);
+          drawFishIcon(ctx, s1.x + f.x * s1.w, Math.max(surfY + 26, Math.min(sedY - 16, fy)), f.dir, dead ? "#94a3b8" : "#f59e0b", dead ? 0.42 : 0);
         });
 
-        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w - 16, [
+        const ecoVizLeg = [
           { color: "#f59e0b", label: "Healthy" },
           { color: "#94a3b8", label: "Affected" },
           { color: "#ef4444", label: ec.chem.name }
-        ], textColor);
+        ];
+        if (ec.tu2 > 0.05) ecoVizLeg.push({ color: "#a855f7", label: "Co-Tox" });
+        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w - 16, ecoVizLeg, textColor);
 
-        // Panel 2: RQ & Effect Bars
-        const rqFrac = Math.min(1, ec.rq / 2.5);
+        const bx2 = s2.x + 14, bw2 = s2.w - 28;
+        const barH2 = isNarrow ? 14 : 20;
+        const yBar1 = s2.y + (isNarrow ? 26 : 34);
+        const yBar2 = yBar1 + (isNarrow ? 46 : 62);
+        const rqMaxAxis = 2.5;
+        const rqFrac = Math.min(1, ec.rq / rqMaxAxis);
         const effFrac = ec.mortPct / 100;
-        const bx2 = s2.x + 12, bw2 = s2.w - 24;
-        const yBar1 = s2.y + s2.h * 0.26, yBar2 = s2.y + s2.h * 0.64;
 
-        ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
-        ctx.fillText("RQ = " + (ec.rq >= 10 ? ec.rq.toFixed(1) : ec.rq.toFixed(2)) + (ec.rq >= 1 ? " (Exceeds 1.0!)" : " (Safe < 1)"), bx2, yBar1 - 5);
-        ctx.fillStyle = gridColor; ctx.fillRect(bx2, yBar1, bw2, 10);
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText("RQ = " + (ec.rq >= 10 ? ec.rq.toFixed(1) : ec.rq.toFixed(2)) + (ec.rq >= 1 ? " (Exceeds 1.0!)" : " (Safe < 1)"), bx2, yBar1 - 7);
+        ctx.fillStyle = gridColor;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar1, bw2, barH2, 4); else ctx.rect(bx2, yBar1, bw2, barH2); ctx.fill();
         ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : (ec.rq >= 0.5 ? "#f59e0b" : "#16a34a");
-        ctx.fillRect(bx2, yBar1, Math.max(4, bw2 * rqFrac), 10);
-        ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.6;
-        const threshX = bx2 + (1.0 / 2.5) * bw2;
-        ctx.beginPath(); ctx.moveTo(threshX, yBar1 - 3); ctx.lineTo(threshX, yBar1 + 13); ctx.stroke();
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2, 4); else ctx.rect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2); ctx.fill();
+        if (ec.rq > rqMaxAxis) {
+          ctx.fillStyle = "#ffffff"; ctx.font = "800 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
+          ctx.fillText(ec.rq.toFixed(1) + " →", bx2 + bw2 - 5, yBar1 + barH2 * 0.68);
+          ctx.textAlign = "left";
+        }
+        const threshX = bx2 + (1.0 / rqMaxAxis) * bw2;
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(threshX, yBar1 - 3); ctx.lineTo(threshX, yBar1 + barH2 + 3); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+        ctx.fillText("0", bx2, yBar1 + barH2 + 12);
+        ctx.textAlign = "center"; ctx.fillText("1.0 Limit", threshX, yBar1 + barH2 + 12);
+        ctx.textAlign = "right"; ctx.fillText("2.5+", bx2 + bw2, yBar1 + barH2 + 12);
+        ctx.textAlign = "left";
 
-        ctx.fillStyle = textColor;
-        ctx.fillText("Population Effect: " + ec.mortPct.toFixed(1) + "%", bx2, yBar2 - 5);
-        ctx.fillStyle = gridColor; ctx.fillRect(bx2, yBar2, bw2, 10);
-        ctx.fillStyle = "#7b1113";
-        ctx.fillRect(bx2, yBar2, Math.max(4, bw2 * effFrac), 10);
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText("Population Effect: " + ec.mortPct.toFixed(1) + "%", bx2, yBar2 - 7);
+        ctx.fillStyle = gridColor;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, bw2, barH2, 4); else ctx.rect(bx2, yBar2, bw2, barH2); ctx.fill();
+        ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2, 4); else ctx.rect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2); ctx.fill();
+        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+        ctx.fillText("0%", bx2, yBar2 + barH2 + 12);
+        ctx.textAlign = "center"; ctx.fillText("50%", bx2 + bw2 * 0.5, yBar2 + barH2 + 12);
+        ctx.textAlign = "right"; ctx.fillText("100%", bx2 + bw2, yBar2 + barH2 + 12);
+        ctx.textAlign = "left";
+
+        if (!isNarrow && s2.h > 190) {
+          const cardY = yBar2 + barH2 + 24;
+          const cardH = Math.max(50, s2.y + s2.h - cardY - 12);
+          ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.55)" : "rgba(241, 245, 249, 0.85)";
+          ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, cardY, bw2, cardH, 6); else ctx.rect(bx2, cardY, bw2, cardH); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace";
+          ctx.fillText("HC₅  = " + ec.hc5.toFixed(2) + " " + ec.chem.unit, bx2 + 10, cardY + 18);
+          ctx.fillText("PNEC = " + ec.pnec.toFixed(3) + " " + ec.chem.unit, bx2 + 10, cardY + 34);
+          if (cardH >= 56) ctx.fillText("ΣTU  = " + ec.tuTot.toFixed(2) + " (TU₁ " + ec.tu1.toFixed(2) + " + TU₂ " + ec.tu2.toFixed(2) + ")", bx2 + 10, cardY + 50);
+        }
 
         vlabState.hoverSolver = function(px, py) {
           if (px < s1.x || px > s1.x + s1.w || py < s1.y || py > s1.y + s1.h) return null;
@@ -5641,57 +5803,74 @@ const emSimState = {
 
         const bx = 20, by = 30, bw = W - 40, bh = H - 56;
         const gillY = by + bh * 0.66;
-        ctx.fillStyle = "rgba(14, 165, 233, 0.14)";
+        const wGrad = ctx.createLinearGradient(0, by, 0, gillY);
+        wGrad.addColorStop(0, "rgba(14, 165, 233, 0.16)");
+        wGrad.addColorStop(1, "rgba(56, 189, 248, 0.08)");
+        ctx.fillStyle = wGrad;
         ctx.fillRect(bx, by, bw, gillY - by);
-        ctx.fillStyle = ptState.darkMode ? "rgba(190, 18, 60, 0.25)" : "rgba(244, 63, 94, 0.16)";
+
+        ctx.fillStyle = "rgba(251, 191, 36, 0.08)";
+        ctx.fillRect(bx, gillY - 12, bw, 12);
+
+        ctx.fillStyle = ptState.darkMode ? "rgba(190, 18, 60, 0.28)" : "rgba(244, 63, 94, 0.16)";
         ctx.fillRect(bx, gillY, bw, by + bh - gillY);
-        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(bx, gillY); ctx.lineTo(bx + bw, gillY); ctx.stroke();
 
-        // DOC humic coils sequestering free metal ions in water column
         const nDoc = Math.min(8, Math.max(1, Math.round((ec.docMg / 20) * 8)));
         for (let d = 0; d < nDoc; d++) {
           const dx = bx + bw * (0.12 + (d / Math.max(1, nDoc - 1)) * 0.76) + Math.sin(emSimState.t + d) * 6;
           const dy = by + bh * (0.20 + (d % 2) * 0.14);
-          ctx.fillStyle = "#92400e";
+          ctx.strokeStyle = "#92400e"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(dx, dy, 10.5, 0.3, Math.PI * 1.8); ctx.stroke();
+          ctx.fillStyle = "rgba(146, 64, 14, 0.88)";
           ctx.beginPath(); ctx.arc(dx, dy, 8.5, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#ef4444";
-          ctx.beginPath(); ctx.arc(dx + 5, dy - 3, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 6.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.beginPath(); ctx.arc(dx + 6, dy - 4, 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 7px Inter, sans-serif"; ctx.textAlign = "center";
           ctx.fillText("DOC", dx - 1, dy + 2.5);
         }
         ctx.textAlign = "left";
 
-        // Free metal ions in water
         const nFree = Math.max(1, Math.round((ec.blmFreePct / 100) * 10));
         for (let m = 0; m < nFree; m++) {
           const d = envSoilVizState.ecoToxDots[m];
           ctx.fillStyle = "#ef4444";
-          ctx.beginPath(); ctx.arc(bx + d.x * bw, by + d.y * (gillY - by - 10), 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx + d.x * bw, by + 16 + d.y * (gillY - by - 30), 4.5, 0, Math.PI * 2); ctx.fill();
         }
 
-        // 8 Gill Biotic Ligand (BL-) binding sites occupied by Ca2+, H+, or M2+
         const nSites = 8;
         const freeBindFrac = Math.max(0.08, Math.min(0.85, (ec.blmMeta.baseLc50 / ec.blmLc50) * 1.4));
         const nMetalSites = Math.max(1, Math.round(freeBindFrac * nSites));
         const nCaSites = Math.min(nSites - nMetalSites, Math.round((ec.hardMg / 300) * (nSites - nMetalSites + 1)));
+        const cupR = isNarrow ? 9.5 : 12.5;
 
         for (let s = 0; s < nSites; s++) {
           const sx = bx + bw * (0.10 + (s / (nSites - 1)) * 0.80);
           ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#ffffff";
-          ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.arc(sx, gillY, 9, Math.PI, 0, true); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(sx, gillY, cupR, Math.PI, 0, true); ctx.fill(); ctx.stroke();
 
           const ionCol = s < nMetalSites ? "#ef4444" : (s < nMetalSites + nCaSites ? "#2563eb" : "#f59e0b");
           ctx.fillStyle = ionCol;
-          ctx.beginPath(); ctx.arc(sx, gillY - 4, 4.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(sx, gillY - 4, isNarrow ? 4.8 : 5.8, 0, Math.PI * 2); ctx.fill();
         }
 
+        const metalPct = Math.round((nMetalSites / nSites) * 100);
+        const pillTxt = "BL⁻ Metal Load: " + metalPct + "% • Protected: " + (100 - metalPct) + "%";
+        ctx.font = "700 9.5px JetBrains Mono, monospace";
+        const pw = ctx.measureText(pillTxt).width + 16;
+        ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.78)" : "rgba(255, 255, 255, 0.88)";
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx + bw - pw - 8, by + 8, pw, 20, 8); else ctx.rect(bx + bw - pw - 8, by + 8, pw, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.fillText(pillTxt, bx + bw - pw, by + 21);
+
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
         ctx.fillText("Fish Gill Biotic Ligand (BLM LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L)", bx, by - 8);
-        ctx.font = "700 9.5px Inter, sans-serif";
-        ctx.fillText("Gill Epithelium (BL⁻ Receptors)", bx + 8, gillY + 18);
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText("Gill Epithelium (BL⁻ Receptors)", bx + 10, gillY + 24);
 
         drawLegendPill(ctx, bx, by + bh, bw - 34, [
           { color: "#ef4444", label: ec.blmMeta.name },
@@ -5707,51 +5886,85 @@ const emSimState = {
         return;
       }
 
-      // Mode 2B: 4-Level Trophic Biomagnification Food Web
       conceptTitle.innerHTML = "Food-Web Bioaccumulation &amp; Trophic Magnification (TMF)";
       conceptText.innerHTML =
-        "Persistent lipophilic compounds (high log K_ow, low k_m) amplify across trophic levels (TMF &gt; 1); rapidly metabolized solutes biodilute upward (TMF &lt; 1).";
+        "Persistent lipophilic compounds (high log K_ow, low k_m) amplify upward across trophic levels (TMF &gt; 1); rapidly metabolized solutes biodilute upward (TMF &lt; 1).";
 
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
       ctx.fillStyle = ec.tmf >= 1.1 ? "rgba(220, 38, 38, 0.05)" : "rgba(22, 163, 74, 0.05)";
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
 
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
       ctx.fillText("Aquatic Food Web (TMF = " + ec.tmf.toFixed(2) + "× • BCF = " + (ec.bcf >= 1000 ? ec.bcf.toExponential(1) : ec.bcf.toFixed(0)) + ")", bx, by - 8);
 
       const tiers = [
-        { tl: 4, lbl: "TL 4: Osprey",    yFrac: 0.16, col: "#dc2626" },
-        { tl: 3, lbl: "TL 3: Fish",      yFrac: 0.36, col: "#d97706" },
-        { tl: 2, lbl: "TL 2: Daphnia",   yFrac: 0.56, col: "#2563eb" },
-        { tl: 1, lbl: "TL 1: Algae",     yFrac: 0.76, col: "#16a34a" }
+        { tl: 4, lbl: "TL 4: Osprey",  yFrac: 0.14, col: "#dc2626", wFrac: 0.44 },
+        { tl: 3, lbl: "TL 3: Fish",    yFrac: 0.34, col: "#d97706", wFrac: 0.58 },
+        { tl: 2, lbl: "TL 2: Daphnia", yFrac: 0.54, col: "#2563eb", wFrac: 0.72 },
+        { tl: 1, lbl: "TL 1: Algae",   yFrac: 0.74, col: "#16a34a", wFrac: 0.86 }
       ];
 
       const tlBaseLog = Math.log10(Math.max(1, ec.bcf));
       const burdenCol = ec.tmf >= 1.1 ? "#dc2626" : "#16a34a";
+      const tierH = Math.min(34, bh * 0.145);
 
-      tiers.forEach(function(tr, idx) {
+      ctx.strokeStyle = burdenCol; ctx.lineWidth = 1.6;
+      for (let i = 1; i < tiers.length; i++) {
+        const yBot = by + tiers[i].yFrac * bh - tierH / 2 - 1;
+        const yTop = by + tiers[i - 1].yFrac * bh + tierH / 2 + 2;
+        const ax = bx + bw * 0.5;
+        if (yBot > yTop + 4) {
+          ctx.beginPath(); ctx.moveTo(ax, yBot); ctx.lineTo(ax, yTop); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ax - 3.5, yTop + 4); ctx.lineTo(ax, yTop); ctx.lineTo(ax + 3.5, yTop + 4); ctx.stroke();
+        }
+      }
+
+      tiers.forEach(function(tr) {
         const ty = by + tr.yFrac * bh;
-        const boxW = bw * (0.46 + idx * 0.12);
+        const boxW = bw * tr.wFrac;
         const boxX = bx + (bw - boxW) / 2;
         const relLog = tlBaseLog + ec.tmfSlope * (tr.tl - 1);
-        const dotCount = Math.max(1, Math.min(10, Math.round(2 + (relLog - tlBaseLog) * 2.4 + (ec.logKow - 2) * 0.4)));
+        const relMult = Math.pow(ec.tmf, tr.tl - 1);
+        const dotCount = Math.max(1, Math.min(9, Math.round(2 + (relLog - tlBaseLog) * 2.4 + (ec.logKow - 2) * 0.4)));
 
-        ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.85)" : "rgba(255, 255, 255, 0.90)";
-        ctx.strokeStyle = tr.col; ctx.lineWidth = 1.6;
+        ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.88)" : "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = tr.col; ctx.lineWidth = 1.8;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(boxX, ty - 14, boxW, 28, 7); else ctx.rect(boxX, ty - 14, boxW, 28);
+        if (ctx.roundRect) ctx.roundRect(boxX, ty - tierH / 2, boxW, tierH, 8); else ctx.rect(boxX, ty - tierH / 2, boxW, tierH);
         ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
-        ctx.fillText(tr.lbl, boxX + 8, ty + 3);
+        const icX = boxX + 18;
+        if (tr.tl === 1) {
+          ctx.fillStyle = "#16a34a";
+          [[-4, -2], [2, -3], [-1, 3]].forEach(function(o) { ctx.beginPath(); ctx.arc(icX + o[0], ty + o[1], 3.2, 0, Math.PI * 2); ctx.fill(); });
+        } else if (tr.tl === 2) {
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.ellipse(icX, ty + 1, 5.2, 3.2, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(icX + 3, ty - 1); ctx.lineTo(icX + 8, ty - 5); ctx.stroke();
+        } else if (tr.tl === 3) {
+          drawFishIcon(ctx, icX, ty, 1, "#d97706", 0);
+        } else {
+          ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(icX - 8, ty - 3); ctx.quadraticCurveTo(icX - 4, ty - 7, icX, ty + 2); ctx.quadraticCurveTo(icX + 4, ty - 7, icX + 8, ty - 3); ctx.stroke();
+        }
 
+        ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillText(tr.lbl, boxX + 34, ty + 3.5);
+
+        const multTxt = relMult >= 100 ? relMult.toFixed(0) + "×" : (relMult >= 10 ? relMult.toFixed(1) + "×" : relMult.toFixed(2) + "×");
+        ctx.fillStyle = burdenCol; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
+        ctx.fillText(multTxt, boxX + boxW - 10, ty + 3.5);
+        ctx.textAlign = "left";
+
+        const rightEnd = boxX + boxW - 56;
         for (let d = 0; d < dotCount; d++) {
-          const dx = boxX + boxW - 12 - d * 7.5;
-          if (dx < boxX + 82) break;
-          const wobble = Math.sin(emSimState.t * 2 + d + tr.tl) * 1.5;
+          const dx = rightEnd - d * 8.5;
+          if (dx < boxX + (isNarrow ? 105 : 122)) break;
+          const wobble = Math.sin(emSimState.t * 2 + d + tr.tl) * 1.6;
           ctx.fillStyle = burdenCol;
-          ctx.beginPath(); ctx.arc(dx, ty + wobble, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx, ty + wobble, 3.0, 0, Math.PI * 2); ctx.fill();
         }
       });
 
