@@ -1078,6 +1078,8 @@
     const supportsViz = hasVLabViz(vlabState.active);
     const isBasics = vlabState.active === "basics";
     const isVizView = isBasics || vlabState.active === "emerging" || (supportsViz && vlabState.mode === "viz");
+    const tb = document.querySelector("#view-labs .lab-graph-toolbar");
+    if (tb) tb.classList.toggle("lab-graph-toolbar--inline", isBasics);
 
     const modeGrp = document.getElementById("vlabModeToggleGroup");
     if (modeGrp) {
