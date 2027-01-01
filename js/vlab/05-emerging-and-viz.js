@@ -4753,6 +4753,7 @@ const emSimState = {
     const isNarrow = W < 460;
     const now = performance.now();
     const out = document.getElementById("envReadout");
+    const linkBtn = document.getElementById("envContextLinkerBtn");
     const conceptTitle = document.getElementById("labConceptTitle");
     const conceptText = document.getElementById("labConceptText");
 
