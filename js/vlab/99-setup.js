@@ -1743,9 +1743,7 @@
       });
       readoutObs.observe(labSidebar, { childList: true, subtree: true, characterData: true });
     }
-    syncLabConceptPlacement();
-    window.addEventListener("resize", syncLabConceptPlacement);
-
+    
     if (typeof setupBasicsLab === "function") setupBasicsLab();
     activateVLab("basics", "equip");
   }
