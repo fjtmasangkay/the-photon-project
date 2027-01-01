@@ -391,7 +391,8 @@
       "#labSubtabs",
       "#vlabTabs",
       ".tech-domain-pills",
-      "#orgMobileChemRail"
+      "#orgMobileChemRail",
+      "#homeQuickChipsScroll"
     ];
 
     function updateScrollCueEl(el) {
