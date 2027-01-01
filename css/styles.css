@@ -5635,13 +5635,13 @@
 
   @media (max-width: 640px) {
     #vlabExportWrap .mol-export-group {
-      height: 36px;
-      min-height: 36px;
+      height: 34px;
+      min-height: 34px;
     }
 
     #vlabExportWrap #vlabExportMenuBtn,
     #vlabExportWrap #vlabExportBtn {
-      padding: 0 8px !important;
+      padding: 0 7px !important;
     }
   }
 
