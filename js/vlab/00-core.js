@@ -447,6 +447,9 @@
   function activateVLab(labId, subId) {
     stopAllVLabAnimations();
     resetVLabViewport();
+    if (typeof setVlabExpanded === "function" && document.querySelector(".lab-canvas-box.vlab-expanded")) {
+      setVlabExpanded(false);
+    }
     vlabState.active = labId;
     vlabState._lastTitReadoutHtml = "";
     vlabState._lastTitEqHtml = "";
@@ -953,6 +956,7 @@
   function syncVlabCanvasLayoutClass() {
     const box = document.querySelector("#view-labs .lab-canvas-box");
     if (!box) return;
+    if (box.classList.contains("vlab-expanded")) return;
     const act = vlabState.active;
     let needsTall = false;
     if (act === "electrochem") {
@@ -975,6 +979,38 @@
       box.classList.toggle("lab-canvas-box--tall", needsTall);
       resizeLabCanvas();
     }
+  }
+
+  function setVlabExpanded(open) {
+    const box = document.querySelector("#view-labs .lab-canvas-box");
+    const backdrop = document.getElementById("vlabExpandBackdrop");
+    const btn = document.getElementById("vlabExpandBtn");
+    if (!box) return;
+
+    const expand = Boolean(open);
+    box.classList.toggle("vlab-expanded", expand);
+    if (backdrop) backdrop.classList.toggle("open", expand);
+    document.body.classList.toggle("vlab-expanded-open", expand);
+    if (btn) btn.setAttribute("aria-pressed", String(expand));
+
+    if (expand) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const w = Math.max(300, Math.min(Math.round(vw * 0.90), 1040));
+      const h = Math.max(260, Math.min(Math.round(vh * 0.80), 680));
+      box.style.width = w + "px";
+      box.style.height = h + "px";
+      box.style.left = Math.round((vw - w) / 2) + "px";
+      box.style.top = Math.round((vh - h) / 2) + "px";
+    } else {
+      box.style.width = "";
+      box.style.height = "";
+      box.style.left = "";
+      box.style.top = "";
+      syncVlabCanvasLayoutClass();
+    }
+    resizeLabCanvas();
+    renderActiveVLab();
   }
 
   function drawLabTopLegend(ctx, x, y, maxW, items, fontStr) {
