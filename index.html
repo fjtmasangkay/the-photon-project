@@ -5385,6 +5385,9 @@
             <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="nucleic" role="menuitem">
               <span>Nucleic Acids</span><span style="font-size:0.68rem;opacity:0.75;">DNA Tₘ</span>
             </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="biomolecules" data-vlab-sub="bioenergetics" role="menuitem">
+              <span>Bioenergetics</span><span style="font-size:0.68rem;opacity:0.75;">ATP &amp; PMF</span>
+            </button>
           </div>
         </div>
 
@@ -5407,6 +5410,9 @@
             </button>
             <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="smog" role="menuitem">
               <span>Photochemical Smog &amp; O₃</span><span style="font-size:0.68rem;opacity:0.75;">NOₓ / VOC</span>
+            </button>
+            <button type="button" class="subtab-dropdown-item" data-vlab="envchem" data-vlab-sub="ecotox" role="menuitem">
+              <span>Ecotoxicology</span><span style="font-size:0.68rem;opacity:0.75;">LC₅₀ &amp; BLM</span>
             </button>
           </div>
         </div>
@@ -6229,6 +6235,81 @@
               </label>
             </div>
 
+            <!-- 5. Bioenergetics: Coupled ATP & Mitochondrial Chemiosmosis -->
+            <div id="bioPanel-bioenergetics" style="display:none;">
+              <div class="field-group">
+                <label for="bioBeMode">Bioenergetics Module</label>
+                <select id="bioBeMode" class="input-box">
+                  <option value="coupled" selected>ATP Coupling &amp; Alberty ΔG′°</option>
+                  <option value="etc">ETC, Chemiosmotic PMF &amp; Uncouplers</option>
+                </select>
+              </div>
+
+              <div id="bioBeCoupledBox">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="bioBeReaction">Coupled Pathway</label>
+                    <select id="bioBeReaction" class="input-box">
+                      <option value="hk" selected>Hexokinase (Glc → G6P, +13.8)</option>
+                      <option value="pep">Pyruvate Kinase (PEP → Pyr, −61.9)</option>
+                      <option value="gln">Gln Synthetase (Glu → Gln, +14.2)</option>
+                      <option value="atp_only">ATP Hydrolysis Only (ΔG°′ −30.5)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="bioBeCoupledView">Plot Axis</label>
+                    <select id="bioBeCoupledView" class="input-box">
+                      <option value="q" selected>ΔG′ vs. ATP/ADP Ratio</option>
+                      <option value="alberty">Alberty ΔG′° vs. pH</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Intracellular pH</span><input type="number" id="bioBePhNum" class="num-inline" min="5.5" max="8.5" step="0.1" value="7.0"></div>
+                  <input type="range" id="bioBePh" min="5.5" max="8.5" step="0.1" value="7.0">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>pMg (−log₁₀[Mg²⁺])</span><input type="number" id="bioBePmgNum" class="num-inline" min="1.0" max="5.0" step="0.1" value="3.0"></div>
+                  <input type="range" id="bioBePmg" min="1.0" max="5.0" step="0.1" value="3.0">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>log₁₀([ATP] / [ADP][Pᵢ])</span><input type="number" id="bioBeRatioNum" class="num-inline" min="-2.0" max="4.0" step="0.1" value="2.5"></div>
+                  <input type="range" id="bioBeRatio" min="-2.0" max="4.0" step="0.1" value="2.5">
+                </div>
+              </div>
+
+              <div id="bioBeEtcBox" style="display:none;">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="bioBeDonor">Electron Donor</label>
+                    <select id="bioBeDonor" class="input-box">
+                      <option value="nadh" selected>NADH (−0.32 V, 10 H⁺)</option>
+                      <option value="fadh2">FADH₂ (+0.02 V, 6 H⁺)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="bioBeAgent">Inhibitor / Uncoupler</label>
+                    <select id="bioBeAgent" class="input-box">
+                      <option value="none" selected>None (Coupled OXPHOS)</option>
+                      <option value="rotenone">Rotenone (Complex I)</option>
+                      <option value="antimycin">Antimycin A (Complex III)</option>
+                      <option value="cyanide">Cyanide CN⁻ (Complex IV)</option>
+                      <option value="dnp">DNP / FCCP (Uncoupler)</option>
+                      <option value="oligomycin">Oligomycin (ATP Synthase)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Membrane Potential Δψ (mV)</span><input type="number" id="bioBeDpsiNum" class="num-inline" min="0" max="220" step="5" value="160"></div>
+                  <input type="range" id="bioBeDpsi" min="0" max="220" step="5" value="160">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Gradient ΔpH (Matrix − IMS)</span><input type="number" id="bioBeDphNum" class="num-inline" min="0.0" max="1.5" step="0.05" value="0.80"></div>
+                  <input type="range" id="bioBeDph" min="0.0" max="1.5" step="0.05" value="0.80">
+                </div>
+              </div>
+            </div>
+
             <div class="result-banner" id="bioReadout"></div>
             <button type="button" class="vlab-linker-btn" id="bioContextLinkerBtn">Open in Polarimetry</button>
           </div>
@@ -6495,6 +6576,111 @@
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:600;cursor:pointer;margin-bottom:10px;">
                 <input type="checkbox" id="envSmogWeekend"> <span>Weekend Effect (−40% NOₓ Traffic)</span>
               </label>
+            </div>
+
+            <!-- 5. Ecotoxicology: Dose-Response, SSD, BLM & Trophic Biomagnification -->
+            <div id="envPanel-ecotox" style="display:none;">
+              <div class="field-group">
+                <label for="envEcoMode">Ecotoxicology Module</label>
+                <select id="envEcoMode" class="input-box">
+                  <option value="dose_ssd" selected>Dose–Response, SSD (HC₅) &amp; Mixtures</option>
+                  <option value="blm_trophic">Biotic Ligand Model (BLM) &amp; Trophic TMF</option>
+                </select>
+              </div>
+
+              <div id="envEcoDoseBox">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="envEcoChem">Reference Toxicant</label>
+                    <select id="envEcoChem" class="input-box">
+                      <option value="cu" selected>Cu²⁺ (EC₅₀ 18 µg/L)</option>
+                      <option value="cd">Cd²⁺ (EC₅₀ 12 µg/L)</option>
+                      <option value="chlorpyrifos">Chlorpyrifos (EC₅₀ 0.45 µg/L)</option>
+                      <option value="atrazine">Atrazine (EC₅₀ 85 µg/L)</option>
+                      <option value="pfos">PFOS (EC₅₀ 1200 µg/L)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="envEcoView">Plot View</label>
+                    <select id="envEcoView" class="input-box">
+                      <option value="drc" selected>Dose–Response Curve</option>
+                      <option value="ssd">Species Sensitivity (SSD)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Exposure PEC (µg/L)</span><input type="number" id="envEcoConcNum" class="num-inline" min="0.05" max="5000" step="0.5" value="10.0"></div>
+                  <input type="range" id="envEcoConc" min="-1.3" max="3.5" step="0.05" value="1.0">
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="envEcoHill">Hill Slope (n<sub>H</sub>)</label>
+                    <input type="number" id="envEcoHill" class="input-box mono" min="0.5" max="4.0" step="0.1" value="1.6">
+                  </div>
+                  <div class="field-group">
+                    <label for="envEcoAf">Assess. Factor (AF)</label>
+                    <select id="envEcoAf" class="input-box">
+                      <option value="10" selected>10 (Chronic SSD)</option>
+                      <option value="50">50 (Intermed.)</option>
+                      <option value="100">100 (Base Set)</option>
+                      <option value="1000">1000 (Acute Only)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Co-Toxicant Mix (TU₂)</span><input type="number" id="envEcoMixTuNum" class="num-inline" min="0.0" max="2.0" step="0.05" value="0.00"></div>
+                  <input type="range" id="envEcoMixTu" min="0.0" max="2.0" step="0.05" value="0.0">
+                </div>
+              </div>
+
+              <div id="envEcoBlmBox" style="display:none;">
+                <div class="field-group">
+                  <label for="envEcoBlmView">Mechanistic Model</label>
+                  <select id="envEcoBlmView" class="input-box">
+                    <option value="blm" selected>Biotic Ligand Model (Metal LC₅₀)</option>
+                    <option value="trophic">Trophic Biomagnification (TMF)</option>
+                  </select>
+                </div>
+
+                <div id="envEcoBlmSub">
+                  <div class="field-group">
+                    <label for="envEcoBlmMetal">Metal Species</label>
+                    <select id="envEcoBlmMetal" class="input-box">
+                      <option value="cu" selected>Cu²⁺ (Gill Na⁺ Blocker)</option>
+                      <option value="cd">Cd²⁺ (Gill Ca²⁺ Blocker)</option>
+                      <option value="zn">Zn²⁺ (Gill Ca²⁺ Competitor)</option>
+                    </select>
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-header"><span>Water pH</span><input type="number" id="envEcoBlmPhNum" class="num-inline" min="5.5" max="8.5" step="0.1" value="7.2"></div>
+                    <input type="range" id="envEcoBlmPh" min="5.5" max="8.5" step="0.1" value="7.2">
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-header"><span>Hardness (mg CaCO₃/L)</span><input type="number" id="envEcoBlmHardNum" class="num-inline" min="10" max="300" step="5" value="60"></div>
+                    <input type="range" id="envEcoBlmHard" min="10" max="300" step="5" value="60">
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-header"><span>DOC (mg C/L)</span><input type="number" id="envEcoBlmDocNum" class="num-inline" min="0.5" max="20.0" step="0.5" value="3.0"></div>
+                    <input type="range" id="envEcoBlmDoc" min="0.5" max="20.0" step="0.5" value="3.0">
+                  </div>
+                </div>
+
+                <div id="envEcoTrophicSub" style="display:none;">
+                  <div class="slider-group">
+                    <div class="slider-header"><span>Lipophilicity (log K<sub>ow</sub>)</span><input type="number" id="envEcoLogKowNum" class="num-inline" min="1.0" max="8.5" step="0.1" value="6.2"></div>
+                    <input type="range" id="envEcoLogKow" min="1.0" max="8.5" step="0.1" value="6.2">
+                  </div>
+                  <div class="field-group">
+                    <label for="envEcoKmet">Metabolic Clearance (k<sub>m</sub>)</label>
+                    <select id="envEcoKmet" class="input-box">
+                      <option value="0.02" selected>Persistent POP (kₘ = 0.02 d⁻¹)</option>
+                      <option value="0.15">Slow Clearance (kₘ = 0.15 d⁻¹)</option>
+                      <option value="0.85">Rapid Metabolism (kₘ = 0.85 d⁻¹)</option>
+                    </select>
+                  </div>
+                  <button type="button" class="secondary-btn" id="envEcoImportLogPBtn" style="width:100%;margin-bottom:10px;">Import Drawn / Found log P</button>
+                </div>
+              </div>
             </div>
 
             <div class="result-banner" id="envReadout"></div>
