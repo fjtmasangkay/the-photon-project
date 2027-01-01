@@ -428,13 +428,15 @@
       carbs:   { hub: "biomolecules", short: "Carbohydrates" },
       lipids:  { hub: "biomolecules", short: "Lipids" },
       enzymes: { hub: "biomolecules", short: "Proteins & Enzymes" },
-      nucleic: { hub: "biomolecules", short: "Nucleic Acids" }
+      nucleic:       { hub: "biomolecules", short: "Nucleic Acids" },
+      bioenergetics: { hub: "biomolecules", short: "Bioenergetics" }
     },
     envchem: {
       watershed:{ hub: "envsoil", short: "Watershed",        full: "Watershed & Remediation" },
       ocean:    { hub: "envsoil", short: "Ocean CO₂",        full: "Ocean CO₂ & Acidification" },
       leaching: { hub: "envsoil", short: "Soil & Phyto",     full: "Soil Leaching & Phytoremediation" },
-      smog:     { hub: "envsoil", short: "Smog & O₃",        full: "Photochemical Smog & O₃" }
+      smog:     { hub: "envsoil", short: "Smog & O₃",        full: "Photochemical Smog & O₃" },
+      ecotox:   { hub: "envsoil", short: "Ecotoxicology",    full: "Ecotoxicology & Risk" }
     },
     emerging: {
       compchem: { hub: "emerging", short: "Computational",   full: "Computational Chemistry" },
@@ -499,7 +501,7 @@
     } else if (labId === "biomolecules") {
       const targetBio = subId || vlabState.bioSub || "carbs";
       vlabState.bioSub = targetBio;
-      ["carbs", "lipids", "enzymes", "nucleic"].forEach(function(id) {
+      ["carbs", "lipids", "enzymes", "nucleic", "bioenergetics"].forEach(function(id) {
         const p = document.getElementById("bioPanel-" + id);
         if (p) p.style.display = id === targetBio ? "block" : "none";
       });
@@ -510,7 +512,7 @@
     } else if (labId === "envchem") {
       const targetEnv = subId || vlabState.envSub || "watershed";
       vlabState.envSub = targetEnv;
-      ["watershed", "ocean", "leaching", "smog"].forEach(function(id) {
+      ["watershed", "ocean", "leaching", "smog", "ecotox"].forEach(function(id) {
         const p = document.getElementById("envPanel-" + id);
         if (p) p.style.display = id === targetEnv ? "block" : "none";
       });
@@ -964,15 +966,16 @@
     } else if (act === "emerging") {
       needsTall = true;
     } else if (act === "biomolecules") {
-      needsTall = (vlabState.mode === "viz" && (vlabState.bioSub === "carbs" || vlabState.bioSub === "nucleic")) ||
+      needsTall = (vlabState.mode === "viz" && (vlabState.bioSub === "carbs" || vlabState.bioSub === "nucleic" || vlabState.bioSub === "bioenergetics")) ||
                   (vlabState.mode !== "viz" && vlabState.bioSub === "enzymes");
     } else if (act === "chrom") {
       needsTall = vlabState.chromSub === "tlc_hplc" || vlabState.chromSub === "sec" ||
                   (vlabState.mode === "viz" && vlabState.chromSub === "affinity");
     } else if (act === "beer" && vlabState.specSub === "ftir_raman") {
       needsTall = (document.getElementById("vrDisplayMode")?.value || "dual") === "dual";
-    } else if (act === "envchem" && vlabState.mode === "viz" && vlabState.envSub === "watershed") {
-      needsTall = (document.getElementById("envWsMode")?.value || "dosag") === "metal";
+    } else if (act === "envchem" && vlabState.mode === "viz") {
+      needsTall = (vlabState.envSub === "watershed" && (document.getElementById("envWsMode")?.value || "dosag") === "metal") ||
+                  vlabState.envSub === "ecotox";
     }
     const wasTall = box.classList.contains("lab-canvas-box--tall");
     if (wasTall !== needsTall) {
