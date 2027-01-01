@@ -302,7 +302,7 @@
     if (!bar) return;
     const isStacked = window.matchMedia("(max-width: 1080px)").matches;
     const src = getActiveVlabReadoutEl();
-    if (!isStacked || !src || !src.innerHTML.trim()) {
+    if (!isStacked || vlabState.active === "basics" || !src || !src.innerHTML.trim()) {
       bar.classList.remove("visible");
       if (bar.innerHTML) bar.innerHTML = "";
       vlabState._lastMobileReadoutSig = "";
