@@ -2837,6 +2837,31 @@ const emSimState = {
     bioVizState.naTemp = 50;
     bioVizState.naDir = 1;
     bioVizState.naAutoSweep = true;
+    bioVizState.beRotorAng = 0;
+    bioVizState.beElectrons = [];
+    for (let i = 0; i < 10; i++) {
+      bioVizState.beElectrons.push({ s: i / 10 });
+    }
+    bioVizState.beProtons = [];
+    for (let i = 0; i < 18; i++) {
+      bioVizState.beProtons.push({
+        lane: i % 4, // 0=CI, 1=CIII, 2=CIV, 3=Synthase/Uncoupler
+        life: (i * 0.14) % 1,
+        xOff: ((i % 3) - 1) * 0.014
+      });
+    }
+    bioVizState.beMols = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * 1.9) % (Math.PI * 2);
+      bioVizState.beMols.push({
+        x: 0.12 + ((i * 0.23) % 0.76),
+        y: 0.18 + ((i * 0.29) % 0.54),
+        vx: Math.cos(ang) * 0.11,
+        vy: Math.sin(ang) * 0.11,
+        reacted: false,
+        flash: 0
+      });
+    }
   }
 
   function stepBioViz(dt) {
@@ -3094,6 +3119,45 @@ const emSimState = {
           p.x += p.vx * dt; p.y += p.vy * dt;
           p.life = Math.max(0, p.life - dt * 0.9);
         }
+      });
+      return;
+    }
+
+    if (sub === "bioenergetics") {
+      const be = computeBioenergeticsState();
+      if (be.mode === "coupled") {
+        const canReact = be.dgNet < 0;
+        bioVizState.beMols.forEach(function(m) {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.x < 0.08) { m.x = 0.08; m.vx = Math.abs(m.vx); }
+          if (m.x > 0.92) { m.x = 0.92; m.vx = -Math.abs(m.vx); }
+          if (m.y < 0.16) { m.y = 0.16; m.vy = Math.abs(m.vy); }
+          if (m.y > 0.74) { m.y = 0.74; m.vy = -Math.abs(m.vy); }
+          if (m.flash > 0) m.flash = Math.max(0, m.flash - dt * 1.4);
+          if (canReact && Math.hypot(m.x - 0.5, m.y - 0.46) < 0.095) {
+            if (!m.reacted) { m.reacted = true; m.flash = 1.0; }
+          } else if (m.x < 0.15 || m.x > 0.85 || !canReact) {
+            m.reacted = false;
+          }
+        });
+        return;
+      }
+
+      const stopFrac = be.agent === "rotenone" && be.donor === "nadh" ? 0.18
+        : (be.agent === "antimycin" ? 0.58 : (be.agent === "cyanide" ? 0.84 : 1.0));
+      const eSpd = be.etcBlocked ? 0.04 : (be.oligomycin ? 0.05 : 0.22 * be.o2Rate);
+      bioVizState.beElectrons.forEach(function(el) {
+        el.s += eSpd * dt;
+        if (el.s > stopFrac) el.s = be.donor === "nadh" ? 0.06 : 0.34;
+        if (be.donor === "fadh2" && el.s < 0.34) el.s = 0.34;
+      });
+      if (!be.uncoupled && !be.oligomycin && !be.etcBlocked) {
+        bioVizState.beRotorAng = (bioVizState.beRotorAng + dt * (1.2 + be.pmfMv * 0.014)) % (Math.PI * 2);
+      }
+      const pSpd = be.uncoupled ? 0.72 : (be.etcBlocked ? 0.05 : 0.36);
+      bioVizState.beProtons.forEach(function(pr) {
+        pr.life = (pr.life + dt * pSpd) % 1;
       });
       return;
     }
@@ -3712,6 +3776,251 @@ const emSimState = {
       return;
     }
 
+    if (sub === "bioenergetics") {
+      const be = computeBioenergeticsState();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = be.mode === "etc" ? "Electrochemistry (Nernst)" : "Buffer Prep";
+      }
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        const beBadge = be.mode === "coupled"
+          ? (be.dgNet < 0 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Spontaneous (ΔG′ &lt; 0)</span>" : '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Endergonic (ΔG′ &gt; 0)</span>")
+          : (be.uncoupled ? '<span class="lab-status-pill warn">Uncoupled (Heat ↑, ATP 0)</span>' : (be.etcBlocked || be.oligomycin ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " OXPHOS Blocked</span>" : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Coupled OXPHOS</span>"));
+
+        out.innerHTML = be.mode === "coupled"
+          ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+              '<span class="res-metric-label" style="margin:0;">Thermodynamics</span>' + beBadge +
+            "</div>" +
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">Net ΔG′</div><div class="res-metric-val">' + be.dgNet.toFixed(1) + " kJ/mol</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">ATP ΔG′°</div><div class="res-metric-val">' + be.dg0Atp.toFixed(1) + " kJ/mol</div></div>" +
+            "</div>"
+          : '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+              '<span class="res-metric-label" style="margin:0;">Chemiosmosis</span>' + beBadge +
+            "</div>" +
+            '<div class="res-grid">' +
+              '<div class="res-metric"><div class="res-metric-label">PMF Δp</div><div class="res-metric-val">' + be.pmfMv.toFixed(0) + " mV</div></div>" +
+              '<div class="res-metric"><div class="res-metric-label">P / O Ratio</div><div class="res-metric-val">' + be.poRatio.toFixed(2) + "</div></div>" +
+            "</div>";
+
+        setLabDynamicEq(be.mode === "coupled"
+          ? "<span><strong>Alberty Coupling:</strong> ΔG′ = ΔG′°(pH, pMg) + RT ln Q</span><span class='mono'>pH " + be.ph.toFixed(1) + " • pMg " + be.pmg.toFixed(1) + " • ΔG′<sub>ATP</sub> = " + be.dgAtp.toFixed(1) + " kJ/mol</span>"
+          : "<span><strong>Mitchell PMF:</strong> Δp = Δψ + 59.2·ΔpH &nbsp;|&nbsp; ΔG<sub>H⁺</sub> = −FΔp</span><span class='mono'>ΔE′° = +" + be.dE.toFixed(2) + " V • ΔG<sub>H⁺</sub> = " + be.dgProtonKj.toFixed(1) + " kJ/mol • O₂ " + Math.round(be.o2Rate * 100) + "%</span>");
+      }
+
+      if (be.mode === "coupled") {
+        conceptTitle.innerHTML = "Mg²⁺–ATP Chelation &amp; Coupled Reaction Engine";
+        conceptText.innerHTML =
+          "Mg²⁺ coordinates ATP⁴⁻ to stabilize phosphoanhydride cleavage inside kinases. Exergonic ATP hydrolysis pulls uphill phosphorylations (ΔG′_net &lt; 0) forward.";
+
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.63, y: 30, w: W * 0.33, h: H - 56 };
+
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText(be.rxn.coupledName + " (pMg " + be.pmg.toFixed(1) + ")", s1.x, s1.y - 8);
+        ctx.fillText("Free-Energy Coupling (kJ/mol)", s2.x, s2.y - 8);
+
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+        // Active kinase / coupling hub at center of s1
+        const kx = s1.x + s1.w * 0.5, ky = s1.y + s1.h * 0.46;
+        ctx.fillStyle = be.dgNet < 0 ? "rgba(22, 163, 74, 0.14)" : "rgba(220, 38, 38, 0.14)";
+        ctx.strokeStyle = be.dgNet < 0 ? "#16a34a" : "#dc2626";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(kx, ky, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(be.rxnKey === "pep" ? "PK" : (be.rxnKey === "gln" ? "GS" : (be.rxnKey === "hk" ? "HK" : "ATPase")), kx, ky + 3);
+        ctx.textAlign = "left";
+
+        const mgFrac = 1 / (1 + Math.pow(10, be.pmg - 3.5));
+        bioVizState.beMols.forEach(function(m, idx) {
+          const px = s1.x + m.x * s1.w, py = s1.y + m.y * s1.h;
+          const hasMg = (idx / bioVizState.beMols.length) < mgFrac;
+          if (m.flash > 0) {
+            ctx.fillStyle = "rgba(34, 197, 94, " + (0.45 * m.flash).toFixed(2) + ")";
+            ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = m.reacted ? "#16a34a" : "#f59e0b";
+          ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2); ctx.fill();
+          if (hasMg) {
+            ctx.fillStyle = "#0ea5e9";
+            ctx.beginPath(); ctx.arc(px + 6.5, py - 4, 3.2, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+
+        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w - 34, [
+          { color: "#f59e0b", label: "ATP⁴⁻" },
+          { color: "#0ea5e9", label: "Mg²⁺" },
+          { color: "#16a34a", label: "Product" }
+        ], textColor);
+
+        // Panel 2: ΔG Waterfall Bars (Uncoupled, ATP, Net)
+        const wfRows = be.rxnKey === "atp_only"
+          ? [{ lbl: "ATP ΔG′°", val: be.dg0Atp, col: "#2563eb" }, { lbl: "Actual ΔG′", val: be.dgAtp, col: "#16a34a" }]
+          : [
+              { lbl: "Uncoupled", val: be.dgUncoupled, col: be.dgUncoupled < 0 ? "#16a34a" : "#dc2626" },
+              { lbl: be.isAtpSynth ? "ATP Synth." : "ATP Hydro.", val: be.isAtpSynth ? -be.dgAtp : be.dgAtp, col: "#2563eb" },
+              { lbl: "Net ΔG′", val: be.dgNet, col: be.dgNet < 0 ? "#15803d" : "#b91c1c" }
+            ];
+        const midX2 = s2.x + s2.w * 0.50;
+        const maxAbsG = 72;
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(midX2, s2.y + 8); ctx.lineTo(midX2, s2.y + s2.h - 10); ctx.stroke();
+
+        const rowGap = (s2.h - 24) / wfRows.length;
+        wfRows.forEach(function(rw, rIdx) {
+          const ry = s2.y + 14 + rIdx * rowGap;
+          const barLen = Math.min(s2.w * 0.42, (Math.abs(rw.val) / maxAbsG) * (s2.w * 0.42));
+          const bx = rw.val < 0 ? (midX2 - barLen) : midX2;
+          ctx.fillStyle = rw.col;
+          ctx.fillRect(bx, ry + 11, Math.max(3, barLen), 10);
+          ctx.fillStyle = textColor; ctx.font = "700 9px Inter, sans-serif";
+          ctx.fillText(rw.lbl + ": " + rw.val.toFixed(1) + " kJ", s2.x + 10, ry + 8);
+        });
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < s1.x || px > s1.x + s1.w || py < s1.y || py > s1.y + s1.h) return null;
+          return { x: kx, y: ky, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [be.rxn.coupledName, "Net ΔG′ = " + be.dgNet.toFixed(1) + " kJ/mol • Mg²⁺ bound ≈ " + Math.round(mgFrac * 100) + "%"] };
+        };
+        return;
+      }
+
+      // Mode 2: Animated Inner Mitochondrial Membrane (ETC + PMF + ATP Synthase + DNP)
+      conceptTitle.innerHTML = "Inner Mitochondrial Membrane: ETC, H⁺ Gradient &amp; F₀F₁ ATP Synthase";
+      conceptText.innerHTML =
+        "Complexes I, III, and IV pump H⁺ into the intermembrane space to drive ATP Synthase rotation; DNP/FCCP protonophores short-circuit H⁺ back across the bilayer as heat.";
+
+      const bx = 18, by = 28, bw = W - 36, bh = H - 52;
+      const imsBot = by + bh * 0.30, matTop = by + bh * 0.62;
+      const imsAlpha = Math.min(0.28, 0.04 + (be.pmfMv / 220) * 0.22);
+
+      ctx.fillStyle = "rgba(34, 197, 94, " + imsAlpha.toFixed(2) + ")";
+      ctx.fillRect(bx, by, bw, imsBot - by);
+      ctx.fillStyle = ptState.darkMode ? "rgba(217, 119, 6, 0.22)" : "rgba(245, 158, 11, 0.16)";
+      ctx.fillRect(bx, imsBot, bw, matTop - imsBot);
+      ctx.fillStyle = "rgba(59, 130, 246, 0.06)";
+      ctx.fillRect(bx, matTop, bw, by + bh - matTop);
+
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, imsBot); ctx.lineTo(bx + bw, imsBot);
+      ctx.moveTo(bx, matTop); ctx.lineTo(bx + bw, matTop);
+      ctx.stroke();
+
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.fillText("Intermembrane Space (+ H⁺, Δp=" + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 13);
+      ctx.fillText("Mitochondrial Matrix (O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2) + ")", bx + 8, matTop + 14);
+
+      const memMidY = (imsBot + matTop) / 2;
+      const compSpecs = [
+        { x: 0.16, w: 0.09, lbl: "CI",   col: "#2563eb", blocked: be.agent === "rotenone", dim: be.donor === "fadh2" },
+        { x: 0.30, w: 0.05, lbl: "Q",    col: "#eab308", blocked: false, dim: false, small: true },
+        { x: 0.44, w: 0.09, lbl: "CIII", col: "#7c3aed", blocked: be.agent === "antimycin", dim: false },
+        { x: 0.59, w: 0.05, lbl: "c",    col: "#ec4899", blocked: false, dim: false, small: true },
+        { x: 0.71, w: 0.09, lbl: "CIV",  col: "#dc2626", blocked: be.agent === "cyanide", dim: false }
+      ];
+
+      compSpecs.forEach(function(cp) {
+        const cx = bx + cp.x * bw, cw = cp.w * bw;
+        const ch = cp.small ? (matTop - imsBot) * 0.44 : (matTop - imsBot) + 12;
+        const cy = cp.small ? (cp.lbl === "c" ? imsBot - 10 : memMidY - ch / 2) : imsBot - 6;
+        ctx.save();
+        if (cp.dim) ctx.globalAlpha = 0.35;
+        ctx.fillStyle = cp.col;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy, cw, ch, 6); else ctx.rect(cx - cw / 2, cy, cw, ch);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(cp.lbl, cx, cy + ch / 2 + 3);
+        if (cp.blocked) {
+          ctx.fillStyle = "#ef4444"; ctx.font = "900 13px Inter, sans-serif";
+          ctx.fillText("✕", cx, cy - 5);
+        }
+        ctx.restore();
+      });
+
+      // DNP Uncoupler Proton Shuttles
+      if (be.uncoupled) {
+        const ux = bx + 0.81 * bw;
+        ctx.save();
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ux, imsBot - 8); ctx.lineTo(ux, matTop + 8); ctx.stroke();
+        ctx.fillStyle = "#f97316"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("DNP", ux, memMidY + 3);
+        ctx.fillText("HEAT", ux, matTop + 26);
+        ctx.restore();
+      }
+
+      // F0F1 ATP Synthase
+      const ax = bx + 0.90 * bw, aw = Math.max(20, bw * 0.08);
+      ctx.fillStyle = "#d97706";
+      ctx.fillRect(ax - aw * 0.35, imsBot - 4, aw * 0.7, matTop - imsBot + 10);
+      ctx.save();
+      ctx.translate(ax, matTop + 16);
+      ctx.rotate(bioVizState.beRotorAng);
+      ctx.fillStyle = be.oligomycin ? "#64748b" : "#f59e0b";
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.restore();
+      if (be.oligomycin) {
+        ctx.fillStyle = "#ef4444"; ctx.font = "900 13px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("✕", ax, imsBot - 8);
+      } else if (!be.uncoupled && !be.etcBlocked && be.pmfMv > 60) {
+        ctx.fillStyle = "#16a34a"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("ATP", ax, matTop + 36);
+      }
+      ctx.textAlign = "left";
+
+      // Animated e- flow
+      bioVizState.beElectrons.forEach(function(el) {
+        const ex = bx + (0.12 + el.s * 0.62) * bw;
+        const ey = memMidY + Math.sin(el.s * 24) * 5;
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(ex, ey, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Animated H+ pumping & return
+      const laneXs = [0.16, 0.44, 0.71, be.uncoupled ? 0.81 : 0.90];
+      bioVizState.beProtons.forEach(function(pr) {
+        if (pr.lane === 0 && (be.donor === "fadh2" || be.agent === "rotenone")) return;
+        if (pr.lane === 1 && be.agent === "antimycin") return;
+        if (pr.lane === 2 && be.agent === "cyanide") return;
+        if (pr.lane === 3 && be.oligomycin && !be.uncoupled) return;
+        const isDown = pr.lane === 3;
+        const px = bx + (laneXs[pr.lane] + pr.xOff) * bw;
+        const py = isDown
+          ? (imsBot - 12 + pr.life * (matTop - imsBot + 24))
+          : (matTop + 10 - pr.life * (matTop - imsBot + 24));
+        ctx.fillStyle = isDown && be.uncoupled ? "#f97316" : "#22c55e";
+        ctx.beginPath(); ctx.arc(px, py, 2.8, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Inner Mitochondrial Membrane (" + be.donor.toUpperCase() + ")", bx, by - 8);
+
+      drawLegendPill(ctx, bx, by + bh, bw - 34, [
+        { color: "#38bdf8", label: "e⁻" },
+        { color: "#22c55e", label: "H⁺" },
+        { color: "#f59e0b", label: "ATP Syn." }
+      ], textColor);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["PMF Δp = " + be.pmfMv.toFixed(0) + " mV • P/O = " + be.poRatio.toFixed(2), "O₂ Rate: " + Math.round(be.o2Rate * 100) + "% (" + (be.uncoupled ? "Uncoupled" : (be.etcBlocked || be.oligomycin ? "Inhibited" : "Coupled")) + ")"] };
+      };
+      return;
+    }
+
     const gc = Math.max(20, Math.min(80, parseFloat(document.getElementById("bioNaGcNum").value) || 52));
     const saltMm = Math.max(10, parseFloat(document.getElementById("bioNaSalt").value) || 150);
     const bp = Math.max(12, parseFloat(document.getElementById("bioNaLen").value) || 40);
@@ -4048,6 +4357,22 @@ const emSimState = {
         spd: 0.14 + (i % 3) * 0.04
       });
     }
+      envSoilVizState.ecoToxDots = [];
+    for (let i = 0; i < 20; i++) {
+      const ang = (i * 2.3) % (Math.PI * 2);
+      envSoilVizState.ecoToxDots.push({
+        x: 0.10 + ((i * 0.21) % 0.80),
+        y: 0.18 + ((i * 0.29) % 0.56),
+        vx: Math.cos(ang) * 0.08,
+        vy: Math.sin(ang) * 0.07
+      });
+    }
+    envSoilVizState.ecoFish = [
+      { x: 0.22, y: 0.34, dir: 1 },
+      { x: 0.55, y: 0.52, dir: -1 },
+      { x: 0.78, y: 0.40, dir: 1 },
+      { x: 0.38, y: 0.64, dir: -1 }
+    ];
   }
 
   function stepEnvSoilViz(dt) {
@@ -4183,7 +4508,28 @@ const emSimState = {
       });
       return;
     }
-    
+
+      if (sub === "ecotox") {
+      const ec = computeEcotoxState();
+      const vigor = ec.mode === "dose_ssd" ? Math.max(0.08, 1 - ec.mortPct / 100) : 0.85;
+      envSoilVizState.ecoToxDots.forEach(function(d) {
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        if (d.x < 0.08) { d.x = 0.08; d.vx = Math.abs(d.vx); }
+        if (d.x > 0.92) { d.x = 0.92; d.vx = -Math.abs(d.vx); }
+        if (d.y < 0.16) { d.y = 0.16; d.vy = Math.abs(d.vy); }
+        if (d.y > 0.74) { d.y = 0.74; d.vy = -Math.abs(d.vy); }
+      });
+      envSoilVizState.ecoFish.forEach(function(f, idx) {
+        const alive = (idx / envSoilVizState.ecoFish.length) >= (ec.mortPct / 100);
+        const spd = alive ? (0.07 * vigor) : 0.008;
+        f.x += f.dir * spd * dt;
+        if (f.x < 0.10) { f.x = 0.10; f.dir = 1; }
+        if (f.x > 0.90) { f.x = 0.90; f.dir = -1; }
+      });
+      return;
+    }
+
     if (envSoilVizState.smogAutoCycle) {
       envSoilVizState.smogHour = (envSoilVizState.smogHour + dt * 1.4) % 24;
     }
@@ -5174,6 +5520,248 @@ const emSimState = {
             stratTxt + " • " + remPhyto.toFixed(1) + "% left after " + yrs + " yr"
           ]
         };
+      };
+      return;
+    }
+
+      if (sub === "ecotox") {
+      const ec = computeEcotoxState();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = (ec.mode === "blm_trophic" && ec.blmView === "trophic") ? "pH Speciation (log D)" : "Water Quality (Hardness)";
+      }
+
+      if (now - vlabState.lastDomSyncMs > 220 || vlabState.lastDomSyncMs === 0) {
+        vlabState.lastDomSyncMs = now;
+        let ecoBadge, m1L, m1V, m2L, m2V, eqStr;
+        if (ec.mode === "dose_ssd") {
+          ecoBadge = ec.rq >= 1.0 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Ecological Risk (RQ ≥ 1)</span>" : (ec.rq >= 0.5 ? '<span class="lab-status-pill warn">Moderate Risk (0.5–1)</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Safe (RQ &lt; 0.5)</span>");
+          m1L = "Effect / TU"; m1V = ec.mortPct.toFixed(1) + "%";
+          m2L = "Risk RQ"; m2V = ec.rq >= 100 || ec.rq < 0.01 ? formatLabNumberHtml(ec.rq, 2) : ec.rq.toFixed(2);
+          eqStr = "<span><strong>Hill + CA:</strong> %E = 100 / [1 + (ΣTU)<sup>−n</sup>]</span><span class='mono'>HC₅ = " + ec.hc5.toFixed(2) + " • PNEC = " + ec.pnec.toFixed(3) + " µg/L • ΣTU = " + ec.tuTot.toFixed(2) + "</span>";
+        } else if (ec.blmView === "blm") {
+          ecoBadge = ec.blmLc50 > ec.blmMeta.baseLc50 * 4 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Strong Water Protection</span>" : '<span class="lab-status-pill warn">High Metal Bioavailability</span>';
+          m1L = "BLM LC₅₀"; m1V = ec.blmLc50.toFixed(1) + " µg/L";
+          m2L = "Free M²⁺"; m2V = ec.blmFreePct.toFixed(0) + "%";
+          eqStr = "<span><strong>BLM:</strong> LC₅₀ ∝ (1 + K<sub>Ca</sub>[Ca²⁺] + K<sub>H</sub>[H⁺]) / f<sub>free</sub></span><span class='mono'>Hard " + ec.hardMg + " mg/L • DOC " + ec.docMg + " mg/L</span>";
+        } else {
+          ecoBadge = ec.tmf >= 1.2 ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Biomagnifies (TMF &gt; 1)</span>" : (ec.tmf < 0.95 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Trophic Biodilution</span>" : '<span class="lab-status-pill warn">Near Equilibrium</span>');
+          m1L = "TMF"; m1V = ec.tmf.toFixed(2) + "×";
+          m2L = "BCF"; m2V = ec.bcf >= 1000 ? formatLabNumberHtml(ec.bcf, 2) : ec.bcf.toFixed(0);
+          eqStr = "<span><strong>Trophic Transfer:</strong> log₁₀[C] = slope·TL + b  (TMF = 10<sup>slope</sup>)</span><span class='mono'>log K<sub>ow</sub> = " + ec.logKow.toFixed(1) + " • k<sub>m</sub> = " + ec.kMet + " d⁻¹</span>";
+        }
+        out.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+            '<span class="res-metric-label" style="margin:0;">Ecotoxicology</span>' + ecoBadge +
+          "</div>" +
+          '<div class="res-grid">' +
+            '<div class="res-metric"><div class="res-metric-label">' + m1L + '</div><div class="res-metric-val">' + m1V + "</div></div>" +
+            '<div class="res-metric"><div class="res-metric-label">' + m2L + '</div><div class="res-metric-val">' + m2V + "</div></div>" +
+          "</div>";
+        setLabDynamicEq(eqStr);
+      }
+
+      if (ec.mode === "dose_ssd") {
+        conceptTitle.innerHTML = "Aquatic Bioassay Mesocosm &amp; Ecological Risk Quotient (RQ)";
+        conceptText.innerHTML =
+          "Elevated PEC and additive co-toxicant mixtures (TU₂) reduce algal fluorescence and fish vigor; Risk Quotient RQ = PEC / PNEC flags ecological hazard when RQ ≥ 1.";
+
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.58 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.42 } : { x: W * 0.65, y: 30, w: W * 0.31, h: H - 56 };
+
+        ctx.fillStyle = ec.rq >= 1 ? "rgba(220, 38, 38, 0.10)" : "rgba(14, 165, 233, 0.12)";
+        ctx.fillRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
+        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
+
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText(ec.chem.name + " Bioassay (Effect " + ec.mortPct.toFixed(0) + "%)", s1.x, s1.y - 8);
+        ctx.fillText("Risk Quotient (RQ = PEC/PNEC)", s2.x, s2.y - 8);
+
+        const nDots = Math.min(20, Math.max(2, Math.round((Math.log10(ec.pec) + 1.5) * 4)));
+        for (let i = 0; i < nDots; i++) {
+          const d = envSoilVizState.ecoToxDots[i];
+          ctx.fillStyle = (ec.tu2 > 0.2 && i % 3 === 0) ? "#a855f7" : "#ef4444";
+          ctx.beginPath(); ctx.arc(s1.x + d.x * s1.w, s1.y + d.y * s1.h, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Algal vigor dots + Swimming fish
+        for (let a = 0; a < 7; a++) {
+          const ax = s1.x + 18 + a * ((s1.w - 36) / 6);
+          const ay = s1.y + s1.h * 0.20 + Math.sin(emSimState.t * 1.5 + a) * 3;
+          ctx.fillStyle = ec.mortPct > 60 ? "#a3a3a3" : "#16a34a";
+          ctx.beginPath(); ctx.arc(ax, ay, 4.0, 0, Math.PI * 2); ctx.fill();
+        }
+        envSoilVizState.ecoFish.forEach(function(f, idx) {
+          const dead = (idx / envSoilVizState.ecoFish.length) < (ec.mortPct / 100);
+          drawFishIcon(ctx, s1.x + f.x * s1.w, s1.y + f.y * s1.h, f.dir, dead ? "#94a3b8" : "#f59e0b", dead ? 0.42 : 0);
+        });
+
+        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w - 16, [
+          { color: "#f59e0b", label: "Healthy" },
+          { color: "#94a3b8", label: "Affected" },
+          { color: "#ef4444", label: ec.chem.name }
+        ], textColor);
+
+        // Panel 2: RQ & Effect Bars
+        const rqFrac = Math.min(1, ec.rq / 2.5);
+        const effFrac = ec.mortPct / 100;
+        const bx2 = s2.x + 12, bw2 = s2.w - 24;
+        const yBar1 = s2.y + s2.h * 0.26, yBar2 = s2.y + s2.h * 0.64;
+
+        ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+        ctx.fillText("RQ = " + (ec.rq >= 10 ? ec.rq.toFixed(1) : ec.rq.toFixed(2)) + (ec.rq >= 1 ? " (Exceeds 1.0!)" : " (Safe < 1)"), bx2, yBar1 - 5);
+        ctx.fillStyle = gridColor; ctx.fillRect(bx2, yBar1, bw2, 10);
+        ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : (ec.rq >= 0.5 ? "#f59e0b" : "#16a34a");
+        ctx.fillRect(bx2, yBar1, Math.max(4, bw2 * rqFrac), 10);
+        ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.6;
+        const threshX = bx2 + (1.0 / 2.5) * bw2;
+        ctx.beginPath(); ctx.moveTo(threshX, yBar1 - 3); ctx.lineTo(threshX, yBar1 + 13); ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.fillText("Population Effect: " + ec.mortPct.toFixed(1) + "%", bx2, yBar2 - 5);
+        ctx.fillStyle = gridColor; ctx.fillRect(bx2, yBar2, bw2, 10);
+        ctx.fillStyle = "#7b1113";
+        ctx.fillRect(bx2, yBar2, Math.max(4, bw2 * effFrac), 10);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < s1.x || px > s1.x + s1.w || py < s1.y || py > s1.y + s1.h) return null;
+          return { x: px, y: py, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [ec.chem.name + " PEC = " + ec.pec + " " + ec.chem.unit, "Effect = " + ec.mortPct.toFixed(1) + "% • RQ = " + ec.rq.toFixed(2)] };
+        };
+        return;
+      }
+
+      if (ec.blmView === "blm") {
+        conceptTitle.innerHTML = "Biotic Ligand Model: Gill Receptor Competition &amp; DOC Chelation";
+        conceptText.innerHTML =
+          "Ca²⁺ hardness ions and H⁺ compete directly with free metal cations at gill receptors (BL⁻), while DOC organic ligands complex M²⁺ in solution—protecting aquatic organisms.";
+
+        const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+        const gillY = by + bh * 0.66;
+        ctx.fillStyle = "rgba(14, 165, 233, 0.14)";
+        ctx.fillRect(bx, by, bw, gillY - by);
+        ctx.fillStyle = ptState.darkMode ? "rgba(190, 18, 60, 0.25)" : "rgba(244, 63, 94, 0.16)";
+        ctx.fillRect(bx, gillY, bw, by + bh - gillY);
+        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(bx, gillY); ctx.lineTo(bx + bw, gillY); ctx.stroke();
+
+        // DOC humic coils sequestering free metal ions in water column
+        const nDoc = Math.min(8, Math.max(1, Math.round((ec.docMg / 20) * 8)));
+        for (let d = 0; d < nDoc; d++) {
+          const dx = bx + bw * (0.12 + (d / Math.max(1, nDoc - 1)) * 0.76) + Math.sin(emSimState.t + d) * 6;
+          const dy = by + bh * (0.20 + (d % 2) * 0.14);
+          ctx.fillStyle = "#92400e";
+          ctx.beginPath(); ctx.arc(dx, dy, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(dx + 5, dy - 3, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 6.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("DOC", dx - 1, dy + 2.5);
+        }
+        ctx.textAlign = "left";
+
+        // Free metal ions in water
+        const nFree = Math.max(1, Math.round((ec.blmFreePct / 100) * 10));
+        for (let m = 0; m < nFree; m++) {
+          const d = envSoilVizState.ecoToxDots[m];
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(bx + d.x * bw, by + d.y * (gillY - by - 10), 4.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 8 Gill Biotic Ligand (BL-) binding sites occupied by Ca2+, H+, or M2+
+        const nSites = 8;
+        const freeBindFrac = Math.max(0.08, Math.min(0.85, (ec.blmMeta.baseLc50 / ec.blmLc50) * 1.4));
+        const nMetalSites = Math.max(1, Math.round(freeBindFrac * nSites));
+        const nCaSites = Math.min(nSites - nMetalSites, Math.round((ec.hardMg / 300) * (nSites - nMetalSites + 1)));
+
+        for (let s = 0; s < nSites; s++) {
+          const sx = bx + bw * (0.10 + (s / (nSites - 1)) * 0.80);
+          ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#ffffff";
+          ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(sx, gillY, 9, Math.PI, 0, true); ctx.fill(); ctx.stroke();
+
+          const ionCol = s < nMetalSites ? "#ef4444" : (s < nMetalSites + nCaSites ? "#2563eb" : "#f59e0b");
+          ctx.fillStyle = ionCol;
+          ctx.beginPath(); ctx.arc(sx, gillY - 4, 4.8, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillText("Fish Gill Biotic Ligand (BLM LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L)", bx, by - 8);
+        ctx.font = "700 9.5px Inter, sans-serif";
+        ctx.fillText("Gill Epithelium (BL⁻ Receptors)", bx + 8, gillY + 18);
+
+        drawLegendPill(ctx, bx, by + bh, bw - 34, [
+          { color: "#ef4444", label: ec.blmMeta.name },
+          { color: "#2563eb", label: "Ca²⁺ Shield" },
+          { color: "#f59e0b", label: "H⁺" },
+          { color: "#92400e", label: "DOC–M" }
+        ], textColor);
+
+        vlabState.hoverSolver = function(px, py) {
+          if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+          return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Hardness " + ec.hardMg + " mg/L • DOC " + ec.docMg + " mg/L", "Free " + ec.blmMeta.name + ": " + ec.blmFreePct.toFixed(0) + "% • LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L"] };
+        };
+        return;
+      }
+
+      // Mode 2B: 4-Level Trophic Biomagnification Food Web
+      conceptTitle.innerHTML = "Food-Web Bioaccumulation &amp; Trophic Magnification (TMF)";
+      conceptText.innerHTML =
+        "Persistent lipophilic compounds (high log K_ow, low k_m) amplify across trophic levels (TMF &gt; 1); rapidly metabolized solutes biodilute upward (TMF &lt; 1).";
+
+      const bx = 20, by = 30, bw = W - 40, bh = H - 56;
+      ctx.fillStyle = ec.tmf >= 1.1 ? "rgba(220, 38, 38, 0.05)" : "rgba(22, 163, 74, 0.05)";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
+
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillText("Aquatic Food Web (TMF = " + ec.tmf.toFixed(2) + "× • BCF = " + (ec.bcf >= 1000 ? ec.bcf.toExponential(1) : ec.bcf.toFixed(0)) + ")", bx, by - 8);
+
+      const tiers = [
+        { tl: 4, lbl: "TL 4: Osprey",    yFrac: 0.16, col: "#dc2626" },
+        { tl: 3, lbl: "TL 3: Fish",      yFrac: 0.36, col: "#d97706" },
+        { tl: 2, lbl: "TL 2: Daphnia",   yFrac: 0.56, col: "#2563eb" },
+        { tl: 1, lbl: "TL 1: Algae",     yFrac: 0.76, col: "#16a34a" }
+      ];
+
+      const tlBaseLog = Math.log10(Math.max(1, ec.bcf));
+      const burdenCol = ec.tmf >= 1.1 ? "#dc2626" : "#16a34a";
+
+      tiers.forEach(function(tr, idx) {
+        const ty = by + tr.yFrac * bh;
+        const boxW = bw * (0.46 + idx * 0.12);
+        const boxX = bx + (bw - boxW) / 2;
+        const relLog = tlBaseLog + ec.tmfSlope * (tr.tl - 1);
+        const dotCount = Math.max(1, Math.min(10, Math.round(2 + (relLog - tlBaseLog) * 2.4 + (ec.logKow - 2) * 0.4)));
+
+        ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.85)" : "rgba(255, 255, 255, 0.90)";
+        ctx.strokeStyle = tr.col; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(boxX, ty - 14, boxW, 28, 7); else ctx.rect(boxX, ty - 14, boxW, 28);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+        ctx.fillText(tr.lbl, boxX + 8, ty + 3);
+
+        for (let d = 0; d < dotCount; d++) {
+          const dx = boxX + boxW - 12 - d * 7.5;
+          if (dx < boxX + 82) break;
+          const wobble = Math.sin(emSimState.t * 2 + d + tr.tl) * 1.5;
+          ctx.fillStyle = burdenCol;
+          ctx.beginPath(); ctx.arc(dx, ty + wobble, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      drawLegendPill(ctx, bx, by + bh, bw - 34, [
+        { color: burdenCol, label: ec.tmf >= 1.1 ? "Biomagnifying Burden" : "Biodiluting Burden" },
+        { color: "#16a34a", label: "Primary Producer" }
+      ], textColor);
+
+      vlabState.hoverSolver = function(px, py) {
+        if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
+        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["log Kow = " + ec.logKow.toFixed(1) + " • km = " + ec.kMet + " d⁻¹", "TMF = " + ec.tmf.toFixed(2) + "× per trophic level"] };
       };
       return;
     }
