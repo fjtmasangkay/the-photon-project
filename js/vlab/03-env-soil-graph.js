@@ -397,6 +397,73 @@
     return { noxEff: noxIn, isWeekend: isWeekend, ratio: ratio, regime: regime, peakO3: peakO3, peakHr: peakHr, series: series };
   }
 
+  const ECOTOX_COMPOUNDS = {
+    cu:           { name: "Cu²⁺",         ec50: 18,   ssdMu: 1.45, ssdSig: 0.42, unit: "µg/L" },
+    cd:           { name: "Cd²⁺",         ec50: 12,   ssdMu: 1.28, ssdSig: 0.48, unit: "µg/L" },
+    chlorpyrifos: { name: "Chlorpyrifos", ec50: 0.45, ssdMu: -0.15, ssdSig: 0.52, unit: "µg/L" },
+    atrazine:     { name: "Atrazine",     ec50: 85,   ssdMu: 2.05, ssdSig: 0.55, unit: "µg/L" },
+    pfos:         { name: "PFOS",         ec50: 1200, ssdMu: 3.15, ssdSig: 0.45, unit: "µg/L" }
+  };
+
+  function computeEcotoxState() {
+    const mode = document.getElementById("envEcoMode")?.value || "dose_ssd";
+    const chemKey = document.getElementById("envEcoChem")?.value || "cu";
+    const view = document.getElementById("envEcoView")?.value || "drc";
+    const chem = ECOTOX_COMPOUNDS[chemKey] || ECOTOX_COMPOUNDS.cu;
+
+    const pec = Math.max(0.05, Math.min(5000, parseFloat(document.getElementById("envEcoConcNum")?.value) || 10.0));
+    const nH = Math.max(0.5, Math.min(4.0, parseFloat(document.getElementById("envEcoHill")?.value) || 1.6));
+    const af = Math.max(10, parseFloat(document.getElementById("envEcoAf")?.value) || 10);
+    const tu2 = Math.max(0, Math.min(2.0, parseFloat(document.getElementById("envEcoMixTuNum")?.value) || 0.0));
+
+    const tu1 = pec / chem.ec50;
+    const tuTot = tu1 + tu2;
+    const effectAtConc = function(c, extraTu) {
+      const tu = Math.max(1e-9, c / chem.ec50 + (extraTu || 0));
+      return 100 / (1 + Math.pow(tu, -nH));
+    };
+    const mortPct = effectAtConc(pec, tu2);
+    const hc5 = Math.pow(10, chem.ssdMu - 1.645 * chem.ssdSig);
+    const pnec = hc5 / af;
+    const rq = pec / pnec;
+
+    const blmView = document.getElementById("envEcoBlmView")?.value || "blm";
+    const blmMetal = document.getElementById("envEcoBlmMetal")?.value || "cu";
+    const blmPh = Math.max(5.5, Math.min(8.5, parseFloat(document.getElementById("envEcoBlmPhNum")?.value) || 7.2));
+    const hardMg = Math.max(10, Math.min(300, parseFloat(document.getElementById("envEcoBlmHardNum")?.value) || 60));
+    const docMg = Math.max(0.5, Math.min(20.0, parseFloat(document.getElementById("envEcoBlmDocNum")?.value) || 3.0));
+
+    const blmMeta = {
+      cu: { name: "Cu²⁺", baseLc50: 8.5, kDoc: 0.42, kCa: 0.018, kH: 0.45 },
+      cd: { name: "Cd²⁺", baseLc50: 5.2, kDoc: 0.16, kCa: 0.026, kH: 0.35 },
+      zn: { name: "Zn²⁺", baseLc50: 42.0, kDoc: 0.12, kCa: 0.022, kH: 0.30 }
+    }[blmMetal];
+
+    const blmLc50At = function(pVal, hVal, dVal) {
+      const fFree = 1 / (1 + blmMeta.kDoc * dVal + 0.35 * Math.pow(10, pVal - 7.5));
+      const hMolRatio = Math.pow(10, 7.0 - pVal);
+      const compProtect = 1 + blmMeta.kCa * hVal + blmMeta.kH * hMolRatio;
+      return blmMeta.baseLc50 * (compProtect / fFree);
+    };
+    const blmLc50 = blmLc50At(blmPh, hardMg, docMg);
+    const blmFreePct = (100 / (1 + blmMeta.kDoc * docMg + 0.35 * Math.pow(10, blmPh - 7.5)));
+
+    const logKow = Math.max(1.0, Math.min(8.5, parseFloat(document.getElementById("envEcoLogKowNum")?.value) || 6.2));
+    const kMet = Math.max(0.01, parseFloat(document.getElementById("envEcoKmet")?.value) || 0.02);
+    const logBcf = Math.max(0, 0.85 * logKow - 0.70 - Math.log10(1 + kMet * 2.5));
+    const bcf = Math.pow(10, logBcf);
+    const tmfSlope = (logKow - 3.6) * 0.22 - Math.log10(1 + kMet * 3.8) * 0.65;
+    const tmf = Math.pow(10, Math.max(-0.5, Math.min(0.9, tmfSlope)));
+
+    return {
+      mode: mode, chemKey: chemKey, chem: chem, view: view, pec: pec, nH: nH, af: af,
+      tu1: tu1, tu2: tu2, tuTot: tuTot, mortPct: mortPct, hc5: hc5, pnec: pnec, rq: rq,
+      effectAtConc: effectAtConc, blmView: blmView, blmMetal: blmMetal, blmMeta: blmMeta,
+      blmPh: blmPh, hardMg: hardMg, docMg: docMg, blmLc50: blmLc50, blmLc50At: blmLc50At, blmFreePct: blmFreePct,
+      logKow: logKow, kMet: kMet, bcf: bcf, tmf: tmf, tmfSlope: tmfSlope
+    };
+  }
+
   function renderEnvChemLab(ctx, W, H, textColor, gridColor) {
     const sub = vlabState.envSub || "watershed";
     const out = document.getElementById("envReadout");
@@ -1200,6 +1267,57 @@
         document.getElementById("envSoilPhNum").value = hp.toFixed(1);
         renderActiveVLab();
       };
+      return;
+    }
+
+    if (sub === "ecotox") {
+      const ec = computeEcotoxState();
+      if (linkBtn) {
+        linkBtn.style.display = "inline-flex";
+        const sp = linkBtn.querySelector("span");
+        if (sp) sp.textContent = (ec.mode === "blm_trophic" && ec.blmView === "trophic") ? "pH Speciation (log D)" : "Water Quality (Hardness)";
+      }
+
+      let ecoBadge, m1L, m1V, m2L, m2V, eqStr;
+      if (ec.mode === "dose_ssd") {
+        ecoBadge = ec.rq >= 1.0
+          ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Ecological Risk (RQ ≥ 1)</span>"
+          : (ec.rq >= 0.5 ? '<span class="lab-status-pill warn">Moderate Risk (0.5–1)</span>' : '<span class="lab-status-pill ok">' + UI_ICONS.check + " Safe (RQ &lt; 0.5)</span>");
+        m1L = "Effect / TU"; m1V = ec.mortPct.toFixed(1) + "%";
+        m2L = "Risk RQ"; m2V = ec.rq >= 100 || ec.rq < 0.01 ? formatLabNumberHtml(ec.rq, 2) : ec.rq.toFixed(2);
+        eqStr = "<span><strong>Hill + CA:</strong> %E = 100 / [1 + (ΣTU)<sup>−n</sup>]</span><span class='mono'>HC₅ = " + ec.hc5.toFixed(2) + " • PNEC = " + ec.pnec.toFixed(3) + " µg/L • ΣTU = " + ec.tuTot.toFixed(2) + "</span>";
+      } else if (ec.blmView === "blm") {
+        ecoBadge = ec.blmLc50 > ec.blmMeta.baseLc50 * 4
+          ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Strong Water Protection</span>"
+          : '<span class="lab-status-pill warn">High Metal Bioavailability</span>';
+        m1L = "BLM LC₅₀"; m1V = ec.blmLc50.toFixed(1) + " µg/L";
+        m2L = "Free M²⁺"; m2V = ec.blmFreePct.toFixed(0) + "%";
+        eqStr = "<span><strong>BLM:</strong> LC₅₀ ∝ (1 + K<sub>Ca</sub>[Ca²⁺] + K<sub>H</sub>[H⁺]) / f<sub>free</sub></span><span class='mono'>Base LC₅₀ = " + ec.blmMeta.baseLc50 + " µg/L • Hard " + ec.hardMg + " • DOC " + ec.docMg + "</span>";
+      } else {
+        ecoBadge = ec.tmf >= 1.2
+          ? '<span class="lab-status-pill bad">' + UI_ICONS.alertTriangle + " Biomagnifies (TMF &gt; 1)</span>"
+          : (ec.tmf < 0.95 ? '<span class="lab-status-pill ok">' + UI_ICONS.check + " Trophic Biodilution</span>" : '<span class="lab-status-pill warn">Near Equilibrium (TMF ≈ 1)</span>');
+        m1L = "TMF"; m1V = ec.tmf.toFixed(2) + "×";
+        m2L = "BCF"; m2V = ec.bcf >= 1000 ? formatLabNumberHtml(ec.bcf, 2) : ec.bcf.toFixed(0);
+        eqStr = "<span><strong>Trophic Transfer:</strong> log₁₀[C] = slope·TL + b  (TMF = 10<sup>slope</sup>)</span><span class='mono'>log K<sub>ow</sub> = " + ec.logKow.toFixed(1) + " • k<sub>m</sub> = " + ec.kMet + " d⁻¹</span>";
+      }
+
+      out.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+          '<span class="res-metric-label" style="margin:0;">Ecotoxicology</span>' + ecoBadge +
+        "</div>" +
+        '<div class="res-grid">' +
+          '<div class="res-metric"><div class="res-metric-label">' + m1L + '</div><div class="res-metric-val">' + m1V + "</div></div>" +
+          '<div class="res-metric"><div class="res-metric-label">' + m2L + '</div><div class="res-metric-val">' + m2V + "</div></div>" +
+        "</div>";
+
+      setLabDynamicEq(eqStr);
+      conceptTitle.innerHTML = ec.mode === "dose_ssd" ? "Dose–Response, Species Sensitivity (SSD) &amp; Risk Quotient" : "Biotic Ligand Model (BLM) &amp; Food-Web Biomagnification";
+      conceptText.innerHTML = "Phase 1 mathematical model active — Phase 2 will render the quantitative ecotoxicology plots here.";
+
+      ctx.fillStyle = textColor; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Ecotoxicology Graph Renderer — Ready for Phase 2", W / 2, H / 2);
+      ctx.textAlign = "left";
       return;
     }
 
