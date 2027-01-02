@@ -649,10 +649,10 @@ const isCollapsible = label === "GHS Hazards" || label === "Precautions" || labe
       containerEl.innerHTML =
         '<div role="note" style="' +
           "margin:4px 0 10px;" +
-          "padding:7px 10px;" +
-          "border-radius:6px;" +
-          "border-left:3px solid var(--cmp-heading, #8A1538);" +
-          "background:var(--bg-secondary, rgba(138, 21, 56, 0.05));" +
+          "padding:8px 11px;" +
+          "border-radius:var(--radius-sm, 6px);" +
+          "border:1px solid var(--border-color);" +
+          "background:var(--bg-primary);" +
           "color:var(--text-secondary);" +
           "font-size:0.74rem;" +
           "line-height:1.4;" +
