@@ -219,7 +219,7 @@
         const gradeCls = basicsState.graded ? (ln.bad ? " nb-bad-revealed" : (isF ? " nb-false" : "")) : "";
         return '<button type="button" class="basics-nb-line' + (isF ? " flagged" : "") + gradeCls + '" data-nb-line="' + ln.id + '">' +
           '<span class="basics-nb-mark">' + (isF ? bIcon("close") : "•") + "</span>" +
-          "<span>" + escapeHtml(ln.text) + (basicsState.graded && ln.bad ? ('<br><small style="color:#dc2626;font-weight:700;font-family:Inter,sans-serif;">' + escapeHtml(ln.reason) + "</small>") : "") + "</span>" +
+          "<span>" + escapeHtml(ln.text) + (basicsState.graded && ln.bad ? ('<br><small style="color:#dc2626;font-weight:700;font-family:var(--font-sans);">' + escapeHtml(ln.reason) + "</small>") : "") + "</span>" +
         "</button>";
       }).join("") +
       '<div class="basics-nb-foot">' +
@@ -328,23 +328,21 @@
     const passed = pct >= 85;
     const dateStr = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 900, 520);
-    const grad = ctx.createLinearGradient(0, 0, 900, 0);
-    grad.addColorStop(0, "#4a090b"); grad.addColorStop(0.5, "#7b1113"); grad.addColorStop(1, "#164e24");
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 128);
-    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 4; ctx.strokeRect(18, 18, 864, 484);
+    ctx.fillStyle = "#f6f5f1"; ctx.fillRect(0, 0, 900, 520);
+    ctx.fillStyle = "#6f1012"; ctx.fillRect(0, 0, 900, 128);
+    ctx.strokeStyle = "#e2dfd7"; ctx.lineWidth = 3; ctx.strokeRect(18, 18, 864, 484);
 
-    ctx.fillStyle = "#ffffff"; ctx.font = "800 30px Inter, sans-serif";
+    ctx.fillStyle = "#ffffff"; ctx.font = "700 28px 'Noto Serif', Georgia, serif";
     ctx.fillText("BENZENE — LAB BASICS CLEARANCE", 44, 68);
-    ctx.font = "600 16px Inter, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.86)";
+    ctx.font = "600 15px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.88)";
     ctx.fillText("Interactive Chemistry Workbench • Practical Assessment Record", 44, 98);
 
     function drawBodyAndSave() {
-      ctx.fillStyle = "#64748b"; ctx.font = "700 14px Inter, sans-serif";
+      ctx.fillStyle = "#64748b"; ctx.font = "700 13px 'IBM Plex Sans', sans-serif";
       ctx.fillText("AWARDED TO", 220, 196);
-      ctx.fillStyle = "#0f172a"; ctx.font = "800 36px Inter, sans-serif";
+      ctx.fillStyle = "#0f172a"; ctx.font = "700 34px 'Noto Serif', Georgia, serif";
       ctx.fillText(name, 220, 240);
-      ctx.fillStyle = "#475569"; ctx.font = "600 16px Inter, sans-serif";
+      ctx.fillStyle = "#475569"; ctx.font = "600 15px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Date: " + dateStr, 220, 274);
 
       ctx.fillStyle = passed ? "#dcfce7" : "#fef3c7";
@@ -355,12 +353,12 @@
       else ctx.rect(220, 304, 290, 56);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = passed ? "#15803d" : "#b45309";
-      ctx.font = "800 22px JetBrains Mono, monospace";
+      ctx.font = "700 21px 'JetBrains Mono', monospace";
       ctx.fillText(right + "/" + total + " (" + pct + "%) — " + (passed ? "CLEARED" : "REVIEW"), 240, 340);
 
-      ctx.fillStyle = "#64748b"; ctx.font = "500 13px Inter, sans-serif";
+      ctx.fillStyle = "#64748b"; ctx.font = "500 13px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Modules: Glassware & Equipment • Lab Safety & Waste Handling • Documentation & Reporting", 44, 464);
-
+      
       const a = document.createElement("a");
       a.download = "benzene-basics-clearance.png";
       a.href = canvas.toDataURL("image/png");
