@@ -3868,7 +3868,7 @@ function exportStructurePng(transparentArg) {
       }
       if (canvasMatch) canvasHits++;
 
-      const tag = canvasMatch ? '<span class="fg-badge" style="margin-left:6px;">Match ✓</span>' : "";
+      const tag = canvasMatch ? '<span class="fg-badge" style="margin-left:6px;display:inline-flex;align-items:center;gap:4px;">Match ' + UI_ICONS.check + "</span>" : "";
       if (!matches.length) {
         blocks.push('<div class="history-item"><div class="history-item-head">Peak ' + val + tag + '</div><div style="font-size:0.74rem;">No direct match — widen trait or check neighboring regions.</div></div>');
       } else {
