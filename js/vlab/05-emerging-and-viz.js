@@ -3146,8 +3146,8 @@ const emSimState = {
 
       const stopStage = (be.donor === "nadh" && be.agent === "rotenone") ? 0
         : (be.agent === "antimycin" ? 1 : (be.agent === "cyanide" ? 2 : 3));
-      const stopFrac = stopStage === 0 ? 0.10 : (stopStage === 1 ? 0.54 : (stopStage === 2 ? 0.94 : 1.0));
-      const startFrac = be.donor === "nadh" ? 0.02 : 0.28;
+      const stopFrac = stopStage === 0 ? 0.12 : (stopStage === 1 ? 0.49 : (stopStage === 2 ? 0.86 : 1.0));
+      const startFrac = be.donor === "nadh" ? 0.0 : 0.22;
       const eSpd = be.etcBlocked ? 0.04 : (be.oligomycin ? 0.05 : 0.22 * Math.min(1.6, be.o2Rate));
       bioVizState.beElectrons.forEach(function(el) {
         el.s += eSpd * dt;
@@ -3933,164 +3933,451 @@ const emSimState = {
       // Mode 2: Animated Inner Mitochondrial Membrane (ETC + PMF + ATP Synthase + DNP)
       conceptTitle.innerHTML = "Inner Mitochondrial Membrane: ETC, H⁺ Gradient &amp; F₀F₁ ATP Synthase";
       conceptText.innerHTML =
-        "Complexes I, III, and IV pump H⁺ into the intermembrane space to drive F₀F₁ ATP Synthase rotation; upstream inhibitors arrest downstream pumping, while DNP/FCCP protonophores short-circuit Δp as heat.";
+        "Complexes I, III, and IV pump H⁺ across the phospholipid bilayer into the intermembrane space (Complex II transfers FADH₂ electrons to Q without pumping H⁺). The resulting PMF drives H⁺ back through F₀ to spin the F₁ α₃β₃ rosette for ATP synthesis; DNP/FCCP protonophores short-circuit Δp as heat.";
 
-      const bx = 18, by = 28, bw = W - 36, bh = H - 52;
-      const imsBot = by + bh * 0.30, matTop = by + bh * 0.62;
+      const bx = 18, by = 28, bw = W - 36, bh = H - 50;
+      const imsBot = by + bh * 0.27;
+      const matTop = by + bh * 0.56;
       const memH = matTop - imsBot;
       const memMidY = (imsBot + matTop) / 2;
       const imsAlpha = Math.min(0.28, 0.04 + (be.pmfMv / 220) * 0.22);
 
-      const activeCI = be.donor === "nadh" && be.agent !== "rotenone";
-      const activeCIII = !(be.donor === "nadh" && be.agent === "rotenone") && be.agent !== "antimycin";
+      const isNadh = be.donor === "nadh";
+      const activeCI = isNadh && be.agent !== "rotenone";
+      const activeCII = !isNadh;
+      const activeCIII = !(isNadh && be.agent === "rotenone") && be.agent !== "antimycin";
       const activeCIV = activeCIII && be.agent !== "cyanide";
       const activeSyn = !be.uncoupled && !be.oligomycin && !be.etcBlocked && be.pmfMv > 60;
 
+      // Compartment backgrounds (IMS / Bilayer Core / Mitochondrial Matrix)
       ctx.fillStyle = "rgba(34, 197, 94, " + imsAlpha.toFixed(2) + ")";
       ctx.fillRect(bx, by, bw, imsBot - by);
-      ctx.fillStyle = ptState.darkMode ? "rgba(217, 119, 6, 0.18)" : "rgba(251, 191, 36, 0.18)";
+      ctx.fillStyle = ptState.darkMode ? "rgba(217, 119, 6, 0.14)" : "rgba(251, 191, 36, 0.14)";
       ctx.fillRect(bx, imsBot, bw, memH);
-      ctx.fillStyle = "rgba(59, 130, 246, 0.06)";
+      ctx.fillStyle = "rgba(59, 130, 246, 0.05)";
       ctx.fillRect(bx, matTop, bw, by + bh - matTop);
 
-      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(bx, imsBot); ctx.lineTo(bx + bw, imsBot);
-      ctx.moveTo(bx, matTop); ctx.lineTo(bx + bw, matTop);
-      ctx.stroke();
+      // Complex horizontal centers & footprints
+      const xCI = bx + 0.115 * bw, wCI = Math.max(26, bw * 0.084);
+      const xCII = bx + 0.245 * bw, wCII = Math.max(22, bw * 0.066);
+      const qOsc = (!be.etcBlocked && !be.oligomycin) ? Math.sin(emSimState.t * 2.2) * 3.5 : 0;
+      const xQ = bx + 0.345 * bw + qOsc;
+      const xCIII = bx + 0.455 * bw, wCIII = Math.max(28, bw * 0.092);
+      const cOsc = activeCIII ? Math.sin(emSimState.t * 2.5 + 1.0) * 4.5 : 0;
+      const xCytC = bx + 0.57 * bw + cOsc;
+      const xCIV = bx + 0.68 * bw, wCIV = Math.max(28, bw * 0.092);
+      const xDnp = bx + 0.785 * bw;
+      const xF0 = bx + 0.89 * bw, wF0 = Math.max(26, bw * 0.080);
 
-      const compSpecs = [
-        { x: 0.15, w: 0.095, lbl: "CI",   cTop: "#3b82f6", cBot: "#1d4ed8", blocked: be.agent === "rotenone", dim: be.donor === "fadh2" },
-        { x: 0.29, w: 0.052, lbl: "Q",    cTop: "#facc15", cBot: "#ca8a04", blocked: false, dim: false, small: true },
-        { x: 0.43, w: 0.095, lbl: "CIII", cTop: "#8b5cf6", cBot: "#6d28d9", blocked: be.agent === "antimycin", dim: !activeCIII && be.agent !== "antimycin" },
-        { x: 0.57, w: 0.050, lbl: "c",    cTop: "#f472b6", cBot: "#db2777", blocked: false, dim: !activeCIII, small: true },
-        { x: 0.69, w: 0.095, lbl: "CIV",  cTop: "#ef4444", cBot: "#b91c1c", blocked: be.agent === "cyanide", dim: !activeCIV && be.agent !== "cyanide" }
-      ];
-      const ax = bx + 0.89 * bw, aw = Math.max(24, bw * 0.085);
+      // Phospholipid bilayer (polar headgroups + wavy hydrophobic acyl tails)
+      const headR = isNarrow ? 2.2 : 2.7;
+      const tailSpan = Math.max(8, memH * 0.42);
+      const lipidStep = isNarrow ? 8 : 9;
+      for (let lx = bx + 8; lx <= bx + bw - 8; lx += lipidStep) {
+        const hitTransmem =
+          Math.abs(lx - xCI) < wCI * 0.53 ||
+          Math.abs(lx - xCIII) < wCIII * 0.52 ||
+          Math.abs(lx - xCIV) < wCIV * 0.52 ||
+          Math.abs(lx - xF0) < wF0 * 0.54 ||
+          (be.uncoupled && Math.abs(lx - xDnp) < 8);
+        if (hitTransmem) continue;
 
-      ctx.fillStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.52)" : "rgba(217, 119, 6, 0.55)";
-      for (let lx = bx + 8; lx <= bx + bw - 8; lx += 10) {
-        const hitProt = compSpecs.some(function(cp) { return !cp.small && Math.abs(lx - (bx + cp.x * bw)) < (cp.w * bw) * 0.55; })
-          || Math.abs(lx - ax) < aw * 0.52;
-        if (hitProt) continue;
-        ctx.beginPath(); ctx.arc(lx, imsBot, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(lx, matTop, 2.8, 0, Math.PI * 2); ctx.fill();
+        const hitCIIBottom = Math.abs(lx - xCII) < wCII * 0.52;
+
+        // Top leaflet (IMS side)
+        ctx.strokeStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.34)" : "rgba(217, 119, 6, 0.36)";
+        ctx.lineWidth = 1.05;
+        [-1.4, 1.4].forEach(function(off) {
+          ctx.beginPath();
+          ctx.moveTo(lx + off, imsBot + headR);
+          ctx.quadraticCurveTo(lx + off * 1.6, imsBot + tailSpan * 0.55, lx + off * 0.8, imsBot + tailSpan);
+          ctx.stroke();
+        });
+        ctx.fillStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.72)" : "rgba(217, 119, 6, 0.78)";
+        ctx.beginPath(); ctx.arc(lx, imsBot, headR, 0, Math.PI * 2); ctx.fill();
+
+        // Bottom leaflet (Matrix side — interrupted by peripheral/integral CII)
+        if (!hitCIIBottom) {
+          ctx.strokeStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.34)" : "rgba(217, 119, 6, 0.36)";
+          [-1.4, 1.4].forEach(function(off) {
+            ctx.beginPath();
+            ctx.moveTo(lx + off, matTop - headR);
+            ctx.quadraticCurveTo(lx + off * 1.6, matTop - tailSpan * 0.55, lx + off * 0.8, matTop - tailSpan);
+            ctx.stroke();
+          });
+          ctx.fillStyle = ptState.darkMode ? "rgba(251, 191, 36, 0.72)" : "rgba(217, 119, 6, 0.78)";
+          ctx.beginPath(); ctx.arc(lx, matTop, headR, 0, Math.PI * 2); ctx.fill();
+        }
       }
 
-      ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
-      ctx.fillText("Intermembrane Space (+H⁺ • Δp = " + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 15);
-      ctx.fillText("Mitochondrial Matrix (O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2) + ")", bx + 8, matTop + 16);
+      // IMS top header label
+      ctx.fillStyle = textColor;
+      ctx.font = "700 " + (isNarrow ? "9.5px" : "10.5px") + " 'IBM Plex Sans', sans-serif";
+      ctx.fillText((isNarrow ? "IMS" : "Intermembrane Space") + " (+H⁺ • Δp = " + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 16);
 
-      compSpecs.forEach(function(cp) {
-        const cx = bx + cp.x * bw, cw = cp.w * bw;
-        const ch = cp.small ? memH * 0.44 : memH + 14;
-        const cy = cp.small ? (cp.lbl === "c" ? imsBot - 11 : memMidY - ch / 2) : imsBot - 7;
+      // 1. Complex I — Textbook L-shaped boot extending into matrix
+      (function drawComplexI() {
+        const armW = wCI;
+        const footW = wCI * 0.85;
+        const topY = imsBot - 5, botY = matTop + 18, heelY = matTop - 2;
+        const leftX = xCI - armW * 0.5, rightArmX = xCI + armW * 0.5, footEndX = rightArmX + footW;
+        const r = 7;
+
         ctx.save();
-        if (cp.dim) ctx.globalAlpha = 0.42;
-        const grad = ctx.createLinearGradient(0, cy, 0, cy + ch);
-        grad.addColorStop(0, cp.cTop);
-        grad.addColorStop(1, cp.cBot);
+        if (!isNadh) ctx.globalAlpha = 0.42;
+        const grad = ctx.createLinearGradient(0, topY, 0, botY);
+        grad.addColorStop(0, "#3b82f6");
+        grad.addColorStop(1, "#1d4ed8");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy, cw, ch, 7); else ctx.rect(cx - cw / 2, cy, cw, ch);
+        ctx.moveTo(leftX + r, topY);
+        ctx.lineTo(rightArmX - r, topY);
+        ctx.quadraticCurveTo(rightArmX, topY, rightArmX, topY + r);
+        ctx.lineTo(rightArmX, heelY - 4);
+        ctx.quadraticCurveTo(rightArmX, heelY, rightArmX + 5, heelY);
+        ctx.lineTo(footEndX - r, heelY);
+        ctx.quadraticCurveTo(footEndX, heelY, footEndX, heelY + r);
+        ctx.lineTo(footEndX, botY - r);
+        ctx.quadraticCurveTo(footEndX, botY, footEndX - r, botY);
+        ctx.lineTo(leftX + r, botY);
+        ctx.quadraticCurveTo(leftX, botY, leftX, botY - r);
+        ctx.lineTo(leftX, topY + r);
+        ctx.quadraticCurveTo(leftX, topY, leftX + r, topY);
+        ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.1; ctx.stroke();
 
-        ctx.fillStyle = cp.lbl === "Q" ? "#0f172a" : "#ffffff";
-        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(cp.lbl, cx, cy + ch / 2 + 3.5);
-        if (cp.blocked) {
-          ctx.fillStyle = "#ef4444"; ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
-          ctx.fillText("✕", cx, cy - 6);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CI", xCI, imsBot + 17);
+        if (be.agent === "rotenone" && isNadh) {
+          ctx.fillStyle = "#ef4444"; ctx.font = "800 13px 'IBM Plex Sans', sans-serif";
+          ctx.fillText("✕", xCI, topY - 4);
         }
         ctx.restore();
-      });
+      })();
 
-      ctx.save();
-      ctx.font = "700 8.5px JetBrains Mono, monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = activeCI ? "#2563eb" : "#64748b";
-      if (be.donor === "nadh") ctx.fillText("NADH → NAD⁺", bx + 0.15 * bw, matTop + 32);
-      else ctx.fillText("FADH₂ → FAD", bx + 0.29 * bw, matTop + 32);
-      ctx.fillStyle = activeCIV ? "#dc2626" : "#64748b";
-      ctx.fillText(activeCIV ? "½O₂ → H₂O" : "O₂ Blocked", bx + 0.69 * bw, matTop + 32);
-      ctx.restore();
-
-      if (be.uncoupled) {
-        const ux = bx + 0.80 * bw;
+      // 2. Complex II — Matrix-facing Succinate Dehydrogenase
+      (function drawComplexII() {
+        const topY = memMidY + 3, botY = matTop + 13;
+        const leftX = xCII - wCII * 0.5, hw = wCII, ch = botY - topY;
         ctx.save();
-        ctx.setLineDash([3, 3]); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(ux, imsBot - 8); ctx.lineTo(ux, matTop + 8); ctx.stroke();
-        ctx.fillStyle = "#f97316"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("DNP", ux, memMidY + 3);
-        ctx.fillText("HEAT", ux, matTop + 32);
+        if (!activeCII) ctx.globalAlpha = 0.36;
+        const grad = ctx.createLinearGradient(0, topY, 0, botY);
+        grad.addColorStop(0, "#14b8a6");
+        grad.addColorStop(1, "#0f766e");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(leftX, topY, hw, ch, 8); else ctx.rect(leftX, topY, hw, ch);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CII", xCII, topY + ch * 0.45);
+        ctx.restore();
+      })();
+
+      // 3. Ubiquinone (Q) — Hexagonal lipid-soluble quinone inside hydrophobic core
+      (function drawUbiquinone() {
+        const rQ = isNarrow ? 9 : 11;
+        ctx.save();
+        const grad = ctx.createRadialGradient(xQ - 3, memMidY - 3, 2, xQ, memMidY, rQ);
+        grad.addColorStop(0, "#fde047");
+        grad.addColorStop(1, "#ca8a04");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3;
+          const vx = xQ + Math.cos(ang) * rQ, vy = memMidY + Math.sin(ang) * rQ;
+          if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#92400e"; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 9.5px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Q", xQ, memMidY - rQ - 4);
+        ctx.restore();
+      })();
+
+      // 4. Complex III — Symmetrical bilobed / hourglass Cytochrome bc1 dimer
+      (function drawComplexIII() {
+        const topY = imsBot - 6, botY = matTop + 6;
+        const hw = wCIII * 0.5, pinch = hw * 0.74;
+        ctx.save();
+        if (!activeCIII && be.agent !== "antimycin") ctx.globalAlpha = 0.42;
+        const grad = ctx.createLinearGradient(0, topY, 0, botY);
+        grad.addColorStop(0, "#8b5cf6");
+        grad.addColorStop(1, "#6d28d9");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(xCIII - hw * 0.72, topY);
+        ctx.lineTo(xCIII + hw * 0.72, topY);
+        ctx.bezierCurveTo(xCIII + hw * 1.08, topY + 6, xCIII + pinch, memMidY - 8, xCIII + pinch, memMidY);
+        ctx.bezierCurveTo(xCIII + pinch, memMidY + 8, xCIII + hw * 1.08, botY - 6, xCIII + hw * 0.72, botY);
+        ctx.lineTo(xCIII - hw * 0.72, botY);
+        ctx.bezierCurveTo(xCIII - hw * 1.08, botY - 6, xCIII - pinch, memMidY + 8, xCIII - pinch, memMidY);
+        ctx.bezierCurveTo(xCIII - pinch, memMidY - 8, xCIII - hw * 1.08, topY + 6, xCIII - hw * 0.72, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CIII", xCIII + 2, imsBot + 17);
+        if (be.agent === "antimycin") {
+          ctx.fillStyle = "#ef4444"; ctx.font = "800 13px 'IBM Plex Sans', sans-serif";
+          ctx.fillText("✕", xCIII, topY - 4);
+        }
+        ctx.restore();
+      })();
+
+      // 5. Cytochrome c — Compact globular heme protein on the IMS leaflet
+      (function drawCytC() {
+        const cy = imsBot - 10, rC = isNarrow ? 9 : 11;
+        ctx.save();
+        if (!activeCIII) ctx.globalAlpha = 0.45;
+        const grad = ctx.createRadialGradient(xCytC - 3, cy - 3, 2, xCytC, cy, rC);
+        grad.addColorStop(0, "#f472b6");
+        grad.addColorStop(1, "#be185d");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(xCytC, cy, rC, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Cyt c", xCytC, cy - rC - 4);
+        ctx.restore();
+      })();
+
+      // 6. Complex IV — Cupped / Y-shaped Cytochrome c Oxidase
+      (function drawComplexIV() {
+        const topY = imsBot - 6, botY = matTop + 6;
+        const hw = wCIV * 0.5;
+        ctx.save();
+        if (!activeCIV && be.agent !== "cyanide") ctx.globalAlpha = 0.42;
+        const grad = ctx.createLinearGradient(0, topY, 0, botY);
+        grad.addColorStop(0, "#ef4444");
+        grad.addColorStop(1, "#b91c1c");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(xCIV - hw * 1.05, topY);
+        ctx.quadraticCurveTo(xCIV, topY + 7, xCIV + hw * 1.05, topY);
+        ctx.quadraticCurveTo(xCIV + hw * 0.92, memMidY, xCIV + hw * 0.72, botY);
+        ctx.quadraticCurveTo(xCIV, botY - 5, xCIV - hw * 0.72, botY);
+        ctx.quadraticCurveTo(xCIV - hw * 0.92, memMidY, xCIV - hw * 1.05, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CIV", xCIV + 2, imsBot + 17);
+        if (be.agent === "cyanide") {
+          ctx.fillStyle = "#ef4444"; ctx.font = "800 13px 'IBM Plex Sans', sans-serif";
+          ctx.fillText("✕", xCIV, topY - 4);
+        }
+        ctx.restore();
+      })();
+
+      // 7. DNP / FCCP Protonophore Uncoupler (only when active)
+      if (be.uncoupled) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "#f97316"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(xDnp, imsBot - 7); ctx.lineTo(xDnp, matTop + 7); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#f97316";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("DNP", xDnp, memMidY + 3);
+        ctx.fillText("HEAT", xDnp, matTop + 18);
         ctx.restore();
       }
 
-      const f0Grad = ctx.createLinearGradient(0, imsBot - 4, 0, matTop + 4);
-      f0Grad.addColorStop(0, "#f59e0b");
-      f0Grad.addColorStop(1, "#b45309");
-      ctx.fillStyle = f0Grad;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8, 5);
-      else ctx.rect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("F₀", ax, memMidY + 3);
+      // 8. F0F1 ATP Synthase (c-ring barrel + a-channel + b2 stator stalk + rotating F1 hexamer)
+      (function drawAtpSynthase() {
+        const f0Top = imsBot - 3, f0Bot = matTop + 3, f0H = f0Bot - f0Top;
+        const f0Left = xF0 - wF0 * 0.44, f0W = wF0 * 0.88;
+        const f1Y = matTop + 31;
+        const f1SubR = isNarrow ? 5.2 : 6.4;
+        const f1RingR = isNarrow ? 7.2 : 8.8;
 
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(ax - 3.5, matTop + 4, 7, 13);
-
-      ctx.save();
-      ctx.translate(ax, matTop + 21);
-      ctx.rotate(bioVizState.beRotorAng);
-      ctx.fillStyle = be.oligomycin ? "#64748b" : "#f59e0b";
-      ctx.strokeStyle = "#b45309"; ctx.lineWidth = 1;
-      for (let k = 0; k < 6; k++) {
-        const a = (k * Math.PI) / 3;
+        // Peripheral stator stalk (b2 + OSCP)
+        ctx.save();
+        ctx.strokeStyle = ptState.darkMode ? "#cbd5e1" : "#475569";
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.arc(Math.cos(a) * 6.5, Math.sin(a) * 6.5, 4.6, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
+        ctx.moveTo(f0Left + f0W - 2, f0Top + 4);
+        ctx.lineTo(f0Left + f0W + 7, f0Top + 4);
+        ctx.lineTo(f0Left + f0W + 7, f1Y + f1RingR + 4);
+        ctx.lineTo(xF0, f1Y + f1RingR + 4);
+        ctx.stroke();
+
+        // F0 c-ring transmembrane barrel
+        const f0Grad = ctx.createLinearGradient(0, f0Top, 0, f0Bot);
+        f0Grad.addColorStop(0, "#f59e0b");
+        f0Grad.addColorStop(1, "#b45309");
+        ctx.fillStyle = f0Grad;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(f0Left, f0Top, f0W, f0H, 6); else ctx.rect(f0Left, f0Top, f0W, f0H);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+        // Subtle c-ring vertical grooves + a-subunit H+ channel strip on left
+        ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
+        ctx.fillRect(f0Left + 2, f0Top + 2, 7, f0H - 4);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("F₀", xF0 + 3, imsBot + 17);
+
+        // Central rotating gamma-stalk
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(xF0 - 3.5, f0Bot - 1, 7, f1Y - f0Bot);
+
+        // Rotating F1 alpha3-beta3 hexameric catalytic rosette
+        ctx.save();
+        ctx.translate(xF0, f1Y);
+        ctx.rotate(bioVizState.beRotorAng);
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          ctx.fillStyle = be.oligomycin ? "#64748b" : (k % 2 === 0 ? "#f59e0b" : "#fbbf24");
+          ctx.strokeStyle = be.oligomycin ? "#475569" : "#b45309";
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * f1RingR, Math.sin(a) * f1RingR, f1SubR, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Central F1 hub label
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath(); ctx.arc(xF0, f1Y, isNarrow ? 5.0 : 6.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 8px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("F₁", xF0, f1Y + 2.8);
+
+        if (be.oligomycin) {
+          ctx.fillStyle = "#ef4444"; ctx.font = "800 13px 'IBM Plex Sans', sans-serif";
+          ctx.fillText("✕", xF0, f0Top - 4);
+        }
+        ctx.restore();
+      })();
+
+      // Biochemical Electron Relay Pathway (connects redox centers cleanly below complex labels)
+      const eRelayPts = isNadh
+        ? [
+            { s: 0.00, x: xCI + wCI * 0.72, y: matTop + 9 },
+            { s: 0.12, x: xCI,              y: memMidY + 9 },
+            { s: 0.32, x: xQ,               y: memMidY },
+            { s: 0.49, x: xCIII,            y: memMidY + 9 },
+            { s: 0.67, x: xCytC,            y: imsBot - 10 },
+            { s: 0.84, x: xCIV,             y: memMidY + 9 },
+            { s: 1.00, x: xCIV,             y: matTop + 10 }
+          ]
+        : [
+            { s: 0.22, x: xCII,             y: matTop + 7 },
+            { s: 0.27, x: xCII,             y: memMidY + 6 },
+            { s: 0.34, x: xQ,               y: memMidY },
+            { s: 0.49, x: xCIII,            y: memMidY + 9 },
+            { s: 0.67, x: xCytC,            y: imsBot - 10 },
+            { s: 0.84, x: xCIV,             y: memMidY + 9 },
+            { s: 1.00, x: xCIV,             y: matTop + 10 }
+          ];
+
+      function getEtcElectronXY(s) {
+        if (s <= eRelayPts[0].s) return eRelayPts[0];
+        for (let i = 0; i < eRelayPts.length - 1; i++) {
+          const p1 = eRelayPts[i], p2 = eRelayPts[i + 1];
+          if (s <= p2.s) {
+            const t = (s - p1.s) / Math.max(1e-5, p2.s - p1.s);
+            return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
+          }
+        }
+        return eRelayPts[eRelayPts.length - 1];
       }
+
+      // Faint dashed electron pathway guide
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      eRelayPts.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = "#ffffff"; ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("F₁", ax, matTop + 24);
 
-      if (be.oligomycin) {
-        ctx.fillStyle = "#ef4444"; ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
-        ctx.fillText("✕", ax, imsBot - 9);
-      } else if (activeSyn) {
-        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
-        ctx.font = "800 9px JetBrains Mono, monospace";
-        ctx.fillText("ADP→ATP", ax, matTop + 41);
-      } else {
-        ctx.fillStyle = "#64748b";
-        ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
-        ctx.fillText("Idle", ax, matTop + 41);
-      }
-      ctx.textAlign = "left";
-
+      // Animated Electron Particles (e⁻)
       bioVizState.beElectrons.forEach(function(el) {
-        const ex = bx + (0.12 + el.s * 0.60) * bw;
-        const ey = memMidY + Math.sin(el.s * 24) * 5;
+        const pt = getEtcElectronXY(el.s);
         ctx.fillStyle = "#38bdf8";
-        ctx.beginPath(); ctx.arc(ex, ey, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
 
-      const laneXs = [0.15, 0.43, 0.69, be.uncoupled ? 0.80 : 0.89];
+      // Animated Proton Pumping & Return (H⁺ along offset channels)
+      const laneXs = [
+        xCI - wCI * 0.28,
+        xCIII - wCIII * 0.26,
+        xCIV - wCIV * 0.26,
+        be.uncoupled ? xDnp : (xF0 - wF0 * 0.24)
+      ];
       bioVizState.beProtons.forEach(function(pr) {
         if (pr.lane === 0 && !activeCI) return;
         if (pr.lane === 1 && !activeCIII) return;
         if (pr.lane === 2 && !activeCIV) return;
         if (pr.lane === 3 && !be.uncoupled && !activeSyn) return;
         const isDown = pr.lane === 3;
-        const px = bx + (laneXs[pr.lane] + pr.xOff) * bw;
+        const px = laneXs[pr.lane] + pr.xOff * bw * 0.35;
         const py = isDown
           ? (imsBot - 12 + pr.life * (memH + 24))
           : (matTop + 10 - pr.life * (memH + 24));
         ctx.fillStyle = isDown && be.uncoupled ? "#f97316" : "#22c55e";
         ctx.beginPath(); ctx.arc(px, py, 3.0, 0, Math.PI * 2); ctx.fill();
       });
+
+      // Clean, non-overlapping reaction & compartment labels (IBM Plex Sans — non-mono!)
+      ctx.save();
+      ctx.font = "700 " + (isNarrow ? "9px" : "9.5px") + " 'IBM Plex Sans', sans-serif";
+      ctx.textAlign = "center";
+
+      ctx.fillStyle = activeCI ? (ptState.darkMode ? "#60a5fa" : "#1d4ed8") : "#64748b";
+      ctx.fillText("NADH → NAD⁺", xCI + wCI * 0.34, matTop + 33);
+
+      ctx.fillStyle = activeCII ? (ptState.darkMode ? "#2dd4bf" : "#0f766e") : "#64748b";
+      ctx.fillText("FADH₂ → FAD", xCII, matTop + 47);
+
+      ctx.fillStyle = activeCIV ? (ptState.darkMode ? "#fca5a5" : "#b91c1c") : "#64748b";
+      ctx.fillText(activeCIV ? (isNarrow ? "½O₂ → H₂O" : "½O₂ + 2H⁺ → H₂O") : "O₂ Blocked", xCIV, matTop + 33);
+
+      if (be.oligomycin) {
+        ctx.fillStyle = "#ef4444";
+        ctx.fillText("ATP Blocked", xF0, matTop + 59);
+      } else if (activeSyn) {
+        ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
+        ctx.fillText(isNarrow ? "ADP → ATP" : "ADP + Pᵢ → ATP", xF0, matTop + 59);
+      } else {
+        ctx.fillStyle = "#64748b";
+        ctx.fillText("ATP Idle", xF0, matTop + 59);
+      }
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = textColor;
+      ctx.font = "600 " + (isNarrow ? "9px" : "9.5px") + " 'IBM Plex Sans', sans-serif";
+      ctx.fillText("Mitochondrial Matrix • O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2), bx + 8, by + bh - 29);
+      ctx.restore();
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
       ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
@@ -4099,7 +4386,7 @@ const emSimState = {
       const etcLeg = [
         { color: "#38bdf8", label: "e⁻" },
         { color: "#22c55e", label: "H⁺" },
-        { color: "#f59e0b", label: "F₀F₁ Syn." }
+        { color: "#f59e0b", label: "F₀F₁" }
       ];
       if (be.uncoupled) etcLeg.push({ color: "#f97316", label: "DNP (Heat)" });
       else if (be.etcBlocked || be.oligomycin) etcLeg.push({ color: "#ef4444", label: "Blocked" });
@@ -4107,7 +4394,21 @@ const emSimState = {
 
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
-        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["PMF Δp = " + be.pmfMv.toFixed(0) + " mV • P/O = " + be.poRatio.toFixed(2), "O₂ Rate: " + Math.round(be.o2Rate * 100) + "% (" + (be.uncoupled ? "Uncoupled" : (be.etcBlocked || be.oligomycin ? "Inhibited" : "Coupled")) + ")"] };
+        let hLines = [
+          "PMF Δp = " + be.pmfMv.toFixed(0) + " mV • P/O = " + be.poRatio.toFixed(2),
+          "O₂ Rate: " + Math.round(be.o2Rate * 100) + "% (" + (be.uncoupled ? "Uncoupled" : (be.etcBlocked || be.oligomycin ? "Inhibited" : "Coupled")) + ")"
+        ];
+        if (py >= imsBot - 22 && py <= matTop + 44) {
+          if (Math.abs(px - xCI) < wCI * 0.9) hLines = ["Complex I (NADH Dehydrogenase)", isNadh ? (activeCI ? "Oxidizes NADH • Pumps 4 H⁺" : "Blocked by Rotenone") : "Bypassed when FADH₂ is donor"];
+          else if (Math.abs(px - xCII) < wCII * 0.7) hLines = ["Complex II (Succinate Dehydrogenase)", activeCII ? "Oxidizes FADH₂ → Q (0 H⁺ pumped)" : "Inactive (NADH mode)"];
+          else if (Math.abs(px - xQ) < 18) hLines = ["Ubiquinone (Coenzyme Q)", "Mobile hydrophobic e⁻ carrier (Q → QH₂)"];
+          else if (Math.abs(px - xCIII) < wCIII * 0.65) hLines = ["Complex III (Cytochrome bc₁)", activeCIII ? "Q-cycle → Cyt c • Pumps 4 H⁺" : "Blocked (Antimycin A / upstream)"];
+          else if (Math.abs(px - xCytC) < 18 && py <= imsBot + 6) hLines = ["Cytochrome c", "IMS mobile heme shuttle (CIII → CIV)"];
+          else if (Math.abs(px - xCIV) < wCIV * 0.65) hLines = ["Complex IV (Cyt c Oxidase)", activeCIV ? "½O₂ + 2H⁺ → H₂O • Pumps 2 H⁺" : "Blocked (Cyanide / upstream)"];
+          else if (be.uncoupled && Math.abs(px - xDnp) < 16) hLines = ["DNP / FCCP Uncoupler", "Protonophore short-circuits Δp → Heat"];
+          else if (Math.abs(px - xF0) < wF0 * 0.85) hLines = ["F₀F₁ ATP Synthase", activeSyn ? "H⁺ flow spins F₁ (~4 H⁺ per ATP)" : (be.oligomycin ? "Blocked by Oligomycin" : "Idle (insufficient PMF)")];
+        }
+        return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: hLines };
       };
       return;
     }
