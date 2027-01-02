@@ -96,7 +96,7 @@
 
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
-    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillStyle = textColor;
     ctx.textAlign = "right";
     const yStep = cfg.yStep || 2;
@@ -471,7 +471,7 @@
       ctx.fillRect(padL, padT, plotW, y15 - padT);
     }
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const aVal = (maxA / 4) * i, y = toY(aVal);
@@ -836,7 +836,7 @@ const VR_PRESETS = {
       const toX = function(w) { return padL + ((w - minW) / (maxW - minW)) * plotW; };
       const toY = function(v) { return padT + plotH - (Math.min(1.25, Math.max(0, v)) / 1.25) * plotH; };
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       const asStep = isNarrow ? 600 : 400;
       for (let w = -1200; w <= 1200; w += asStep) {
@@ -859,7 +859,7 @@ const VR_PRESETS = {
       ctx.stroke();
       vlabState.ghostCandidate = { lab: "beer", label: "Baseline Raman", points: pts };
 
-      ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText(isNarrow ? "Rayleigh" : "Rayleigh (0)", toX(0), padT + 11);
       ctx.fillText(isNarrow ? ("AS (" + d.tempK + "K)") : ("Anti-Stokes (T=" + d.tempK + "K)"), toX(-650), padT + 11);
       ctx.fillText(isNarrow ? "Stokes (+)" : "Stokes (+)", toX(650), padT + 11);
@@ -886,7 +886,7 @@ const VR_PRESETS = {
     ctx.fillStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.05)" : "rgba(100, 116, 139, 0.06)";
     ctx.fillRect(toX(1500), padT, toX(100) - toX(1500), plotH);
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     const wnTicks = isNarrow ? [4000, 3000, 2000, 1500, 1000, 400] : [4000, 3500, 3000, 2500, 2000, 1500, 1000, 400, 100];
     wnTicks.forEach(function(w) {
       const x = toX(w);
@@ -945,7 +945,7 @@ const VR_PRESETS = {
         }
       });
       ctx.setLineDash([]);
-      ctx.font = "700 8.5px Inter, sans-serif";
+      ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       tagLabels.forEach(function(tl) {
@@ -1002,9 +1002,9 @@ const VR_PRESETS = {
     const vrLeg = [];
     if (vm === "dual" || vm === "ftir") vrLeg.push({ color: irCol, text: "— IR (" + (d.irYMode === "T" ? "%T" : "Abs") + ")" });
     if (vm === "dual" || vm === "raman") vrLeg.push({ color: ramCol, text: "— Raman (" + d.laserNm + " nm)" });
-    drawLabTopLegend(ctx, padL + 4, 13, plotW - (isNarrow ? 4 : 110), vrLeg, "700 9.5px Inter, sans-serif");
+    drawLabTopLegend(ctx, padL + 4, 13, plotW - (isNarrow ? 4 : 110), vrLeg, "700 9.5px 'IBM Plex Sans', sans-serif");
 
-    ctx.fillStyle = "rgba(100,116,139,0.85)"; ctx.font = "600 9px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(100,116,139,0.85)"; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
     ctx.fillText(isNarrow ? "FP <1500" : "Fingerprint (<1500)", toX(100) - (isNarrow ? 3 : 0), isNarrow ? (padT + 11) : 14);
     ctx.textAlign = "left";
     
