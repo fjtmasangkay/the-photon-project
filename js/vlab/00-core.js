@@ -1019,7 +1019,7 @@
   function drawLabTopLegend(ctx, x, y, maxW, items, fontStr) {
     if (!items || !items.length) return 0;
     ctx.save();
-    ctx.font = fontStr || "600 9.5px Inter, sans-serif";
+    ctx.font = fontStr || "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     let cx = x, cy = y, lines = 1;
@@ -1044,7 +1044,7 @@
     const plotH = H - padT - padB;
     ctx.save();
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (xTitle) ctx.fillText(xTitle, padL + plotW / 2, H - 9);
@@ -1219,7 +1219,7 @@
     ctx.save();
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
-    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "left";
     for (let i = 0; i <= nTicks; i++) {
       const v = minY2 + ((maxY2 - minY2) / nTicks) * i;
@@ -1228,7 +1228,7 @@
       ctx.fillText(Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1), xRight + 6, y + 3.5);
     }
     if (title2) {
-      ctx.font = "700 10px Inter, sans-serif";
+      ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.translate(W - 10, padT + plotH / 2);
@@ -1285,8 +1285,8 @@
     if (bx < padL) bx = padL + 4;
     let by = Math.max(padT + 4, Math.min(padT + plotH - boxH - 4, y - boxH / 2));
 
-    ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.94)" : "rgba(255, 255, 255, 0.96)";
-    ctx.strokeStyle = ptState.darkMode ? "#475569" : "#cbd5e1";
+    ctx.fillStyle = ptState.darkMode ? "rgba(24, 27, 34, 0.95)" : "rgba(255, 255, 255, 0.97)";
+    ctx.strokeStyle = ptState.darkMode ? "#2a303d" : "#e2dfd7";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 6);
