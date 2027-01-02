@@ -1003,7 +1003,8 @@
     const splitX = isNarrow ? W : Math.round(W * 0.52);
     const bW = Math.min(96, (splitX - 64) / 2);
     const bH = isNarrow ? Math.min(68, Math.max(52, H * 0.17)) : 108;
-    const bY = isNarrow ? 78 : 128;
+    const cellTopPad = isNarrow ? 0 : Math.max(8, Math.round((H - (bH + 160)) / 2));
+    const bY = isNarrow ? 78 : (cellTopPad + 126);
     const ax = 24;
     const cx = splitX - 24 - bW;
 
@@ -1051,7 +1052,7 @@
     const wL = ax + bW * 0.28 + 6.5;
     const wR = cx + bW * 0.58 + 6.5;
     const vmX = (wL + wR) / 2;
-    const vmY = isNarrow ? 34 : 46;
+    const vmY = isNarrow ? 34 : (bY - 82);
     const vmR = isNarrow ? 22 : 27;
 
     ctx.strokeStyle = textColor; ctx.lineWidth = 2;
