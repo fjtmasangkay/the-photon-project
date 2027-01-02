@@ -4410,6 +4410,16 @@ body.locked .pt-customize-fab {
     border-color: rgba(74, 222, 128, 0.3);
   }
 
+  #specIdMatches {
+    gap: 5px !important;
+  }
+
+  #specIdMatches > * {
+    margin-top: 0 !important;
+    padding: 6px 10px 7px 11px !important;
+    line-height: 1.35;
+  }
+
 /* ================= VIRTUAL LABS ================= */
   .lab-grid {
     display: grid;
