@@ -206,6 +206,20 @@ function onEl(id, event, fn) {
     const ptSearchIcon = document.querySelector("#view-periodic .search-icon");
     if (ptSearchIcon) ptSearchIcon.innerHTML = UI_ICONS.search;
 
+    const launcherIcons = [
+  makeUiSvg('<circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/>'),
+  makeUiSvg('<path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7 15h10"/>'),
+  makeUiSvg('<polygon points="12 3 19.8 7.5 19.8 16.5 12 21 4.2 16.5 4.2 7.5"/><circle cx="12" cy="12" r="4"/>'),
+  makeUiSvg('<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>')
+];
+document.querySelectorAll(".launcher-card .launcher-icon").forEach(function(el, i) {
+  if (launcherIcons[i]) {
+    el.innerHTML = launcherIcons[i];
+    el.querySelector("svg").style.width = "18px";
+    el.querySelector("svg").style.height = "18px";
+  }
+});
+
     const molarIcon = document.querySelector("#toggleCalcDrawerBtn > span:first-child");
     if (molarIcon) molarIcon.innerHTML = UI_ICONS.scale;
     const layoutIcon = document.querySelector("#ptLayoutToggleBtn > span:first-child");
