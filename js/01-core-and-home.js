@@ -178,8 +178,8 @@ function onEl(id, event, fn) {
     table: makeUiSvg('<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/>'),
     cards: makeUiSvg('<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>'),
     brush: makeUiSvg('<path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>'),
-    play: makeUiSvg('<polygon points="6 4 20 12 6 20 6 4"/>'),
-    pause: makeUiSvg('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
+    play: makeUiSvg('<polygon points="6 4 20 12 6 20 6 4" style="fill:currentColor;stroke:none;"/>'),
+    pause: makeUiSvg('<rect x="6" y="4" width="4" height="16" rx="1" style="fill:currentColor;stroke:none;"/><rect x="14" y="4" width="4" height="16" rx="1" style="fill:currentColor;stroke:none;"/>'),
     plus: makeUiSvg('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'),
     minus: makeUiSvg('<line x1="5" y1="12" x2="19" y2="12"/>'),
     arrowUpRight: makeUiSvg('<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'),
@@ -216,9 +216,6 @@ function onEl(id, event, fn) {
 
     const themeIcon = document.getElementById("themeIcon");
     if (themeIcon) themeIcon.innerHTML = ptState.darkMode ? UI_ICONS.sun : UI_ICONS.moon;
-
-    const fbIcon = document.querySelector("#feedbackFabBtn > span:first-child");
-    if (fbIcon) fbIcon.innerHTML = UI_ICONS.message;
 
     const paintPillLabel = document.querySelector("#ptPaintPill > span:first-child");
     if (paintPillLabel) paintPillLabel.innerHTML = UI_ICONS.brush + " Brush:";
@@ -324,25 +321,26 @@ function onEl(id, event, fn) {
       statusBox.textContent = text || "";
     }
 
-    if (fabBtn && modal) {
-      fabBtn.addEventListener("click", function() {
-        setStatus("", "");
-        const activeSec = document.querySelector(".view-section.active");
-        const modSel = document.getElementById("feedbackModule");
-        if (activeSec && modSel) {
-          const modMap = {
-            "view-home": "General / Workbench",
-            "view-periodic": "Periodic Table",
-            "view-labassist": "LabAssist",
-            "view-organic": "Structure Builder",
-            "view-labs": "Virtual Labs"
-          };
-          if (modMap[activeSec.id]) modSel.value = modMap[activeSec.id];
-        }
-        modal.classList.add("open");
-        if (msgInput) msgInput.focus();
-      });
+    function openFeedbackModal() {
+      if (!modal) return;
+      setStatus("", "");
+      const activeSec = document.querySelector(".view-section.active");
+      const modSel = document.getElementById("feedbackModule");
+      if (activeSec && modSel) {
+        const modMap = {
+          "view-home": "General / Workbench",
+          "view-periodic": "Periodic Table",
+          "view-labassist": "LabAssist",
+          "view-organic": "Structure Builder",
+          "view-labs": "Virtual Labs"
+        };
+        if (modMap[activeSec.id]) modSel.value = modMap[activeSec.id];
+      }
+      modal.classList.add("open");
+      if (msgInput) msgInput.focus();
     }
+    window.openFeedbackModal = openFeedbackModal;
+    if (fabBtn && modal) fabBtn.addEventListener("click", openFeedbackModal);
 
     if (closeBtn && modal) {
       closeBtn.addEventListener("click", function() {
