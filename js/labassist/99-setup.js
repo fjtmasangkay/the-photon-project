@@ -223,4 +223,44 @@ setupLabCompound();
     setupLabInorganic();
     setupLabOrgChem();
     setupLabRrl();
+    
+    function markLabPresetRows() {
+      [
+        "#eqPresetChips",
+        "#mechDynamicPresets",
+        "#cipRsPresets",
+        "#cipEzPresets",
+        "#pchemGasPresetsWrap",
+        "#inorgSsPresetsWrap",
+        "#inorgPgPresetChips"
+      ].forEach(function(sel) {
+        const el = document.querySelector(sel);
+        if (el) el.classList.add("lab-preset-row");
+      });
+
+      document.querySelectorAll(
+        "#view-labassist .cmp-preset, " +
+        "#view-labassist .sf-preset, " +
+        "#view-labassist .fisch-preset, " +
+        "#view-labassist .chair-preset, " +
+        "#view-labassist .newm-preset, " +
+        "#view-labassist .ice-preset, " +
+        "#view-labassist .grn-preset, " +
+        "#view-labassist .vhf-preset, " +
+        "#view-labassist .pol-preset, " +
+        "#view-labassist .pchem-henry-preset, " +
+        "#view-labassist .pchem-dh-preset, " +
+        "#view-labassist .pchem-kohl-preset, " +
+        "#view-labassist .pchem-diat-preset, " +
+        "#view-labassist .inorg-xray-chip, " +
+        "#view-labassist .inorg-bh-preset, " +
+        "#view-labassist .slater-preset, " +
+        "#view-labassist .nuc-series-preset, " +
+        "#view-labassist .nuc-gen-preset"
+      ).forEach(function(btn) {
+        if (btn.parentElement) btn.parentElement.classList.add("lab-preset-row");
+      });
+    }
+
+    markLabPresetRows();
   }
