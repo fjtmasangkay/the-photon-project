@@ -351,7 +351,7 @@
       const lenR = isMajor ? 16 : (isHalf ? 10 : 6), op = isMajor ? "0.95" : (isHalf ? "0.85" : "0.68");
       ticks += '<line x1="' + (tubeL + 1) + '" y1="' + y.toFixed(1) + '" x2="' + (tubeL + lenL) + '" y2="' + y.toFixed(1) + '" stroke="' + fg + '" stroke-width="' + sw + '" opacity="' + op + '"/>';
       ticks += '<line x1="' + (tubeR - lenR) + '" y1="' + y.toFixed(1) + '" x2="' + (tubeR - 1) + '" y2="' + y.toFixed(1) + '" stroke="' + fg + '" stroke-width="' + sw + '" opacity="' + op + '"/>';
-      if (isMajor) ticks += '<text x="' + (tubeL - 12) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + v.toFixed(0) + "</text>";
+      if (isMajor) ticks += '<text x="' + (tubeL - 12) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + fg + '">' + v.toFixed(0) + "</text>";
     }
     const dirArrow = spec.readsDown
       ? '<text x="64" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.min + ' ↑</text><text x="64" y="256" text-anchor="middle" font-size="10" font-weight="700" fill="' + muted + '">' + spec.max + ' ↓</text>'
@@ -368,7 +368,7 @@
     const answerLine = basicsState.graded
       ? '<line x1="' + (tubeL - 6) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeR + 6) + '" y2="' + menY.toFixed(1) + '" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>' +
         '<rect x="8" y="' + (menY - 11).toFixed(1) + '" width="92" height="22" rx="5" fill="' + (dark ? "#14532d" : "#dcfce7") + '" stroke="#16a34a" stroke-width="1.2"/>' +
-        '<text x="54" y="' + (menY + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (dark ? "#86efac" : "#15803d") + '">True: ' + task.trueVal.toFixed(spec.decimals) + " mL</text>"
+        '<text x="54" y="' + (menY + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + (dark ? "#86efac" : "#15803d") + '">True: ' + task.trueVal.toFixed(spec.decimals) + " mL</text>"
       : "";
     const vesselAccent = spec.kind === "cylinder"
       ? '<path d="M' + (tubeL - 10) + ',' + topY + ' Q' + (tubeL - 2) + ',' + (topY + 4) + ' ' + tubeL + ',' + topY + '" fill="none" stroke="' + glassStroke + '" stroke-width="2.2"/>' +
@@ -391,7 +391,7 @@
       '<g id="bScaleApparentGroup" style="display:none;">' +
         '<line x1="' + (tubeL - 6) + '" y1="0" x2="' + (tubeR + 6) + '" y2="0" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.75"/>' +
         '<rect id="bScaleApparentBox" x="' + (tubeR + 8) + '" y="-10" width="98" height="19" rx="4" fill="' + (dark ? "rgba(120,53,15,0.85)" : "rgba(254,243,199,0.94)") + '" stroke="#d97706" stroke-width="1"/>' +
-        '<text id="bScaleApparentText" x="' + (tubeR + 57) + '" y="3" text-anchor="middle" font-size="8.2" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (dark ? "#fde68a" : "#92400e") + '"></text>' +
+        '<text id="bScaleApparentText" x="' + (tubeR + 57) + '" y="3" text-anchor="middle" font-size="8.2" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + (dark ? "#fde68a" : "#92400e") + '"></text>' +
       "</g>" +
       '<line id="bScaleShiftBar" x1="' + (tubeL - 4) + '" y1="' + menY.toFixed(1) + '" x2="' + (tubeL - 4) + '" y2="' + menY.toFixed(1) + '" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" style="display:none;"/>' +
       '<line id="bScaleSightLine" x1="352" y1="' + menY.toFixed(1) + '" x2="' + tubeL + '" y2="' + menY.toFixed(1) + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
@@ -440,7 +440,7 @@
       bodyOutline +
       '<line x1="' + ringL + '" y1="' + lineY + '" x2="' + ringR + '" y2="' + lineY + '" stroke="' + ringCol + '" stroke-width="2.2"/>' +
       '<text x="' + (ringL - 10) + '" y="' + (lineY + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="' + ringCol + '">Etched Line</text>' +
-      '<text x="' + midX + '" y="' + (isTransfer ? 202 : 246) + '" text-anchor="middle" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
+      '<text x="' + midX + '" y="' + (isTransfer ? 202 : 246) + '" text-anchor="middle" font-size="13" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + fg + '">' + task.vol + " mL</text>" +
       '<text x="' + midX + '" y="' + (isTransfer ? 217 : 261) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + fg + '" opacity="0.8">' + (isTransfer ? "TD 20 °C • Class A" : "TC 20 °C • Class A") + "</text>" +
       levelRail +
       '<line id="bFlaskSightLine" x1="342" y1="' + lineY + '" x2="' + (isTransfer ? 180 : neckL) + '" y2="' + lineY + '" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,4"/>' +
@@ -630,7 +630,7 @@
       '<rect x="18" y="20" width="160" height="24" rx="4" fill="' + (dark ? "#1e293b" : "#94a3b8") + '"/>' +
       // Digital face-velocity monitor
       '<rect x="122" y="25" width="48" height="14" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="0.8"/>' +
-      '<text x="146" y="34.5" text-anchor="middle" font-size="6.4" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (sashLow ? "#4ade80" : "#fbbf24") + '">' + (sashLow ? "SASH OK" : "SASH HIGH") + "</text>" +
+      '<text x="146" y="34.5" text-anchor="middle" font-size="6.4" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + (sashLow ? "#4ade80" : "#fbbf24") + '">' + (sashLow ? "SASH OK" : "SASH HIGH") + "</text>" +
       '<circle cx="112" cy="32" r="3" fill="' + (sashLow ? "#22c55e" : "#f59e0b") + '"/>' +
       '<text x="28" y="34.5" font-size="6.6" font-weight="800" letter-spacing="0.4" fill="#f8fafc" opacity="0.88">FUME HOOD</text>' +
       // Recessed interior chamber with baffle back panel
@@ -1206,14 +1206,14 @@
       '<text x="113" y="237" text-anchor="middle" font-size="6.4" font-weight="800" fill="' + fg + '" opacity="0.8">LVL</text>' +
       '<rect x="130" y="198" width="180" height="42" rx="5" fill="#0b1120" stroke="#475569" stroke-width="1.5"/>' +
       '<circle cx="144" cy="210" r="3.6" fill="' + statusDotCol + '"/>' +
-      '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + statusTxtCol + '">' + statusLcdTxt + "</text>" +
-      (basicsState.balTared ? '<text x="298" y="213" text-anchor="end" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#38bdf8">NET</text>' : "") +
-      '<text id="basicsBalDisplayText" x="298" y="233" text-anchor="end" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + displayStr + "</text>" +
+      '<text x="153" y="213" font-size="7.5" font-weight="700" font-family="'IBM Plex Mono', monospace" fill="' + statusTxtCol + '">' + statusLcdTxt + "</text>" +
+      (basicsState.balTared ? '<text x="298" y="213" text-anchor="end" font-size="7.5" font-weight="700" font-family="'IBM Plex Mono', monospace" fill="#38bdf8">NET</text>' : "") +
+      '<text id="basicsBalDisplayText" x="298" y="233" text-anchor="end" font-size="20" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="#4ade80">' + displayStr + "</text>" +
       '<g class="basics-hit" data-bal-tare="1" tabindex="0" role="button" aria-label="Tare balance" style="cursor:' + (tareReady ? "pointer" : "default") + ';">' +
         '<rect x="184" y="244" width="72" height="14" rx="4" fill="' + tareFill + '" opacity="' + (tareReady || basicsState.balTared ? "1" : "0.65") + '"/>' +
-        '<text x="220" y="254" text-anchor="middle" font-size="7.8" font-weight="800" font-family="JetBrains Mono, monospace" fill="#ffffff">TARE</text>' +
+        '<text x="220" y="254" text-anchor="middle" font-size="7.8" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="#ffffff">TARE</text>' +
       "</g>" +
-      '<text x="326" y="222" text-anchor="middle" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.8">0.1</text>' +
+      '<text x="326" y="222" text-anchor="middle" font-size="8.5" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + fg + '" opacity="0.8">0.1</text>' +
       '<text x="326" y="231" text-anchor="middle" font-size="6.8" font-weight="700" fill="' + fg + '" opacity="0.65">mg</text>' +
     "</svg>";
   }
@@ -1308,10 +1308,10 @@
         '<polygon points="53,134 75,134 71,154 57,154" fill="#64748b" stroke="' + fg + '" stroke-width="1.1"/>' +
         '<rect x="48" y="54" width="32" height="30" rx="3.5" fill="#0b1120" stroke="#64748b" stroke-width="1.2"/>' +
         '<line id="bPipDividerLine" x1="' + dividerX + '" y1="56" x2="' + dividerX + '" y2="82" stroke="#f87171" stroke-width="1" opacity="' + (dividerX > 0 ? "0.7" : "0") + '" stroke-dasharray="2,2"/>' +
-        '<text id="bPipWindowText" x="64" y="73" text-anchor="middle" font-size="9.2" font-weight="800" font-family="JetBrains Mono, monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
+        '<text id="bPipWindowText" x="64" y="73" text-anchor="middle" font-size="9.2" font-weight="800" font-family="'IBM Plex Mono', monospace">' + renderPipetteWindowMarkup(p, basicsState.pipDialVal) + "</text>" +
         '<text id="bPipUnitText" x="64" y="95" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">' + unitHint + "</text>" +
         '<text id="bPipNameText" x="64" y="108" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + fg + '">' + p.name + "</text>" +
-        '<text id="bPipScaleText" x="64" y="119" text-anchor="middle" font-size="6" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
+        '<text id="bPipScaleText" x="64" y="119" text-anchor="middle" font-size="6" font-weight="700" font-family="'IBM Plex Mono', monospace" fill="' + fg + '" opacity="0.78">' + p.min + "–" + p.max + " µL</text>" +
         '<path id="bPipTipCollar" d="' + ts.collar + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1"/>' +
         '<path id="bPipTipPoly" d="' + ts.body + '" fill="' + ts.fill + '" stroke="' + fg + '" stroke-width="1.15" stroke-linejoin="round"/>' +
         '<g id="bPipTipRings">' + ringsSvg + "</g>" +
@@ -1418,7 +1418,7 @@
         // Meter console + LCD
         '<rect x="12" y="114" width="76" height="82" rx="7" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.5"/>' +
         '<rect x="20" y="124" width="60" height="30" rx="4" fill="#0b1120" stroke="#475569"/>' +
-        '<text x="50" y="143" text-anchor="middle" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#4ade80">' + lcdVal + "</text>" +
+        '<text x="50" y="143" text-anchor="middle" font-size="9.5" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="#4ade80">' + lcdVal + "</text>" +
         '<circle cx="30" cy="172" r="4" fill="#16a34a"/><circle cx="50" cy="172" r="4" fill="#0284c7"/><circle cx="70" cy="172" r="4" fill="#64748b"/>' +
         '<text x="50" y="187" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + fg + '" opacity="0.72">CAL / READ</text>' +
         // Articulated electrode arm & glass bulb probe
@@ -1495,14 +1495,14 @@
       '<line x1="186" y1="163" x2="254" y2="163" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
       '<line x1="186" y1="159" x2="186" y2="167" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
       '<line x1="254" y1="159" x2="254" y2="167" stroke="' + muted + '" stroke-width="1.1" opacity="0.7"/>' +
-      '<text x="220" y="176" text-anchor="middle" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '">1.0 cm path</text>' +
+      '<text x="220" y="176" text-anchor="middle" font-size="8" font-weight="700" font-family="'IBM Plex Mono', monospace" fill="' + fg + '">1.0 cm path</text>' +
       '<text x="220" y="188" text-anchor="middle" font-size="7.2" font-weight="700" fill="' + muted + '">Blank: same solvent / matrix as sample</text>' +
       '<line x1="256" y1="116" x2="358" y2="116" stroke="rgba(245,158,11,' + beamOpacity + ')" stroke-width="5" stroke-linecap="round"/>' +
       '<polygon points="353,109 364,116 353,123" fill="rgba(245,158,11,' + beamOpacity + ')"/>' +
       '<text x="307" y="101" text-anchor="middle" font-size="9" font-weight="800" fill="' + fg + '">TRANSMITTED</text>' +
       '<rect x="368" y="88" width="54" height="56" rx="6" fill="' + (dark ? "#334155" : "#e2e8f0") + '" stroke="' + fg + '" stroke-width="1.8"/>' +
       '<rect x="374" y="100" width="42" height="32" rx="4" fill="#0b1120" stroke="#475569"/>' +
-      '<text x="395" y="119" text-anchor="middle" font-size="7.2" font-weight="800" font-family="JetBrains Mono, monospace" fill="' + (zeroed ? "#4ade80" : (ready ? "#fbbf24" : "#f87171")) + '">' + lcd + "</text>" +
+      '<text x="395" y="119" text-anchor="middle" font-size="7.2" font-weight="800" font-family="'IBM Plex Mono', monospace" fill="' + (zeroed ? "#4ade80" : (ready ? "#fbbf24" : "#f87171")) + '">' + lcd + "</text>" +
       '<text x="220" y="216" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + statusColor + '">' + status + "</text>" +
       '<text x="220" y="230" text-anchor="middle" font-size="7.6" font-weight="600" fill="' + muted + '">' + (wiped ? "Optical faces clean" : "Fingerprints reduce transmission") + " • " + (zeroed ? "Blank zero set" : "Blank not yet measured") + "</text>" +
     "</svg>";
