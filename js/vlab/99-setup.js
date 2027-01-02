@@ -191,7 +191,7 @@
         out.width = c.width;
         out.height = c.height;
         const octx = out.getContext("2d");
-        octx.fillStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        octx.fillStyle = ptState.darkMode ? "#111318" : "#ffffff";
         octx.fillRect(0, 0, out.width, out.height);
         octx.drawImage(c, 0, 0);
         vlabState.zoom = prevZ; vlabState.panX = prevPX; vlabState.panY = prevPY; vlabState.hoverPt = prevH;
