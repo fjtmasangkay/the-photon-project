@@ -1310,7 +1310,7 @@ const emSimState = {
         ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("No PL Emission", s3.x + s3.w / 2, s3.y + s3.h * 0.48);
       }
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Mono', monospace";
+      ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
       ctx.textAlign = "left"; ctx.fillText("380", s3.x + spPadL, baseLineY + 18);
       const qdEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 24 : 0;
       ctx.textAlign = "right"; ctx.fillText("760 nm", s3.x + s3.w - spPadR - qdEqPad, baseLineY + 18);
@@ -1461,9 +1461,9 @@ const emSimState = {
     ctx.fill();
       
     const pkX = s2.x + spPadL + ((lsprNm - 360) / 420) * spW;
-    ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+    ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
     ctx.fillText("λₘₐₓ ≈ " + lsprNm.toFixed(0) + " nm", Math.max(s2.x + 52, Math.min(s2.x + s2.w - 52, pkX)), s2.y + 13);
-    ctx.font = "600 8.5px 'IBM Plex Mono', monospace";
+    ctx.font = "600 8.5px JetBrains Mono, monospace";
     ctx.textAlign = "left"; ctx.fillText("360", s2.x + spPadL, baseY + 19);
     const lsprEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 22 : 0;
     ctx.textAlign = "right"; ctx.fillText("780 nm", s2.x + s2.w - spPadR - lsprEqPad, baseY + 19);
@@ -1791,7 +1791,7 @@ const emSimState = {
     [0, 0.5, 1.0].forEach(function(f) {
       const gy = oy + ch - f * ch;
       ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-      ctx.fillStyle = textColor; ctx.font = "600 8px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
       ctx.fillText(Math.round(f * 100) + "%", ox - 4, gy + 3);
     });
     ctx.textAlign = "left";
@@ -1976,7 +1976,7 @@ const emSimState = {
         const gy = oy + ch - (pct / 100) * ch;
         ctx.strokeStyle = gridColor;
         ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "600 8px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+        ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
         ctx.fillText(pct + "%", ox - 4, gy + 3);
       });
       ctx.textAlign = "left";
@@ -2156,7 +2156,7 @@ const emSimState = {
       const gy = oy + ch - (pct / 100) * ch;
       ctx.strokeStyle = gridColor;
       ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-      ctx.fillStyle = textColor; ctx.font = "600 8px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
       ctx.fillText(pct + "%", ox - 4, gy + 3);
     });
     ctx.textAlign = "left";
@@ -2446,7 +2446,7 @@ const emSimState = {
 
         if (showCharges && Math.abs(a.q) >= 0.05) {
           ctx.fillStyle = a.q > 0 ? "#2563eb" : "#dc2626";
-          ctx.font = "700 7.5px 'IBM Plex Mono', monospace";
+          ctx.font = "700 7.5px JetBrains Mono, monospace";
           ctx.fillText((a.q > 0 ? "+" : "") + a.q.toFixed(2), p.sx, p.sy - r - 3);
         }
         ctx.textAlign = "left";
@@ -2515,7 +2515,7 @@ const emSimState = {
         measTxt = "φ(1–4) = " + phi.toFixed(1) + "°";
       }
 
-      ctx.font = "700 9.5px 'IBM Plex Mono', monospace";
+      ctx.font = "700 9.5px JetBrains Mono, monospace";
       const badgeW = ctx.measureText(measTxt).width + 32;
       measPill.w = Math.min(box.w - 16, badgeW);
       ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.88)" : "rgba(255, 255, 255, 0.92)";
@@ -3385,7 +3385,7 @@ const emSimState = {
         ctx.strokeStyle = textColor; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.lineTo(dcx + Math.cos(curAng) * (dr - 4), dcy + Math.sin(curAng) * (dr - 4)); ctx.stroke();
         ctx.fillStyle = textColor; ctx.beginPath(); ctx.arc(dcx, dcy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "700 12px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+        ctx.font = "700 12px JetBrains Mono, monospace"; ctx.textAlign = "center";
         ctx.fillText("+" + curSpec.toFixed(1) + "°", dcx, dcy + 20);
         ctx.textAlign = "left";
 
@@ -3519,7 +3519,7 @@ const emSimState = {
         const midInfoY = s2.y + s2.h / 2;
         ctx.fillStyle = "#ef4444"; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText("100 °C Bath", infoX, midInfoY - 14);
-        ctx.fillStyle = textColor; ctx.font = "700 13px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = textColor; ctx.font = "700 13px JetBrains Mono, monospace";
         ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), infoX, midInfoY + 4);
         ctx.fillStyle = gridColor;
         ctx.fillRect(infoX, midInfoY + 13, infoW, 7);
@@ -3535,7 +3535,7 @@ const emSimState = {
         ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
         ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
-        ctx.fillStyle = textColor; ctx.font = "700 11.5px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
         ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
         ctx.textAlign = "left";
       }
@@ -3901,7 +3901,7 @@ const emSimState = {
           ctx.strokeStyle = tickG === 0 ? textColor : gridColor;
           ctx.lineWidth = tickG === 0 ? 1.4 : 1.0;
           ctx.beginPath(); ctx.moveTo(tx, s2.y + 10); ctx.lineTo(tx, s2.y + s2.h - 22); ctx.stroke();
-          ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+          ctx.fillStyle = textColor; ctx.font = "600 9px JetBrains Mono, monospace"; ctx.textAlign = "center";
           ctx.fillText(String(tickG), tx, s2.y + s2.h - 9);
         });
         ctx.textAlign = "left";
@@ -4007,7 +4007,7 @@ const emSimState = {
       });
 
       ctx.save();
-      ctx.font = "700 8.5px 'IBM Plex Mono', monospace";
+      ctx.font = "700 8.5px JetBrains Mono, monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = activeCI ? "#2563eb" : "#64748b";
       if (be.donor === "nadh") ctx.fillText("NADH → NAD⁺", bx + 0.15 * bw, matTop + 32);
@@ -4061,7 +4061,7 @@ const emSimState = {
         ctx.fillText("✕", ax, imsBot - 9);
       } else if (activeSyn) {
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
-        ctx.font = "700 9px 'IBM Plex Mono', monospace";
+        ctx.font = "800 9px JetBrains Mono, monospace";
         ctx.fillText("ADP→ATP", ax, matTop + 41);
       } else {
         ctx.fillStyle = "#64748b";
@@ -4246,7 +4246,7 @@ const emSimState = {
     ctx.beginPath(); ctx.arc(knobX, knobY, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 9.5px 'IBM Plex Mono', monospace";
+    ctx.font = "700 9.5px JetBrains Mono, monospace";
     ctx.textAlign = "right";
     ctx.fillText("20°C", barSc.x - 6, knobY + 3);
     ctx.textAlign = "left";
@@ -4275,10 +4275,10 @@ const emSimState = {
     ctx.fillStyle = "#9333ea";
     ctx.fillRect(x280 + 2, uTop + uBarH - h280, uBarW - 4, h280);
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
     ctx.fillText("260", x260 + uBarW / 2, uTop + uBarH + 14);
     ctx.fillText("280", x280 + uBarW / 2, uTop + uBarH + 14);
-    ctx.font = "700 11px 'IBM Plex Mono', monospace";
+    ctx.font = "700 11px JetBrains Mono, monospace";
     ctx.fillText("Ratio " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 29);
     ctx.textAlign = "left";
 
@@ -4984,13 +4984,13 @@ const emSimState = {
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(rx, ry, rw, rh);
         ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("River Profile (0 km Effluent → " + d.maxKm + " km Downstream)", rx, ry - 8);
-        ctx.font = "700 9.5px 'IBM Plex Mono', monospace";
+        ctx.font = "700 9.5px JetBrains Mono, monospace";
         ctx.textAlign = "center";
         ctx.fillStyle = "#dc2626";
         ctx.fillText("Crit: " + d.critKm.toFixed(0) + " km", Math.max(rx + 60, Math.min(rx + rw - 44, critX)), surfY - 12);
         ctx.textAlign = "left";
         ctx.fillStyle = textColor;
-        ctx.font = "600 9.5px 'IBM Plex Mono', monospace";
+        ctx.font = "600 9.5px JetBrains Mono, monospace";
         ctx.fillText("0 km", rx + 8, bedY + 12);
         ctx.textAlign = "right";
         ctx.fillText(d.maxKm + " km", rx + rw - 8, bedY + 12);
@@ -5126,7 +5126,7 @@ const emSimState = {
         });
 
         ctx.fillStyle = passMcl ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fca5a5" : "#dc2626");
-        ctx.font = "700 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+        ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
         ctx.fillText(passMcl ? "Effluent ≤ MCL ✓" : "Breakthrough ⚠", s2.x + s2.w / 2, s2.y + 13);
         ctx.textAlign = "left";
 
@@ -5752,14 +5752,14 @@ const emSimState = {
         ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : (ec.rq >= 0.5 ? "#f59e0b" : "#16a34a");
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2, 4); else ctx.rect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2); ctx.fill();
         if (ec.rq > rqMaxAxis) {
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+          ctx.fillStyle = "#ffffff"; ctx.font = "800 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
           ctx.fillText(ec.rq.toFixed(1) + " →", bx2 + bw2 - 5, yBar1 + barH2 * 0.68);
           ctx.textAlign = "left";
         }
         const threshX = bx2 + (1.0 / rqMaxAxis) * bw2;
         ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.moveTo(threshX, yBar1 - 3); ctx.lineTo(threshX, yBar1 + barH2 + 3); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
         ctx.fillText("0", bx2, yBar1 + barH2 + 12);
         ctx.textAlign = "center"; ctx.fillText("1.0 Limit", threshX, yBar1 + barH2 + 12);
         ctx.textAlign = "right"; ctx.fillText("2.5+", bx2 + bw2, yBar1 + barH2 + 12);
@@ -5771,7 +5771,7 @@ const emSimState = {
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, bw2, barH2, 4); else ctx.rect(bx2, yBar2, bw2, barH2); ctx.fill();
         ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2, 4); else ctx.rect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2); ctx.fill();
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
         ctx.fillText("0%", bx2, yBar2 + barH2 + 12);
         ctx.textAlign = "center"; ctx.fillText("50%", bx2 + bw2 * 0.5, yBar2 + barH2 + 12);
         ctx.textAlign = "right"; ctx.fillText("100%", bx2 + bw2, yBar2 + barH2 + 12);
@@ -5783,7 +5783,7 @@ const emSimState = {
           ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.55)" : "rgba(241, 245, 249, 0.85)";
           ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
           ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, cardY, bw2, cardH, 6); else ctx.rect(bx2, cardY, bw2, cardH); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace";
           ctx.fillText("HC₅  = " + ec.hc5.toFixed(2) + " " + ec.chem.unit, bx2 + 10, cardY + 18);
           ctx.fillText("PNEC = " + ec.pnec.toFixed(3) + " " + ec.chem.unit, bx2 + 10, cardY + 34);
           if (cardH >= 56) ctx.fillText("ΣTU  = " + ec.tuTot.toFixed(2) + " (TU₁ " + ec.tu1.toFixed(2) + " + TU₂ " + ec.tu2.toFixed(2) + ")", bx2 + 10, cardY + 50);
@@ -5858,7 +5858,7 @@ const emSimState = {
 
         const metalPct = Math.round((nMetalSites / nSites) * 100);
         const pillTxt = "BL⁻ Metal Load: " + metalPct + "% • Protected: " + (100 - metalPct) + "%";
-        ctx.font = "700 9.5px 'IBM Plex Mono', monospace";
+        ctx.font = "700 9.5px JetBrains Mono, monospace";
         const pw = ctx.measureText(pillTxt).width + 16;
         ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.78)" : "rgba(255, 255, 255, 0.88)";
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
@@ -5954,7 +5954,7 @@ const emSimState = {
         ctx.fillText(tr.lbl, boxX + 34, ty + 3.5);
 
         const multTxt = relMult >= 100 ? relMult.toFixed(0) + "×" : (relMult >= 10 ? relMult.toFixed(1) + "×" : relMult.toFixed(2) + "×");
-        ctx.fillStyle = burdenCol; ctx.font = "700 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+        ctx.fillStyle = burdenCol; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
         ctx.fillText(multTxt, boxX + boxW - 10, ty + 3.5);
         ctx.textAlign = "left";
 
@@ -6194,13 +6194,13 @@ const emSimState = {
     ctx.fill(); ctx.stroke();
     [ ["NO", curPt.no, "#94a3b8", 0], ["NO₂", curPt.no2, "#b45309", 1], ["O₃", curPt.o3, "#eab308", 2] ].forEach(function(g) {
       const gy = gY + 8 + g[3] * 16;
-      ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Mono', monospace";
+      ctx.fillStyle = textColor; ctx.font = "700 10px JetBrains Mono, monospace";
       ctx.fillText(g[0], gX + 7, gy + 8);
       ctx.fillStyle = gridColor;
       ctx.fillRect(gX + 36, gy + 1, 52, 8);
       ctx.fillStyle = g[2];
       ctx.fillRect(gX + 36, gy + 1, Math.min(52, (g[1] / 140) * 52), 8);
-      ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
       ctx.fillText(String(Math.round(g[1])), gX + gW - 7, gy + 8);
       ctx.textAlign = "left";
     });
@@ -6246,14 +6246,14 @@ const emSimState = {
       ctx.beginPath(); ctx.moveTo(tx, sliderY + 4); ctx.lineTo(tx, sliderY + 7); ctx.stroke();
       ctx.globalAlpha = 0.72;
       ctx.fillStyle = textColor;
-      ctx.font = "600 8.5px 'IBM Plex Mono', monospace";
+      ctx.font = "600 8.5px JetBrains Mono, monospace";
       ctx.textAlign = "center";
       ctx.fillText(String(tickH).padStart(2, "0") + "h", tx, sliderY + 15);
     });
     ctx.globalAlpha = 1;
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 9px 'IBM Plex Mono', monospace";
+    ctx.font = "700 9px JetBrains Mono, monospace";
     ctx.textAlign = "right";
     ctx.fillText("00:00", sliderX - 5, sliderY + 3);
     ctx.textAlign = "left";
@@ -6960,7 +6960,7 @@ const emSimState = {
       ctx.restore();
     });
 
-    ctx.fillStyle = textColor; ctx.font = "700 8px 'IBM Plex Mono', monospace";
+    ctx.fillStyle = textColor; ctx.font = "700 8px JetBrains Mono, monospace";
     ctx.fillText("UV₂₈₀ (" + secVizState.elutedVol.toFixed(1) + "/" + sc.vt.toFixed(0) + " mL)", uvX + 5, uvStripY + 10);
 
     // Bottom fraction collector Rack filled by actual eluted particle bins
@@ -7000,7 +7000,7 @@ const emSimState = {
         ctx.globalAlpha = 1;
       }
 
-      ctx.fillStyle = textColor; ctx.font = "700 8.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+      ctx.fillStyle = textColor; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
       ctx.fillText("F" + (t + 1), tx + tubeW / 2, tubeY + tubeH - 6);
     }
     ctx.textAlign = "left";

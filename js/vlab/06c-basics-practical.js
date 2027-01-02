@@ -160,7 +160,7 @@
       '<line x1="' + lx.toFixed(1) + '" y1="48" x2="' + lx.toFixed(1) + '" y2="64" stroke="' + col + '" stroke-width="2.2"/>' +
       '<line x1="' + rx.toFixed(1) + '" y1="48" x2="' + rx.toFixed(1) + '" y2="64" stroke="' + col + '" stroke-width="2.2"/>' +
       '<circle cx="' + mx.toFixed(1) + '" cy="56" r="5.5" fill="' + col + '"/>' +
-      '<text x="' + mx.toFixed(1) + '" y="106" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="' + fg + '">x̄ = ' + task.xBar.toFixed(2) + " (s=" + task.sd.toFixed(2) + ", N=" + task.n + ")</text>" +
+      '<text x="' + mx.toFixed(1) + '" y="106" text-anchor="middle" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace" fill="' + fg + '">x̄ = ' + task.xBar.toFixed(2) + " (s=" + task.sd.toFixed(2) + ", N=" + task.n + ")</text>" +
     "</svg>";
   }
 

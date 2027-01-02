@@ -1063,7 +1063,7 @@
 
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = spont ? "#16a34a" : "#dc2626";
-    ctx.font = isNarrow ? "700 8.5px 'IBM Plex Mono', monospace" : "700 10.5px 'IBM Plex Mono', monospace";
+    ctx.font = isNarrow ? "800 8.5px JetBrains Mono, monospace" : "800 10.5px JetBrains Mono, monospace";
     ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + (isNarrow ? "V" : " V"), vmX, vmY + 0.5);
 
     ctx.fillStyle = "#2563eb"; ctx.font = isNarrow ? "700 10px 'IBM Plex Sans', sans-serif" : "700 11px 'IBM Plex Sans', sans-serif";
