@@ -216,7 +216,7 @@
       ctx.beginPath(); ctx.moveTo(originX, tlcY + 6); ctx.lineTo(originX, tlcY + tlcH - 6); ctx.stroke();
       ctx.restore();
 
-      ctx.font = "700 9.5px Inter, sans-serif"; ctx.fillStyle = textColor;
+      ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = textColor;
       ctx.fillText(isGrad ? ("TLC (ISOCRATIC " + cd.gradStart + "%)") : "TLC PLATE (HORIZONTAL)", tlcX, tlcY - 7);
 
       computed.forEach(function(c, idx) {
@@ -231,10 +231,10 @@
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText(isGrad ? "GRADIENT ELUTION" : "ELUTION CHROMATOGRAM", padL, padT - 8);
 
-      ctx.textAlign = "center"; ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "center"; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       for (let i = 0; i <= 4; i++) {
         const tVal = (maxT / 4) * i;
         const x = padL + (tVal / maxT) * plotW;
@@ -299,7 +299,7 @@
     ctx.beginPath(); ctx.moveTo(tlcX + 6, originY); ctx.lineTo(tlcX + tlcW - 6, originY); ctx.stroke();
     ctx.restore();
 
-    ctx.font = "700 9.5px Inter, sans-serif"; ctx.fillStyle = textColor;
+    ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = textColor;
     ctx.fillText(isGrad ? ("TLC (" + cd.gradStart + "% ISO)") : "TLC PLATE", tlcX + (isGrad ? 16 : 28), tlcY - 7);
 
     computed.forEach(function(c, idx) {
@@ -314,10 +314,10 @@
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxT = Math.max(15, sortedByTr[sortedByTr.length - 1].tr * 1.25);
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(isGrad ? "COLUMN GRADIENT CHROMATOGRAM" : "ELUTION CHROMATOGRAM", padL, tlcY - 7);
 
-    ctx.textAlign = "center"; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "center"; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     for (let i = 0; i <= 5; i++) {
       const tVal = (maxT / 5) * i;
       const x = padL + (tVal / maxT) * plotW;
@@ -459,9 +459,9 @@
       const toX1 = function(t) { return pL + (t / maxT) * pW; };
       const toY1 = function(c) { return t1 + h1 - (c / a0) * h1; };
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText("[A] vs. Time (t=" + animT.toFixed(1) + "s, " + ((curA / a0) * 100).toFixed(0) + "% left)", pL, 12);
-      ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
+      ctx.font = "600 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       for (let i = 0; i <= 3; i++) {
         const y = t1 + (h1 / 3) * i;
         ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
@@ -477,7 +477,7 @@
       ctx.fillStyle = "#d97706";
       ctx.beginPath(); ctx.arc(toX1(animT), toY1(curA), 5, 0, Math.PI * 2); ctx.fill();
 
-      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText(rightTitle, pL, t2 - 8);
       const vals = [];
       for (let i = 0; i <= 50; i++) {
@@ -485,7 +485,7 @@
         vals.push(order === 0 ? c : (order === 1 ? Math.log(c) : 1 / c));
       }
       const minV = Math.min.apply(null, vals), maxV = Math.max.apply(null, vals), spanV = Math.max(0.1, maxV - minV);
-      ctx.strokeStyle = gridColor; ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
+      ctx.strokeStyle = gridColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       for (let i = 0; i <= 3; i++) {
         const y = t2 + (h1 / 3) * i;
         ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
@@ -503,7 +503,7 @@
         ctx.fillStyle = textColor;
         ctx.fillText(((maxT / 4) * k).toFixed(0), pL + (k / 4) * pW, t2 + h1 + 13);
       }
-      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Time (s)", pL + pW / 2, t2 + h1 + 27);
       ctx.textBaseline = "middle";
       ctx.save();
@@ -547,9 +547,9 @@
     const toX1 = function(t) { return L1 + (t / maxT) * halfW; };
     const toY1 = function(c) { return padT + plotH - (c / a0) * plotH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("[A] vs. Time (" + animT.toFixed(1) + "s → " + curA.toFixed(3) + " M)", L1, 14);
-    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
@@ -571,7 +571,7 @@
         ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#d97706";
         ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#d97706"; ctx.font = "600 9px Inter, sans-serif";
+        ctx.fillStyle = "#d97706"; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText(idx === 0 ? "t₁/₂" : "50%→25%", Math.min(L1 + halfW - 36, hx + 3), padT + 11 + idx * 12);
       }
     });
@@ -590,7 +590,7 @@
     ctx.beginPath(); ctx.arc(toX1(animT), toY1(curA), 5.5, 0, Math.PI * 2); ctx.fill();
 
     const L2 = L1 + halfW + gap;
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(rightTitle, L2, 14);
 
     const vals = [];
@@ -603,7 +603,7 @@
     const maxV = Math.max.apply(null, vals);
     const spanV = Math.max(0.1, maxV - minV);
 
-    ctx.strokeStyle = gridColor; ctx.font = "600 10.5px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.strokeStyle = gridColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
       ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 + halfW, y); ctx.stroke();
@@ -805,7 +805,7 @@
     const gapPx = Math.max(48, Math.min(132, deltaCm / 255));
     ctx.strokeStyle = textColor;
     ctx.fillStyle = textColor;
-    ctx.font = "700 12px Inter, sans-serif";
+    ctx.font = "700 12px 'IBM Plex Sans', sans-serif";
     ctx.fillText("d" + toSuperscriptStr(String(dCount)) + " Orbital Energy Splitting (" + geom.toUpperCase() + ")", 20, 22);
 
     // Pairing Energy (P) vs Splitting (Delta) mini gauge on right side
@@ -818,7 +818,7 @@
     const pY = gaugeTop + gaugeH * (1 - pFrac);
     ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(gaugeX - 4, pY); ctx.lineTo(gaugeX + 20, pY); ctx.stroke();
-    ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Δ", gaugeX + 4, gaugeTop - 7);
     ctx.fillStyle = "#dc2626";
     ctx.fillText("P", gaugeX + 23, pY + 3);
@@ -831,7 +831,7 @@
     ctx.strokeStyle = "rgba(148,163,184,0.45)";
     ctx.beginPath(); ctx.moveTo(32, midY); ctx.lineTo(W - 110, midY); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = "rgba(148,163,184,0.85)"; ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.fillStyle = "rgba(148,163,184,0.85)"; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Barycenter", 32, midY - 6);
 
     function drawOrbitalSlot(x, y, electrons) {
@@ -851,7 +851,7 @@
     function drawCanvasSubParts(parts, x, y) {
       let cx = x;
       parts.forEach(function(p) {
-        ctx.font = p.sub ? "600 8.5px Inter, sans-serif" : "600 11px Inter, sans-serif";
+        ctx.font = p.sub ? "600 8.5px 'IBM Plex Sans', sans-serif" : "600 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText(p.txt, cx, y + (p.sub ? 3.5 : 0));
         cx += ctx.measureText(p.txt).width;
       });
@@ -1032,11 +1032,11 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = textColor;
-      ctx.font = isNarrow ? "700 11px Inter, sans-serif" : "700 12px Inter, sans-serif";
+      ctx.font = isNarrow ? "700 11px 'IBM Plex Sans', sans-serif" : "700 12px 'IBM Plex Sans', sans-serif";
       ctx.fillText(item.lbl, x + bW / 2, bY + bH + (isNarrow ? 14 : 17));
 
       ctx.fillStyle = item.roleCol;
-      ctx.font = isNarrow ? "700 9.5px Inter, sans-serif" : "700 10.5px Inter, sans-serif";
+      ctx.font = isNarrow ? "700 9.5px 'IBM Plex Sans', sans-serif" : "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText(item.role, x + bW / 2, bY + bH + (isNarrow ? 26 : 32));
     });
 
@@ -1046,7 +1046,7 @@
     ctx.beginPath();
     ctx.moveTo(sbL, bY + (isNarrow ? 24 : 34)); ctx.lineTo(sbL, bY - 6); ctx.lineTo(sbR, bY - 6); ctx.lineTo(sbR, bY + (isNarrow ? 24 : 34));
     ctx.stroke();
-    ctx.textAlign = "center"; ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
+    ctx.textAlign = "center"; ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Salt Bridge", (sbL + sbR) / 2, isNarrow ? (bY + 12) : (bY - 17));
 
     const wL = ax + bW * 0.28 + 6.5;
@@ -1066,7 +1066,7 @@
     ctx.font = isNarrow ? "800 8.5px JetBrains Mono, monospace" : "800 10.5px JetBrains Mono, monospace";
     ctx.fillText((d.eCell >= 0 ? "+" : "") + d.eCell.toFixed(2) + (isNarrow ? "V" : " V"), vmX, vmY + 0.5);
 
-    ctx.fillStyle = "#2563eb"; ctx.font = isNarrow ? "700 10px Inter, sans-serif" : "700 11px Inter, sans-serif";
+    ctx.fillStyle = "#2563eb"; ctx.font = isNarrow ? "700 10px 'IBM Plex Sans', sans-serif" : "700 11px 'IBM Plex Sans', sans-serif";
     ctx.fillText(spont ? "e⁻ →" : "← e⁻", vmX, vmY - vmR - (isNarrow ? 5 : 9));
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
@@ -1085,9 +1085,9 @@
     const toNX = function(lq) { return pL + ((lq - minLq) / lqSpan) * pW; };
     const toNY = function(ev) { return pT + pH - ((ev - minE) / spanE) * pH; };
   
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Nernst Plot (E vs log₁₀Q)", pL, pT - 10);
-    ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.font = "600 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const ev = minE + (spanE / 4) * i, y = pT + pH - (i / 4) * pH;
       ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
@@ -1232,7 +1232,7 @@
       ctx.fillRect(toX(sub.tc), padT, padL + plotW - toX(sub.tc), toY(sub.pc) - padT);
     }
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let lp = Math.ceil(logPMin); lp <= Math.floor(logPMax); lp++) {
       const y = toY(Math.pow(10, lp));
@@ -1285,7 +1285,7 @@
     ctx.stroke();
     vlabState.ghostCandidate = { lab: "phase", label: sub.name + " Vapor Curve", points: vapPts };
 
-    ctx.fillStyle = "rgba(100,116,139,0.75)"; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = "rgba(100,116,139,0.75)"; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("SOLID", padL + 10, padT + 20);
     ctx.fillText("LIQUID", toX((sub.tt + sub.tc) * 0.42), padT + 20);
     ctx.fillText("GAS", toX((sub.tt + sub.tc) * 0.48), padT + plotH - 12);
@@ -1423,7 +1423,7 @@
       }
     }
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const y = padT + plotH - (i / 4) * plotH;
@@ -1641,7 +1641,7 @@ const GC_MIXTURES = {
     const toX = function(t) { return padL + (t / maxT) * plotW; };
     const toY = function(s) { return padT + plotH - (Math.min(1.25, s) / 1.25) * plotH; };
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     for (let i = 0; i <= 5; i++) {
       const tv = (maxT / 5) * i, x = toX(tv);
@@ -1670,7 +1670,7 @@ const GC_MIXTURES = {
     ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = textColor;
     ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + plotH); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("t₀", x0 + 3, padT + 10);
 
     const signalAt = function(t) {
@@ -1845,20 +1845,20 @@ const GC_MIXTURES = {
     ctx.fillStyle = "rgba(22, 163, 74, 0.07)";
     ctx.fillRect(toX(18), padT, toX(30) - toX(18), plotH);
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     for (let v = 0; v <= 30; v += 5) {
       const x = toX(v);
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
       ctx.fillText(String(v), x, padT + plotH + 15);
     }
-    ctx.font = "700 9px Inter, sans-serif";
+    ctx.font = "700 9px 'IBM Plex Sans', sans-serif";
     ctx.fillText(W < 400 ? "Load" : "Load / FT", toX(5), padT + 12);
     ctx.fillText("Wash", toX(14), padT + 12);
     ctx.fillText("Elution", toX(24), padT + 12);
 
     // Left Y-axis ticks in mAU
-    ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+    ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
     [0, 350, 700, 1050, 1400].forEach(function(mau) {
       const y = toY(mau / 1000);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL - 4, y); ctx.stroke();
@@ -2061,7 +2061,7 @@ const SEC_RESINS = {
       const y = toY1(mau / 1000);
       ctx.beginPath(); ctx.moveTo(g1.pL, y); ctx.lineTo(g1.pL + g1.pW, y); ctx.stroke();
       ctx.fillStyle = textColor;
-      ctx.font = "600 9px Inter, sans-serif";
+      ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "right";
       ctx.fillText(String(mau), g1.pL - 6, y + 3);
     });
@@ -2075,7 +2075,7 @@ const SEC_RESINS = {
       ctx.beginPath(); ctx.moveTo(x, g1.pT); ctx.lineTo(x, g1.pT + g1.pH); ctx.stroke();
       if (isMajor) {
         ctx.fillStyle = textColor;
-        ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(v.toFixed(0), x, g1.pT + g1.pH + 14);
       }
@@ -2083,7 +2083,7 @@ const SEC_RESINS = {
     ctx.restore();
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "left";
     ctx.fillText("Chromatogram (UV₂₈₀)", g1.pL, 16);
 
@@ -2097,10 +2097,10 @@ const SEC_RESINS = {
       { color: "#0891b2", text: "— Std (45k)" },
       { color: "#d97706", text: "--- Unk (" + sc.unkMw + "k)" },
       { color: "#dc2626", text: "— Vₜ (1.35k)" }
-    ], "600 9px Inter, sans-serif");
+    ], "600 9px 'IBM Plex Sans', sans-serif");
     
     ctx.fillStyle = textColor;
-    ctx.font = "600 10px Inter, sans-serif";
+    ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Elution Volume Vₑ (mL)", g1.pL + g1.pW / 2, g1.pT + g1.pH + 28);
     ctx.textAlign = "left";
@@ -2112,7 +2112,7 @@ const SEC_RESINS = {
       ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = mk[2]; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(mx, g1.pT); ctx.lineTo(mx, g1.pT + g1.pH); ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = mk[2]; ctx.font = "700 9px Inter, sans-serif";
+      ctx.fillStyle = mk[2]; ctx.font = "700 9px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(mk[1], mx, g1.pT - 4);
     });
@@ -2157,7 +2157,7 @@ const SEC_RESINS = {
     const toX2 = function(lm) { return g2.pL + ((lm - logMinPlot) / (logMaxPlot - logMinPlot)) * g2.pW; };
     const toY2 = function(kav) { return g2.pT + g2.pH - kav * g2.pH; };
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Selectivity (Kₐᵥ vs log MW)", g2.pL, 16);
 
     ctx.save();
@@ -2171,7 +2171,7 @@ const SEC_RESINS = {
       const y = toY2(kv);
       ctx.lineWidth = 1.0; ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.moveTo(g2.pL, y); ctx.lineTo(g2.pL + g2.pW, y); ctx.stroke();
-      ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       ctx.fillText(kv.toFixed(1), g2.pL - 6, y + 3.5);
     });
 
@@ -2181,13 +2181,13 @@ const SEC_RESINS = {
       ctx.lineWidth = isMajor ? 1.0 : 0.5; ctx.globalAlpha = isMajor ? 0.85 : 0.40;
       ctx.beginPath(); ctx.moveTo(x, g2.pT); ctx.lineTo(x, g2.pT + g2.pH); ctx.stroke();
       if (isMajor) {
-        ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(String(Math.pow(10, lm)), x, g2.pT + g2.pH + 14);
       }
     });
     ctx.restore();
 
-    ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("MW (kDa, log)", g2.pL + g2.pW / 2, g2.pT + g2.pH + 28);
     ctx.textAlign = "left";
     
