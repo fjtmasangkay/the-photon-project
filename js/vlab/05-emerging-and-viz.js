@@ -1179,7 +1179,7 @@ const emSimState = {
       const s3 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: qdRowH } : { x: W * 0.69, y: 26, w: W * 0.28, h: H - 38 };
 
       ctx.fillStyle = textColor;
-      ctx.font = "700 10px Inter, sans-serif";
+      ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText(isNarrow ? (mat.name + " (" + exciteNm + "nm)") : (mat.name + " Cuvette (" + exciteNm + " nm)"), s1.x, s1.y - 8);
       ctx.fillText(isNarrow ? ("Eg = " + eg.toFixed(2) + " eV") : ("Bandgap (Eg = " + eg.toFixed(2) + " eV)"), s2.x, s2.y - 8);
       ctx.fillText("PL Emission Spectrum", s3.x, s3.y - 8);
@@ -1237,7 +1237,7 @@ const emSimState = {
       ctx.strokeRect(s2.x + 12, vbTop, s2.w - 24, bandH);
 
       ctx.fillStyle = textColor;
-      ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("CB (e⁻)", s2.x + s2.w / 2, s2.y + 10 + bandH / 2 + 3);
       ctx.fillText("VB (h⁺)", s2.x + s2.w / 2, vbTop + bandH / 2 + 3);
@@ -1254,7 +1254,7 @@ const emSimState = {
         ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(s2.x + 22, trapY); ctx.lineTo(s2.x + s2.w - 22, trapY); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#dc2626"; ctx.font = "700 8.5px Inter, sans-serif";
+        ctx.fillStyle = "#dc2626"; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Surface Traps", midX, trapY - 5);
       }
 
@@ -1272,7 +1272,7 @@ const emSimState = {
         ctx.fillStyle = cycle < 0.45 ? excCol : emCol;
         ctx.beginPath(); ctx.arc(cycle < 0.45 ? exX : emX, eY, 4.2, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.fillStyle = "#dc2626"; ctx.font = "700 9px Inter, sans-serif";
+        ctx.fillStyle = "#dc2626"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText("hν < Eg", midX, (cbBottom + vbTop) / 2);
       }
       ctx.textAlign = "left";
@@ -1307,7 +1307,7 @@ const emSimState = {
         ctx.fill();
         ctx.stroke();
       } else {
-        ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("No PL Emission", s3.x + s3.w / 2, s3.y + s3.h * 0.48);
       }
       ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
@@ -1389,7 +1389,7 @@ const emSimState = {
     const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.54 } : { x: W * 0.45, y: 26, w: W * 0.51, h: H - 38 };
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(mMeta.name + " Cuvette (" + solLabel + ")", s1.x, s1.y - 8);
     ctx.fillText("UV-Vis Extinction Spectrum (360–780 nm)", s2.x, s2.y - 8);
 
@@ -1543,7 +1543,7 @@ const emSimState = {
       const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 60) * 0.50 } : { x: W * 0.48, y: 26, w: W * 0.48, h: H - 38 };
         
       ctx.fillStyle = textColor;
-      ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Stirred Batch (Hot-Spot • Sel. " + batchSel + "%)", s1.x, s1.y - 8);
       ctx.fillText("Microflow + Cat. Separator (Sel. " + flowSel + "%)", s2.x, s2.y - 8);
 
@@ -1575,7 +1575,7 @@ const emSimState = {
       const bFillH = drumH * Math.min(0.95, eFactorBatch / 15);
       ctx.fillStyle = solvMeta.col;
       ctx.fillRect(drumX + 2, drumY + drumH - bFillH, drumW - 4, bFillH);
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("E=" + eFactorBatch.toFixed(1), drumX, drumY - 5);
 
       drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, [
@@ -1654,7 +1654,7 @@ const emSimState = {
       const fFillH = fDrumH * Math.min(0.95, eFactorFlow / 15);
       ctx.fillStyle = solvMeta.col;
       ctx.fillRect(fDrumX + 2, fDrumY + fDrumH - fFillH, fDrumW - 4, fFillH);
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("E=" + eFactorFlow.toFixed(1), fDrumX, fDrumY - 5);
 
       drawLegendPill(ctx, s2.x, s2.y + s2.h, s2.w, [
@@ -1724,7 +1724,7 @@ const emSimState = {
     const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.48 } : { x: W * 0.63, y: 26, w: W * 0.33, h: H - 38 };
       
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(catName + " Reactor (" + lightLbl + ")", s1.x, s1.y - 8);
     ctx.fillText("First-Order Decay (C/C₀)", s2.x, s2.y - 8);
 
@@ -1739,7 +1739,7 @@ const emSimState = {
     ctx.lineWidth = 1.6;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
-    ctx.fillStyle = textColor; ctx.font = "700 9.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(catName + " Bed (Eg = " + ph.eGap.toFixed(1) + " eV)", s1.x + 8, bedY + 14);
 
     emSimState.photoPhotons.forEach(function(p, idx) {
@@ -1808,7 +1808,7 @@ const emSimState = {
       });
       ctx.stroke();
     }
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Time →", ox + 4, oy + ch + 14);
 
     vlabState.hoverSolver = function(px, py) {
@@ -1878,7 +1878,7 @@ const emSimState = {
       const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.42 } : { x: W * 0.67, y: 26, w: W * 0.29, h: H - 38 };
 
       ctx.fillStyle = textColor;
-      ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText(env === "livecell" ? "Live Cell Cytoplasm (" + rxnLabel + ")" : "Cell-Free Buffer Vessel", s1.x, s1.y - 8);
       ctx.fillText("Labeling % & Viability", s2.x, s2.y - 8);
 
@@ -1951,7 +1951,7 @@ const emSimState = {
         ctx.fillStyle = t.labeled ? "#16a34a" : (ptState.darkMode ? "#60a5fa" : "#1d4ed8");
         ctx.beginPath(); ctx.arc(tx, ty, 8.0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = "700 7.5px Inter, sans-serif";
+        ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(t.labeled ? "★" : (clickType === "iedda" ? "TCO" : "N₃"), tx, ty + 2.8);
         ctx.textAlign = "left";
@@ -1995,7 +1995,7 @@ const emSimState = {
 
       if (env === "livecell") {
         const hpY = s2.y + s2.h - 15;
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Viability: " + Math.round(emSimState.cbHealth) + "%", s2.x + 10, hpY - 5);
         ctx.fillStyle = gridColor;
         ctx.fillRect(s2.x + 10, hpY, s2.w - 20, 7);
@@ -2069,7 +2069,7 @@ const emSimState = {
     ctx.strokeRect(bellBox.x, bellBox.y, bellBox.w, bellBox.h);
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(isHook ? "Cytoplasm (Hook Effect: Binary Saturation)" : "Cytoplasm → 26S Proteasome", arena.x, arena.y - 8);
     ctx.fillText("Hook-Effect Bell Curve (α = " + eq.alpha.toFixed(1) + ")", bellBox.x, bellBox.y - 8);
 
@@ -2178,7 +2178,7 @@ const emSimState = {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Log [PROTAC] Dose →", ox + 4, oy + ch + 15);
 
     vlabState.hoverSolver = function(px, py) {
@@ -2337,7 +2337,7 @@ const emSimState = {
     ctx.strokeRect(box.x, box.y, box.w, box.h);
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(mode === "opt" ? "3D FIRE Box (Drag Atom / Orbit BG)" : ("3D " + ens.toUpperCase() + " (" + Math.round(emSimState.ccTinst) + " K • " + dtFs.toFixed(2) + " fs)"), box.x, box.y - 8);
     ctx.fillText(mode === "md" ? "Energy Conservation Trace (kJ/mol)" : "Energy & Gradient Trace", gauge.x, gauge.y - 8);
 
@@ -2440,7 +2440,7 @@ const emSimState = {
         ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.stroke();
 
         ctx.fillStyle = a.el === "H" ? "#0f172a" : "#ffffff";
-        ctx.font = "700 " + Math.max(7, Math.round(8.2 * p.persp)) + "px Inter, sans-serif";
+        ctx.font = "700 " + Math.max(7, Math.round(8.2 * p.persp)) + "px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(a.el, p.sx, p.sy + 3);
 
@@ -2493,7 +2493,7 @@ const emSimState = {
         ctx.fillStyle = "#f59e0b";
         ctx.beginPath(); ctx.arc(pt.sx + rH * 0.72, pt.sy - rH * 0.72, 6.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#0f172a";
-        ctx.font = "800 7.5px Inter, sans-serif";
+        ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(String(k + 1), pt.sx + rH * 0.72, pt.sy - rH * 0.72 + 2.6);
       });
@@ -2550,7 +2550,7 @@ const emSimState = {
         const bx = gauge.x + 12 + idx * (colW + 10);
         const by = gauge.y + 13;
         ctx.fillStyle = textColor;
-        ctx.font = "600 9px Inter, sans-serif";
+        ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText(b.label + ": " + b.text, bx, by);
         ctx.fillStyle = gridColor;
         ctx.fillRect(bx, by + 4, colW, 5);
@@ -2564,7 +2564,7 @@ const emSimState = {
         const by = gauge.y + 12 + idx * barGapEff;
         const bw = gauge.w - 24;
         ctx.fillStyle = textColor;
-        ctx.font = "600 9.5px Inter, sans-serif";
+        ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText(b.label + ": " + b.text, gauge.x + 12, by);
         ctx.fillStyle = gridColor;
         ctx.fillRect(gauge.x + 12, by + 4, bw, 6);
@@ -2615,7 +2615,7 @@ const emSimState = {
       }
     }
     ctx.fillStyle = textColor;
-    ctx.font = "600 8.5px Inter, sans-serif";
+    ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(mode === "md" ? (isNarrow ? "E_pot (blue), E_kin (grn), E_tot (amb)" : "E_pot (blue), E_kin (green), E_tot (amber)") : "E_pot convergence trace (kJ/mol)", spX + 2, spY + spH + 11);
 
     vlabState.hoverSolver = function(px, py) {
@@ -3194,7 +3194,7 @@ const emSimState = {
 
   function drawLegendStrip(ctx, x, y, w, items, textColor) {
     ctx.save();
-    ctx.font = "600 10px Inter, sans-serif";
+    ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     let cx = x + 6;
@@ -3230,7 +3230,7 @@ const emSimState = {
 
   function drawLegendPill(ctx, x, bottomY, maxW, items, textColor) {
     ctx.save();
-    ctx.font = "600 10px Inter, sans-serif";
+    ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
     let totalW = 16;
     items.forEach(function(it, idx) {
       totalW += (it.shape === "line" ? 13 : 10) + ctx.measureText(it.label).width + (idx < items.length - 1 ? 8 : 0);
@@ -3331,7 +3331,7 @@ const emSimState = {
         const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.52, h: H - 56 };
         const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.58, y: 30, w: W * 0.38, h: H - 56 };
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Haworth Ring-Flipping (pH " + p.ph.toFixed(1) + ")", s1.x, s1.y - 8);
         ctx.fillText("Polarimeter (" + (curSpec * conc).toFixed(2) + "° obs.)", s2.x, s2.y - 8);
 
@@ -3347,7 +3347,7 @@ const emSimState = {
             ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
             ctx.beginPath(); ctx.moveTo(px - 10, py + 2); ctx.lineTo(px + 10, py - 2); ctx.stroke();
             ctx.restore();
-            ctx.fillStyle = "#f59e0b"; ctx.font = "700 9px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillStyle = "#f59e0b"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
             ctx.fillText("−CHO", px, py - 6);
             ctx.textAlign = "left";
           } else {
@@ -3377,7 +3377,7 @@ const emSimState = {
           const a = Math.PI + (mk[0] / 120) * Math.PI;
           ctx.strokeStyle = mk[1]; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.moveTo(dcx + Math.cos(a) * (dr - 5), dcy + Math.sin(a) * (dr - 5)); ctx.lineTo(dcx + Math.cos(a) * (dr + 5), dcy + Math.sin(a) * (dr + 5)); ctx.stroke();
-          ctx.fillStyle = mk[1]; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = mk[1]; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
           ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 15), dcy + Math.sin(a) * (dr + 15) + 3);
         });
 
@@ -3432,7 +3432,7 @@ const emSimState = {
       const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
       const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.66, y: 30, w: W * 0.30, h: H - 56 };
 
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText((subKey === "sucrose" ? "Sucrose + Invertase" : "Amylose Starch + α-Amylase") + " (" + dose.toFixed(1) + " U/mL)", s1.x, s1.y - 8);
       ctx.fillText("DNS Heat Assay (A₅₄₀)", s2.x, s2.y - 8);
 
@@ -3517,7 +3517,7 @@ const emSimState = {
 
         const infoX = groupX + tubeW + groupGap;
         const midInfoY = s2.y + s2.h / 2;
-        ctx.fillStyle = "#ef4444"; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText("100 °C Bath", infoX, midInfoY - 14);
         ctx.fillStyle = textColor; ctx.font = "700 13px JetBrains Mono, monospace";
         ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), infoX, midInfoY + 4);
@@ -3533,7 +3533,7 @@ const emSimState = {
         ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
         ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
         ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-        ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
         ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
         ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
@@ -3589,7 +3589,7 @@ const emSimState = {
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(bx, by, bw, bh);
 
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Bilayer Cross-Section (~" + thicknessNm.toFixed(1) + " nm • C" + chain + ":" + db + ")", bx, by - 10);
 
       bioVizState.lipWaters.forEach(function(w) {
@@ -3720,7 +3720,7 @@ const emSimState = {
       const bx = 24, by = 30, bw = W - 48, bh = H - 56;
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
       ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText(isHill ? "Cooperative Allosteric Dimers (T ⇌ R State)" : "Enzyme–Substrate–Inhibitor Binding Arena", bx, by - 8);
 
       bioVizState.enzMols.forEach(function(e) {
@@ -3737,7 +3737,7 @@ const emSimState = {
         if (isHill) {
           ctx.fillStyle = e.rState > 0.4 ? "#2563eb" : (ptState.darkMode ? "#334155" : "#cbd5e1");
           ctx.beginPath(); ctx.arc(ex - 16, ey + 15, 11, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
           ctx.fillText(e.rState > 0.4 ? "R" : "T", ex - 16, ey + 18);
           ctx.textAlign = "left";
         }
@@ -3821,7 +3821,7 @@ const emSimState = {
         const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.56, h: H - 56 };
         const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.61, y: 30, w: W * 0.35, h: H - 56 };
 
-        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText(be.rxn.coupledName + " (pMg " + be.pmg.toFixed(1) + ")", s1.x, s1.y - 8);
         ctx.fillText("Free-Energy Waterfall (kJ/mol)", s2.x, s2.y - 8);
 
@@ -3840,9 +3840,9 @@ const emSimState = {
         ctx.strokeStyle = be.dgNet < 0 ? "#16a34a" : "#dc2626";
         ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(kx, ky, kRad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "800 10.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(be.rxnKey === "pep" ? "PK" : (be.rxnKey === "gln" ? "GS" : (be.rxnKey === "hk" ? "HK" : "ATPase")), kx, ky + 3.5);
-        ctx.font = "600 8.5px Inter, sans-serif";
+        ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
         ctx.fillStyle = be.dgNet < 0 ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fca5a5" : "#b91c1c");
         ctx.fillText(be.dgNet < 0 ? "Active Coupling" : "Endergonic Stall", kx, ky + kRad + 13);
         ctx.textAlign = "left";
@@ -3914,7 +3914,7 @@ const emSimState = {
           const xEnd = toBarX(rw.val);
           const bx = Math.min(midX2, xEnd);
           const bw = Math.max(4, Math.abs(xEnd - midX2));
-          ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+          ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
           ctx.fillText(rw.lbl + ": " + rw.val.toFixed(1) + " kJ/mol", s2.x + padX2, ry + 10);
           ctx.fillStyle = rw.col;
           ctx.beginPath();
@@ -3977,7 +3977,7 @@ const emSimState = {
         ctx.beginPath(); ctx.arc(lx, matTop, 2.8, 0, Math.PI * 2); ctx.fill();
       }
 
-      ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Intermembrane Space (+H⁺ • Δp = " + be.pmfMv.toFixed(0) + " mV)", bx + 8, by + 15);
       ctx.fillText("Mitochondrial Matrix (O₂ Rate: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2) + ")", bx + 8, matTop + 16);
 
@@ -3997,10 +3997,10 @@ const emSimState = {
         ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1; ctx.stroke();
 
         ctx.fillStyle = cp.lbl === "Q" ? "#0f172a" : "#ffffff";
-        ctx.font = "800 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(cp.lbl, cx, cy + ch / 2 + 3.5);
         if (cp.blocked) {
-          ctx.fillStyle = "#ef4444"; ctx.font = "900 14px Inter, sans-serif";
+          ctx.fillStyle = "#ef4444"; ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
           ctx.fillText("✕", cx, cy - 6);
         }
         ctx.restore();
@@ -4021,7 +4021,7 @@ const emSimState = {
         ctx.save();
         ctx.setLineDash([3, 3]); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(ux, imsBot - 8); ctx.lineTo(ux, matTop + 8); ctx.stroke();
-        ctx.fillStyle = "#f97316"; ctx.font = "800 9px Inter, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#f97316"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("DNP", ux, memMidY + 3);
         ctx.fillText("HEAT", ux, matTop + 32);
         ctx.restore();
@@ -4035,7 +4035,7 @@ const emSimState = {
       if (ctx.roundRect) ctx.roundRect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8, 5);
       else ctx.rect(ax - aw * 0.38, imsBot - 4, aw * 0.76, memH + 8);
       ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "800 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText("F₀", ax, memMidY + 3);
 
       ctx.fillStyle = "#92400e";
@@ -4053,11 +4053,11 @@ const emSimState = {
         ctx.fill(); ctx.stroke();
       }
       ctx.restore();
-      ctx.fillStyle = "#ffffff"; ctx.font = "800 7.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText("F₁", ax, matTop + 24);
 
       if (be.oligomycin) {
-        ctx.fillStyle = "#ef4444"; ctx.font = "900 14px Inter, sans-serif";
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
         ctx.fillText("✕", ax, imsBot - 9);
       } else if (activeSyn) {
         ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
@@ -4065,7 +4065,7 @@ const emSimState = {
         ctx.fillText("ADP→ATP", ax, matTop + 41);
       } else {
         ctx.fillStyle = "#64748b";
-        ctx.font = "700 8.5px Inter, sans-serif";
+        ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Idle", ax, matTop + 41);
       }
       ctx.textAlign = "left";
@@ -4093,7 +4093,7 @@ const emSimState = {
       });
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Inner Mitochondrial Membrane (" + be.donor.toUpperCase() + ")", bx, by - 8);
 
       const etcLeg = [
@@ -4154,7 +4154,7 @@ const emSimState = {
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Double Helix (" + bioVizState.naTemp.toFixed(0) + " °C vs Tm " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
     ctx.fillText("UV Purity (A₂₆₀/A₂₈₀)", s2.x, s2.y - 8);
 
@@ -4234,7 +4234,7 @@ const emSimState = {
     const tmX = barSc.x + tmFrac * barSc.w;
     ctx.fillStyle = "#d97706";
     ctx.fillRect(tmX - 1.5, barSc.y - 4, 3, barSc.h + 8);
-    ctx.font = "700 9.5px Inter, sans-serif";
+    ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Tₘ", tmX, barSc.y - 8);
 
@@ -4699,7 +4699,7 @@ const emSimState = {
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(bx, by, bw, bh);
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Rhizosphere & Clay Micelles (CEC " + cec + " • pH " + soilPH.toFixed(2) + ")", bx, by - 8);
 
     const plantHealthy = soilPH >= 5.2 && soilPH <= 7.4;
@@ -4795,7 +4795,7 @@ const emSimState = {
       const mr = 14 + (cec > 20 ? 4 : 0);
       ctx.fillStyle = ptState.darkMode ? "#78350f" : "#a16207";
       ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "700 8px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 8px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText("CEC⁻", mx, my + 3);
 
       for (let c = 0; c < 6; c++) {
@@ -4940,7 +4940,7 @@ const emSimState = {
         ctx.beginPath(); ctx.moveTo(critX, surfY); ctx.lineTo(critX, bedY); ctx.stroke();
         ctx.restore();
 
-        ctx.font = "700 8.8px Inter, sans-serif";
+        ctx.font = "700 8.8px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         zoneRuns.forEach(function(z) {
           const zw = (z.end - z.start) * rw;
@@ -4982,7 +4982,7 @@ const emSimState = {
         });
 
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(rx, ry, rw, rh);
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("River Profile (0 km Effluent → " + d.maxKm + " km Downstream)", rx, ry - 8);
         ctx.font = "700 9.5px JetBrains Mono, monospace";
         ctx.textAlign = "center";
@@ -5043,7 +5043,7 @@ const emSimState = {
         const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.46 } : { x: 20, y: 30, w: W * 0.43, h: H - 56 };
         const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 28, w: W - 40, h: (H - 68) * 0.48 } : { x: W * 0.53, y: 30, w: W * 0.43, h: H - 56 };
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("pH " + ph.toFixed(1) + " Clarifier (" + (precipitates ? "Settling Flocs" : "Dissolved") + ")", s1.x, s1.y - 8);
         ctx.fillText("Activated Carbon Column (" + dose.toFixed(1) + " g/L)", s2.x, s2.y - 8);
 
@@ -5100,7 +5100,7 @@ const emSimState = {
           ctx.strokeStyle = gridColor;
           ctx.beginPath(); ctx.moveTo(s2.x + 10, bedTop); ctx.lineTo(s2.x + s2.w - 10, bedTop); ctx.stroke();
           ctx.restore();
-          ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
           ctx.fillText("No Carbon (Bypass)", s2.x + s2.w / 2, bedTop + 14);
           ctx.textAlign = "left";
         }
@@ -5221,7 +5221,7 @@ const emSimState = {
       ctx.restore();
 
       ctx.fillStyle = (natAlk >= 150 && !ptState.darkMode) ? "#0f172a" : "#f8fafc";
-      ctx.font = "700 9.5px Inter, sans-serif";
+      ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText(rockLabel, bx + 8, lakeY + 20);
 
       const cloudCol = ptState.darkMode ? "rgba(71, 85, 105, 0.88)" : "rgba(100, 116, 139, 0.72)";
@@ -5271,12 +5271,12 @@ const emSimState = {
         const stressed = lakePh < 5.8;
         drawFishIcon(ctx, fx, fy, Math.cos(emSimState.t) >= 0 ? 1 : -1, stressed ? "#94a3b8" : "#f59e0b", stressed ? 0.30 : 0);
         if (stressed) {
-          ctx.fillStyle = textColor; ctx.font = "600 9px Inter, sans-serif";
+          ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
           ctx.fillText("Acid Stress", fx - 22, fy - 11);
         }
       } else {
         ctx.fillStyle = ptState.darkMode ? "#fca5a5" : "#dc2626";
-        ctx.font = "700 9.5px Inter, sans-serif";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("Acidified (Fish Loss)", bx + bw * 0.68, lakeY + (by + bh - lakeY) * 0.45);
         ctx.textAlign = "left";
@@ -5294,7 +5294,7 @@ const emSimState = {
       }
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Acid Rain (" + loadMeq.toFixed(2) + " meq H⁺/L) → Lake pH " + lakePh.toFixed(2), bx, by - 8);
 
       const arLegend = [
@@ -5443,7 +5443,7 @@ const emSimState = {
       }
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       const oceanHeader = isNarrow
         ? ("pCO₂ " + pco2 + " ppm • " + sst.toFixed(0) + "°C • Ω=" + st.omega.toFixed(2))
         : ("Air–Sea CO₂ (pCO₂ " + pco2 + " ppm • " + sst.toFixed(1) + "°C • " + sal.toFixed(0) + " PSU • Ω=" + st.omega.toFixed(2) + ")");
@@ -5581,12 +5581,12 @@ const emSimState = {
         }
       });
 
-      ctx.fillStyle = textColor; ctx.font = "600 9.5px Inter, sans-serif"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       ctx.fillText("Deep Aquifer", bx + bw - 10, aqY + 15);
       ctx.textAlign = "left";
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       const leachHeader = isNarrow
         ? (speciesTxt + " • " + redoxTxt + " • Mob. " + mobPct.toFixed(0) + "%")
         : ("Vadose Zone (" + speciesTxt + " • " + redoxTxt + " Eₕ=" + eh + " mV • Mobile " + mobPct.toFixed(0) + "%)");
@@ -5705,7 +5705,7 @@ const emSimState = {
         ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText(ec.chem.name + " Bioassay Mesocosm (Effect " + ec.mortPct.toFixed(0) + "%)", s1.x, s1.y - 8);
         ctx.fillText("Risk Quotient & Exposure Summary", s2.x, s2.y - 8);
 
@@ -5745,7 +5745,7 @@ const emSimState = {
         const rqFrac = Math.min(1, ec.rq / rqMaxAxis);
         const effFrac = ec.mortPct / 100;
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("RQ = " + (ec.rq >= 10 ? ec.rq.toFixed(1) : ec.rq.toFixed(2)) + (ec.rq >= 1 ? " (Exceeds 1.0!)" : " (Safe < 1)"), bx2, yBar1 - 7);
         ctx.fillStyle = gridColor;
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar1, bw2, barH2, 4); else ctx.rect(bx2, yBar1, bw2, barH2); ctx.fill();
@@ -5765,7 +5765,7 @@ const emSimState = {
         ctx.textAlign = "right"; ctx.fillText("2.5+", bx2 + bw2, yBar1 + barH2 + 12);
         ctx.textAlign = "left";
 
-        ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Population Effect: " + ec.mortPct.toFixed(1) + "%", bx2, yBar2 - 7);
         ctx.fillStyle = gridColor;
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, bw2, barH2, 4); else ctx.rect(bx2, yBar2, bw2, barH2); ctx.fill();
@@ -5827,7 +5827,7 @@ const emSimState = {
           ctx.beginPath(); ctx.arc(dx, dy, 8.5, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#ef4444";
           ctx.beginPath(); ctx.arc(dx + 6, dy - 4, 3.4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 7px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 7px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
           ctx.fillText("DOC", dx - 1, dy + 2.5);
         }
         ctx.textAlign = "left";
@@ -5867,9 +5867,9 @@ const emSimState = {
         ctx.fillText(pillTxt, bx + bw - pw, by + 21);
 
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
-        ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Fish Gill Biotic Ligand (BLM LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L)", bx, by - 8);
-        ctx.font = "700 10px Inter, sans-serif";
+        ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Gill Epithelium (BL⁻ Receptors)", bx + 10, gillY + 24);
 
         drawLegendPill(ctx, bx, by + bh, bw - 34, [
@@ -5895,7 +5895,7 @@ const emSimState = {
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
 
-      ctx.fillStyle = textColor; ctx.font = "700 11px Inter, sans-serif";
+      ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Aquatic Food Web (TMF = " + ec.tmf.toFixed(2) + "× • BCF = " + (ec.bcf >= 1000 ? ec.bcf.toExponential(1) : ec.bcf.toFixed(0)) + ")", bx, by - 8);
 
       const tiers = [
@@ -5950,7 +5950,7 @@ const emSimState = {
           ctx.beginPath(); ctx.moveTo(icX - 8, ty - 3); ctx.quadraticCurveTo(icX - 4, ty - 7, icX, ty + 2); ctx.quadraticCurveTo(icX + 4, ty - 7, icX + 8, ty - 3); ctx.stroke();
         }
 
-        ctx.fillStyle = textColor; ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
         ctx.fillText(tr.lbl, boxX + 34, ty + 3.5);
 
         const multTxt = relMult >= 100 ? relMult.toFixed(0) + "×" : (relMult >= 10 ? relMult.toFixed(1) + "×" : relMult.toFixed(2) + "×");
@@ -6082,7 +6082,7 @@ const emSimState = {
         ctx.fill();
       });
       if (daySun > 0.18) {
-        ctx.font = "italic 700 9.5px Inter, sans-serif";
+        ctx.font = "italic 700 9.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("hν", sunX + 14, sunY + 24);
       }
       ctx.restore();
@@ -6143,9 +6143,9 @@ const emSimState = {
     ctx.stroke();
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 8.5px Inter, sans-serif";
+    ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("T(z)", tpX0 - 2, tpTop - 5);
-    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(isTrapping ? "Inversion Lid (Trapping)" : "Mixing Layer (Lifted)", bx + 60, lidY - 5);
     ctx.restore();
 
@@ -6207,7 +6207,7 @@ const emSimState = {
 
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
     const hrStr = String(Math.floor(hr)).padStart(2, "0") + ":" + (hr % 1 >= 0.5 ? "30" : "00");
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Diurnal Urban Airshed (" + hrStr + " • O₃ = " + curPt.o3.toFixed(0) + " ppb)", bx, by - 8);
 
     drawLegendPill(ctx, bx, by + bh, bw, [
@@ -6275,7 +6275,7 @@ const emSimState = {
     ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = isAutoRunning ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fbbf24" : "#b45309");
-    ctx.font = "700 8.5px Inter, sans-serif";
+    ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(isAutoRunning ? "Auto ✓" : "↻ Auto", autoBtnX + autoBtnW / 2, sliderY);
@@ -6524,7 +6524,7 @@ const emSimState = {
       pxCur -= 4;
     }
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(isNarrow ? af.sys.resLbl + " Column" : (af.sys.name + " Resin"), colX, 18);
 
     pillBoxes.forEach(function(pb) {
@@ -6536,7 +6536,7 @@ const emSimState = {
       if (ctx.roundRect) ctx.roundRect(pb.x, pb.y, pb.w, pb.h, 10); else ctx.rect(pb.x, pb.y, pb.w, pb.h);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = active && pb.spec.st < 0 ? (ptState.darkMode ? "#4ade80" : "#15803d") : textColor;
-      ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText(pb.spec.label, pb.x + pb.w / 2, pb.y + 13);
     });
     ctx.textAlign = "left";
@@ -6637,7 +6637,7 @@ const emSimState = {
         ctx.fillRect(tb.x + 2, tubeY + 10, tubeW - 4, tubeH - 12);
         ctx.globalAlpha = 1;
       }
-      ctx.fillStyle = textColor; ctx.font = "700 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = textColor; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
       ctx.fillText(tb.lbl, tb.x + tubeW / 2, tubeY + tubeH - 6);
     });
     ctx.textAlign = "left";
@@ -6815,7 +6815,7 @@ const emSimState = {
     const colH = uvStripY - colY - 6;
     const pillBox = { x: colX + colW - 74, y: 5, w: 74, h: 20 };
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px Inter, sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(isNarrow ? (sc.resin.name + " (" + sc.resin.minKda + "–" + sc.resin.maxKda + " kDa)") : (sc.resin.name + " Packed Bed (" + sc.resin.minKda + "–" + sc.resin.maxKda + " kDa)"), colX, 18);
 
     ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.75)" : "rgba(241, 245, 249, 0.92)";
@@ -6823,7 +6823,7 @@ const emSimState = {
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(pillBox.x, pillBox.y, pillBox.w, pillBox.h, 10); else ctx.rect(pillBox.x, pillBox.y, pillBox.w, pillBox.h);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("↻ Re-inject", pillBox.x + pillBox.w / 2, pillBox.y + 13.5);
     ctx.textAlign = "left";
 
