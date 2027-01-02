@@ -308,8 +308,7 @@
     }
     onEl("setFeedbackBtn", "click", function() {
       closePopover();
-      const fab = document.getElementById("feedbackFabBtn");
-      if (fab) fab.click();
+      if (typeof window.openFeedbackModal === "function") window.openFeedbackModal();
     });
   }
   
