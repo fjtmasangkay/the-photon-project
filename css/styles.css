@@ -4386,7 +4386,7 @@ body.locked .pt-customize-fab {
     border-color: rgba(74, 222, 128, 0.3);
   }
 
-  /* ================= VIRTUAL LABS ================= */
+/* ================= VIRTUAL LABS ================= */
   .lab-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 375px;
@@ -4561,7 +4561,6 @@ body.locked .pt-customize-fab {
     display: none;
     align-items: center;
     justify-content: center;
-    box-shadow: var(--shadow-sm);
   }
 
   .burette-mag-btn.visible {
@@ -4605,6 +4604,7 @@ body.locked .pt-customize-fab {
 
   .burette-mag-readout {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.74rem;
     font-weight: 800;
     color: var(--brand-maroon);
@@ -4720,6 +4720,7 @@ body.locked .pt-customize-fab {
     width: 82px;
     padding: 4px 8px;
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.76rem;
     font-weight: 700;
     text-align: left;
@@ -4751,13 +4752,14 @@ body.locked .pt-customize-fab {
     cursor: pointer;
   }
 
+  /* Editorial Figure Caption below Virtual Lab plots */
   .concept-card {
-    margin-top: 16px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--brand-green);
-    border-radius: var(--radius-sm);
-    padding: 14px;
+    margin-top: 14px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 12px 0 0;
   }
 
   .concept-card h4 {
@@ -4841,6 +4843,7 @@ body.locked .pt-customize-fab {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .cal-table th,
@@ -4992,12 +4995,18 @@ body.locked .pt-customize-fab {
   }
 
   .feedback-modal-head {
-    background: linear-gradient(135deg, #4a090b 0%, var(--brand-maroon) 55%, #164e24 100%);
+    background: #6f1012;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     color: #ffffff;
     padding: 15px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  [data-theme="dark"] .feedback-modal-head {
+    background: #4e0b0d;
+    border-bottom-color: var(--border-color);
   }
 
   .feedback-modal-head h3 {
@@ -5160,7 +5169,7 @@ body.locked .pt-customize-fab {
     color: #dc2626;
     background: var(--bg-tertiary);
   }
-  
+
   .feedback-status {
     display: none;
     font-size: 0.78rem;
@@ -5219,7 +5228,7 @@ body.locked .pt-customize-fab {
     .inspector-panel.open {
       transform: translateY(0);
     }
-    
+
     .labassist-layout,
     .org-workspace,
     .lab-grid {
@@ -5317,7 +5326,7 @@ body.locked .pt-customize-fab {
       flex: 1;
       text-overflow: ellipsis;
     }
-    
+
     .calc-drawer-toggle {
       width: 100%;
       justify-content: center;
@@ -5366,10 +5375,9 @@ body.locked .pt-customize-fab {
     }
 
     .workspace-top {
-      padding: 16px 14px;
+      padding: 4px 0 16px;
     }
 
-    .tool-panel,
     .form-card,
     .org-sidebar {
       padding: 14px 12px;
@@ -5428,7 +5436,7 @@ body.locked .pt-customize-fab {
     #labSubtabs .subtab-dropdown-wrap {
       padding: 0;
     }
-    
+
     #vlabTabs,
     .tech-domain-pills {
       flex-wrap: nowrap;
@@ -5462,7 +5470,7 @@ body.locked .pt-customize-fab {
       font-size: 0.67rem !important;
       flex-shrink: 0;
     }
-      
+
     .lab-graph-toolbar {
       flex-direction: column;
       align-items: stretch;
@@ -5598,7 +5606,7 @@ body.locked .pt-customize-fab {
       padding: 0 10px;
       flex-shrink: 0;
     }
-      
+
     #orgToolbar .org-mobile-more-btn.open {
       background: var(--brand-maroon);
       border-color: var(--brand-maroon);
@@ -5747,7 +5755,6 @@ body.locked .pt-customize-fab {
     -webkit-backdrop-filter: blur(6px);
     color: var(--brand-maroon);
     border: 1px solid rgba(100, 116, 139, 0.24);
-    box-shadow: var(--shadow-sm);
     font-family: var(--font-mono);
     font-size: 0.72rem;
     font-style: italic;
@@ -5790,11 +5797,11 @@ body.locked .pt-customize-fab {
     z-index: 18;
     width: 340px;
     max-width: calc(100% - 16px);
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.84);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(100, 116, 139, 0.24);
-    border-left: 3px solid var(--brand-maroon);
+    border: 1px solid var(--border-color);
+    border-top: 2.5px solid var(--brand-maroon);
     border-radius: 10px;
     box-shadow: var(--shadow-lg);
     padding: 8px 10px;
@@ -5806,9 +5813,9 @@ body.locked .pt-customize-fab {
   }
 
   [data-theme="dark"] .lab-eq-popover {
-    background: rgba(15, 23, 42, 0.68);
-    border-color: rgba(148, 163, 184, 0.24);
-    border-left-color: var(--brand-maroon);
+    background: rgba(24, 27, 34, 0.86);
+    border-color: var(--border-color);
+    border-top-color: var(--brand-maroon);
   }
 
   .lab-eq-popover.open {
@@ -5931,9 +5938,9 @@ body.locked .pt-customize-fab {
     stroke-width: 2.4;
   }
 
-.tit-more-wrap {
+  .tit-more-wrap {
     position: relative;
-    padding-bottom: 14px;
+    padding-bottom: 18px;
   }
 
   .tit-more-content {
@@ -5961,11 +5968,6 @@ body.locked .pt-customize-fab {
     opacity: 0;
   }
 
-  .tit-more-wrap {
-    position: relative;
-    padding-bottom: 18px;
-  }
-
   .tit-more-toggle {
     position: absolute;
     left: 50%;
@@ -5984,7 +5986,6 @@ body.locked .pt-customize-fab {
     font-size: 0.71rem;
     font-weight: 700;
     white-space: nowrap;
-    box-shadow: var(--shadow-sm);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -6064,7 +6065,6 @@ body.locked .pt-customize-fab {
       padding: 8px 10px;
       background: var(--bg-primary);
       border: 1px solid var(--border-color);
-      border-left: 3px solid var(--brand-green);
       border-radius: var(--radius-sm);
     }
 
@@ -6103,12 +6103,13 @@ body.locked .pt-customize-fab {
 
     .vlab-mobile-metric-chip .val {
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-weight: 800;
       color: var(--brand-green);
       white-space: nowrap;
       flex-shrink: 0;
     }
-      
+
     [data-theme="dark"] .vlab-mobile-metric-chip .val {
       color: #4ade80;
     }
@@ -6230,7 +6231,6 @@ body.locked .pt-customize-fab {
   .basics-prompt {
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-left: 3px solid var(--brand-maroon);
     border-radius: var(--radius-sm);
     padding: 9px 11px;
     font-size: 0.78rem;
@@ -6298,7 +6298,6 @@ body.locked .pt-customize-fab {
     background: var(--brand-maroon);
     border-color: var(--brand-maroon);
     color: #ffffff;
-    box-shadow: var(--shadow-sm);
   }
 
   .basics-carboy-grid {
@@ -6422,8 +6421,8 @@ body.locked .pt-customize-fab {
     padding: 8px 10px;
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
-    border-left: 4px solid var(--brand-maroon);
-    border-radius: 8px;
+    border-top: 3px solid var(--brand-maroon);
+    border-radius: var(--radius-sm);
     font-size: 0.8rem;
   }
 
