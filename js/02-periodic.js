@@ -1374,7 +1374,7 @@
 
         if (includeLegend) {
           ctx.fillStyle = textMain;
-          ctx.font = "800 22px Inter, sans-serif";
+          ctx.font = "700 22px 'IBM Plex Sans', sans-serif";
           ctx.textAlign = "left";
           ctx.textBaseline = "top";
           ctx.fillText("Periodic Table of the Elements", pad, pad);
@@ -1382,7 +1382,7 @@
           if (ptState.colorMode === "category") {
             let lx = pad;
             const ly = pad + 38;
-            ctx.font = "600 11px Inter, sans-serif";
+            ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
             Object.keys(CATEGORIES).forEach(function(key) {
               const pair = getCategoryColorPair(key, isDark);
               ctx.fillStyle = pair.bg;
@@ -1421,7 +1421,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = textMuted;
-            ctx.font = "700 11px Inter, sans-serif";
+            ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(ph[2], p.x + tileW / 2, p.y + tileH / 2 - 8);
@@ -1451,25 +1451,25 @@
 
           ctx.fillStyle = fg;
           if (ptPrefs.showZ) {
-            ctx.font = "700 " + (isWide32 ? 9 : 11) + "px Inter, sans-serif";
+            ctx.font = "700 " + (isWide32 ? 9 : 11) + "px 'IBM Plex Sans', sans-serif";
             ctx.textAlign = "left";
             ctx.textBaseline = "top";
             ctx.fillText(String(el.z), xy.x + 5, xy.y + 4);
           }
           if (ptPrefs.showBlock) {
-            ctx.font = "700 " + (isWide32 ? 8 : 10) + "px Inter, sans-serif";
+            ctx.font = "700 " + (isWide32 ? 8 : 10) + "px 'IBM Plex Sans', sans-serif";
             ctx.textAlign = "right";
             ctx.textBaseline = "top";
             ctx.fillText(el.block, xy.x + tileW - 5, xy.y + 4);
           }
 
-          ctx.font = "800 " + (isWide32 ? 15 : 21) + "px Inter, sans-serif";
+          ctx.font = "800 " + (isWide32 ? 15 : 21) + "px 'IBM Plex Sans', sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(el.symbol, xy.x + tileW / 2, xy.y + tileH * 0.44);
 
           if (ptPrefs.showName) {
-            ctx.font = "600 " + (isWide32 ? 8 : 10) + "px Inter, sans-serif";
+            ctx.font = "600 " + (isWide32 ? 8 : 10) + "px 'IBM Plex Sans', sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "alphabetic";
             let nm = el.name;
@@ -1479,7 +1479,7 @@
           }
 
           if (ptPrefs.showMass) {
-            ctx.font = "600 " + (isWide32 ? 7.5 : 9.5) + "px JetBrains Mono, monospace";
+            ctx.font = "600 " + (isWide32 ? 7.5 : 9.5) + "px 'IBM Plex Mono', monospace";
             ctx.textAlign = "center";
             ctx.textBaseline = "alphabetic";
             ctx.fillText(String(getTileBottomMetric(el)), xy.x + tileW / 2, xy.y + tileH - 5);
