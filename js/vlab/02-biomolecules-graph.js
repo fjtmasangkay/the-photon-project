@@ -1089,7 +1089,7 @@
           ctx.fillText("✕ BLOCKED", Math.max(g1.pL + 32, Math.min(g1.pL + g1.pW - 32, sx)), sy - 11);
           ctx.textAlign = "left";
         } else if (st.hPump > 0 && i < stopAfter) {
-          ctx.fillStyle = "#16a34a"; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+          ctx.fillStyle = "#16a34a"; ctx.font = "700 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
           ctx.fillText("+" + st.hPump + "H⁺", sx, Math.min(g1.pT + g1.pH - 6, sy + 15));
           ctx.textAlign = "left";
         }
@@ -1120,7 +1120,7 @@
         ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(tx, by - 3); ctx.lineTo(tx, by + bh + 3); ctx.stroke();
 
-        ctx.font = "600 9px JetBrains Mono, monospace";
+        ctx.font = "600 9px 'IBM Plex Mono', monospace";
         ctx.fillStyle = "#2563eb"; ctx.fillText("Δψ " + be.effPsi.toFixed(0) + "mV", bx, by + bh + 13);
         ctx.fillStyle = "#16a34a"; ctx.fillText("ΔpH " + dphMv.toFixed(0) + "mV", bx + 84, by + bh + 13);
         ctx.fillStyle = textColor; ctx.fillText("O₂: " + Math.round(be.o2Rate * 100) + "% • P/O: " + be.poRatio.toFixed(2), bx, by + bh + 28);
@@ -1129,7 +1129,7 @@
         const barH = Math.max(80, g2.h - 46);
         const bx = g2.x + 38, by = g2.y + 16;
 
-        ctx.font = "600 9px JetBrains Mono, monospace";
+        ctx.font = "600 9px 'IBM Plex Mono', monospace";
         ctx.textAlign = "right";
         [0, 100, 180, 280].forEach(function(mv) {
           const yy = by + barH * (1 - mv / maxMv);
@@ -1167,7 +1167,7 @@
           const ry = g2.y + 18 + idx * rStep;
           ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
           ctx.fillText(item.lbl, rx, ry);
-          ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
+          ctx.font = "700 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign = "right";
           ctx.fillText(item.val, rx + rw, ry);
           ctx.textAlign = "left";
           ctx.fillStyle = gridColor;
