@@ -612,7 +612,8 @@ body:not(:has(#setShowNews:checked)) .news-panel {
 body:not(:has(#setShowEqPill:checked)) #vlabEqBtn,
 body:not(:has(#setShowEqPill:checked)) #vlabEqPopover,
 body:not(:has(#setShowEqPill:checked)) #view-labassist .lab-preset-row,
-body:not(:has(#setShowEqPill:checked)) #view-labassist .res-metric-sub {
+body:not(:has(#setShowEqPill:checked)) #view-labassist .res-metric-sub,
+body:not(:has(#setShowEqPill:checked)) #view-organic .org-templates-row {
   display: none !important;
 }
 
