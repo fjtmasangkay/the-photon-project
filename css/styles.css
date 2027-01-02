@@ -4405,6 +4405,13 @@ body.locked .pt-customize-fab {
     border: 1px solid rgba(27, 94, 32, 0.28);
   }
 
+  .fg-badge .ui-icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.4;
+  vertical-align: 0;
+}
+
   [data-theme="dark"] .fg-badge {
     background: rgba(74, 222, 128, 0.15);
     color: #4ade80;
