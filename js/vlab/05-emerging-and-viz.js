@@ -1183,58 +1183,81 @@ const emSimState = {
       ctx.fillText(isNarrow ? (mat.name + " (" + exciteNm + "nm)") : (mat.name + " Cuvette (" + exciteNm + " nm)"), s1.x, s1.y - 8);
       ctx.fillText(isNarrow ? ("Eg = " + eg.toFixed(2) + " eV") : ("Bandgap (Eg = " + eg.toFixed(2) + " eV)"), s2.x, s2.y - 8);
       ctx.fillText("PL Emission Spectrum", s3.x, s3.y - 8);
-        
-      // Panel 1: Illuminated Colloidal Cuvette
-      const glowAlpha = !isExcited ? 0.04 : (shell === "zns" ? 0.26 : 0.09);
+
+      // Panel 1: Quartz Cuvette with meniscus & core-shell QDs
+      const liqTop = s1.y + 10;
+      const glowAlpha = !isExcited ? 0.04 : (shell === "zns" ? 0.24 : 0.09);
       ctx.fillStyle = emCol.replace(/\d+%\)$/, "54%, " + glowAlpha + ")").replace("hsl(", "hsla(");
-      ctx.fillRect(s1.x, s1.y + 8, s1.w, s1.h - 8);
+      ctx.beginPath();
+      ctx.moveTo(s1.x + 1, liqTop);
+      ctx.quadraticCurveTo(s1.x + s1.w * 0.5, liqTop + 5, s1.x + s1.w - 1, liqTop);
+      ctx.lineTo(s1.x + s1.w - 1, s1.y + s1.h - 1);
+      ctx.lineTo(s1.x + 1, s1.y + s1.h - 1);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(s1.x + 2, liqTop);
+      ctx.quadraticCurveTo(s1.x + s1.w * 0.5, liqTop + 5, s1.x + s1.w - 2, liqTop);
+      ctx.stroke();
+
+      // Cuvette outer quartz rim + glass highlight
       ctx.strokeStyle = textColor;
       ctx.lineWidth = 1.6;
       ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(s1.x + 5, s1.y + 5); ctx.lineTo(s1.x + 5, s1.y + s1.h - 5); ctx.stroke();
 
-      const beamY = s1.y + s1.h * 0.34;
+      const beamY = s1.y + s1.h * 0.36;
       ctx.save();
-      ctx.strokeStyle = exciteNm === 365 ? "rgba(139, 92, 246, 0.55)" : "rgba(56, 189, 248, 0.55)";
-      ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.moveTo(s1.x - 6, beamY); ctx.lineTo(s1.x + s1.w + 4, beamY); ctx.stroke();
+      ctx.strokeStyle = exciteNm === 365 ? "rgba(139, 92, 246, 0.52)" : "rgba(56, 189, 248, 0.52)";
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(s1.x - 5, beamY); ctx.lineTo(s1.x + s1.w + 3, beamY); ctx.stroke();
       ctx.restore();
 
-      const dotR = 3.0 + radius * 1.15;
+      const dotR = 2.8 + radius * 1.1;
       emSimState.nanoDots.forEach(function(d, idx) {
         const dx = s1.x + d.x * s1.w;
-        const dy = s1.y + 8 + d.y * (s1.h - 12);
+        const dy = liqTop + 4 + d.y * (s1.h - 18);
         const trapped = isExcited && shell === "bare" && (idx % 3 === 0);
         if (isExcited && !trapped) {
-          ctx.fillStyle = emCol.replace(/\d+%\)$/, "58%, 0.36)").replace("hsl(", "hsla(");
+          ctx.fillStyle = emCol.replace(/\d+%\)$/, "58%, 0.34)").replace("hsl(", "hsla(");
           ctx.beginPath(); ctx.arc(dx, dy, dotR + 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (shell === "zns") {
+          ctx.fillStyle = ptState.darkMode ? "rgba(226, 232, 240, 0.35)" : "rgba(100, 116, 139, 0.26)";
+          ctx.beginPath(); ctx.arc(dx, dy, dotR + 2.2, 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = !isExcited ? "#64748b" : (trapped ? "#991b1b" : emCol);
         ctx.beginPath(); ctx.arc(dx, dy, dotR, 0, Math.PI * 2); ctx.fill();
         if (shell === "zns") {
-          ctx.strokeStyle = ptState.darkMode ? "#f8fafc" : "#0f172a";
-          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = ptState.darkMode ? "#f8fafc" : "#334155";
+          ctx.lineWidth = 1.0;
           ctx.stroke();
         }
       });
 
-      // Panel 2: Bandgap + Trap States
+      // Panel 2: Bandgap + Trap States + Non-Radiative Phonon Squiggle
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
-      const gapNorm = Math.max(0.24, Math.min(0.68, (eg - 1.2) / 2.8));
+      const gapNorm = Math.max(0.24, Math.min(0.66, (eg - 1.2) / 2.8));
       const bandH = s2.h * (1 - gapNorm) * 0.40;
       const cbBottom = s2.y + bandH + 10;
       const vbTop = s2.y + s2.h - bandH - 10;
 
       ctx.fillStyle = ptState.darkMode ? "rgba(56, 189, 248, 0.25)" : "rgba(37, 99, 235, 0.16)";
-      ctx.fillRect(s2.x + 12, s2.y + 10, s2.w - 24, bandH);
+      ctx.fillRect(s2.x + 10, s2.y + 10, s2.w - 20, bandH);
       ctx.strokeStyle = "#2563eb";
-      ctx.strokeRect(s2.x + 12, s2.y + 10, s2.w - 24, bandH);
+      ctx.strokeRect(s2.x + 10, s2.y + 10, s2.w - 20, bandH);
 
       ctx.fillStyle = ptState.darkMode ? "rgba(248, 113, 113, 0.25)" : "rgba(123, 17, 19, 0.14)";
-      ctx.fillRect(s2.x + 12, vbTop, s2.w - 24, bandH);
+      ctx.fillRect(s2.x + 10, vbTop, s2.w - 20, bandH);
       ctx.strokeStyle = ptState.darkMode ? "#f87171" : "#7b1113";
-      ctx.strokeRect(s2.x + 12, vbTop, s2.w - 24, bandH);
+      ctx.strokeRect(s2.x + 10, vbTop, s2.w - 20, bandH);
 
       ctx.fillStyle = textColor;
       ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
@@ -1243,19 +1266,35 @@ const emSimState = {
       ctx.fillText("VB (h⁺)", s2.x + s2.w / 2, vbTop + bandH / 2 + 3);
 
       const midX = s2.x + s2.w / 2;
-      const exX = midX - 20, emX = midX + 20;
+      const xOff = isNarrow ? 15 : 20;
+      const exX = midX - xOff, emX = midX + xOff;
       const excCol = exciteNm === 365 ? "#8b5cf6" : "#0ea5e9";
 
+      const trapY = cbBottom + (vbTop - cbBottom) * 0.44;
       if (shell === "bare") {
-        const trapY = cbBottom + (vbTop - cbBottom) * 0.42;
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.strokeStyle = "#dc2626";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(s2.x + 22, trapY); ctx.lineTo(s2.x + s2.w - 22, trapY); ctx.stroke();
-        ctx.restore();
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(s2.x + 18, trapY); ctx.lineTo(s2.x + s2.w - 18, trapY); ctx.stroke();
+        ctx.setLineDash([]);
         ctx.fillStyle = "#dc2626"; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Surface Traps", midX, trapY - 5);
+
+        // Non-radiative phonon loss squiggle from traps to VB
+        if (isExcited) {
+          ctx.strokeStyle = "rgba(220, 38, 38, 0.72)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          const pSteps = 14;
+          for (let ps = 0; ps <= pSteps; ps++) {
+            const py = trapY + (ps / pSteps) * (vbTop - trapY - 2);
+            const px = midX + Math.sin(ps * 1.6) * 3.5;
+            if (ps === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       ctx.strokeStyle = excCol; ctx.lineWidth = 2;
@@ -1270,7 +1309,7 @@ const emSimState = {
         const cycle = (emSimState.t * 0.85) % 1;
         const eY = cycle < 0.45 ? (vbTop - (cycle / 0.45) * (vbTop - cbBottom)) : (cbBottom + ((cycle - 0.45) / 0.55) * (vbTop - cbBottom));
         ctx.fillStyle = cycle < 0.45 ? excCol : emCol;
-        ctx.beginPath(); ctx.arc(cycle < 0.45 ? exX : emX, eY, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cycle < 0.45 ? exX : emX, eY, 4.0, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = "#dc2626"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText("hν < Eg", midX, (cbBottom + vbTop) / 2);
@@ -1280,10 +1319,18 @@ const emSimState = {
       // Panel 3: Live PL Emission Spectrum (380 - 760 nm)
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(s3.x, s3.y, s3.w, s3.h);
-      const spPadL = 10, spPadR = 10, spPadT = 12, spPadB = 24;
+      const spPadL = 10, spPadR = 10, spPadT = 16, spPadB = 24;
       const spW = s3.w - spPadL - spPadR, spH = s3.h - spPadT - spPadB;
       const baseLineY = s3.y + spPadT + spH;
       drawRainbowBar(ctx, s3.x + spPadL, baseLineY + 2, spW, 5, 380, 760);
+
+      if (exciteNm >= 380) {
+        const exMarkerX = s3.x + spPadL + ((exciteNm - 380) / 380) * spW;
+        ctx.save();
+        ctx.setLineDash([2, 2]); ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(exMarkerX, s3.y + spPadT); ctx.lineTo(exMarkerX, baseLineY); ctx.stroke();
+        ctx.restore();
+      }
 
       if (isExcited) {
         const ampMain = shell === "zns" ? 0.92 : 0.34;
@@ -1306,16 +1353,20 @@ const emSimState = {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
+        const pkX = s3.x + spPadL + (Math.max(0, Math.min(1, (lambdaEm - 380) / 380))) * spW;
+        ctx.fillStyle = textColor; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(lambdaEm.toFixed(0) + " nm", Math.max(s3.x + 28, Math.min(s3.x + s3.w - 28, pkX)), s3.y + 12);
       } else {
         ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("No PL Emission", s3.x + s3.w / 2, s3.y + s3.h * 0.48);
       }
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+      ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "left"; ctx.fillText("380", s3.x + spPadL, baseLineY + 18);
       const qdEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 24 : 0;
       ctx.textAlign = "right"; ctx.fillText("760 nm", s3.x + s3.w - spPadR - qdEqPad, baseLineY + 18);
       ctx.textAlign = "left";
-
+        
       vlabState.hoverSolver = function(px, py) {
         if (px >= s3.x && px <= s3.x + s3.w && py >= s3.y && py <= s3.y + s3.h) {
           const wl = Math.max(380, Math.min(760, 380 + ((px - (s3.x + spPadL)) / spW) * 380));
@@ -1393,24 +1444,53 @@ const emSimState = {
     ctx.fillText(mMeta.name + " Cuvette (" + solLabel + ")", s1.x, s1.y - 8);
     ctx.fillText("UV-Vis Extinction Spectrum (360–780 nm)", s2.x, s2.y - 8);
 
-    // Panel 1: Colloidal Cuvette
+    // Panel 1: Quartz Colloidal Cuvette with Meniscus
+    const liqTop = s1.y + 10;
     ctx.fillStyle = solColor;
-    ctx.fillRect(s1.x, s1.y + 10, s1.w, s1.h - 10);
+    ctx.beginPath();
+    ctx.moveTo(s1.x + 1, liqTop);
+    ctx.quadraticCurveTo(s1.x + s1.w * 0.5, liqTop + 5, s1.x + s1.w - 1, liqTop);
+    ctx.lineTo(s1.x + s1.w - 1, s1.y + s1.h - 1);
+    ctx.lineTo(s1.x + 1, s1.y + s1.h - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(s1.x + 2, liqTop);
+    ctx.quadraticCurveTo(s1.x + s1.w * 0.5, liqTop + 5, s1.x + s1.w - 2, liqTop);
+    ctx.stroke();
+
     ctx.strokeStyle = textColor;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(s1.x + 5, s1.y + 5); ctx.lineTo(s1.x + 5, s1.y + s1.h - 5); ctx.stroke();
 
     const auR = 3.0 + (diam / 90) * 5.8;
     const nClust = Math.round(aggFrac * emSimState.nanoDots.length);
+    const dipoleOsc = Math.sin(emSimState.t * 7.5);
     emSimState.nanoDots.forEach(function(d, idx) {
       const dx = s1.x + d.x * s1.w;
-      const dy = s1.y + 10 + d.y * (s1.h - 14);
+      const dy = liqTop + 4 + d.y * (s1.h - 18);
       if (idx >= nClust) {
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
-        ctx.lineWidth = 1.1;
-        ctx.beginPath(); ctx.arc(dx, dy, auR + 3.5, 0, Math.PI * 2); ctx.stroke();
+        // Electrostatic citrate repulsion shell + oscillating plasmon dipole cloud
+        ctx.fillStyle = "rgba(250, 204, 21, 0.16)";
+        ctx.beginPath();
+        ctx.ellipse(dx + dipoleOsc * 2.2, dy, auR + 4.8, auR + 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.52)";
+        ctx.lineWidth = 1.0;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath(); ctx.arc(dx, dy, auR + 3.8, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
       }
-      ctx.fillStyle = mMeta.col;
+      const pGrad = ctx.createRadialGradient(dx - auR * 0.3, dy - auR * 0.3, 1, dx, dy, auR);
+      pGrad.addColorStop(0, metalKey === "Au" ? "#fde047" : "#f8fafc");
+      pGrad.addColorStop(1, mMeta.col);
+      ctx.fillStyle = pGrad;
       ctx.beginPath(); ctx.arc(dx, dy, auR, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = mMeta.stroke;
       ctx.lineWidth = 1;
@@ -1420,7 +1500,7 @@ const emSimState = {
     const nSaltDots = Math.round(aggFrac * 10);
     for (let k = 0; k < nSaltDots; k++) {
       const sx = s1.x + 14 + ((k * 0.27 + emSimState.t * 0.05) % 0.85) * (s1.w - 28);
-      const sy = s1.y + 16 + ((k * 0.31) % 0.75) * (s1.h - 24);
+      const sy = liqTop + 6 + ((k * 0.31) % 0.75) * (s1.h - 24);
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath(); ctx.arc(sx, sy, 2.0, 0, Math.PI * 2); ctx.fill();
     }
@@ -1428,7 +1508,7 @@ const emSimState = {
     // Panel 2: Live UV-Vis Extinction Spectrum (360 - 780 nm)
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-    const spPadL = 14, spPadR = 14, spPadT = 16, spPadB = 26;
+    const spPadL = 14, spPadR = 14, spPadT = 18, spPadB = 26;
     const spW = s2.w - spPadL - spPadR, spH = s2.h - spPadT - spPadB;
     const baseY = s2.y + spPadT + spH;
     drawRainbowBar(ctx, s2.x + spPadL, baseY + 2, spW, 5, 360, 780);
@@ -1436,6 +1516,15 @@ const emSimState = {
     const monoPeakNm = mMeta.baseNm + mMeta.slope * (diam - 15);
     const coupledPeakNm = monoPeakNm + mMeta.shiftMax;
     const specCol = aggFrac < 0.25 ? (metalKey === "Au" ? "#dc2626" : "#eab308") : (aggFrac < 0.65 ? "#9333ea" : "#2563eb");
+
+    // Monomer reference dashed line so redshift Δλ is clear
+    if (aggFrac >= 0.15) {
+      const refX = s2.x + spPadL + ((monoPeakNm - 360) / 420) * spW;
+      ctx.save();
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(refX, s2.y + spPadT); ctx.lineTo(refX, baseY); ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.strokeStyle = specCol;
     const specFill = aggFrac < 0.25
@@ -1459,16 +1548,16 @@ const emSimState = {
     ctx.lineTo(s2.x + spPadL + spW, baseY);
     ctx.closePath();
     ctx.fill();
-      
+
     const pkX = s2.x + spPadL + ((lsprNm - 360) / 420) * spW;
-    ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("λₘₐₓ ≈ " + lsprNm.toFixed(0) + " nm", Math.max(s2.x + 52, Math.min(s2.x + s2.w - 52, pkX)), s2.y + 13);
-    ctx.font = "600 8.5px JetBrains Mono, monospace";
+    ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "left"; ctx.fillText("360", s2.x + spPadL, baseY + 19);
     const lsprEqPad = (typeof photonSettings === "undefined" || photonSettings.showEqPill) ? 22 : 0;
     ctx.textAlign = "right"; ctx.fillText("780 nm", s2.x + s2.w - spPadR - lsprEqPad, baseY + 19);
     ctx.textAlign = "left";
-
+      
     vlabState.hoverSolver = function(px, py) {
       if (px >= s2.x && px <= s2.x + s2.w && py >= s2.y && py <= s2.y + s2.h) {
         const wl = Math.max(360, Math.min(780, 360 + ((px - (s2.x + spPadL)) / spW) * 420));
@@ -1541,42 +1630,83 @@ const emSimState = {
 
       const s1 = isNarrow ? { x: 20, y: 24, w: W - 40, h: (H - 60) * 0.50 } : { x: 20, y: 26, w: W * 0.42, h: H - 38 };
       const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: (H - 60) * 0.50 } : { x: W * 0.48, y: 26, w: W * 0.48, h: H - 38 };
-        
+
       ctx.fillStyle = textColor;
       ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText("Stirred Batch (Hot-Spot • Sel. " + batchSel + "%)", s1.x, s1.y - 8);
       ctx.fillText("Microflow + Cat. Separator (Sel. " + flowSel + "%)", s2.x, s2.y - 8);
 
-      const tankX = s1.x + 12, tankY = s1.y + 14, tankW = s1.w * 0.58, tankH = s1.h - 44;
-      const hotGrad = ctx.createRadialGradient(tankX + tankW / 2, tankY + tankH * 0.55, 4, tankX + tankW / 2, tankY + tankH * 0.55, tankW * 0.65);
-      hotGrad.addColorStop(0, "rgba(239, 68, 68, 0.46)");
-      hotGrad.addColorStop(1, solv === "dcm" ? "rgba(239, 68, 68, 0.14)" : "rgba(245, 158, 11, 0.10)");
-      ctx.fillStyle = hotGrad;
-      ctx.fillRect(tankX, tankY, tankW, tankH);
-      ctx.strokeStyle = textColor;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(tankX, tankY, tankW, tankH);
+      function drawWasteCarboy(dx, dy, dw, dh, fillFrac, col, eVal) {
+        ctx.save();
+        // Neck & cap
+        ctx.fillStyle = gridColor;
+        ctx.fillRect(dx + dw * 0.30, dy - 5, dw * 0.40, 5);
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(dx, dy, dw, dh, 4); else ctx.rect(dx, dy, dw, dh);
+        ctx.stroke();
 
-      const impX = tankX + tankW / 2, impY = tankY + tankH * 0.6;
-      const bladeW = 18 * Math.cos(emSimState.t * 5);
-      ctx.strokeStyle = textColor;
-      ctx.beginPath(); ctx.moveTo(impX, tankY - 8); ctx.lineTo(impX, impY);
+        ctx.save();
+        ctx.clip();
+        const fH = dh * fillFrac;
+        ctx.fillStyle = col;
+        ctx.fillRect(dx + 1, dy + dh - fH, dw - 2, fH);
+        // Carboy structural ribs
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)"; ctx.lineWidth = 1;
+        [0.33, 0.66].forEach(function(rf) {
+          ctx.beginPath(); ctx.moveTo(dx + 2, dy + dh * rf); ctx.lineTo(dx + dw - 2, dy + dh * rf); ctx.stroke();
+        });
+        ctx.restore();
+
+        ctx.fillStyle = textColor; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("E=" + eVal.toFixed(1), dx + dw * 0.5, dy - 9);
+        ctx.restore();
+      }
+
+      // Panel 1: Jacketed Round-Bottom Batch Flask + Overhead Stirrer
+      const tankX = s1.x + 12, tankY = s1.y + 18, tankW = s1.w * 0.58, tankH = s1.h - 46;
+      const impX = tankX + tankW / 2, impY = tankY + tankH * 0.60;
+      const flaskR = Math.min(tankW * 0.48, tankH * 0.48);
+
+      ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+      ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+
+      // Overhead stirrer motor + shaft
+      ctx.fillStyle = ptState.darkMode ? "#475569" : "#64748b";
+      ctx.fillRect(impX - 8, tankY - 14, 16, 8);
+
+      // Round-bottom CSTR vessel path
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(impX - flaskR * 0.36, tankY);
+      ctx.lineTo(impX - flaskR * 0.36, tankY + tankH * 0.24);
+      ctx.arc(impX, tankY + tankH - flaskR, flaskR, Math.PI * 1.18, Math.PI * 1.82, true);
+      ctx.lineTo(impX + flaskR * 0.36, tankY);
+      ctx.closePath();
+
+      const hotGrad = ctx.createRadialGradient(impX, impY, 3, impX, impY, flaskR * 0.95);
+      hotGrad.addColorStop(0, "rgba(239, 68, 68, 0.52)");
+      hotGrad.addColorStop(1, solv === "dcm" ? "rgba(239, 68, 68, 0.14)" : "rgba(245, 158, 11, 0.12)");
+      ctx.fillStyle = hotGrad;
+      ctx.fill();
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+
+      // Pitched-blade impeller
+      const bladeW = Math.min(flaskR * 0.55, 16) * Math.cos(emSimState.t * 5);
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(impX, tankY - 6); ctx.lineTo(impX, impY);
       ctx.moveTo(impX - bladeW, impY); ctx.lineTo(impX + bladeW, impY); ctx.stroke();
 
       emSimState.flowParts.slice(0, 12).forEach(function(p, idx) {
-        const px = impX + Math.cos(p.ang) * (tankW * 0.36 * p.rad);
-        const py = impY + Math.sin(p.ang) * (tankH * 0.28 * p.rad);
+        const px = impX + Math.cos(p.ang) * (flaskR * 0.65 * p.rad);
+        const py = impY + Math.sin(p.ang) * (flaskR * 0.52 * p.rad);
         ctx.fillStyle = p.isCat ? "#f59e0b" : (idx % 3 === 0 ? "#dc2626" : (idx % 2 === 0 ? "#16a34a" : "#2563eb"));
-        ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill();
       });
 
-      const drumX = tankX + tankW + 14, drumW = Math.max(26, s1.w - tankW - 34), drumH = tankH * 0.78, drumY = tankY + tankH - drumH;
-      ctx.strokeStyle = textColor; ctx.strokeRect(drumX, drumY, drumW, drumH);
-      const bFillH = drumH * Math.min(0.95, eFactorBatch / 15);
-      ctx.fillStyle = solvMeta.col;
-      ctx.fillRect(drumX + 2, drumY + drumH - bFillH, drumW - 4, bFillH);
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
-      ctx.fillText("E=" + eFactorBatch.toFixed(1), drumX, drumY - 5);
+      const drumX = tankX + tankW + 14, drumW = Math.max(26, s1.w - tankW - 34), drumH = tankH * 0.72, drumY = tankY + tankH - drumH;
+      drawWasteCarboy(drumX, drumY, drumW, drumH, Math.min(0.92, eFactorBatch / 15), solvMeta.col, eFactorBatch);
 
       drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, [
         { color: "#2563eb", label: "A" },
@@ -1585,16 +1715,22 @@ const emSimState = {
         { color: "#f59e0b", label: "Cat." }
       ], textColor);
 
-      // Panel 2: Continuous Microflow + Inline Catalyst Separator
+      // Panel 2: Cooled Serpentine Microflow + Inline Catalyst Membrane Separator
       ctx.strokeStyle = gridColor;
       ctx.lineWidth = 1.2;
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
       const chL = s2.x + 18, chR = s2.x + s2.w - 64;
-      const y1 = s2.y + s2.h * 0.21, y2 = s2.y + s2.h * 0.42, y3 = s2.y + s2.h * 0.63;
+      const y1 = s2.y + s2.h * 0.22, y2 = s2.y + s2.h * 0.43, y3 = s2.y + s2.h * 0.64;
 
-      ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
-      ctx.fillRect(chL - 6, y1 - 10, (chR - chL) + 12, (y3 - y1) + 20);
+      // Cooling / heat-exchange jacket block
+      ctx.fillStyle = "rgba(56, 189, 248, 0.09)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(chL - 8, y1 - 11, (chR - chL) + 16, (y3 - y1) + 22, 6);
+      else ctx.rect(chL - 8, y1 - 11, (chR - chL) + 16, (y3 - y1) + 22);
+      ctx.fill(); ctx.stroke();
 
       ctx.strokeStyle = textColor;
       ctx.lineWidth = 7;
@@ -1608,12 +1744,14 @@ const emSimState = {
       ctx.lineWidth = 4.5;
       ctx.stroke();
 
-      // Inline Catalyst Separator box at outlet
-      ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+      // Inline Catalyst Membrane Separator housing
+      ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 1.4;
-      ctx.fillRect(chR - 7, y3 - 7, 14, 14);
-      ctx.strokeRect(chR - 7, y3 - 7, 14, 14);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(chR - 8, y3 - 8, 16, 16, 3); else ctx.rect(chR - 8, y3 - 8, 16, 16);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(chR - 5, y3 + 5); ctx.lineTo(chR + 5, y3 - 5); ctx.stroke();
 
       if (rec > 5) {
         ctx.save();
@@ -1621,7 +1759,7 @@ const emSimState = {
         ctx.strokeStyle = "#f59e0b";
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(chR, y3 - 7); ctx.lineTo(chR + 12, y3 - 7); ctx.lineTo(chR + 12, y1 - 14); ctx.lineTo(chL, y1 - 14); ctx.lineTo(chL, y1);
+        ctx.moveTo(chR, y3 - 8); ctx.lineTo(chR + 12, y3 - 8); ctx.lineTo(chR + 12, y1 - 16); ctx.lineTo(chL, y1 - 16); ctx.lineTo(chL, y1);
         ctx.stroke();
         ctx.restore();
       }
@@ -1639,7 +1777,7 @@ const emSimState = {
         if (p.isCat && rec > 5 && p.s > 0.80) {
           const rs = (p.s - 0.80) / 0.20;
           const rx = rs < 0.25 ? (chR + 12) : (rs < 0.85 ? (chR + 12 - ((rs - 0.25) / 0.60) * (chR + 12 - chL)) : chL);
-          const ry = rs < 0.25 ? (y3 - (rs / 0.25) * (y3 - (y1 - 14))) : (rs < 0.85 ? (y1 - 14) : (y1 - 14 + ((rs - 0.85) / 0.15) * 14));
+          const ry = rs < 0.25 ? (y3 - (rs / 0.25) * (y3 - (y1 - 16))) : (rs < 0.85 ? (y1 - 16) : (y1 - 16 + ((rs - 0.85) / 0.15) * 16));
           ctx.fillStyle = "#f59e0b";
           ctx.beginPath(); ctx.arc(rx, ry, 3.6, 0, Math.PI * 2); ctx.fill();
           return;
@@ -1649,13 +1787,8 @@ const emSimState = {
         ctx.beginPath(); ctx.arc(xy[0], xy[1], 3.6, 0, Math.PI * 2); ctx.fill();
       });
 
-      const fDrumX = chR + 20, fDrumW = Math.max(24, s2.x + s2.w - fDrumX - 10), fDrumH = s2.h * 0.52, fDrumY = s2.y + s2.h - fDrumH - 26;
-      ctx.strokeStyle = textColor; ctx.lineWidth = 1.6; ctx.strokeRect(fDrumX, fDrumY, fDrumW, fDrumH);
-      const fFillH = fDrumH * Math.min(0.95, eFactorFlow / 15);
-      ctx.fillStyle = solvMeta.col;
-      ctx.fillRect(fDrumX + 2, fDrumY + fDrumH - fFillH, fDrumW - 4, fFillH);
-      ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
-      ctx.fillText("E=" + eFactorFlow.toFixed(1), fDrumX, fDrumY - 5);
+      const fDrumX = chR + 20, fDrumW = Math.max(24, s2.x + s2.w - fDrumX - 10), fDrumH = s2.h * 0.50, fDrumY = s2.y + s2.h - fDrumH - 26;
+      drawWasteCarboy(fDrumX, fDrumY, fDrumW, fDrumH, Math.min(0.92, eFactorFlow / 15), solvMeta.col, eFactorFlow);
 
       drawLegendPill(ctx, s2.x, s2.y + s2.h, s2.w, [
         { color: "#f59e0b", shape: "sq", label: "Separator" },
@@ -1722,30 +1855,60 @@ const emSimState = {
 
     const s1 = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.52 } : { x: 20, y: 26, w: W * 0.58, h: H - 38 };
     const s2 = isNarrow ? { x: 18, y: s1.y + s1.h + 24, w: W - 36, h: (H - 60) * 0.48 } : { x: W * 0.63, y: 26, w: W * 0.33, h: H - 38 };
-      
+
     ctx.fillStyle = textColor;
     ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText(catName + " Reactor (" + lightLbl + ")", s1.x, s1.y - 8);
     ctx.fillText("First-Order Decay (C/C₀)", s2.x, s2.y - 8);
 
-    // Panel 1: Reactor Vessel
-    const bedY = s1.y + s1.h * 0.74;
+    // Panel 1: Reactor Vessel + Top Lamp + Porous Catalyst Bead Bed
+    const bedY = s1.y + s1.h * 0.72;
+    const liqTop = s1.y + s1.h * 0.14;
     ctx.fillStyle = "rgba(37, 99, 235, " + (0.04 + 0.28 * emSimState.photoC).toFixed(2) + ")";
-    ctx.fillRect(s1.x, s1.y + s1.h * 0.14, s1.w, bedY - (s1.y + s1.h * 0.14));
+    ctx.fillRect(s1.x, liqTop, s1.w, bedY - liqTop);
 
-    ctx.fillStyle = ph.cat === "ntio2" ? (ptState.darkMode ? "#78350f" : "#fde68a") : (ph.cat === "gcn" ? (ptState.darkMode ? "#854d0e" : "#fef08a") : (ptState.darkMode ? "#334155" : "#e2e8f0"));
-    ctx.fillRect(s1.x, bedY, s1.w, s1.y + s1.h - bedY);
+    // Top lamp / solar emitter fixture
+    ctx.fillStyle = ph.light === "uv" ? "rgba(139, 92, 246, 0.32)" : "rgba(250, 204, 21, 0.36)";
+    ctx.fillRect(s1.x + 12, s1.y + 3, s1.w - 24, 7);
+    ctx.strokeStyle = ph.light === "uv" ? "#8b5cf6" : "#eab308";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(s1.x + 12, s1.y + 3, s1.w - 24, 7);
+
+    // Porous semiconductor catalyst beads along the reactor bed
+    const beadFill = ph.cat === "ntio2" ? (ptState.darkMode ? "#b45309" : "#fcd34d") : (ph.cat === "gcn" ? (ptState.darkMode ? "#a16207" : "#fef08a") : (ptState.darkMode ? "#475569" : "#e2e8f0"));
+    const beadStroke = ptState.darkMode ? "#94a3b8" : "#64748b";
+    const beadR = 7.5;
+    const nBeadCols = Math.max(6, Math.floor((s1.w - 20) / (beadR * 2.1)));
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < nBeadCols; col++) {
+        const bxPos = s1.x + 14 + col * ((s1.w - 28) / Math.max(1, nBeadCols - 1)) + (row % 2 ? 4 : 0);
+        const byPos = bedY + 7 + row * 12;
+        if (byPos + beadR > s1.y + s1.h - 14) continue;
+        ctx.fillStyle = beadFill;
+        ctx.strokeStyle = beadStroke;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(bxPos, byPos, beadR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (ph.active && ((col + row + Math.floor(emSimState.t * 4)) % 5 === 0)) {
+          ctx.fillStyle = "rgba(250, 204, 21, 0.45)";
+          ctx.beginPath(); ctx.arc(bxPos, byPos, beadR * 0.55, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
     ctx.strokeStyle = textColor;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
     ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
-    ctx.fillText(catName + " Bed (Eg = " + ph.eGap.toFixed(1) + " eV)", s1.x + 8, bedY + 14);
+    ctx.fillText(catName + " Bed (Eg = " + ph.eGap.toFixed(1) + " eV)", s1.x + 8, bedY - 5);
 
     emSimState.photoPhotons.forEach(function(p, idx) {
       const px = s1.x + p.x * s1.w;
-      const py = s1.y + p.y * s1.h;
+      const py = s1.y + 12 + p.y * (s1.h - 16);
       const isUvRay = ph.light === "uv" || (ph.light === "solar" && idx % 4 === 0);
+      const absorbed = ph.active && (isUvRay || ph.eGap <= 2.75);
+      ctx.save();
+      if (!absorbed) ctx.globalAlpha = 0.45;
       ctx.strokeStyle = isUvRay ? "#8b5cf6" : "#eab308";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1755,6 +1918,7 @@ const emSimState = {
         if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
       }
       ctx.stroke();
+      ctx.restore();
     });
 
     emSimState.photoDyes.forEach(function(d) {
@@ -1780,18 +1944,18 @@ const emSimState = {
       { color: "#f59e0b", label: "•OH" }
     ], textColor);
 
-    // Panel 2: Live First-Order C/C0 Decay Curve
+    // Panel 2: Live First-Order C/C0 Decay Curve (non-mono)
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-    const padL = 28, padR = 10, padT = 14, padB = 20;
-    const cw = s2.w - padL - padR, ch = s2.h - padT - padB;
+    const padL = 32, padR = 10, padT = 14, padB = 20;
+    const cw = s2.w - padL - padR, ch = Math.max(24, s2.h - padT - padB);
     const ox = s2.x + padL, oy = s2.y + padT;
 
     ctx.strokeStyle = gridColor;
     [0, 0.5, 1.0].forEach(function(f) {
       const gy = oy + ch - f * ch;
       ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-      ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       ctx.fillText(Math.round(f * 100) + "%", ox - 4, gy + 3);
     });
     ctx.textAlign = "left";
@@ -1799,6 +1963,7 @@ const emSimState = {
     const hist = emSimState.photoHistory;
     if (hist.length >= 2) {
       ctx.strokeStyle = "#2563eb";
+      ctx.fillStyle = "rgba(37, 99, 235, 0.14)";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       hist.forEach(function(pt, i) {
@@ -1807,10 +1972,14 @@ const emSimState = {
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
+      ctx.lineTo(ox + cw, oy + ch);
+      ctx.lineTo(ox, oy + ch);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Time →", ox + 4, oy + ch + 14);
-
+      
     vlabState.hoverSolver = function(px, py) {
       if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
         return { x: s1.x + s1.w * 0.5, y: bedY, dotColor: "#8b5cf6", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [catName + " (Eg = " + ph.eGap.toFixed(1) + " eV) • " + lightLbl, ph.active ? ("C/C₀ = " + Math.round(emSimState.photoC * 100) + "% remaining") : "Blocked: Photon energy < Bandgap"] };
@@ -1882,30 +2051,58 @@ const emSimState = {
       ctx.fillText(env === "livecell" ? "Live Cell Cytoplasm (" + rxnLabel + ")" : "Cell-Free Buffer Vessel", s1.x, s1.y - 8);
       ctx.fillText("Labeling % & Viability", s2.x, s2.y - 8);
 
-      // Panel 1: Cell / Vessel Arena with subtle membrane blebbing under ROS
+      // Panel 1: Double-leaflet Plasma Membrane & Faint Nucleus (blebbing under ROS)
+      function traceCellContour(inset) {
+        const cx = s1.x + s1.w * 0.5, cy = s1.y + s1.h * 0.5;
+        const bleb = toxic && env === "livecell" ? (100 - emSimState.cbHealth) * 0.065 : 0;
+        ctx.beginPath();
+        if (env === "livecell") {
+          for (let k = 0; k <= 44; k++) {
+            const ang = (k / 44) * Math.PI * 2;
+            const rx = Math.max(20, s1.w * 0.48 - inset + Math.sin(ang * 7 + emSimState.t * 4) * bleb);
+            const ry = Math.max(20, s1.h * 0.46 - inset + Math.cos(ang * 5 - emSimState.t * 3) * bleb);
+            const px = cx + Math.cos(ang) * rx;
+            const py = cy + Math.sin(ang) * ry;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        } else {
+          if (ctx.roundRect) ctx.roundRect(s1.x + inset, s1.y + inset, s1.w - inset * 2, s1.h - inset * 2, 8);
+          else ctx.rect(s1.x + inset, s1.y + inset, s1.w - inset * 2, s1.h - inset * 2);
+        }
+      }
+
       ctx.fillStyle = toxic
         ? "rgba(239, 68, 68, " + (0.08 + (100 - emSimState.cbHealth) * 0.0022).toFixed(2) + ")"
         : (env === "livecell" ? "rgba(16, 185, 129, 0.08)" : "rgba(59, 130, 246, 0.06)");
-      ctx.beginPath();
-      if (toxic && env === "livecell") {
-        const bleb = (100 - emSimState.cbHealth) * 0.06;
-        for (let k = 0; k <= 40; k++) {
-          const ang = (k / 40) * Math.PI * 2;
-          const rx = s1.w * 0.48 + Math.sin(ang * 7 + emSimState.t * 4) * bleb;
-          const ry = s1.h * 0.46 + Math.cos(ang * 5 - emSimState.t * 3) * bleb;
-          const px = s1.x + s1.w / 2 + Math.cos(ang) * rx;
-          const py = s1.y + s1.h / 2 + Math.sin(ang) * ry;
-          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-      } else {
-        if (ctx.roundRect) ctx.roundRect(s1.x, s1.y, s1.w, s1.h, env === "livecell" ? 26 : 8);
-        else ctx.rect(s1.x, s1.y, s1.w, s1.h);
-      }
+      traceCellContour(0);
       ctx.fill();
       ctx.strokeStyle = toxic ? "#ef4444" : (env === "livecell" ? "#10b981" : textColor);
-      ctx.lineWidth = env === "livecell" ? 2.2 : 1.5;
+      ctx.lineWidth = env === "livecell" ? 2.0 : 1.5;
       ctx.stroke();
+
+      if (env === "livecell") {
+        // Inner phospholipid leaflet
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.3;
+        traceCellContour(4.5);
+        ctx.stroke();
+        ctx.restore();
+
+        // Subtle cell nucleus silhouette (shrinks under severe Cu+ ROS toxicity)
+        const nucScale = 0.65 + 0.35 * (emSimState.cbHealth / 100);
+        const nucX = s1.x + s1.w * 0.5, nucY = s1.y + s1.h * 0.5;
+        ctx.save();
+        ctx.fillStyle = toxic ? "rgba(239, 68, 68, 0.09)" : "rgba(16, 185, 129, 0.10)";
+        ctx.strokeStyle = toxic ? "rgba(239, 68, 68, 0.32)" : "rgba(16, 185, 129, 0.28)";
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(nucX, nucY, s1.w * 0.16 * nucScale, s1.h * 0.19 * nucScale, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
 
       if (clickType === "cuaac") {
         for (let c = 0; c < 6; c++) {
@@ -1938,22 +2135,26 @@ const emSimState = {
         else if (clickType === "iedda") { ctx.rect(px - 4.5, py - 4.5, 9, 9); }
         else { ctx.moveTo(px - 5.5, py); ctx.lineTo(px + 5.5, py); }
         ctx.stroke();
-        ctx.fillStyle = "#4ade80";
+        // Tetrazine quenches fluorophore until IEDDA click occurs (fluorogenic turn-on!)
+        ctx.fillStyle = clickType === "iedda" ? "#64748b" : "#4ade80";
         ctx.beginPath(); ctx.arc(px + 6.5, py, 2.6, 0, Math.PI * 2); ctx.fill();
       }
 
       emSimState.cbTargets.forEach(function(t) {
         const tx = s1.x + t.x * s1.w, ty = s1.y + t.y * s1.h;
         if (t.labeled) {
-          ctx.fillStyle = "rgba(74, 222, 128, " + (0.40 * t.glow).toFixed(2) + ")";
-          ctx.beginPath(); ctx.arc(tx, ty, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(74, 222, 128, " + (0.44 * t.glow).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(tx, ty, 15, 0, Math.PI * 2); ctx.fill();
         }
+        // Folded protein blob + protruding bioorthogonal tag
         ctx.fillStyle = t.labeled ? "#16a34a" : (ptState.darkMode ? "#60a5fa" : "#1d4ed8");
-        ctx.beginPath(); ctx.arc(tx, ty, 8.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(tx - 1, ty, 8.5, 6.8, 0.35, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(t.labeled ? "★" : (clickType === "iedda" ? "TCO" : "N₃"), tx, ty + 2.8);
+        ctx.fillText(t.labeled ? "★" : (clickType === "iedda" ? "TCO" : "N₃"), tx - 1, ty + 2.8);
         ctx.textAlign = "left";
       });
 
@@ -1965,10 +2166,10 @@ const emSimState = {
       if (toxic) cbLeg.push({ color: "#ef4444", label: "ROS" });
       drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, cbLeg, textColor);
 
-      // Panel 2: Live Conversion % Curve + Viability Bar
+      // Panel 2: Live Conversion % Curve + Viability Bar (non-mono)
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
       ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
-      const padL = 30, padR = 10, padT = 12, padB = env === "livecell" ? 38 : 14;
+      const padL = 34, padR = 10, padT = 12, padB = env === "livecell" ? 38 : 14;
       const cw = s2.w - padL - padR, ch = Math.max(24, s2.h - padT - padB);
       const ox = s2.x + padL, oy = s2.y + padT;
 
@@ -1976,7 +2177,7 @@ const emSimState = {
         const gy = oy + ch - (pct / 100) * ch;
         ctx.strokeStyle = gridColor;
         ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
+        ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
         ctx.fillText(pct + "%", ox - 4, gy + 3);
       });
       ctx.textAlign = "left";
@@ -1995,14 +2196,14 @@ const emSimState = {
 
       if (env === "livecell") {
         const hpY = s2.y + s2.h - 15;
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Viability: " + Math.round(emSimState.cbHealth) + "%", s2.x + 10, hpY - 5);
         ctx.fillStyle = gridColor;
         ctx.fillRect(s2.x + 10, hpY, s2.w - 20, 7);
         ctx.fillStyle = emSimState.cbHealth > 70 ? "#16a34a" : (emSimState.cbHealth > 45 ? "#f59e0b" : "#ef4444");
         ctx.fillRect(s2.x + 10, hpY, ((s2.w - 20) * emSimState.cbHealth) / 100, 7);
       }
-
+        
       vlabState.hoverSolver = function(px, py) {
         if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
           return { x: s1.x + s1.w * 0.5, y: s1.y + s1.h * 0.5, dotColor: toxic ? "#ef4444" : "#16a34a", padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [labeledCnt + "/" + emSimState.cbTargets.length + " clicked (" + rxnLabel + ")", toxic ? "Cu(I) generating ROS — viability " + Math.round(emSimState.cbHealth) + "%" : k2Str] };
@@ -2063,7 +2264,7 @@ const emSimState = {
 
     const arena = isNarrow ? { x: 18, y: 24, w: W - 36, h: (H - 60) * 0.52 } : { x: 20, y: 26, w: W * 0.56, h: H - 38 };
     const bellBox = isNarrow ? { x: 18, y: arena.y + arena.h + 24, w: W - 36, h: (H - 60) * 0.48 } : { x: W * 0.61, y: 26, w: W * 0.35, h: H - 38 };
-      
+
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(arena.x, arena.y, arena.w, arena.h);
     ctx.strokeRect(bellBox.x, bellBox.y, bellBox.w, bellBox.h);
@@ -2073,16 +2274,26 @@ const emSimState = {
     ctx.fillText(isHook ? "Cytoplasm (Hook Effect: Binary Saturation)" : "Cytoplasm → 26S Proteasome", arena.x, arena.y - 8);
     ctx.fillText("Hook-Effect Bell Curve (α = " + eq.alpha.toFixed(1) + ")", bellBox.x, bellBox.y - 8);
 
-    // Mini 26S Proteasome inside right side of arena
+    // Textbook 26S Proteasome (20S stacked-ring barrel + top/bottom 19S regulatory caps)
     const pCx = arena.x + arena.w - 34, pCy = arena.y + arena.h * 0.46;
     const pRad = 22;
     ctx.save();
     ctx.translate(pCx, pCy);
-    ctx.rotate(emSimState.t * (nTernary > 0 ? 1.8 : 0.3));
-    ctx.strokeStyle = "#d97706";
-    ctx.lineWidth = 5;
-    ctx.setLineDash([7, 4]);
-    ctx.beginPath(); ctx.arc(0, 0, pRad, 0, Math.PI * 2); ctx.stroke();
+    const pulse = nTernary > 0 ? Math.sin(emSimState.t * 5) * 1.2 : 0;
+    // 19S Regulatory Caps
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath(); ctx.arc(0, -18 - pulse, 13, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 18 + pulse, 13, 0, Math.PI); ctx.closePath(); ctx.fill();
+    // 20S Catalytic Core (4 alpha/beta stacked rings)
+    [-12, -4, 4, 12].forEach(function(ry, rIdx) {
+      ctx.fillStyle = rIdx === 1 || rIdx === 2 ? "#f59e0b" : "#d97706";
+      ctx.strokeStyle = "#92400e"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-14, ry - 3.5, 28, 7, 3); else ctx.rect(-14, ry - 3.5, 28, 7);
+      ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = "#ffffff"; ctx.font = "700 8px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("26S", 0, 3);
     ctx.restore();
 
     if (nTernary > 0) {
@@ -2102,6 +2313,19 @@ const emSimState = {
       ctx.beginPath(); ctx.arc(x + 7, y, 3.0, 0, Math.PI * 2); ctx.fill();
     }
 
+    function drawPocketProtein(x, y, col, faceRight) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      if (faceRight) ctx.arc(0, 0, 8.2, 0.45, Math.PI * 2 - 0.45);
+      else ctx.arc(0, 0, 8.2, Math.PI + 0.45, Math.PI - 0.45);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     emSimState.cbPairs.forEach(function(pr, idx) {
       if (idx < nTernary) {
         const prog = pr.ubProgress;
@@ -2114,10 +2338,8 @@ const emSimState = {
         ctx.save();
         ctx.translate(tx, ty);
         ctx.scale(scale, scale);
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(-12, 0, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#7c3aed";
-        ctx.beginPath(); ctx.arc(12, 0, 8, 0, Math.PI * 2); ctx.fill();
+        drawPocketProtein(-12, 0, "#2563eb", true);
+        drawPocketProtein(12, 0, "#7c3aed", false);
         drawDumbbell(0, 0);
 
         const nUb = Math.min(3, Math.floor(prog * 4));
@@ -2129,10 +2351,8 @@ const emSimState = {
       } else {
         const px = arena.x + pr.x * (arena.w - 60);
         const py = arena.y + pr.y * arena.h;
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(px - 16, py, 7.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#7c3aed";
-        ctx.beginPath(); ctx.arc(px + 18, py + 10, 7.5, 0, Math.PI * 2); ctx.fill();
+        drawPocketProtein(px - 16, py, "#2563eb", true);
+        drawPocketProtein(px + 18, py + 10, "#7c3aed", false);
         if (isHook) {
           drawDumbbell(px - 6, py);
           drawDumbbell(px + 8, py + 10);
@@ -2144,11 +2364,11 @@ const emSimState = {
       { color: "#2563eb", label: "POI" },
       { color: "#7c3aed", label: "E3" },
       { color: "#16a34a", shape: "line", label: "PROTAC" },
-      { color: "#d97706", label: "26S" }
+      { color: "#d97706", shape: "sq", label: "26S" }
     ], textColor);
 
-    // Panel 2: Live Hook-Effect Bell Curve
-    const padL = 28, padR = 12, padT = 16, padB = 22;
+    // Panel 2: Live Hook-Effect Bell Curve (non-mono)
+    const padL = 32, padR = 12, padT = 16, padB = 22;
     const cw = bellBox.w - padL - padR, ch = Math.max(36, bellBox.h - padT - padB);
     const ox = bellBox.x + padL, oy = bellBox.y + padT;
 
@@ -2156,7 +2376,7 @@ const emSimState = {
       const gy = oy + ch - (pct / 100) * ch;
       ctx.strokeStyle = gridColor;
       ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + cw, gy); ctx.stroke();
-      ctx.fillStyle = textColor; ctx.font = "600 8px JetBrains Mono, monospace"; ctx.textAlign = "right";
+      ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
       ctx.fillText(pct + "%", ox - 4, gy + 3);
     });
     ctx.textAlign = "left";
@@ -2178,9 +2398,9 @@ const emSimState = {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
+    ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
     ctx.fillText("Log [PROTAC] Dose →", ox + 4, oy + ch + 15);
-
+      
     vlabState.hoverSolver = function(px, py) {
       if (px >= bellBox.x && px <= bellBox.x + bellBox.w && py >= bellBox.y && py <= bellBox.y + bellBox.h) {
         const dHov = Math.max(5, Math.min(100, 5 + ((px - ox) / cw) * 95));
