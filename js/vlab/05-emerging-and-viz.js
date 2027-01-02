@@ -3192,6 +3192,127 @@ const emSimState = {
     ctx.stroke();
   }
 
+  function drawPerspectiveHaworth(ctx, x, y, r, anomer, strokeCol, fillCol) {
+    const c1 = [x + r * 1.04, y];
+    const c2 = [x + r * 0.54, y + r * 0.56];
+    const c3 = [x - r * 0.54, y + r * 0.56];
+    const c4 = [x - r * 1.04, y];
+    const c5 = [x - r * 0.50, y - r * 0.52];
+    const o5 = [x + r * 0.50, y - r * 0.52];
+
+    ctx.save();
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(c1[0], c1[1]);
+    ctx.lineTo(c2[0], c2[1]);
+    ctx.lineTo(c3[0], c3[1]);
+    ctx.lineTo(c4[0], c4[1]);
+    ctx.lineTo(c5[0], c5[1]);
+    ctx.lineTo(o5[0], o5[1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Thickened front C2–C3 perspective edge
+    ctx.lineWidth = 3.0;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(c2[0], c2[1]);
+    ctx.lineTo(c3[0], c3[1]);
+    ctx.stroke();
+
+    // C6 CH2OH flagpole up on C5
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(c5[0], c5[1]);
+    ctx.lineTo(c5[0] - 1.5, c5[1] - r * 0.68);
+    ctx.stroke();
+    ctx.fillStyle = strokeCol;
+    ctx.beginPath();
+    ctx.arc(c5[0] - 1.5, c5[1] - r * 0.68, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ring oxygen atom at back-right
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(o5[0], o5[1], 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anomeric C1–OH (axial down for alpha, equatorial up for beta)
+    const isAlpha = anomer === "alpha";
+    const ohX = c1[0] + (isAlpha ? 0.5 : 2.0);
+    const ohY = c1[1] + (isAlpha ? r * 0.72 : -r * 0.72);
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(c1[0], c1[1]);
+    ctx.lineTo(ohX, ohY);
+    ctx.stroke();
+    ctx.fillStyle = isAlpha ? "#dc2626" : "#2563eb";
+    ctx.beginPath();
+    ctx.arc(ohX, ohY, 2.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGlassTestTube(ctx, tx, ty, tw, th, liqFill, strokeCol, fillFrac) {
+    const r = tw * 0.5;
+    const cylBot = ty + th - r;
+    const liqY = ty + th * (1 - Math.max(0.15, Math.min(0.88, fillFrac)));
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx, cylBot);
+    ctx.arc(tx + r, cylBot, r, Math.PI, 0, true);
+    ctx.lineTo(tx + tw, ty);
+    ctx.closePath();
+
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = liqFill;
+    ctx.beginPath();
+    ctx.moveTo(tx - 2, liqY);
+    ctx.quadraticCurveTo(tx + r, liqY + 4, tx + tw + 2, liqY);
+    ctx.lineTo(tx + tw + 2, ty + th + 4);
+    ctx.lineTo(tx - 2, ty + th + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Concave meniscus highlight & glass glare
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(tx + 2, liqY);
+    ctx.quadraticCurveTo(tx + r, liqY + 4, tx + tw - 2, liqY);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(tx + 5, ty + 8);
+    ctx.lineTo(tx + 5, cylBot - 4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Tube outline + flared top rim
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(tx - 3, ty);
+    ctx.lineTo(tx, ty + 3);
+    ctx.lineTo(tx, cylBot);
+    ctx.arc(tx + r, cylBot, r, Math.PI, 0, true);
+    ctx.lineTo(tx + tw, ty + 3);
+    ctx.lineTo(tx + tw + 3, ty);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawLegendStrip(ctx, x, y, w, items, textColor) {
     ctx.save();
     ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
@@ -3326,10 +3447,10 @@ const emSimState = {
 
         conceptTitle.innerHTML = "Haworth Ring-Opening Mutarotation &amp; Polarimetry";
         conceptText.innerHTML =
-          "Axial (down) C1–OH α-D-glucose and equatorial (up) β-D-glucose interconvert via the transient open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
+          "Perspective Haworth pyranoses show axial (down) C1–OH α-D-glucose and equatorial (up) β-D-glucose interconverting via the open-chain aldehyde until reaching +52.7° (36% α : 64% β).";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.52, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.58, y: 30, w: W * 0.38, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.54, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.59, y: 30, w: W * 0.37, h: H - 56 };
 
         ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Haworth Ring-Flipping (pH " + p.ph.toFixed(1) + ")", s1.x, s1.y - 8);
@@ -3343,50 +3464,70 @@ const emSimState = {
           const px = s1.x + m.x * s1.w, py = s1.y + m.y * s1.h;
           if (m.form === "open") {
             ctx.save();
-            ctx.setLineDash([3, 2]);
-            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(px - 10, py + 2); ctx.lineTo(px + 10, py - 2); ctx.stroke();
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(px - 11, py + 3);
+            ctx.lineTo(px - 4, py - 2);
+            ctx.lineTo(px + 3, py + 2);
+            ctx.lineTo(px + 10, py - 3);
+            ctx.stroke();
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(px + 11, py - 4, 2.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#d97706"; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("−CHO", px, py - 8);
             ctx.restore();
-            ctx.fillStyle = "#f59e0b"; ctx.font = "700 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("−CHO", px, py - 6);
-            ctx.textAlign = "left";
           } else {
             const isAlpha = m.form === "alpha";
             const col = isAlpha ? "#dc2626" : "#2563eb";
-            drawHaworthRing(ctx, px, py, 9, col, isAlpha ? "rgba(220,38,38,0.12)" : "rgba(37,99,235,0.12)");
-            ctx.fillStyle = "#ef4444";
-            ctx.beginPath(); ctx.arc(px + 4.5, py - 7.8, 2.5, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = col; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(px + 9, py); ctx.lineTo(px + 12, isAlpha ? py + 8 : py - 8); ctx.stroke();
-            ctx.fillStyle = col;
-            ctx.beginPath(); ctx.arc(px + 12, isAlpha ? py + 8 : py - 8, 2.8, 0, Math.PI * 2); ctx.fill();
+            drawPerspectiveHaworth(ctx, px, py, 10.5, m.form, col, isAlpha ? "rgba(220,38,38,0.12)" : "rgba(37,99,235,0.12)");
           }
         });
 
-        drawLegendStrip(ctx, s1.x, s1.y + s1.h - 10, s1.w, [
+        drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, [
           { color: "#dc2626", label: "α (OH down)" },
           { color: "#2563eb", label: "β (OH up)" },
           { color: "#f59e0b", shape: "line", label: "Open −CHO" }
         ], textColor);
 
-        const dr = Math.min(s2.w * 0.38, (s2.h - 38) * 0.78);
+        // Optical Polarimeter Dial (non-mono sans-serif)
+        const dr = Math.min(s2.w * 0.36, (s2.h - 40) * 0.76);
         const dcx = s2.x + s2.w / 2, dcy = s2.y + (s2.h + dr - 14) / 2;
-        ctx.strokeStyle = gridColor; ctx.lineWidth = 3.5;
+
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(dcx, dcy, dr + 9, Math.PI, 0); ctx.stroke();
+
+        ctx.strokeStyle = ptState.darkMode ? "rgba(148,163,184,0.35)" : "rgba(100,116,139,0.28)";
+        ctx.lineWidth = 4.5;
         ctx.beginPath(); ctx.arc(dcx, dcy, dr, Math.PI, 0); ctx.stroke();
-        [ [112.2, "#dc2626", "α"], [52.7, "#16a34a", "Eq"], [18.7, "#2563eb", "β"] ].forEach(function(mk) {
+
+        for (let deg = 0; deg <= 120; deg += 30) {
+          const a = Math.PI + (deg / 120) * Math.PI;
+          ctx.strokeStyle = textColor; ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(dcx + Math.cos(a) * (dr - 4), dcy + Math.sin(a) * (dr - 4));
+          ctx.lineTo(dcx + Math.cos(a) * (dr + 4), dcy + Math.sin(a) * (dr + 4));
+          ctx.stroke();
+        }
+
+        [[112.2, "#dc2626", "α"], [52.7, "#16a34a", "Eq"], [18.7, "#2563eb", "β"]].forEach(function(mk) {
           const a = Math.PI + (mk[0] / 120) * Math.PI;
-          ctx.strokeStyle = mk[1]; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(dcx + Math.cos(a) * (dr - 5), dcy + Math.sin(a) * (dr - 5)); ctx.lineTo(dcx + Math.cos(a) * (dr + 5), dcy + Math.sin(a) * (dr + 5)); ctx.stroke();
-          ctx.fillStyle = mk[1]; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 15), dcy + Math.sin(a) * (dr + 15) + 3);
+          ctx.strokeStyle = mk[1]; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(dcx + Math.cos(a) * (dr - 6), dcy + Math.sin(a) * (dr - 6)); ctx.lineTo(dcx + Math.cos(a) * (dr + 6), dcy + Math.sin(a) * (dr + 6)); ctx.stroke();
+          ctx.fillStyle = mk[1]; ctx.font = "700 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(mk[2], dcx + Math.cos(a) * (dr + 16), dcy + Math.sin(a) * (dr + 16) + 3);
         });
 
         const curAng = Math.PI + (curSpec / 120) * Math.PI;
-        ctx.strokeStyle = textColor; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(dcx, dcy); ctx.lineTo(dcx + Math.cos(curAng) * (dr - 4), dcy + Math.sin(curAng) * (dr - 4)); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.beginPath(); ctx.arc(dcx, dcy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "700 12px JetBrains Mono, monospace"; ctx.textAlign = "center";
-        ctx.fillText("+" + curSpec.toFixed(1) + "°", dcx, dcy + 20);
+        ctx.fillStyle = textColor;
+        ctx.beginPath();
+        ctx.moveTo(dcx + Math.cos(curAng) * (dr - 3), dcy + Math.sin(curAng) * (dr - 3));
+        ctx.lineTo(dcx + Math.cos(curAng + Math.PI / 2) * 3.2, dcy + Math.sin(curAng + Math.PI / 2) * 3.2);
+        ctx.lineTo(dcx + Math.cos(curAng - Math.PI / 2) * 3.2, dcy + Math.sin(curAng - Math.PI / 2) * 3.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath(); ctx.arc(dcx, dcy, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "700 12px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("[α] = +" + curSpec.toFixed(1) + "°", dcx, dcy + 20);
         ctx.textAlign = "left";
 
         vlabState.hoverSolver = function(px, py) {
@@ -3425,12 +3566,12 @@ const emSimState = {
         );
       }
 
-      conceptTitle.innerHTML = "Enzymatic Collision Hydrolysis &amp; DNS Assay";
+      conceptTitle.innerHTML = "Enzymatic Collision Hydrolysis &amp; Boiling DNS Assay";
       conceptText.innerHTML =
-        "Starch amylose chains carry an exposed reducing end at t = 0, whereas sucrose must first collide with invertase to expose reducing glucose and fructose.";
+        "Starch amylose chains carry an exposed reducing end at t = 0, whereas sucrose must first collide with invertase to expose reducing glucose and fructose that reduce yellow DNS to brick-red 3-amino-5-nitrosalicylate.";
 
-      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.60, h: H - 56 };
-      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.66, y: 30, w: W * 0.30, h: H - 56 };
+      const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
+      const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.64, y: 30, w: W * 0.32, h: H - 56 };
 
       ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText((subKey === "sucrose" ? "Sucrose + Invertase" : "Amylose Starch + α-Amylase") + " (" + dose.toFixed(1) + " U/mL)", s1.x, s1.y - 8);
@@ -3439,11 +3580,23 @@ const emSimState = {
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
       ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
 
+      // Sculpted bi-lobed glycoside hydrolase enzymes
       for (let i = 0; i < nEnz; i++) {
         const e = bioVizState.carbEnzs[i];
         const ex = s1.x + e.x * s1.w, ey = s1.y + e.y * s1.h;
+        ctx.save();
+        ctx.translate(ex, ey);
         ctx.fillStyle = "#f59e0b";
-        ctx.beginPath(); ctx.arc(ex, ey, 9, 0.38, Math.PI * 2 - 0.38); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0.48, Math.PI * 2 - 0.48);
+        ctx.lineTo(2.5, 2.5);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(2.5, -2.5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
       }
 
       bioVizState.carbSugars.forEach(function(s) {
@@ -3489,7 +3642,7 @@ const emSimState = {
         }
       });
 
-      drawLegendStrip(ctx, s1.x, s1.y + s1.h - 10, s1.w, [
+      drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w, [
         { color: "#f59e0b", label: "Enzyme" },
         { color: "#2563eb", label: subKey === "sucrose" ? "Sucrose" : "Amylose" },
         { color: "#dc2626", label: "Reducing Sugar" }
@@ -3500,46 +3653,58 @@ const emSimState = {
 
       const redMix = Math.min(1, curAbs / 1.45);
       const rCol = Math.round(250 - redMix * 65), gCol = Math.round(204 - redMix * 165), bCol = Math.round(21 + redMix * 7);
-      const dnsColor = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.86)";
+      const dnsColor = "rgba(" + rCol + "," + gCol + "," + bCol + ",0.88)";
+
+      function drawTubeSteam(cx, topY) {
+        ctx.save();
+        ctx.strokeStyle = ptState.darkMode ? "rgba(203, 213, 225, 0.35)" : "rgba(100, 116, 139, 0.35)";
+        ctx.lineWidth = 1.4; ctx.lineCap = "round";
+        [-7, 0, 7].forEach(function(ox, idx) {
+          const phase = emSimState.t * 2.5 + idx * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx + ox, topY - 2);
+          ctx.quadraticCurveTo(cx + ox + Math.sin(phase) * 4, topY - 9, cx + ox - Math.sin(phase) * 3, topY - 15);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
 
       if (isNarrow) {
-        const tubeW = Math.min(62, s2.w * 0.24);
-        const tubeH = Math.max(54, Math.min(96, s2.h - 24));
-        const infoW = Math.min(148, s2.w * 0.56);
+        const tubeW = Math.min(44, s2.w * 0.18);
+        const tubeH = Math.max(54, Math.min(90, s2.h - 26));
+        const infoW = Math.min(156, s2.w * 0.56);
         const groupGap = 18;
         const groupX = s2.x + (s2.w - (tubeW + groupGap + infoW)) / 2;
-        const tubeY = s2.y + (s2.h - tubeH) / 2;
+        const tubeY = s2.y + (s2.h - tubeH) / 2 + 5;
 
-        ctx.fillStyle = dnsColor;
-        ctx.fillRect(groupX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
-        ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
-        ctx.strokeRect(groupX, tubeY, tubeW, tubeH);
+        drawTubeSteam(groupX + tubeW / 2, tubeY);
+        drawGlassTestTube(ctx, groupX, tubeY, tubeW, tubeH, dnsColor, textColor, 0.72);
 
         const infoX = groupX + tubeW + groupGap;
         const midInfoY = s2.y + s2.h / 2;
-        ctx.fillStyle = "#ef4444"; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
-        ctx.fillText("100 °C Bath", infoX, midInfoY - 14);
-        ctx.fillStyle = textColor; ctx.font = "700 13px JetBrains Mono, monospace";
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
+        ctx.fillText("100 °C Boiling Bath", infoX, midInfoY - 14);
+        ctx.fillStyle = textColor; ctx.font = "700 12.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), infoX, midInfoY + 4);
         ctx.fillStyle = gridColor;
         ctx.fillRect(infoX, midInfoY + 13, infoW, 7);
         ctx.fillStyle = dnsColor;
         ctx.fillRect(infoX, midInfoY + 13, Math.max(4, infoW * redMix), 7);
       } else {
-        const tubeW = Math.min(60, s2.w * 0.48), tubeH = Math.min(s2.h - 52, s2.h * 0.64);
+        const tubeW = Math.min(46, s2.w * 0.36), tubeH = Math.min(s2.h - 58, s2.h * 0.58);
         const tubeX = s2.x + (s2.w - tubeW) / 2;
-        const tubeY = s2.y + Math.max(8, (s2.h - (tubeH + 34)) / 2);
-        ctx.fillStyle = dnsColor;
-        ctx.fillRect(tubeX + 2, tubeY + tubeH * 0.24, tubeW - 4, tubeH * 0.76 - 2);
-        ctx.strokeStyle = textColor; ctx.lineWidth = 1.8;
-        ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-        ctx.fillStyle = "#ef4444"; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+        const tubeY = s2.y + Math.max(18, (s2.h - (tubeH + 34)) / 2);
+
+        drawTubeSteam(tubeX + tubeW / 2, tubeY);
+        drawGlassTestTube(ctx, tubeX, tubeY, tubeW, tubeH, dnsColor, textColor, 0.72);
+
+        ctx.fillStyle = "#ef4444"; ctx.font = "700 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("100 °C Bath", s2.x + s2.w / 2, tubeY + tubeH + 15);
-        ctx.fillStyle = textColor; ctx.font = "700 11.5px JetBrains Mono, monospace";
-        ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 30);
+        ctx.fillStyle = textColor; ctx.font = "700 11.5px 'IBM Plex Sans', sans-serif";
+        ctx.fillText("A₅₄₀ = " + curAbs.toFixed(3), s2.x + s2.w / 2, tubeY + tubeH + 31);
         ctx.textAlign = "left";
       }
-
+        
       vlabState.hoverSolver = function(px, py) {
         if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
           return { x: px, y: py, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [cleavedCnt + "/" + bioVizState.carbSugars.length + " cleaved • " + nEnz + " enzymes", "DNS A₅₄₀ = " + curAbs.toFixed(3) + " (" + p.tempC + " °C)"] };
@@ -3604,6 +3769,33 @@ const emSimState = {
       const padEdge = 24;
       const spanW = bw - padEdge * 2;
 
+      function drawSteroidRings(cx, yTop, len, isTop) {
+        const ringH = Math.max(5.5, len * 0.15);
+        const yDir = isTop ? 1 : -1;
+        ctx.save();
+        ctx.fillStyle = "rgba(234, 179, 8, 0.86)";
+        ctx.strokeStyle = "#a16207";
+        ctx.lineWidth = 1.0;
+        for (let r = 0; r < 4; r++) {
+          const rx = cx + (r % 2 === 0 ? -1.2 : 1.2);
+          const ry = yTop + yDir * (r * ringH * 0.85 + ringH * 0.6);
+          ctx.beginPath();
+          const sides = r === 3 ? 5 : 6;
+          for (let k = 0; k < sides; k++) {
+            const ang = (k * 2 * Math.PI) / sides;
+            const vx = rx + Math.cos(ang) * (ringH * 0.56);
+            const vy = ry + Math.sin(ang) * (ringH * 0.48);
+            if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+        // Polar 3-beta-OH head dot near membrane surface
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.arc(cx - 1.2, yTop, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
       function drawLeaflet(list, isTop) {
         const dir = isTop ? 1 : -1;
         list.forEach(function(lp, idx) {
@@ -3611,43 +3803,41 @@ const emSimState = {
           const hy = isTop ? (midY - gapY / 2 - tailLen) : (midY + gapY / 2 + tailLen);
 
           [-4.2, 4.2].forEach(function(off, tIdx) {
-            const x0 = cx + off, y0 = hy;
-            const wag1 = Math.sin(lp.phase + tIdx) * (1.2 + fCur * 4.5);
-            const wag2 = Math.cos(lp.phase * 1.2 + tIdx) * (1.8 + fCur * 6.0);
-            const kink1 = (db >= 1 && tIdx === 1) ? 7.5 : 0;
-            const kink2 = (db >= 2 && tIdx === 1) ? 13.5 : kink1;
+            const x0 = cx + off, y0 = hy + dir * 5;
+            const wag1 = Math.sin(lp.phase + tIdx) * (1.2 + fCur * 4.2);
+            const wag2 = Math.cos(lp.phase * 1.2 + tIdx) * (1.8 + fCur * 5.6);
+            const kink1 = (db >= 1 && tIdx === 1) ? 8.5 : 0;
+            const kink2 = (db >= 2 && tIdx === 1) ? 14.5 : kink1;
 
-            const x1 = x0 + wag1 * 0.4, y1 = y0 + dir * tailLen * 0.33;
-            const x2 = x0 + kink1 + wag1 * 0.7, y2 = y0 + dir * tailLen * 0.66;
-            const x3 = x0 + kink2 + wag2, y3 = y0 + dir * tailLen;
+            const x1 = x0 + wag1 * 0.4, y1 = y0 + dir * (tailLen - 5) * 0.34;
+            const x2 = x0 + kink1 + wag1 * 0.7, y2 = y0 + dir * (tailLen - 5) * 0.68;
+            const x3 = x0 + kink2 + wag2, y3 = y0 + dir * (tailLen - 5);
 
+            ctx.lineCap = "round";
             ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
-            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + wag1 * 0.2, (y0 + y1) / 2, x1, y1); ctx.stroke();
 
             if (db >= 1 && tIdx === 1) {
               ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
               ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
             } else {
               ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
-              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + wag1 * 0.25, (y1 + y2) / 2, x2, y2); ctx.stroke();
             }
 
             ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
-            ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x2, y2); ctx.quadraticCurveTo((x2 + x3) / 2 - wag2 * 0.25, (y2 + y3) / 2, x3, y3); ctx.stroke();
           });
 
-          ctx.fillStyle = "#2563eb";
+          // Polar headgroup with subtle 3D specular highlight
+          const hGrad = ctx.createRadialGradient(cx - 2, hy - 2, 1.5, cx, hy, 7.2);
+          hGrad.addColorStop(0, "#60a5fa");
+          hGrad.addColorStop(1, "#1d4ed8");
+          ctx.fillStyle = hGrad;
           ctx.beginPath(); ctx.arc(cx, hy, 7.0, 0, Math.PI * 2); ctx.fill();
 
           if (idx < nChol) {
-            const chX = cx + 11;
-            const chY = isTop ? (hy + 10) : (hy - 10 - tailLen * 0.56);
-            ctx.fillStyle = "#eab308";
-            for (let r = 0; r < 4; r++) {
-              ctx.fillRect(chX - 3, chY + r * (tailLen * 0.13), 6, tailLen * 0.11);
-            }
-            ctx.fillStyle = "#dc2626";
-            ctx.beginPath(); ctx.arc(chX, isTop ? chY : chY + tailLen * 0.56, 2.2, 0, Math.PI * 2); ctx.fill();
+            drawSteroidRings(cx + 11, hy + dir * 7, tailLen, isTop);
           }
         });
       }
@@ -3657,17 +3847,19 @@ const emSimState = {
 
       bioVizState.lipProbes.forEach(function(pr) {
         ctx.fillStyle = "#16a34a";
-        ctx.beginPath(); ctx.arc(bx + pr.x * bw, by + pr.y * bh, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(bx + pr.x * bw, by + pr.y * bh, 4.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
 
-      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+      drawLegendPill(ctx, bx, by + bh, bw, [
         { color: "#2563eb", label: "Head" },
         { color: "#dc2626", shape: "line", label: "cis C=C" },
-        { color: "#eab308", shape: "sq", label: "Cholesterol" },
+        { color: "#eab308", label: "Cholesterol" },
         { color: "#38bdf8", label: "H₂O" },
         { color: "#16a34a", label: "Solute" }
       ], textColor);
-
+        
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
         const lbl = chol >= 32 ? "Liquid-Ordered (Lₒ)" : (fCur < 0.15 ? "Rigid Gel (Lᵦ)" : (fCur > 0.85 ? "Fluid (Lₐ)" : "Phase Coexistence"));
@@ -3723,6 +3915,54 @@ const emSimState = {
       ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.fillText(isHill ? "Cooperative Allosteric Dimers (T ⇌ R State)" : "Enzyme–Substrate–Inhibitor Binding Arena", bx, by - 8);
 
+      function drawSubstrateShape(sx, sy, col) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(-7.5, 0);
+        ctx.lineTo(3.5, -5.8);
+        ctx.lineTo(6.5, 0);
+        ctx.lineTo(3.5, 5.8);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawInhibitorShape(ix, iy) {
+        ctx.save();
+        ctx.translate(ix, iy);
+        if (inhType === "comp") {
+          // Complementary active-site wedge (competes directly with S)
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath();
+          ctx.moveTo(-7.5, 0);
+          ctx.lineTo(4.5, -5.5);
+          ctx.lineTo(4.5, 5.5);
+          ctx.closePath();
+          ctx.fill();
+        } else if (inhType === "uncomp") {
+          // Crescent clamp that locks onto the outer ES interface
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.2, -Math.PI * 0.65, Math.PI * 0.65);
+          ctx.lineTo(-1, 2.5);
+          ctx.lineTo(-1, -2.5);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Allosteric effector sphere (docks in left-side allosteric pocket)
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#991b1b"; ctx.lineWidth = 1; ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       bioVizState.enzMols.forEach(function(e) {
         const ex = bx + e.x * bw, ey = by + e.y * bh;
         if (e.flash > 0) {
@@ -3731,28 +3971,44 @@ const emSimState = {
         }
         const pinch = e.state === "inh_allo" ? 0.14 : (isHill ? (nH > 1 ? 0.28 + 0.26 * e.rState : 0.45 - 0.18 * e.rState) : 0.46);
         const bodyCol = e.state === "es" ? "#16a34a" : (e.state === "inh_comp" || e.state === "inh_uncomp" || e.state === "inh_allo" ? "#b91c1c" : (ptState.darkMode ? "#475569" : "#94a3b8"));
+        const strokeBody = ptState.darkMode ? "#94a3b8" : "#64748b";
+        const rE = 21;
+
+        // Globular enzyme body with sculpted V-shaped catalytic cleft (right) & allosteric pocket (left)
+        ctx.save();
+        ctx.translate(ex, ey);
         ctx.fillStyle = bodyCol;
-        ctx.beginPath(); ctx.arc(ex, ey, 21, pinch, Math.PI * 2 - pinch); ctx.lineTo(ex, ey); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = strokeBody;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, rE, pinch, Math.PI - 0.22);
+        // Left-side allosteric pocket notch
+        ctx.quadraticCurveTo(-rE * 0.62, 0, -rE * Math.cos(0.22), -rE * Math.sin(0.22));
+        ctx.arc(0, 0, rE, Math.PI + 0.22, Math.PI * 2 - pinch);
+        // Right-side shaped active-site pocket
+        ctx.lineTo(2, -4);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(2, 4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
 
         if (isHill) {
           ctx.fillStyle = e.rState > 0.4 ? "#2563eb" : (ptState.darkMode ? "#334155" : "#cbd5e1");
-          ctx.beginPath(); ctx.arc(ex - 16, ey + 15, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-15, 15, 10.5, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#ffffff"; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(e.rState > 0.4 ? "R" : "T", ex - 16, ey + 18);
-          ctx.textAlign = "left";
+          ctx.fillText(e.rState > 0.4 ? "R" : "T", -15, 18.5);
         }
+        ctx.restore();
       });
 
       bioVizState.enzSubs.forEach(function(s) {
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(bx + s.x * bw, by + s.y * bh, 5.2, 0, Math.PI * 2); ctx.fill();
+        drawSubstrateShape(bx + s.x * bw, by + s.y * bh, "#2563eb");
       });
 
       const nInhActive = inhType === "none" ? 0 : Math.min(10, Math.round(inhRatio * 2));
       for (let i = 0; i < nInhActive; i++) {
         const inh = bioVizState.enzInhs[i];
-        ctx.fillStyle = "#dc2626";
-        ctx.fillRect(bx + inh.x * bw - 4.5, by + inh.y * bh - 4.5, 9, 9);
+        drawInhibitorShape(bx + inh.x * bw, by + inh.y * bh);
       }
 
       bioVizState.enzProds.forEach(function(p) {
@@ -3762,13 +4018,13 @@ const emSimState = {
         }
       });
 
-      drawLegendStrip(ctx, bx, by + bh - 10, bw, [
+      drawLegendPill(ctx, bx, by + bh, bw, [
         { color: "#94a3b8", label: "Free E" },
         { color: "#16a34a", label: "ES / P" },
         { color: "#2563eb", label: "Substrate (S)" },
-        { color: "#dc2626", shape: "sq", label: "Inhibitor (I)" }
+        { color: inhType === "uncomp" ? "#d97706" : "#dc2626", label: "Inhibitor (I)" }
       ], textColor);
-
+        
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
         const esCnt = bioVizState.enzMols.filter(function(e) { return e.state === "es"; }).length;
@@ -3821,7 +4077,7 @@ const emSimState = {
         const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.56, h: H - 56 };
         const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.61, y: 30, w: W * 0.35, h: H - 56 };
 
-        ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
         ctx.fillText(be.rxn.coupledName + " (pMg " + be.pmg.toFixed(1) + ")", s1.x, s1.y - 8);
         ctx.fillText("Free-Energy Waterfall (kJ/mol)", s2.x, s2.y - 8);
 
@@ -3831,6 +4087,7 @@ const emSimState = {
         ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
         ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
+        // Bilobed two-substrate catalytic kinase / synthetase
         const kx = s1.x + s1.w * 0.5, ky = s1.y + s1.h * 0.46;
         const kRad = isNarrow ? 22 : 28;
         const kGrad = ctx.createRadialGradient(kx - 6, ky - 6, 4, kx, ky, kRad);
@@ -3838,8 +4095,16 @@ const emSimState = {
         kGrad.addColorStop(1, be.dgNet < 0 ? "rgba(22, 163, 74, 0.08)" : "rgba(220, 38, 38, 0.08)");
         ctx.fillStyle = kGrad;
         ctx.strokeStyle = be.dgNet < 0 ? "#16a34a" : "#dc2626";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(kx, ky, kRad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(kx, ky, kRad, 0.34, Math.PI - 0.34);
+        ctx.lineTo(kx - kRad * 0.42, ky);
+        ctx.lineTo(kx - kRad * Math.cos(0.34), ky - kRad * Math.sin(0.34));
+        ctx.arc(kx, ky, kRad, Math.PI + 0.34, Math.PI * 2 - 0.34);
+        ctx.lineTo(kx + kRad * 0.42, ky);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
         ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(be.rxnKey === "pep" ? "PK" : (be.rxnKey === "gln" ? "GS" : (be.rxnKey === "hk" ? "HK" : "ATPase")), kx, ky + 3.5);
         ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
@@ -3857,23 +4122,25 @@ const emSimState = {
           }
           if (m.reacted) {
             ctx.fillStyle = "#16a34a";
-            ctx.beginPath(); ctx.arc(px, py, 6.8, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.arc(px + 6, py - 5, 3.0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(px + 6, py - 5, 2.8, 0, Math.PI * 2); ctx.stroke();
           } else {
-            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(px - 7, py); ctx.lineTo(px + 7, py); ctx.stroke();
-            ctx.fillStyle = "#d97706";
-            ctx.beginPath(); ctx.arc(px - 8, py, 4.4, 0, Math.PI * 2); ctx.fill();
-            [0, 5.5].forEach(function(off) {
+            // Adenine ring + 3 phosphate beads (alpha, beta, gamma) + chelated Mg2+
+            ctx.fillStyle = "#b45309";
+            ctx.beginPath(); ctx.ellipse(px - 8, py, 5.2, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(px - 3, py); ctx.lineTo(px + 9, py); ctx.stroke();
+            [0, 4.5, 9].forEach(function(off) {
               ctx.fillStyle = "#fbbf24";
-              ctx.beginPath(); ctx.arc(px + off, py, 3.0, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = "#b45309"; ctx.lineWidth = 0.7;
+              ctx.beginPath(); ctx.arc(px + off, py, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             });
             if (hasMg) {
               ctx.fillStyle = "#0ea5e9";
               ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
               ctx.lineWidth = 1;
-              ctx.beginPath(); ctx.arc(px + 2.8, py - 5.2, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.arc(px + 6.8, py - 4.8, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             }
           }
         });
@@ -3901,28 +4168,37 @@ const emSimState = {
           ctx.strokeStyle = tickG === 0 ? textColor : gridColor;
           ctx.lineWidth = tickG === 0 ? 1.4 : 1.0;
           ctx.beginPath(); ctx.moveTo(tx, s2.y + 10); ctx.lineTo(tx, s2.y + s2.h - 22); ctx.stroke();
-          ctx.fillStyle = textColor; ctx.font = "600 9px JetBrains Mono, monospace"; ctx.textAlign = "center";
-          ctx.fillText(String(tickG), tx, s2.y + s2.h - 9);
+          ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(String(tickG), tx, s2.y + s2.h - 8);
         });
         ctx.textAlign = "left";
 
         const availH2 = s2.h - 36;
         const rowGap = availH2 / wfRows.length;
         const barH2 = Math.min(24, Math.max(12, rowGap * 0.44));
+        let prevEndX = null;
         wfRows.forEach(function(rw, rIdx) {
           const ry = s2.y + 12 + rIdx * rowGap;
           const xEnd = toBarX(rw.val);
-          const bx = Math.min(midX2, xEnd);
-          const bw = Math.max(4, Math.abs(xEnd - midX2));
+          const bxBar = Math.min(midX2, xEnd);
+          const bwBar = Math.max(4, Math.abs(xEnd - midX2));
           ctx.fillStyle = textColor; ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
           ctx.fillText(rw.lbl + ": " + rw.val.toFixed(1) + " kJ/mol", s2.x + padX2, ry + 10);
           ctx.fillStyle = rw.col;
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(bx, ry + 14, bw, barH2, 4);
-          else ctx.rect(bx, ry + 14, bw, barH2);
+          if (ctx.roundRect) ctx.roundRect(bxBar, ry + 14, bwBar, barH2, 4);
+          else ctx.rect(bxBar, ry + 14, bwBar, barH2);
           ctx.fill();
+          if (prevEndX !== null && rIdx === wfRows.length - 1) {
+            ctx.save();
+            ctx.setLineDash([2, 2]);
+            ctx.strokeStyle = gridColor; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(prevEndX, ry - rowGap + 14 + barH2); ctx.lineTo(xEnd, ry + 14); ctx.stroke();
+            ctx.restore();
+          }
+          prevEndX = xEnd;
         });
-
+          
         vlabState.hoverSolver = function(px, py) {
           if (px < s1.x || px > s1.x + s1.w || py < s1.y || py > s1.y + s1.h) return null;
           return { x: kx, y: ky, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [be.rxn.coupledName, "Net ΔG′ = " + be.dgNet.toFixed(1) + " kJ/mol • Mg²⁺ bound ≈ " + Math.round(mgFrac * 100) + "%"] };
@@ -4450,61 +4726,105 @@ const emSimState = {
 
     const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.56 } : { x: 20, y: 30, w: W * 0.62, h: H - 56 };
     const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.44 } : { x: W * 0.68, y: 30, w: W * 0.28, h: H - 56 };
-      
+
     ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
     ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
     ctx.strokeRect(s2.x, s2.y, s2.w, s2.h);
 
     ctx.fillStyle = textColor; ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
-    ctx.fillText("Double Helix (" + bioVizState.naTemp.toFixed(0) + " °C vs Tm " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
+    ctx.fillText("Double Helix (" + bioVizState.naTemp.toFixed(0) + " °C vs Tₘ " + tm.toFixed(1) + " °C)", s1.x, s1.y - 8);
     ctx.fillText("UV Purity (A₂₆₀/A₂₈₀)", s2.x, s2.y - 8);
 
-    const nPairs = 12;
-    const midY = s1.y + s1.h * 0.37;
+    const nPairs = 14;
+    const midY = s1.y + s1.h * 0.38;
     const nGC = Math.round((gc / 100) * nPairs);
-    const seqPattern = [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6];
+    const seqPattern = [0, 13, 1, 12, 2, 11, 3, 10, 4, 9, 5, 8, 6, 7];
     const isGcIdx = new Set(seqPattern.slice(0, nGC));
     const nSalt = Math.min(8, Math.max(1, Math.round(Math.log10(saltMm) * 2.5)));
 
-    const topPts = [], botPts = [];
+    // Precompute pair openness & smooth sinusoidal helix coordinates
+    const xStart = s1.x + 24, xSpan = s1.w - 48;
+    const pairInfos = [];
     for (let i = 0; i < nPairs; i++) {
-      const px = s1.x + 26 + (i / (nPairs - 1)) * (s1.w - 52);
       const isGC = isGcIdx.has(i);
       const localTm = isGC ? (tm + 6.5) : (tm - 6.5);
       const pairOpen = 1 / (1 + Math.exp((dH / 8.3144626) * (1 / (bioVizState.naTemp + 273.15) - 1 / (localTm + 273.15))));
-      const twist = Math.sin(i * 0.72 + emSimState.t * 0.55) * (1 - pairOpen * 0.85);
-      const sep = 10 + Math.abs(twist) * 7 + pairOpen * (s1.h * 0.20);
-      const ty = midY - sep, by = midY + sep;
-      topPts.push([px, ty]); botPts.push([px, by]);
+      pairInfos.push({ u: i / (nPairs - 1), isGC: isGC, open: pairOpen });
+    }
 
-      if (pairOpen < 0.45) {
-        ctx.strokeStyle = isGC ? "#16a34a" : "#f59e0b";
-        ctx.lineWidth = 1.5;
-        const nHb = isGC ? 3 : 2;
+    function openAtU(u) {
+      const f = u * (nPairs - 1);
+      const i0 = Math.min(nPairs - 1, Math.max(0, Math.floor(f)));
+      const i1 = Math.min(nPairs - 1, i0 + 1);
+      const frac = f - i0;
+      return pairInfos[i0].open * (1 - frac) + pairInfos[i1].open * frac;
+    }
+
+    // Draw base-pair rungs & complementary bases first
+    pairInfos.forEach(function(pf, i) {
+      const px = xStart + pf.u * xSpan;
+      const phase = pf.u * Math.PI * 3.1 + emSimState.t * 0.55;
+      const amp = 13 + pf.open * (s1.h * 0.16);
+      const sVal = Math.sin(phase) * (1 - pf.open * 0.72);
+      const y1 = midY - Math.max(5, Math.abs(sVal) * amp + pf.open * (s1.h * 0.13));
+      const y2 = midY + Math.max(5, Math.abs(sVal) * amp + pf.open * (s1.h * 0.13));
+      const topFlip = sVal >= 0;
+      const ty = topFlip ? y1 : y2;
+      const by = topFlip ? y2 : y1;
+
+      if (pf.open < 0.45 && Math.abs(by - ty) > 10) {
+        ctx.strokeStyle = pf.isGC ? "rgba(22, 163, 74, 0.72)" : "rgba(245, 158, 11, 0.72)";
+        ctx.lineWidth = 1.4;
+        const nHb = pf.isGC ? 3 : 2;
         for (let h = 0; h < nHb; h++) {
-          const hx = px + (h - (nHb - 1) / 2) * 3.0;
-          ctx.beginPath(); ctx.moveTo(hx, ty + 6); ctx.lineTo(hx, by - 6); ctx.stroke();
+          const hx = px + (h - (nHb - 1) / 2) * 2.8;
+          ctx.beginPath(); ctx.moveTo(hx, Math.min(ty, by) + 5); ctx.lineTo(hx, Math.max(ty, by) - 5); ctx.stroke();
         }
       }
 
-      ctx.fillStyle = isGC ? "#2563eb" : "#dc2626";
-      ctx.fillRect(px - 3.8, ty, 7.6, 8);
-      ctx.fillStyle = isGC ? "#16a34a" : "#f59e0b";
-      ctx.fillRect(px - 3.8, by - 8, 7.6, 8);
-    }
-
-    ctx.strokeStyle = textColor; ctx.lineWidth = 2.8;
-    [topPts, botPts].forEach(function(pts) {
-      ctx.beginPath();
-      pts.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); });
-      ctx.stroke();
+      const dir = ty < by ? 1 : -1;
+      ctx.fillStyle = pf.isGC ? "#2563eb" : "#dc2626";
+      ctx.fillRect(px - 3.2, ty, 6.4, dir * 7);
+      ctx.fillStyle = pf.isGC ? "#16a34a" : "#f59e0b";
+      ctx.fillRect(px - 3.2, by, 6.4, -dir * 7);
     });
+
+    // Draw smooth 3D-shaded sinusoidal sugar-phosphate backbones
+    const steps = 64;
+    for (let s = 0; s < steps; s++) {
+      const u0 = s / steps, u1 = (s + 1) / steps;
+      const p0 = u0 * Math.PI * 3.1 + emSimState.t * 0.55;
+      const p1 = u1 * Math.PI * 3.1 + emSimState.t * 0.55;
+      const op0 = openAtU(u0), op1 = openAtU(u1);
+      const amp0 = 13 + op0 * (s1.h * 0.16), amp1 = 13 + op1 * (s1.h * 0.16);
+      const sv0 = Math.sin(p0) * (1 - op0 * 0.72), sv1 = Math.sin(p1) * (1 - op1 * 0.72);
+      const d0 = Math.max(5, Math.abs(sv0) * amp0 + op0 * (s1.h * 0.13));
+      const d1 = Math.max(5, Math.abs(sv1) * amp1 + op1 * (s1.h * 0.13));
+
+      const x0 = xStart + u0 * xSpan, x1 = xStart + u1 * xSpan;
+      const yA0 = midY - (sv0 >= 0 ? d0 : -d0), yA1 = midY - (sv1 >= 0 ? d1 : -d1);
+      const yB0 = midY + (sv0 >= 0 ? d0 : -d0), yB1 = midY + (sv1 >= 0 ? d1 : -d1);
+      const frontA = Math.cos(p0) >= 0;
+
+      ctx.lineCap = "round";
+      ctx.strokeStyle = ptState.darkMode
+        ? (frontA ? "#e2e8f0" : "rgba(148, 163, 184, 0.45)")
+        : (frontA ? "#0f172a" : "rgba(100, 116, 139, 0.45)");
+      ctx.lineWidth = frontA ? 3.0 : 2.0;
+      ctx.beginPath(); ctx.moveTo(x0, yA0); ctx.lineTo(x1, yA1); ctx.stroke();
+
+      ctx.strokeStyle = ptState.darkMode
+        ? (!frontA ? "#e2e8f0" : "rgba(148, 163, 184, 0.45)")
+        : (!frontA ? "#0f172a" : "rgba(100, 116, 139, 0.45)");
+      ctx.lineWidth = !frontA ? 3.0 : 2.0;
+      ctx.beginPath(); ctx.moveTo(x0, yB0); ctx.lineTo(x1, yB1); ctx.stroke();
+    }
 
     for (let k = 0; k < nSalt; k++) {
       const sx = s1.x + 24 + (k / Math.max(1, nSalt - 1)) * (s1.w - 48);
       const syOff = Math.sin(emSimState.t * 2.2 + k) * 3;
       ctx.fillStyle = "#06b6d4";
-      ctx.beginPath(); ctx.arc(sx, midY - 26 - (k % 2) * 8 + syOff, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, midY - 28 - (k % 2) * 8 + syOff, 3.6, 0, Math.PI * 2); ctx.fill();
     }
 
     if (form > 5) {
@@ -4512,7 +4832,7 @@ const emSimState = {
       for (let k = 0; k < nForm; k++) {
         const fx = s1.x + 38 + k * ((s1.w - 76) / Math.max(1, nForm));
         ctx.fillStyle = "#9333ea";
-        ctx.fillRect(fx - 3, midY - 3, 6, 6);
+        ctx.beginPath(); ctx.arc(fx, midY, 3.2, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -4547,7 +4867,7 @@ const emSimState = {
     ctx.beginPath(); ctx.arc(knobX, knobY, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = textColor;
-    ctx.font = "700 9.5px JetBrains Mono, monospace";
+    ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     ctx.fillText("20°C", barSc.x - 6, knobY + 3);
     ctx.textAlign = "left";
@@ -4557,32 +4877,32 @@ const emSimState = {
       { color: "#16a34a", label: "G≡C" },
       { color: "#f59e0b", label: "A=T" },
       { color: "#06b6d4", label: "Na⁺" },
-      { color: "#9333ea", shape: "sq", label: "Formamide" }
+      { color: "#9333ea", label: "Formamide" }
     ], textColor);
 
     const uvMax = Math.max(a260 * 1.4, a280, 1.5);
-    const uBarH = Math.max(36, Math.min(s2.h - 42, s2.h * 0.66)), uBarW = isNarrow ? 34 : 24;
-    const uTop = s2.y + Math.max(6, (s2.h - (uBarH + 32)) / 2);
+    const uBarH = Math.max(36, Math.min(s2.h - 46, s2.h * 0.64)), uBarW = isNarrow ? 32 : 24;
+    const uTop = s2.y + Math.max(8, (s2.h - (uBarH + 34)) / 2);
     const x260 = s2.x + s2.w * (isNarrow ? 0.37 : 0.34) - uBarW / 2;
     const x280 = s2.x + s2.w * (isNarrow ? 0.63 : 0.66) - uBarW / 2;
-    const h260 = Math.min(uBarH, ((a260 * (1 + 0.38 * theta)) / uvMax) * uBarH);
-    const h280 = Math.min(uBarH, (a280 / uvMax) * uBarH);
+    const f260 = Math.min(1, (a260 * (1 + 0.38 * theta)) / uvMax);
+    const f280 = Math.min(1, a280 / uvMax);
 
-    ctx.strokeStyle = textColor;
-    ctx.strokeRect(x260, uTop, uBarW, uBarH);
-    ctx.strokeRect(x280, uTop, uBarW, uBarH);
-    ctx.fillStyle = "#2563eb";
-    ctx.fillRect(x260 + 2, uTop + uBarH - h260, uBarW - 4, h260);
-    ctx.fillStyle = "#9333ea";
-    ctx.fillRect(x280 + 2, uTop + uBarH - h280, uBarW - 4, h280);
+    // Quartz cuvette bars + subtle 1.80x reference check
+    [ [x260, f260, "rgba(37, 99, 235, 0.85)", "260 nm"], [x280, f280, "rgba(147, 51, 234, 0.85)", "280 nm"] ].forEach(function(bar) {
+      ctx.strokeStyle = textColor; ctx.lineWidth = 1.4;
+      ctx.strokeRect(bar[0], uTop, uBarW, uBarH);
+      const fillH = Math.max(3, bar[1] * uBarH);
+      ctx.fillStyle = bar[2];
+      ctx.fillRect(bar[0] + 1.5, uTop + uBarH - fillH, uBarW - 3, fillH);
+      ctx.fillStyle = textColor; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(bar[3], bar[0] + uBarW / 2, uTop + uBarH + 14);
+    });
 
-    ctx.fillStyle = textColor; ctx.font = "700 10.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
-    ctx.fillText("260", x260 + uBarW / 2, uTop + uBarH + 14);
-    ctx.fillText("280", x280 + uBarW / 2, uTop + uBarH + 14);
-    ctx.font = "700 11px JetBrains Mono, monospace";
-    ctx.fillText("Ratio " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 29);
+    ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Ratio = " + (a260 / a280).toFixed(2), s2.x + s2.w / 2, uTop + uBarH + 30);
     ctx.textAlign = "left";
-
+      
     vlabState.hoverSolver = function(px, py) {
       if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
         return { x: px, y: py, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: ["Temp: " + bioVizState.naTemp.toFixed(1) + " °C (Drag slider to scrub)", Math.round(theta * 100) + "% melted • " + gc + "% GC"] };
