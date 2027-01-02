@@ -5659,8 +5659,8 @@ const emSimState = {
         conceptText.innerHTML =
           "Elevated PEC and additive co-toxicant mixtures (TU₂) reduce algal vigor and fish survival; Risk Quotient RQ = PEC / PNEC flags ecological hazard whenever RQ ≥ 1.";
 
-        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: (H - 68) * 0.54 } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
-        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 26, w: W - 40, h: (H - 68) * 0.46 } : { x: W * 0.62, y: 30, w: W * 0.34, h: H - 56 };
+        const s1 = isNarrow ? { x: 20, y: 26, w: W - 40, h: Math.round((H - 68) * 0.47) } : { x: 20, y: 30, w: W * 0.58, h: H - 56 };
+        const s2 = isNarrow ? { x: 20, y: s1.y + s1.h + 24, w: W - 40, h: Math.max(128, H - (s1.y + s1.h + 24) - 8) } : { x: W * 0.62, y: 30, w: W * 0.34, h: H - 56 };
 
         const surfY = s1.y + s1.h * 0.12;
         const sedY = s1.y + s1.h * 0.85;
@@ -5738,9 +5738,11 @@ const emSimState = {
         drawLegendPill(ctx, s1.x, s1.y + s1.h, s1.w - 16, ecoVizLeg, textColor);
 
         const bx2 = s2.x + 14, bw2 = s2.w - 28;
-        const barH2 = isNarrow ? 14 : 20;
-        const yBar1 = s2.y + (isNarrow ? 26 : 34);
-        const yBar2 = yBar1 + (isNarrow ? 46 : 62);
+        const barH2 = isNarrow ? Math.max(12, Math.min(16, Math.floor((s2.h - 50) * 0.12))) : 20;
+        const yBar1 = s2.y + (isNarrow ? 22 : 34);
+        const yBar2 = isNarrow
+          ? (yBar1 + barH2 + Math.max(28, Math.floor((s2.h - 62 - barH2 * 2) * 0.55)))
+          : (yBar1 + 64);
         const rqMaxAxis = 2.5;
         const rqFrac = Math.min(1, ec.rq / rqMaxAxis);
         const effFrac = ec.mortPct / 100;
@@ -5752,14 +5754,16 @@ const emSimState = {
         ctx.fillStyle = ec.rq >= 1 ? "#dc2626" : (ec.rq >= 0.5 ? "#f59e0b" : "#16a34a");
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2, 4); else ctx.rect(bx2, yBar1, Math.max(6, bw2 * rqFrac), barH2); ctx.fill();
         if (ec.rq > rqMaxAxis) {
-          ctx.fillStyle = "#ffffff"; ctx.font = "800 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
-          ctx.fillText(ec.rq.toFixed(1) + " →", bx2 + bw2 - 5, yBar1 + barH2 * 0.68);
-          ctx.textAlign = "left";
+          ctx.save();
+          ctx.fillStyle = "#ffffff"; ctx.font = "800 9.5px JetBrains Mono, monospace";
+          ctx.textAlign = "right"; ctx.textBaseline = "middle";
+          ctx.fillText(ec.rq.toFixed(1) + " →", bx2 + bw2 - 6, yBar1 + barH2 / 2 + 0.5);
+          ctx.restore();
         }
         const threshX = bx2 + (1.0 / rqMaxAxis) * bw2;
         ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.moveTo(threshX, yBar1 - 3); ctx.lineTo(threshX, yBar1 + barH2 + 3); ctx.stroke();
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+        ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText("0", bx2, yBar1 + barH2 + 12);
         ctx.textAlign = "center"; ctx.fillText("1.0 Limit", threshX, yBar1 + barH2 + 12);
         ctx.textAlign = "right"; ctx.fillText("2.5+", bx2 + bw2, yBar1 + barH2 + 12);
@@ -5771,24 +5775,44 @@ const emSimState = {
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, bw2, barH2, 4); else ctx.rect(bx2, yBar2, bw2, barH2); ctx.fill();
         ctx.fillStyle = ptState.darkMode ? "#f87171" : "#7b1113";
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2, 4); else ctx.rect(bx2, yBar2, Math.max(5, bw2 * effFrac), barH2); ctx.fill();
-        ctx.fillStyle = textColor; ctx.font = "600 8.5px JetBrains Mono, monospace";
+        ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif";
         ctx.fillText("0%", bx2, yBar2 + barH2 + 12);
         ctx.textAlign = "center"; ctx.fillText("50%", bx2 + bw2 * 0.5, yBar2 + barH2 + 12);
         ctx.textAlign = "right"; ctx.fillText("100%", bx2 + bw2, yBar2 + barH2 + 12);
         ctx.textAlign = "left";
 
-        if (!isNarrow && s2.h > 190) {
-          const cardY = yBar2 + barH2 + 24;
-          const cardH = Math.max(50, s2.y + s2.h - cardY - 12);
-          ctx.fillStyle = ptState.darkMode ? "rgba(30, 41, 59, 0.55)" : "rgba(241, 245, 249, 0.85)";
+        const divY = yBar2 + barH2 + (isNarrow ? 21 : 28);
+        if (divY + 26 <= s2.y + s2.h) {
           ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
-          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx2, cardY, bw2, cardH, 6); else ctx.rect(bx2, cardY, bw2, cardH); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = textColor; ctx.font = "700 9.5px JetBrains Mono, monospace";
-          ctx.fillText("HC₅  = " + ec.hc5.toFixed(2) + " " + ec.chem.unit, bx2 + 10, cardY + 18);
-          ctx.fillText("PNEC = " + ec.pnec.toFixed(3) + " " + ec.chem.unit, bx2 + 10, cardY + 34);
-          if (cardH >= 56) ctx.fillText("ΣTU  = " + ec.tuTot.toFixed(2) + " (TU₁ " + ec.tu1.toFixed(2) + " + TU₂ " + ec.tu2.toFixed(2) + ")", bx2 + 10, cardY + 50);
-        }
+          ctx.beginPath(); ctx.moveTo(bx2, divY); ctx.lineTo(bx2 + bw2, divY); ctx.stroke();
 
+          if (isNarrow) {
+            ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
+            ctx.fillText("HC₅: " + ec.hc5.toFixed(2) + " " + ec.chem.unit + "  •  PNEC: " + ec.pnec.toFixed(3) + " " + ec.chem.unit, bx2, divY + 14);
+            if (divY + 32 <= s2.y + s2.h) {
+              ctx.fillText("ΣTU: " + ec.tuTot.toFixed(2) + " (TU₁ " + ec.tu1.toFixed(2) + " + TU₂ " + ec.tu2.toFixed(2) + ")", bx2, divY + 29);
+            }
+          } else {
+            const metricsList = [
+              ["HC₅", ec.hc5.toFixed(2) + " " + ec.chem.unit],
+              ["PNEC", ec.pnec.toFixed(3) + " " + ec.chem.unit],
+              ["ΣTU", ec.tuTot.toFixed(2) + " (" + ec.tu1.toFixed(2) + " + " + ec.tu2.toFixed(2) + ")"]
+            ];
+            const rowStep = Math.min(24, Math.max(18, Math.floor((s2.y + s2.h - divY - 10) / 3)));
+            metricsList.forEach(function(item, mIdx) {
+              const ry = divY + 18 + mIdx * rowStep;
+              if (ry > s2.y + s2.h - 4) return;
+              ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
+              ctx.textAlign = "left";
+              ctx.fillText(item[0], bx2, ry);
+              ctx.font = "700 10.5px 'IBM Plex Sans', sans-serif";
+              ctx.textAlign = "right";
+              ctx.fillText(item[1], bx2 + bw2, ry);
+            });
+            ctx.textAlign = "left";
+          }
+        }
+          
         vlabState.hoverSolver = function(px, py) {
           if (px < s1.x || px > s1.x + s1.w || py < s1.y || py > s1.y + s1.h) return null;
           return { x: px, y: py, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [ec.chem.name + " PEC = " + ec.pec + " " + ec.chem.unit, "Effect = " + ec.mortPct.toFixed(1) + "% • RQ = " + ec.rq.toFixed(2)] };
