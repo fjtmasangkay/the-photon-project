@@ -1408,7 +1408,7 @@
 
     molState.annotations.forEach(function(an) {
       if (an.type === "text") {
-        ctx.font = "700 14px Inter, sans-serif";
+        ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
         ctx.fillStyle = ptState.darkMode ? "#f8fafc" : "#0f172a";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -1519,7 +1519,7 @@
       ctx.restore();
     }
 
-    ctx.font = "700 14px Inter, sans-serif";
+    ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -1580,7 +1580,7 @@
     
     // Live (R)/(S) & (E)/(Z) CIP stereolabels (reads cached molState.cipLabels only — zero drag lag)
     if (molState.showCipLabels && molState.cipLabels) {
-      ctx.font = "italic 700 10.5px Inter, sans-serif";
+      ctx.font = "italic 700 10.5px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const pillBg = ptState.darkMode ? "rgba(123, 17, 19, 0.92)" : "rgba(123, 17, 19, 0.12)";
@@ -1744,7 +1744,7 @@ function exportStructurePng(transparentArg) {
 
     molState.annotations.forEach(function(an) {
       if (an.type === "text") {
-        ctx.font = "700 14px Inter, sans-serif";
+        ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
         ctx.fillStyle = "#0f172a";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -1808,7 +1808,7 @@ function exportStructurePng(transparentArg) {
       }
     });
 
-    ctx.font = "700 14px Inter, sans-serif";
+    ctx.font = "700 14px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -3486,7 +3486,7 @@ function exportStructurePng(transparentArg) {
       ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(xPx, padT); ctx.lineTo(xPx, padT + plotH); ctx.stroke();
       ctx.fillStyle = "#f59e0b";
-      ctx.font = "700 10px Inter, sans-serif";
+      ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
       ctx.fillText(labelText, Math.min(padL + plotW - 42, Math.max(padL + 2, xPx + 4)), padT + 10);
       ctx.restore();
     }
@@ -3500,7 +3500,7 @@ function exportStructurePng(transparentArg) {
         return '<tr data-spec-val="' + p.wn + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.wn + "</strong></td><td>" + intLabel + "</td><td>" + p.label + "</td></tr>";
       }).join("");
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       [4000, 3000, 2000, 1500, 1000, 500].forEach(function(wn) {
         const x = padL + ((4000 - wn) / 3600) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -3529,7 +3529,7 @@ function exportStructurePng(transparentArg) {
       }).join("");
 
       const freqMHz = molState.nmrFreqMHz || 400;
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       for (let ppm = 12; ppm >= 0; ppm -= 2) {
         const x = padL + ((13 - ppm) / 13) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -3552,7 +3552,7 @@ function exportStructurePng(transparentArg) {
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(rx, padT + plotH); ctx.lineTo(rx, padT + 14); ctx.stroke();
         ctx.fillStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
-        ctx.font = "600 8px Inter, sans-serif";
+        ctx.font = "600 8px 'IBM Plex Sans', sans-serif";
         ctx.fillText(ref.lbl, Math.min(padL + plotW - 24, Math.max(padL, rx - 10)), padT + 11);
         ctx.restore();
       });
@@ -3599,7 +3599,7 @@ function exportStructurePng(transparentArg) {
         ctx.strokeStyle = labelHalo;
         ctx.lineWidth = 3;
         ctx.lineJoin = "round";
-        ctx.font = "700 8px Inter, sans-serif";
+        ctx.font = "700 8px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
 
         const placedBoxes = [];
@@ -3667,7 +3667,7 @@ function exportStructurePng(transparentArg) {
         return '<tr data-spec-val="' + p.shift + '" style="cursor:pointer;"' + act + "><td class='mono'><strong>" + p.shift.toFixed(1) + "</strong></td><td class='mono'>" + deptHtml + " (" + p.count + "C)</td><td>" + p.assign + srcTag + "</td></tr>";
       }).join("");
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       [200, 160, 120, 80, 40, 0].forEach(function(ppm) {
         const x = padL + ((220 - ppm) / 220) * plotW;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -3695,7 +3695,7 @@ function exportStructurePng(transparentArg) {
         }
         const cxS = padL + ((220 - sv.ppm) / 220) * plotW;
         ctx.fillStyle = ptState.darkMode ? "#94a3b8" : "#64748b";
-        ctx.font = "600 8px Inter, sans-serif";
+        ctx.font = "600 8px 'IBM Plex Sans', sans-serif";
         ctx.fillText(sv.lbl, Math.max(padL, cxS - 18), baseLineY - maxBarH * 0.28 - 2);
         ctx.restore();
       }
@@ -3730,7 +3730,7 @@ function exportStructurePng(transparentArg) {
 
       const maxPeakMz = displayMs.peaks.reduce(function(m, p) { return Math.max(m, p.mz); }, 0);
       const maxMz = Math.max(120, (displayMs.nominalM || 100) + 15, maxPeakMz + 15);
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10px 'IBM Plex Sans', sans-serif";
       const step = maxMz > 240 ? 50 : 25;
       for (let mz = 0; mz <= maxMz; mz += step) {
         const x = padL + (mz / maxMz) * plotW;
