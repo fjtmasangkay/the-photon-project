@@ -3461,7 +3461,7 @@ body.locked .pt-customize-fab {
     }
   }
 
-  /* ================= ORGANIC BUILDER + SPECTRAL SIDE PANEL ================= */
+/* ================= ORGANIC BUILDER + SPECTRAL SIDE PANEL ================= */
   .org-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 375px;
@@ -3474,11 +3474,11 @@ body.locked .pt-customize-fab {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     padding: 18px;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     min-width: 0;
   }
 
-.org-toolbar {
+  .org-toolbar {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -3503,7 +3503,7 @@ body.locked .pt-customize-fab {
     gap: 2px;
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 2px;
     min-height: 32px;
     max-width: 100%;
@@ -3518,7 +3518,7 @@ body.locked .pt-customize-fab {
     color: var(--text-primary);
     border: 1px solid transparent;
     padding: 3px 6px;
-    border-radius: 6px;
+    border-radius: 5px;
     font-size: 0.71rem;
     font-weight: 700;
     cursor: pointer;
@@ -3531,7 +3531,7 @@ body.locked .pt-customize-fab {
     -webkit-tap-highlight-color: transparent;
     transition: none;
   }
-  
+
   .tool-chip svg {
     width: 15px;
     height: 15px;
@@ -3550,7 +3550,7 @@ body.locked .pt-customize-fab {
     height: 11px;
     stroke-width: 2.3;
   }
-  
+
   .tool-chip:hover:not(:disabled) {
     background: var(--bg-tertiary);
     border-color: var(--border-color);
@@ -3569,7 +3569,7 @@ body.locked .pt-customize-fab {
 
   .org-tool-group .tool-chip.mol-cip-toggle {
     border-left: 1px solid var(--border-color);
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 5px 5px 0;
     margin-left: 2px;
     padding: 0 7px;
     font-size: 0.72rem;
@@ -3582,7 +3582,7 @@ body.locked .pt-customize-fab {
   .org-tool-group .tool-chip.mol-cip-toggle.active {
     background: var(--brand-maroon);
     border-color: var(--brand-maroon);
-    border-radius: 6px;
+    border-radius: 5px;
     color: #ffffff;
   }
 
@@ -3621,7 +3621,7 @@ body.locked .pt-customize-fab {
     align-items: stretch;
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     overflow: hidden;
     min-height: 32px;
     flex-shrink: 0;
@@ -3680,7 +3680,7 @@ body.locked .pt-customize-fab {
     height: 26px;
     min-height: 26px;
   }
-  
+
   .mol-lock-group {
     display: none;
   }
@@ -3730,12 +3730,12 @@ body.locked .pt-customize-fab {
       padding: 4px 7px;
       font-size: 0.73rem;
     }
-    
+
     .mol-canvas-scroller {
       height: 360px;
     }
   }
-  
+
   .org-drawer-bar {
     display: none;
     flex-wrap: wrap;
@@ -3791,7 +3791,7 @@ body.locked .pt-customize-fab {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     padding: 16px;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -3806,13 +3806,13 @@ body.locked .pt-customize-fab {
     border: 1px solid var(--border-color);
     gap: 3px;
   }
-  
+
   .org-side-tab-btn {
     background: transparent;
     border: none;
     color: var(--text-secondary);
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: 5px;
     font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
@@ -3822,7 +3822,7 @@ body.locked .pt-customize-fab {
   .org-side-tab-btn.active {
     background: var(--bg-secondary);
     color: var(--brand-maroon);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
   }
 
   [data-theme="dark"] .org-side-tab-btn.active {
@@ -3926,7 +3926,7 @@ body.locked .pt-customize-fab {
     background: var(--bg-primary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
-    border-radius: 7px;
+    border-radius: 6px;
     padding: 6px 8px;
     font-size: 0.74rem;
     font-weight: 700;
@@ -3977,7 +3977,7 @@ body.locked .pt-customize-fab {
     width: 18px;
     height: 18px;
   }
-  
+
   .mol3d-badge {
     position: absolute;
     top: 8px;
@@ -3996,10 +3996,10 @@ body.locked .pt-customize-fab {
   .mol3d-measure-box {
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-left: 4px solid var(--brand-green);
     border-radius: var(--radius-sm);
     padding: 10px 12px;
     font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
     line-height: 1.45;
   }
 
@@ -4064,6 +4064,7 @@ body.locked .pt-customize-fab {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .spec-table th,
@@ -4221,7 +4222,7 @@ body.locked .pt-customize-fab {
   .spec-ref-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 10px;
     align-items: center;
   }
 
@@ -4233,10 +4234,6 @@ body.locked .pt-customize-fab {
     margin-top: 0;
     font-size: 0.72rem;
     gap: 2px;
-  }
-
-  .spec-ref-row {
-    gap: 10px;
   }
 
   .spec-pop-row {
@@ -4311,12 +4308,13 @@ body.locked .pt-customize-fab {
     display: inline-flex;
   }
 
+  /* Specimen Header (no thick border-left stripe) */
   .iupac-box {
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--brand-maroon);
-    border-radius: var(--radius-sm);
-    padding: 12px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    padding: 0 0 12px;
   }
 
   .iupac-box .label {
@@ -4342,7 +4340,7 @@ body.locked .pt-customize-fab {
   }
 
   .iupac-box .value {
-    font-size: 1.02rem;
+    font-size: 1.04rem;
     font-weight: 800;
     color: var(--text-primary);
     margin-top: 3px;
