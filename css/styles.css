@@ -644,6 +644,12 @@
     }
   }
 
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+    #setShortcutsBtn {
+      display: none;
+    }
+  }
+
   input[type="checkbox"] {
     accent-color: var(--brand-maroon);
     cursor: pointer;
@@ -4591,7 +4597,8 @@
   }
 
   #vlabModeToggleBtn:hover:not(:disabled),
-  #vlabPinBtn:not(.pin-active):hover:not(:disabled) {
+  #vlabPinBtn:not(.pin-active):hover:not(:disabled),
+  #vlabVizPlayBtn:hover:not(:disabled) {
     background: transparent;
     border-color: transparent;
   }
