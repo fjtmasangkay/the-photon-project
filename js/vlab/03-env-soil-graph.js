@@ -76,14 +76,14 @@
     ctx.fillRect(padL, toY(Math.min(maxY, targetPH + 0.3)), plotW, toY(Math.max(minY, targetPH - 0.3)) - toY(Math.min(maxY, targetPH + 0.3)));
     ctx.save();
     ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
-    ctx.font = "600 9.5px Inter, sans-serif";
+    ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     ctx.fillText("Optimal pH (±0.3)", padL + plotW - 6, toY(Math.min(maxY, targetPH + 0.3)) + 12);
     ctx.restore();
 
     ctx.strokeStyle = gridColor;
     ctx.fillStyle = textColor;
-    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let p = minY; p <= maxY + 0.01; p += 0.5) {
       const y = toY(p);
@@ -532,7 +532,7 @@
         ctx.fillStyle = "rgba(22, 163, 74, 0.06)";
         ctx.fillRect(padL, padT, plotW, ySafe - padT);
 
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "right";
         for (let i = 0; i <= 4; i++) {
           const v = (maxY / 4) * i, y = toY(v);
@@ -674,7 +674,7 @@
           "Raising pH precipitates M(OH)<sub>2</sub> according to K<sub>sp</sub> (note amphoteric Pb<sup>2+</sup> redissolves as Pb(OH)<sub>3</sub><sup>−</sup> above pH 10). Hover or click the pH curve, or switch Plot View to inspect the Langmuir isotherm.";
 
         const padL = 56, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
 
         if (view === "isotherm") {
           const maxCe = Math.max(5, Math.min(c0, Math.ceil(afterPrecip * 1.2 + 2)));
@@ -731,7 +731,7 @@
         const yMcl = toY(meta.mcl);
         ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
         ctx.fillRect(padL, yMcl, plotW, padT + plotH - yMcl);
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
 
         ctx.textAlign = "right";
         for (let lv = minLog; lv <= maxLog; lv += 2) {
@@ -852,7 +852,7 @@
       ctx.fillStyle = "rgba(220, 38, 38, 0.07)";
       ctx.fillRect(padL, yStress, plotW, padT + plotH - yStress);
 
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "right";
       for (let p = 3; p <= 8; p += 1) {
         const y = toY(p);
@@ -975,7 +975,7 @@
         "Dissolving CO<sub>2</sub> lowers seawater pH and consumes CO<sub>3</sub><sup>2−</sup> ions needed for aragonite shells. Hover to inspect exact (pCO₂, Ω, pH), or click anywhere on the Ω–pCO₂ plot to jump to that atmospheric level.";
 
       const padL = 54, padR = view === "bjerrum" ? 20 : 50, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
 
       if (view === "bjerrum") {
         const toX = function(p) { return padL + ((p - 4) / 8) * plotW; };
@@ -1045,7 +1045,7 @@
       ctx.fillRect(padL, y3, plotW, y1 - y3);
       ctx.fillStyle = "rgba(220, 38, 38, 0.09)";
       ctx.fillRect(padL, y1, plotW, padT + plotH - y1);
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
 
       ctx.textAlign = "right";
       for (let om = 0; om <= 6; om += 1) {
@@ -1168,7 +1168,7 @@
         "Cationic Pb<sup>2+</sup> and Cd<sup>2+</sup> immobilize as pH, CEC, and SOM rise, whereas oxyanions desorb at alkaline pH. Reducing E<sub>h</sub> converts toxic mobile Cr(VI) into insoluble Cr(III) yet mobilizes As(III). Hover or click to inspect/adjust.";
 
       const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
       ctx.textAlign = "right";
       for (let i = 0; i <= 4; i++) {
         const y = padT + plotH - (i / 4) * plotH;
@@ -1316,7 +1316,7 @@
       setLabDynamicEq(eqStr);
       
       const padL = 54, padR = 20, padT = 30, padB = 40, plotW = W - padL - padR, plotH = H - padT - padB;
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
 
       if (ec.mode === "dose_ssd") {
         setLabChallenge(
@@ -1364,7 +1364,7 @@
             ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
             ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
           }
-          ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
+          ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
 
           ctx.textAlign = "right";
           for (let p = 0; p <= 100; p += 25) {
@@ -1409,7 +1409,7 @@
             const pct = normCdf(sp.z) * 100;
             ctx.fillStyle = "#2563eb";
             ctx.beginPath(); ctx.arc(toX(lc), toY(pct), 4.2, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = textColor; ctx.font = "600 8.5px Inter, sans-serif";
+            ctx.fillStyle = textColor; ctx.font = "600 8.5px 'IBM Plex Sans', sans-serif";
             ctx.fillText(sp.lbl, Math.min(padL + plotW - 42, toX(lc) + 6), toY(pct) + 3);
           });
 
@@ -1454,7 +1454,7 @@
           ctx.fillStyle = "rgba(22, 163, 74, 0.08)";
           ctx.fillRect(padL, padT, Math.min(plotW, xPnec - padL), plotH);
         }
-        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
+        ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
 
         ctx.textAlign = "right";
         for (let p = 0; p <= 100; p += 25) {
@@ -1480,7 +1480,7 @@
         if (xPnec > padL + 46) {
           ctx.save();
           ctx.fillStyle = ptState.darkMode ? "#4ade80" : "#15803d";
-          ctx.font = "700 9.5px Inter, sans-serif";
+          ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
           ctx.fillText("Safe (RQ < 1)", padL + 6, padT + 14);
           ctx.restore();
         }
@@ -1656,7 +1656,7 @@
       ctx.fillStyle = ec.tmf >= 1.05 ? "rgba(220, 38, 38, 0.06)" : "rgba(22, 163, 74, 0.06)";
       if (ec.tmf >= 1.05) ctx.fillRect(padL, padT, plotW, yTl1 - padT);
       else ctx.fillRect(padL, yTl1, plotW, padT + plotH - yTl1);
-      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px Inter, sans-serif";
+      ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
 
       ctx.textAlign = "right";
       for (let lv = Math.ceil(minY); lv <= Math.floor(maxY); lv += 2) {
@@ -1763,7 +1763,7 @@
     ctx.fillStyle = "rgba(220, 38, 38, 0.06)";
     ctx.fillRect(padL, padT, plotW, y70 - padT);
 
-    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.strokeStyle = gridColor; ctx.fillStyle = textColor; ctx.font = "600 10.5px 'IBM Plex Sans', sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 4; i++) {
       const v = (maxY / 4) * i, y = toY(v);
