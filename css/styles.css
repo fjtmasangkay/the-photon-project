@@ -1035,7 +1035,8 @@ body:not(:has(#setShowEqPill:checked)) #vlabEqPopover {
   .launcher-grid {
     grid-template-columns: 1fr;
   }
-  .launcher-card {
+  .launcher-card,
+  .launcher-card:nth-last-child(-n+2) {
     border-right: none;
     border-bottom: 1px solid var(--border-color);
   }
