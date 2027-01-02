@@ -4,9 +4,10 @@
   "description": "Co-developed by Franklin James Masangkay as a passion project.",
   "main": "index.js",
   "scripts": {
-  "test": "echo \"Error: no test specified\" && exit 1",
-  "check": "node scripts/check-html.js"
-},
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "check": "node scripts/check-html.js",
+    "build": "node scripts/build.cjs"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fjtmasangkay/the-photon-project.git"
@@ -18,5 +19,10 @@
   "bugs": {
     "url": "https://github.com/fjtmasangkay/the-photon-project/issues"
   },
-  "homepage": "https://github.com/fjtmasangkay/the-photon-project#readme"
+  "homepage": "https://github.com/fjtmasangkay/the-photon-project#readme",
+  "devDependencies": {
+    "clean-css": "^5.3.3",
+    "html-minifier-terser": "^8.0.0",
+    "terser": "^5.51.4"
+  }
 }

@@ -3,3 +3,5 @@ node_modules/
 *.chemtext-review.json
 *.chemtext-audit.json
 *.chemtext-audit-v2.json
+dist/
+.vercel/
