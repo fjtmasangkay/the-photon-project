@@ -5545,7 +5545,16 @@ const emSimState = {
 
     const plantHealthy = soilPH >= 5.2 && soilPH <= 7.4;
     const rootDepth = plantHealthy ? (bh * 0.42) : (bh * 0.20);
-    const stemX = bx + bw * 0.25;
+    const stemX = bx + bw * (isNarrow ? 0.24 : 0.25);
+
+    // Subtle rhizosphere moisture/pH halo around root zone
+    const rhizoGrad = ctx.createRadialGradient(stemX, gndY + rootDepth * 0.48, 4, stemX, gndY + rootDepth * 0.48, rootDepth * 0.95);
+    rhizoGrad.addColorStop(0, plantHealthy ? "rgba(22, 163, 74, 0.14)" : "rgba(217, 119, 6, 0.12)");
+    rhizoGrad.addColorStop(1, "rgba(22, 163, 74, 0)");
+    ctx.fillStyle = rhizoGrad;
+    ctx.beginPath();
+    ctx.ellipse(stemX, gndY + rootDepth * 0.48, rootDepth * 0.95, rootDepth * 0.65, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.strokeStyle = plantHealthy ? "#16a34a" : "#ca8a04";
     ctx.lineCap = "round";
@@ -5591,7 +5600,6 @@ const emSimState = {
       }
     }
 
-    // NPK uptake dots follow exact quadratic Bézier root curves from tip toward stem
     envSoilVizState.soilUptake.forEach(function(u) {
       const r = u.branch;
       const t = 1 - u.life;
@@ -5626,34 +5634,56 @@ const emSimState = {
       }
     }
 
+    // Layered phyllosilicate clay micelle platelets (CEC-) + crystalline phosphate precipitates
     const nMic = cec <= 10 ? 2 : (cec <= 20 ? 3 : 5);
-    const startMX = bx + bw * 0.50, spanMX = bw * 0.42;
+    const startMX = bx + bw * (isNarrow ? 0.54 : 0.52), spanMX = bw * 0.39;
     const fracCa = Math.max(0.1, Math.min(0.95, baseSat / 100));
+
+    function drawCrystalCluster(cx, cy, col) {
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.strokeStyle = ptState.darkMode ? "#0b1120" : "#ffffff";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 6);
+      ctx.lineTo(cx + 5, cy);
+      ctx.lineTo(cx, cy + 6);
+      ctx.lineTo(cx - 5, cy);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
 
     for (let m = 0; m < nMic; m++) {
       const mx = startMX + (m / Math.max(1, nMic - 1)) * spanMX;
-      const my = gndY + bh * (m % 2 === 0 ? 0.24 : 0.42);
-      const mr = 14 + (cec > 20 ? 4 : 0);
-      ctx.fillStyle = ptState.darkMode ? "#78350f" : "#a16207";
-      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "700 8px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("CEC⁻", mx, my + 3);
+      const my = gndY + bh * (m % 2 === 0 ? 0.23 : 0.41);
+      const pw = (isNarrow ? 26 : 32) + (cec > 20 ? 6 : 0);
+      const ph = 18;
+
+      // 3 stacked phyllosilicate platelets
+      [-5, 0, 5].forEach(function(yOff, pIdx) {
+        ctx.fillStyle = ptState.darkMode ? (pIdx === 1 ? "#92400e" : "#78350f") : (pIdx === 1 ? "#b45309" : "#a16207");
+        ctx.strokeStyle = ptState.darkMode ? "#451a03" : "#78350f";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(mx - pw * 0.5, my + yOff - 2.5, pw, 5, 2.5);
+        else ctx.rect(mx - pw * 0.5, my + yOff - 2.5, pw, 5);
+        ctx.fill(); ctx.stroke();
+      });
+
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 7.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("CEC⁻", mx, my + 2.5);
 
       for (let c = 0; c < 6; c++) {
         const ang = (c * Math.PI) / 3 + emSimState.t * 0.15;
-        const cx = mx + Math.cos(ang) * (mr + 7);
-        const cy = my + Math.sin(ang) * (mr + 7);
+        const cx = mx + Math.cos(ang) * (pw * 0.58);
+        const cy = my + Math.sin(ang) * (ph * 0.78);
         const isCa = (c / 6) < fracCa;
         ctx.fillStyle = isCa ? "#2563eb" : "#dc2626";
-        ctx.beginPath(); ctx.arc(cx, cy, 4.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI * 2); ctx.fill();
       }
-      if (soilPH < 5.5) {
-        ctx.fillStyle = "#9333ea";
-        ctx.fillRect(mx - 21, my + mr + 2, 5.5, 5.5);
-      } else if (soilPH > 7.4) {
-        ctx.fillStyle = "#ec4899";
-        ctx.fillRect(mx - 21, my + mr + 2, 5.5, 5.5);
-      }
+      if (soilPH < 5.5) drawCrystalCluster(mx - pw * 0.5 - 6, my + 10, "#9333ea");
+      else if (soilPH > 7.4) drawCrystalCluster(mx - pw * 0.5 - 6, my + 10, "#ec4899");
     }
     ctx.textAlign = "left";
 
@@ -5667,7 +5697,7 @@ const emSimState = {
     else if (soilPH > 7.4) soilLegend.push({ color: "#ec4899", shape: "sq", label: "Ca–P" });
     soilLegend.push({ color: "#16a34a", label: "NPK" });
     drawLegendPill(ctx, bx, by + bh, bw, soilLegend, textColor);
-
+      
     vlabState.hoverSolver = function(px, py) {
       if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
       if (px < bx + bw * 0.44) {
@@ -5906,20 +5936,53 @@ const emSimState = {
         }
         ctx.restore();
 
+        // Panel 1: Tapered Hopper Clarifier Tank + Flocculator Paddle
+        const hopTop = s1.y + s1.h * 0.68;
+        const hopInset = s1.w * 0.16;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(s1.x, s1.y + 12);
+        ctx.lineTo(s1.x + s1.w, s1.y + 12);
+        ctx.lineTo(s1.x + s1.w, hopTop);
+        ctx.lineTo(s1.x + s1.w - hopInset, s1.y + s1.h);
+        ctx.lineTo(s1.x + hopInset, s1.y + s1.h);
+        ctx.lineTo(s1.x, hopTop);
+        ctx.closePath();
+
         ctx.fillStyle = precipitates ? "rgba(56, 189, 248, 0.12)" : "rgba(239, 68, 68, 0.16)";
-        ctx.fillRect(s1.x, s1.y + 12, s1.w, s1.h - 12);
+        ctx.fill();
         if (precipitates) {
+          ctx.save();
+          ctx.clip();
           ctx.fillStyle = ion === "Cu" ? "rgba(2, 132, 199, 0.45)" : "rgba(100, 116, 139, 0.42)";
-          ctx.fillRect(s1.x + 1, s1.y + s1.h * 0.72, s1.w - 2, s1.h * 0.28 - 1);
+          ctx.fillRect(s1.x, hopTop + 4, s1.w, s1.y + s1.h - hopTop);
+          ctx.restore();
         }
-        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4;
-        ctx.strokeRect(s1.x, s1.y, s1.w, s1.h);
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.restore();
+
+        // Slow flocculator paddle
+        const padX = s1.x + s1.w * 0.24, padY = s1.y + s1.h * 0.40;
+        const padSpan = 13 * Math.cos(emSimState.t * 2.2);
+        ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(padX, s1.y + 4); ctx.lineTo(padX, padY + 8);
+        ctx.moveTo(padX - padSpan, padY); ctx.lineTo(padX + padSpan, padY); ctx.stroke();
 
         envSoilVizState.metalFlocs.forEach(function(m) {
-          ctx.fillStyle = precipitates ? (ion === "Cu" ? "#38bdf8" : "#64748b") : "#ef4444";
-          ctx.beginPath(); ctx.arc(s1.x + m.x * s1.w, s1.y + 14 + m.y * (s1.h - 24), precipitates ? 4.8 : 3.6, 0, Math.PI * 2); ctx.fill();
+          const fx = s1.x + (0.14 + m.x * 0.72) * s1.w;
+          const fy = s1.y + 16 + m.y * (s1.h - 26);
+          if (precipitates) {
+            ctx.fillStyle = ion === "Cu" ? "#38bdf8" : "#64748b";
+            [[-2, -1], [2, 1], [0, -2.5]].forEach(function(off) {
+              ctx.beginPath(); ctx.arc(fx + off[0], fy + off[1], 2.5, 0, Math.PI * 2); ctx.fill();
+            });
+          } else {
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(fx, fy, 3.4, 0, Math.PI * 2); ctx.fill();
+          }
         });
 
+        // Panel 2: Packed-Bed GAC Column + Support Frit
         const bedH = dose > 0.01 ? Math.max(12, Math.min(s2.h * 0.44, (dose / 5.0) * s2.h * 0.44)) : 0;
         const bedTop = s2.y + s2.h * 0.24;
         ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
@@ -5929,12 +5992,15 @@ const emSimState = {
         if (bedH > 0) {
           ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#334155";
           ctx.fillRect(s2.x + 8, bedTop, s2.w - 16, bedH);
-          for (let g = 0; g < 14; g++) {
+          for (let g = 0; g < 16; g++) {
             const gx = s2.x + 18 + ((g * 37) % Math.max(20, s2.w - 36));
             const gy = bedTop + 5 + ((g * 19) % Math.max(8, bedH - 10));
-            ctx.fillStyle = "#64748b";
-            ctx.beginPath(); ctx.arc(gx, gy, 3.0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = g % 2 === 0 ? "#64748b" : "#475569";
+            ctx.beginPath(); ctx.arc(gx, gy, 3.1, 0, Math.PI * 2); ctx.fill();
           }
+          // Glass frit support disc beneath carbon bed
+          ctx.fillStyle = ptState.darkMode ? "rgba(148, 163, 184, 0.35)" : "rgba(148, 163, 184, 0.45)";
+          ctx.fillRect(s2.x + 8, bedTop + bedH, s2.w - 16, 4);
         } else {
           ctx.save();
           ctx.setLineDash([4, 3]);
@@ -5967,7 +6033,7 @@ const emSimState = {
         });
 
         ctx.fillStyle = passMcl ? (ptState.darkMode ? "#4ade80" : "#15803d") : (ptState.darkMode ? "#fca5a5" : "#dc2626");
-        ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
+        ctx.font = "700 10px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(passMcl ? "Effluent ≤ MCL ✓" : "Breakthrough ⚠", s2.x + s2.w / 2, s2.y + 13);
         ctx.textAlign = "left";
 
@@ -5979,7 +6045,7 @@ const emSimState = {
           { color: "#334155", shape: "sq", label: "GAC" },
           { color: passMcl ? "#f59e0b" : "#ef4444", label: passMcl ? "Adsorbing" : "Breakthrough" }
         ], textColor);
-
+          
         vlabState.hoverSolver = function(px, py) {
           if (px >= s1.x && px <= s1.x + s1.w && py >= s1.y && py <= s1.y + s1.h) {
             return { x: px, y: py, noLine: true, padL: s1.x, padR: W - (s1.x + s1.w), padT: s1.y, padB: H - (s1.y + s1.h), lines: [ion + "²⁺ after precip: " + afterPrecip.toFixed(3) + " mg/L", ion === "Pb" && ph > 9.8 ? "Amphoteric Pb(OH)₃⁻ redissolution" : "pH = " + ph.toFixed(1)] };
@@ -6344,12 +6410,20 @@ const emSimState = {
         "SOM/CEC pockets pin down immobile ions while hyperaccumulators draw mobile metals up xylem vessels; anoxic Eₕ &lt; +150 mV shifts Cr(VI)→Cr(III) and As(V)→As(III), and EDTA chelates mobilize soil ions.";
 
       const bx = 20, by = 30, bw = W - 40, bh = H - 56;
-      const gndY = by + bh * 0.25, aqY = by + bh * 0.72;
-      const somAlpha = Math.min(0.45, 0.10 + (som / 10) * 0.30);
-      ctx.fillStyle = ptState.darkMode ? ("rgba(120, 53, 15, " + (somAlpha + 0.15).toFixed(2) + ")") : ("rgba(180, 83, 9, " + somAlpha.toFixed(2) + ")");
-      ctx.fillRect(bx, gndY, bw, aqY - gndY);
+      const gndY = by + bh * 0.25, bHorY = by + bh * 0.48, aqY = by + bh * 0.72;
+      const somAlpha = Math.min(0.45, 0.12 + (som / 10) * 0.28);
 
-      // Suboxic / Anoxic waterlogged shading when Eh < +150 mV
+      // Topsoil (A-horizon, SOM-rich) & Subsoil (B-horizon)
+      ctx.fillStyle = ptState.darkMode ? ("rgba(120, 53, 15, " + (somAlpha + 0.16).toFixed(2) + ")") : ("rgba(146, 64, 14, " + (somAlpha + 0.04).toFixed(2) + ")");
+      ctx.fillRect(bx, gndY, bw, bHorY - gndY);
+      ctx.fillStyle = ptState.darkMode ? "rgba(146, 64, 14, 0.22)" : "rgba(217, 119, 6, 0.14)";
+      ctx.fillRect(bx, bHorY, bw, aqY - bHorY);
+
+      ctx.save();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx, bHorY); ctx.lineTo(bx + bw, bHorY); ctx.stroke();
+      ctx.restore();
+
       if (eh < 150) {
         const anoxicFrac = Math.min(1, (150 - eh) / 350);
         const anoxY = gndY + (aqY - gndY) * (0.55 - anoxicFrac * 0.32);
@@ -6365,7 +6439,7 @@ const emSimState = {
       const stX = bx + bw * 0.24;
       const shootTopY = by + (isHyper ? 4 : 8);
 
-      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = isHyper ? 4.0 : 3.2;
+      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = isHyper ? 4.4 : 3.4;
       ctx.beginPath(); ctx.moveTo(stX, gndY); ctx.lineTo(stX, shootTopY); ctx.stroke();
 
       const leafPairs = isHyper ? [[-13, 15, 10], [13, 15, 10], [-10, 6, 8], [10, 6, 8]] : [[-12, 16, 9], [12, 16, 9]];
@@ -6411,8 +6485,12 @@ const emSimState = {
         const safeY = isMob ? ion.y : Math.min(0.67, Math.max(0.29, ion.y));
         const ix = bx + ion.x * bw, iy = by + safeY * (bh - 16);
         if (!isMob) {
+          // Irregular humic-clay aggregate pocket pinning down bound metal
           ctx.fillStyle = ptState.darkMode ? "#78350f" : "#92400e";
-          ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ix - 2, iy, 5.2, 0, Math.PI * 2);
+          ctx.arc(ix + 2.5, iy + 1, 4.6, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.fillStyle = isMob ? mobCol : "#16a34a";
         ctx.beginPath(); ctx.arc(ix, iy, 4.0, 0, Math.PI * 2); ctx.fill();
@@ -6422,8 +6500,10 @@ const emSimState = {
         }
       });
 
-      ctx.fillStyle = textColor; ctx.font = "600 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
-      ctx.fillText("Deep Aquifer", bx + bw - 10, aqY + 15);
+      ctx.fillStyle = textColor; ctx.font = "600 9px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
+      ctx.fillText("A-Horizon (SOM)", bx + bw - 8, gndY + 13);
+      ctx.fillText("B-Horizon", bx + bw - 8, bHorY + 13);
+      ctx.fillText("Deep Aquifer", bx + bw - 8, aqY + 15);
       ctx.textAlign = "left";
 
       ctx.strokeStyle = gridColor; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, bw, bh);
@@ -6442,7 +6522,7 @@ const emSimState = {
       if (isEdta) leachLegend.push({ color: "#ffffff", stroke: "#a855f7", label: "EDTA" });
       else if (eh < 150) leachLegend.push({ color: "#0f766e", shape: "sq", label: "Anoxic" });
       drawLegendPill(ctx, bx, by + bh, bw, leachLegend, textColor);
-
+        
       const stratTxt = isEdta ? "EDTA Chelate" : (isHyper ? "Hyperaccumulator" : "Brassica (Std.)");
       vlabState.hoverSolver = function(px, py) {
         if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
@@ -6564,6 +6644,18 @@ const emSimState = {
           ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(ax + 5, ay + 3, 2.8, 0, Math.PI * 2); ctx.fill();
         }
+        [0.26, 0.52, 0.76].forEach(function(dxFrac, dIdx) {
+          const dDead = (dIdx / 3) < (ec.mortPct / 100);
+          const dx = s1.x + s1.w * dxFrac + Math.sin(emSimState.t * 1.8 + dIdx) * 8;
+          const dy = surfY + 28 + dIdx * 8;
+          ctx.save();
+          ctx.fillStyle = dDead ? "#94a3b8" : "#0ea5e9";
+          ctx.strokeStyle = dDead ? "#64748b" : "#0284c7";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.ellipse(dx, dy, 4.2, 2.6, -0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(dx + 2, dy - 1.5); ctx.lineTo(dx + 6.5, dy - 5); ctx.stroke();
+          ctx.restore();
+        });
         envSoilVizState.ecoFish.forEach(function(f, idx) {
           const dead = (idx / envSoilVizState.ecoFish.length) < (ec.mortPct / 100);
           const fy = surfY + 34 + (f.y - 0.25) * (sedY - surfY - 46);
@@ -6667,20 +6759,49 @@ const emSimState = {
           "Ca²⁺ hardness ions and H⁺ compete directly with free metal cations at gill receptors (BL⁻), while DOC organic ligands complex M²⁺ in solution—protecting aquatic organisms.";
 
         const bx = 20, by = 30, bw = W - 40, bh = H - 56;
-        const gillY = by + bh * 0.66;
+        const gillY = by + bh * 0.67;
+        const gillCurve = function(xFrac) { return gillY - Math.sin(xFrac * Math.PI) * 14; };
+
         const wGrad = ctx.createLinearGradient(0, by, 0, gillY);
         wGrad.addColorStop(0, "rgba(14, 165, 233, 0.16)");
         wGrad.addColorStop(1, "rgba(56, 189, 248, 0.08)");
         ctx.fillStyle = wGrad;
         ctx.fillRect(bx, by, bw, gillY - by);
 
-        ctx.fillStyle = "rgba(251, 191, 36, 0.08)";
-        ctx.fillRect(bx, gillY - 12, bw, 12);
-
+        // Curved gill epithelium + translucent mucus microenvironment
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(bx, by + bh);
+        for (let k = 0; k <= 30; k++) {
+          const f = k / 30;
+          ctx.lineTo(bx + f * bw, gillCurve(f));
+        }
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.closePath();
         ctx.fillStyle = ptState.darkMode ? "rgba(190, 18, 60, 0.28)" : "rgba(244, 63, 94, 0.16)";
-        ctx.fillRect(bx, gillY, bw, by + bh - gillY);
-        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(bx, gillY); ctx.lineTo(bx + bw, gillY); ctx.stroke();
+        ctx.fill();
+
+        // Mucus boundary ribbon
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.24)";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        for (let k = 0; k <= 30; k++) {
+          const f = k / 30;
+          const gy = gillCurve(f) - 5;
+          if (k === 0) ctx.moveTo(bx + f * bw, gy); else ctx.lineTo(bx + f * bw, gy);
+        }
+        ctx.stroke();
+
+        // Apical membrane outline
+        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = 0; k <= 30; k++) {
+          const f = k / 30;
+          const gy = gillCurve(f);
+          if (k === 0) ctx.moveTo(bx + f * bw, gy); else ctx.lineTo(bx + f * bw, gy);
+        }
+        ctx.stroke();
+        ctx.restore();
 
         const nDoc = Math.min(8, Math.max(1, Math.round((ec.docMg / 20) * 8)));
         for (let d = 0; d < nDoc; d++) {
@@ -6701,29 +6822,42 @@ const emSimState = {
         for (let m = 0; m < nFree; m++) {
           const d = envSoilVizState.ecoToxDots[m];
           ctx.fillStyle = "#ef4444";
-          ctx.beginPath(); ctx.arc(bx + d.x * bw, by + 16 + d.y * (gillY - by - 30), 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(bx + d.x * bw, by + 16 + d.y * (gillY - by - 36), 4.5, 0, Math.PI * 2); ctx.fill();
         }
 
+        // Transmembrane BL- receptor channels along curved gill epithelium
         const nSites = 8;
         const freeBindFrac = Math.max(0.08, Math.min(0.85, (ec.blmMeta.baseLc50 / ec.blmLc50) * 1.4));
         const nMetalSites = Math.max(1, Math.round(freeBindFrac * nSites));
         const nCaSites = Math.min(nSites - nMetalSites, Math.round((ec.hardMg / 300) * (nSites - nMetalSites + 1)));
-        const cupR = isNarrow ? 9.5 : 12.5;
+        const chW = isNarrow ? 7 : 9, chH = 16;
 
         for (let s = 0; s < nSites; s++) {
-          const sx = bx + bw * (0.10 + (s / (nSites - 1)) * 0.80);
-          ctx.fillStyle = ptState.darkMode ? "#1e293b" : "#ffffff";
-          ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.arc(sx, gillY, cupR, Math.PI, 0, true); ctx.fill(); ctx.stroke();
+          const f = 0.10 + (s / (nSites - 1)) * 0.80;
+          const sx = bx + bw * f;
+          const sy = gillCurve(f);
+
+          // Split transmembrane channel protein lobes
+          ctx.fillStyle = ptState.darkMode ? "#334155" : "#ffffff";
+          ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(sx - chW - 2, sy - 4, chW, chH, 3);
+            ctx.roundRect(sx + 2, sy - 4, chW, chH, 3);
+          } else {
+            ctx.rect(sx - chW - 2, sy - 4, chW, chH);
+            ctx.rect(sx + 2, sy - 4, chW, chH);
+          }
+          ctx.fill(); ctx.stroke();
 
           const ionCol = s < nMetalSites ? "#ef4444" : (s < nMetalSites + nCaSites ? "#2563eb" : "#f59e0b");
           ctx.fillStyle = ionCol;
-          ctx.beginPath(); ctx.arc(sx, gillY - 4, isNarrow ? 4.8 : 5.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(sx, sy - 2, isNarrow ? 4.4 : 5.2, 0, Math.PI * 2); ctx.fill();
         }
 
         const metalPct = Math.round((nMetalSites / nSites) * 100);
         const pillTxt = "BL⁻ Metal Load: " + metalPct + "% • Protected: " + (100 - metalPct) + "%";
-        ctx.font = "700 9.5px JetBrains Mono, monospace";
+        ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif";
         const pw = ctx.measureText(pillTxt).width + 16;
         ctx.fillStyle = ptState.darkMode ? "rgba(15, 23, 42, 0.78)" : "rgba(255, 255, 255, 0.88)";
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
@@ -6735,7 +6869,7 @@ const emSimState = {
         ctx.fillStyle = textColor; ctx.font = "700 11px 'IBM Plex Sans', sans-serif";
         ctx.fillText("Fish Gill Biotic Ligand (BLM LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L)", bx, by - 8);
         ctx.font = "700 10px 'IBM Plex Sans', sans-serif";
-        ctx.fillText("Gill Epithelium (BL⁻ Receptors)", bx + 10, gillY + 24);
+        ctx.fillText("Gill Epithelium (BL⁻ Channels)", bx + 10, gillY + 26);
 
         drawLegendPill(ctx, bx, by + bh, bw - 34, [
           { color: "#ef4444", label: ec.blmMeta.name },
@@ -6743,7 +6877,7 @@ const emSimState = {
           { color: "#f59e0b", label: "H⁺" },
           { color: "#92400e", label: "DOC–M" }
         ], textColor);
-
+          
         vlabState.hoverSolver = function(px, py) {
           if (px < bx || px > bx + bw || py < by || py > by + bh) return null;
           return { x: px, y: py, noLine: true, padL: bx, padR: W - (bx + bw), padT: by, padB: H - (by + bh), lines: ["Hardness " + ec.hardMg + " mg/L • DOC " + ec.docMg + " mg/L", "Free " + ec.blmMeta.name + ": " + ec.blmFreePct.toFixed(0) + "% • LC₅₀ = " + ec.blmLc50.toFixed(1) + " µg/L"] };
@@ -6819,7 +6953,7 @@ const emSimState = {
         ctx.fillText(tr.lbl, boxX + 34, ty + 3.5);
 
         const multTxt = relMult >= 100 ? relMult.toFixed(0) + "×" : (relMult >= 10 ? relMult.toFixed(1) + "×" : relMult.toFixed(2) + "×");
-        ctx.fillStyle = burdenCol; ctx.font = "700 9.5px JetBrains Mono, monospace"; ctx.textAlign = "right";
+        ctx.fillStyle = burdenCol; ctx.font = "700 9.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "right";
         ctx.fillText(multTxt, boxX + boxW - 10, ty + 3.5);
         ctx.textAlign = "left";
 
@@ -7436,15 +7570,20 @@ const emSimState = {
       drawIntricatePorousBead(ctx, bp.x, bp.y, beadR, gridColor, 0);
       for (let a = 0; a < 4; a++) {
         const ang = (a * Math.PI) / 2 + 0.4;
-        const x0 = bp.x + Math.cos(ang) * beadR, y0 = bp.y + Math.sin(ang) * beadR;
-        const lx = bp.x + Math.cos(ang) * (beadR + 5), ly = bp.y + Math.sin(ang) * (beadR + 5);
-        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(lx, ly); ctx.stroke();
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(lx, ly, 2.3, 0, Math.PI * 2); ctx.fill();
+        const ux = Math.cos(ang), uy = Math.sin(ang);
+        const nx = -uy, ny = ux;
+        const x0 = bp.x + ux * beadR, y0 = bp.y + uy * beadR;
+        const jx = bp.x + ux * (beadR + 4.5), jy = bp.y + uy * (beadR + 4.5);
+        const l1x = jx + ux * 3.5 + nx * 3.0, l1y = jy + uy * 3.5 + ny * 3.0;
+        const l2x = jx + ux * 3.5 - nx * 3.0, l2y = jy + uy * 3.5 - ny * 3.0;
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(jx, jy);
+        ctx.moveTo(l1x, l1y); ctx.lineTo(jx, jy); ctx.lineTo(l2x, l2y);
+        ctx.stroke();
       }
     });
-      
+
     if (stIdx >= 1) {
       const nElu = stIdx === 2 ? Math.round((af.elutePct / 100) * 18) : Math.round((af.washPct / 80) * 7);
       affVizState.eluents.slice(0, nElu).forEach(function(el) {
@@ -7462,8 +7601,8 @@ const emSimState = {
       if (isBoundImp || isBoundTarg) {
         const ang = m.ligIdx * (Math.PI / 2) + 0.4;
         const wob = Math.sin(emSimState.t * 3 + m.slot) * 0.8;
-        mx = bp.x + Math.cos(ang) * (beadR + 9) + wob;
-        my = bp.y + Math.sin(ang) * (beadR + 9);
+        mx = bp.x + Math.cos(ang) * (beadR + 10) + wob;
+        my = bp.y + Math.sin(ang) * (beadR + 10);
       } else {
         const pt = deflectAroundBeads(colX + m.x * colW, colY + 8 + m.y * (colH - 16), 7);
         mx = pt[0]; my = pt[1];
@@ -7471,8 +7610,10 @@ const emSimState = {
       ctx.fillStyle = m.kind === "host" ? "#64748b" : (m.kind === "imp" ? "#d97706" : "#16a34a");
       ctx.beginPath(); ctx.arc(mx, my, m.kind === "target" ? 5.6 : 4.2, 0, Math.PI * 2); ctx.fill();
       if (m.kind === "target") {
+        // Affinity tag tail projecting into the Y-ligand cup
         ctx.fillStyle = "#facc15";
-        ctx.fillRect(mx - 1.8, my - 1.8, 3.6, 3.6);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(mx, my, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
     });
 
@@ -7484,26 +7625,23 @@ const emSimState = {
     ctx.strokeStyle = textColor; ctx.lineWidth = 1.6;
     ctx.strokeRect(colX, colY, colW, colH);
 
-    // Bottom Collector Tubes (leave space at bottom-right for fx button)
+    // Bottom Collector Rack with rounded-bottom glass test tubes
     const rackW = colW - 44;
-    // const tubeY = colY + colH + 10, tubeH = 32, tubeW = Math.min(82, (rackW - 16) / 3);
     const tubeW = Math.min(82, (rackW - 16) / 3);
     const tubeStart = colX + (rackW - (tubeW * 3 + 16)) / 2;
     [
-      { lbl: "Flow-Thru", fill: stIdx >= 0 ? "#64748b" : null, x: tubeStart },
-      { lbl: "Wash",      fill: stIdx >= 1 ? (af.targPrematureWash > 0.25 ? "#16a34a" : "#d97706") : null, x: tubeStart + tubeW + 8 },
-      { lbl: "Elution",   fill: stIdx === 2 ? (af.purityPct < 88 ? "#d97706" : "#16a34a") : null, x: tubeStart + (tubeW + 8) * 2 }
+      { lbl: "Flow-Thru", fill: stIdx >= 0 ? "rgba(100,116,139,0.45)" : null, col: "#64748b", x: tubeStart },
+      { lbl: "Wash",      fill: stIdx >= 1 ? (af.targPrematureWash > 0.25 ? "rgba(22,163,74,0.45)" : "rgba(217,119,6,0.45)") : null, col: af.targPrematureWash > 0.25 ? "#16a34a" : "#d97706", x: tubeStart + tubeW + 8 },
+      { lbl: "Elution",   fill: stIdx === 2 ? (af.purityPct < 88 ? "rgba(217,119,6,0.45)" : "rgba(22,163,74,0.45)") : null, col: af.purityPct < 88 ? "#d97706" : "#16a34a", x: tubeStart + (tubeW + 8) * 2 }
     ].forEach(function(tb, idx) {
-      ctx.strokeStyle = stIdx === idx ? "#7b1113" : gridColor;
-      ctx.lineWidth = stIdx === idx ? 1.8 : 1.2;
-      ctx.strokeRect(tb.x, tubeY, tubeW, tubeH);
-      if (tb.fill) {
-        ctx.fillStyle = tb.fill; ctx.globalAlpha = 0.26;
-        ctx.fillRect(tb.x + 2, tubeY + 10, tubeW - 4, tubeH - 12);
-        ctx.globalAlpha = 1;
-      }
-      ctx.fillStyle = textColor; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(tb.lbl, tb.x + tubeW / 2, tubeY + tubeH - 6);
+      const vialW = Math.min(20, tubeW * 0.45);
+      const vialH = 21;
+      const vialX = tb.x + (tubeW - vialW) / 2;
+      const strokeTube = stIdx === idx ? "#7b1113" : textColor;
+      drawGlassTestTube(ctx, vialX, tubeY, vialW, vialH, tb.fill || "rgba(148,163,184,0.10)", strokeTube, tb.fill ? 0.65 : 0.15);
+      ctx.fillStyle = stIdx === idx ? (ptState.darkMode ? "#fca5a5" : "#7b1113") : textColor;
+      ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(tb.lbl, tb.x + tubeW / 2, tubeY + vialH + 10);
     });
     ctx.textAlign = "left";
 
@@ -7825,10 +7963,10 @@ const emSimState = {
       ctx.restore();
     });
 
-    ctx.fillStyle = textColor; ctx.font = "700 8px JetBrains Mono, monospace";
+    ctx.fillStyle = textColor; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif";
     ctx.fillText("UV₂₈₀ (" + secVizState.elutedVol.toFixed(1) + "/" + sc.vt.toFixed(0) + " mL)", uvX + 5, uvStripY + 10);
 
-    // Bottom fraction collector Rack filled by actual eluted particle bins
+    // Bottom fraction collector rack with rounded-bottom glass test tubes
     const rackW = colW - 44;
     const nTubes = 6, gapT = 6;
     const tubeW = Math.min(54, (rackW - (nTubes - 1) * gapT) / nTubes);
@@ -7844,32 +7982,18 @@ const emSimState = {
         if (bin[k] > maxCnt) { maxCnt = bin[k]; dominantCol = speciesColors[k]; }
       });
 
-      ctx.strokeStyle = dominantCol || gridColor;
-      ctx.lineWidth = dominantCol ? 1.8 : 1.2;
-      ctx.strokeRect(tx, tubeY, tubeW, tubeH);
+      const vialW = Math.min(18, tubeW * 0.72);
+      const vialH = 20;
+      const vialX = tx + (tubeW - vialW) / 2;
+      const fillFrac = totalInTube > 0 ? Math.min(0.84, 0.25 + (totalInTube / 32) * 0.59) : 0.10;
+      const liqTint = dominantCol ? (dominantCol + "77") : "rgba(148,163,184,0.10)";
+      drawGlassTestTube(ctx, vialX, tubeY, vialW, vialH, liqTint, dominantCol || textColor, fillFrac);
 
-      if (totalInTube > 0) {
-        // Stack colored layers proportionally when adjacent peaks overlap in the same fraction
-        let curBottom = tubeY + tubeH - 2;
-        const maxFillH = tubeH - 8;
-        const fillH = Math.min(maxFillH, 5 + (totalInTube / 32) * (maxFillH - 5));
-        ["void", "std", "unk", "small"].forEach(function(k) {
-          if (bin[k] > 0) {
-            const segH = (bin[k] / totalInTube) * fillH;
-            ctx.fillStyle = speciesColors[k];
-            ctx.globalAlpha = 0.34;
-            ctx.fillRect(tx + 2, curBottom - segH, tubeW - 4, segH);
-            curBottom -= segH;
-          }
-        });
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.fillStyle = textColor; ctx.font = "700 8.5px JetBrains Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText("F" + (t + 1), tx + tubeW / 2, tubeY + tubeH - 6);
+      ctx.fillStyle = textColor; ctx.font = "700 8.5px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("F" + (t + 1), tx + tubeW / 2, tubeY + vialH + 10);
     }
     ctx.textAlign = "left";
-
+      
     drawLegendPill(ctx, colX, colY + colH - 4, colW, [
       { color: "#2563eb", label: "Blue Dextran (V₀)" },
       { color: "#0891b2", label: "Ovalbumin (45k)" },
