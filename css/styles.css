@@ -411,6 +411,7 @@ input[type="checkbox"] {
 .settings-popover input[type="checkbox"] {
   width: 15px;
   height: 15px;
+  flex-shrink: 0;
 }
 
 .set-clear-split {
@@ -609,7 +610,9 @@ body:not(:has(#setShowNews:checked)) .news-panel {
   display: none;
 }
 body:not(:has(#setShowEqPill:checked)) #vlabEqBtn,
-body:not(:has(#setShowEqPill:checked)) #vlabEqPopover {
+body:not(:has(#setShowEqPill:checked)) #vlabEqPopover,
+body:not(:has(#setShowEqPill:checked)) #view-labassist .lab-preset-row,
+body:not(:has(#setShowEqPill:checked)) #view-labassist .res-metric-sub {
   display: none !important;
 }
 
